@@ -9,7 +9,8 @@ GROUPS = {
     'office': ('office_total_energy', 'office_cost'),
     'cooling_estimate': ('ac_cooling_energy', 'ac_cooling_cost'),
 }
-DEVICES = ('threadripper', 'truenas', 'nas_psu', 'hp_sff', 'hp_elite', 'gaming_pc', 'macbook')
+DEVICES = ('threadripper', 'truenas', 'nas_psu', 'hp_sff', 'network_switches', 'mini_elite_g13',
+           'mini_elite_g12', 'mini_dell_ultra', 'mini_nuc_13', 'gaming_pc', 'macbook')
 SYSTEM_PROMPT = """Summarize the supplied home power facts in plain English.
 Return ONLY a JSON object with four string keys: today, yesterday, month, trends.
 Each value must be 2-3 short sentences, at most 700 characters, with no headings.
