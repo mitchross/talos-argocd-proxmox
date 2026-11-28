@@ -14,7 +14,11 @@
         - switch.nas_psu
         - switch.truenas
         - switch.hp_sff
-        - switch.hp_elite
+        - switch.network_switches
+        - switch.mini_elite_g13
+        - switch.mini_elite_g12
+        - switch.mini_dell_ultra
+        - switch.mini_nuc_13
         - switch.shed_lab
       from: "on"
       to: "off"
