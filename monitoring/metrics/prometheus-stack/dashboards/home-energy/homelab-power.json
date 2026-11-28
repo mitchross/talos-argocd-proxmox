@@ -479,12 +479,60 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "hp_elite"
+              "options": "network_switches"
             },
             "properties": [
               {
                 "id": "displayName",
-                "value": "All Mini PCs"
+                "value": "Network Switches"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "mini_elite_g13"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Mini Elite G13"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "mini_elite_g12"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Mini Elite G12"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "mini_dell_ultra"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Mini Dell Ultra"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "mini_nuc_13"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Mini NUC 13"
               }
             ]
           },
@@ -524,7 +572,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "topk(1, max by (plug) (label_replace({__name__=~\"homeassistant_sensor_.+\", entity=~\"sensor.(threadripper|gaming_pc|hp_sff|truenas|macbook|nas_psu|hp_elite|shed_lab)_current_consumption\"}, \"plug\", \"$1\", \"entity\", \"sensor.(threadripper|gaming_pc|hp_sff|truenas|macbook|nas_psu|hp_elite|shed_lab)_current_consumption\")))",
+          "expr": "topk(1, max by (plug) (label_replace({__name__=~\"homeassistant_sensor_.+\", entity=~\"sensor.(threadripper|gaming_pc|hp_sff|truenas|macbook|nas_psu|network_switches|mini_elite_g13|mini_elite_g12|mini_dell_ultra|mini_nuc_13|shed_lab)_current_consumption\"}, \"plug\", \"$1\", \"entity\", \"sensor.(threadripper|gaming_pc|hp_sff|truenas|macbook|nas_psu|network_switches|mini_elite_g13|mini_elite_g12|mini_dell_ultra|mini_nuc_13|shed_lab)_current_consumption\")))",
           "legendFormat": "{{plug}}",
           "refId": "A",
           "instant": true,
@@ -1875,12 +1923,88 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "hp_elite"
+              "options": "network_switches"
             },
             "properties": [
               {
                 "id": "displayName",
-                "value": "All Mini PCs"
+                "value": "Network Switches"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "mini_elite_g13"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Mini Elite G13"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "mini_elite_g12"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Mini Elite G12"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "mini_dell_ultra"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Mini Dell Ultra"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "mini_nuc_13"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Mini NUC 13"
               },
               {
                 "id": "color",
@@ -1933,7 +2057,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (plug) (label_replace(max_over_time(homeassistant_sensor_energy_kwh{entity=~\"sensor.(threadripper|gaming_pc|hp_sff|truenas|macbook|nas_psu|hp_elite|shed_lab)_energy\"}[1d] offset -4h) - min_over_time(homeassistant_sensor_energy_kwh{entity=~\"sensor.(threadripper|gaming_pc|hp_sff|truenas|macbook|nas_psu|hp_elite|shed_lab)_energy\"}[1d] offset -4h), \"plug\", \"$1\", \"entity\", \"sensor.(threadripper|gaming_pc|hp_sff|truenas|macbook|nas_psu|hp_elite|shed_lab)_energy\"))",
+          "expr": "sum by (plug) (label_replace(max_over_time(homeassistant_sensor_energy_kwh{entity=~\"sensor.(threadripper|gaming_pc|hp_sff|truenas|macbook|nas_psu|network_switches|mini_elite_g13|mini_elite_g12|mini_dell_ultra|mini_nuc_13|shed_lab)_energy\"}[1d] offset -4h) - min_over_time(homeassistant_sensor_energy_kwh{entity=~\"sensor.(threadripper|gaming_pc|hp_sff|truenas|macbook|nas_psu|network_switches|mini_elite_g13|mini_elite_g12|mini_dell_ultra|mini_nuc_13|shed_lab)_energy\"}[1d] offset -4h), \"plug\", \"$1\", \"entity\", \"sensor.(threadripper|gaming_pc|hp_sff|truenas|macbook|nas_psu|network_switches|mini_elite_g13|mini_elite_g12|mini_dell_ultra|mini_nuc_13|shed_lab)_energy\"))",
           "legendFormat": "{{plug}}",
           "refId": "A",
           "instant": false,
@@ -2099,12 +2223,88 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "hp_elite"
+              "options": "network_switches"
             },
             "properties": [
               {
                 "id": "displayName",
-                "value": "All Mini PCs"
+                "value": "Network Switches"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "mini_elite_g13"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Mini Elite G13"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "mini_elite_g12"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Mini Elite G12"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "mini_dell_ultra"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Mini Dell Ultra"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "mini_nuc_13"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Mini NUC 13"
               },
               {
                 "id": "color",
@@ -2138,7 +2338,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (plug) (label_replace(max_over_time(homeassistant_sensor_unit_usd{entity=~\"sensor.(threadripper|gaming_pc|hp_sff|truenas|macbook|nas_psu|hp_elite)_cost\"}[1d] offset -4h) - min_over_time(homeassistant_sensor_unit_usd{entity=~\"sensor.(threadripper|gaming_pc|hp_sff|truenas|macbook|nas_psu|hp_elite)_cost\"}[1d] offset -4h), \"plug\", \"$1\", \"entity\", \"sensor.(threadripper|gaming_pc|hp_sff|truenas|macbook|nas_psu|hp_elite)_cost\"))",
+          "expr": "sum by (plug) (label_replace(max_over_time(homeassistant_sensor_unit_usd{entity=~\"sensor.(threadripper|gaming_pc|hp_sff|truenas|macbook|nas_psu|network_switches|mini_elite_g13|mini_elite_g12|mini_dell_ultra|mini_nuc_13)_cost\"}[1d] offset -4h) - min_over_time(homeassistant_sensor_unit_usd{entity=~\"sensor.(threadripper|gaming_pc|hp_sff|truenas|macbook|nas_psu|network_switches|mini_elite_g13|mini_elite_g12|mini_dell_ultra|mini_nuc_13)_cost\"}[1d] offset -4h), \"plug\", \"$1\", \"entity\", \"sensor.(threadripper|gaming_pc|hp_sff|truenas|macbook|nas_psu|network_switches|mini_elite_g13|mini_elite_g12|mini_dell_ultra|mini_nuc_13)_cost\"))",
           "legendFormat": "{{plug}}",
           "refId": "A",
           "instant": false,
@@ -2303,12 +2503,76 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "hp_elite"
+              "options": "network_switches"
             },
             "properties": [
               {
                 "id": "displayName",
-                "value": "All Mini PCs"
+                "value": "Network Switches"
+              },
+              {
+                "id": "max",
+                "value": 80
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "mini_elite_g13"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Mini Elite G13"
+              },
+              {
+                "id": "max",
+                "value": 80
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "mini_elite_g12"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Mini Elite G12"
+              },
+              {
+                "id": "max",
+                "value": 80
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "mini_dell_ultra"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Mini Dell Ultra"
+              },
+              {
+                "id": "max",
+                "value": 80
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "mini_nuc_13"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Mini NUC 13"
               },
               {
                 "id": "max",
@@ -2355,7 +2619,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max by (plug) (label_replace({__name__=~\"homeassistant_sensor_.+\", entity=~\"sensor.(threadripper|gaming_pc|hp_sff|truenas|macbook|nas_psu|hp_elite|shed_lab)_current_consumption\"}, \"plug\", \"$1\", \"entity\", \"sensor.(threadripper|gaming_pc|hp_sff|truenas|macbook|nas_psu|hp_elite|shed_lab)_current_consumption\"))",
+          "expr": "max by (plug) (label_replace({__name__=~\"homeassistant_sensor_.+\", entity=~\"sensor.(threadripper|gaming_pc|hp_sff|truenas|macbook|nas_psu|network_switches|mini_elite_g13|mini_elite_g12|mini_dell_ultra|mini_nuc_13|shed_lab)_current_consumption\"}, \"plug\", \"$1\", \"entity\", \"sensor.(threadripper|gaming_pc|hp_sff|truenas|macbook|nas_psu|network_switches|mini_elite_g13|mini_elite_g12|mini_dell_ultra|mini_nuc_13|shed_lab)_current_consumption\"))",
           "legendFormat": "{{plug}}",
           "refId": "A",
           "instant": true,
@@ -2517,12 +2781,88 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "hp_elite"
+              "options": "network_switches"
             },
             "properties": [
               {
                 "id": "displayName",
-                "value": "All Mini PCs"
+                "value": "Network Switches"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "mini_elite_g13"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Mini Elite G13"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "mini_elite_g12"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Mini Elite G12"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "mini_dell_ultra"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Mini Dell Ultra"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "mini_nuc_13"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Mini NUC 13"
               },
               {
                 "id": "color",
@@ -2576,7 +2916,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max by (plug) (label_replace({__name__=~\"homeassistant_sensor_.+\", entity=~\"sensor.(threadripper|gaming_pc|hp_sff|truenas|macbook|nas_psu|hp_elite|shed_lab)_current_consumption\"}, \"plug\", \"$1\", \"entity\", \"sensor.(threadripper|gaming_pc|hp_sff|truenas|macbook|nas_psu|hp_elite|shed_lab)_current_consumption\"))",
+          "expr": "max by (plug) (label_replace({__name__=~\"homeassistant_sensor_.+\", entity=~\"sensor.(threadripper|gaming_pc|hp_sff|truenas|macbook|nas_psu|network_switches|mini_elite_g13|mini_elite_g12|mini_dell_ultra|mini_nuc_13|shed_lab)_current_consumption\"}, \"plug\", \"$1\", \"entity\", \"sensor.(threadripper|gaming_pc|hp_sff|truenas|macbook|nas_psu|network_switches|mini_elite_g13|mini_elite_g12|mini_dell_ultra|mini_nuc_13|shed_lab)_current_consumption\"))",
           "legendFormat": "{{plug}}",
           "refId": "A",
           "instant": false,
@@ -2794,8 +3134,20 @@
                       "nas_psu": {
                         "text": "NAS Drive PSU"
                       },
-                      "hp_elite": {
-                        "text": "All Mini PCs"
+                      "network_switches": {
+                        "text": "Network Switches"
+                      },
+                      "mini_elite_g13": {
+                        "text": "Mini Elite G13"
+                      },
+                      "mini_elite_g12": {
+                        "text": "Mini Elite G12"
+                      },
+                      "mini_dell_ultra": {
+                        "text": "Mini Dell Ultra"
+                      },
+                      "mini_nuc_13": {
+                        "text": "Mini NUC 13"
                       },
                       "shed_lab": {
                         "text": "Shed (solar)"
@@ -2867,7 +3219,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max by (plug) (label_replace({__name__=~\"homeassistant_sensor_.+\", entity=~\"sensor.(threadripper|gaming_pc|hp_sff|truenas|macbook|nas_psu|hp_elite|shed_lab)_current_consumption\"}, \"plug\", \"$1\", \"entity\", \"sensor.(threadripper|gaming_pc|hp_sff|truenas|macbook|nas_psu|hp_elite|shed_lab)_current_consumption\"))",
+          "expr": "max by (plug) (label_replace({__name__=~\"homeassistant_sensor_.+\", entity=~\"sensor.(threadripper|gaming_pc|hp_sff|truenas|macbook|nas_psu|network_switches|mini_elite_g13|mini_elite_g12|mini_dell_ultra|mini_nuc_13|shed_lab)_current_consumption\"}, \"plug\", \"$1\", \"entity\", \"sensor.(threadripper|gaming_pc|hp_sff|truenas|macbook|nas_psu|network_switches|mini_elite_g13|mini_elite_g12|mini_dell_ultra|mini_nuc_13|shed_lab)_current_consumption\"))",
           "legendFormat": "",
           "refId": "A",
           "instant": true,
@@ -2879,7 +3231,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max by (plug) (label_replace({__name__=~\"homeassistant_sensor_.+\", entity=~\"sensor.(threadripper|gaming_pc|hp_sff|truenas|macbook|nas_psu|hp_elite|shed_lab)_power_share\"}, \"plug\", \"$1\", \"entity\", \"sensor.(threadripper|gaming_pc|hp_sff|truenas|macbook|nas_psu|hp_elite|shed_lab)_power_share\"))",
+          "expr": "max by (plug) (label_replace({__name__=~\"homeassistant_sensor_.+\", entity=~\"sensor.(threadripper|gaming_pc|hp_sff|truenas|macbook|nas_psu|network_switches|mini_elite_g13|mini_elite_g12|mini_dell_ultra|mini_nuc_13|shed_lab)_power_share\"}, \"plug\", \"$1\", \"entity\", \"sensor.(threadripper|gaming_pc|hp_sff|truenas|macbook|nas_psu|network_switches|mini_elite_g13|mini_elite_g12|mini_dell_ultra|mini_nuc_13|shed_lab)_power_share\"))",
           "legendFormat": "",
           "refId": "B",
           "instant": true,
@@ -2891,7 +3243,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max by (plug) (label_replace({__name__=~\"homeassistant_sensor_.+\", entity=~\"sensor.(threadripper|gaming_pc|hp_sff|truenas|macbook|nas_psu|hp_elite|shed_lab)_cost_daily\"}, \"plug\", \"$1\", \"entity\", \"sensor.(threadripper|gaming_pc|hp_sff|truenas|macbook|nas_psu|hp_elite|shed_lab)_cost_daily\"))",
+          "expr": "max by (plug) (label_replace({__name__=~\"homeassistant_sensor_.+\", entity=~\"sensor.(threadripper|gaming_pc|hp_sff|truenas|macbook|nas_psu|network_switches|mini_elite_g13|mini_elite_g12|mini_dell_ultra|mini_nuc_13|shed_lab)_cost_daily\"}, \"plug\", \"$1\", \"entity\", \"sensor.(threadripper|gaming_pc|hp_sff|truenas|macbook|nas_psu|network_switches|mini_elite_g13|mini_elite_g12|mini_dell_ultra|mini_nuc_13|shed_lab)_cost_daily\"))",
           "legendFormat": "",
           "refId": "C",
           "instant": true,
@@ -2903,7 +3255,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max by (plug) (label_replace({__name__=~\"homeassistant_sensor_.+\", entity=~\"sensor.(threadripper|gaming_pc|hp_sff|truenas|macbook|nas_psu|hp_elite|shed_lab)_cost_monthly\"}, \"plug\", \"$1\", \"entity\", \"sensor.(threadripper|gaming_pc|hp_sff|truenas|macbook|nas_psu|hp_elite|shed_lab)_cost_monthly\"))",
+          "expr": "max by (plug) (label_replace({__name__=~\"homeassistant_sensor_.+\", entity=~\"sensor.(threadripper|gaming_pc|hp_sff|truenas|macbook|nas_psu|network_switches|mini_elite_g13|mini_elite_g12|mini_dell_ultra|mini_nuc_13|shed_lab)_cost_monthly\"}, \"plug\", \"$1\", \"entity\", \"sensor.(threadripper|gaming_pc|hp_sff|truenas|macbook|nas_psu|network_switches|mini_elite_g13|mini_elite_g12|mini_dell_ultra|mini_nuc_13|shed_lab)_cost_monthly\"))",
           "legendFormat": "",
           "refId": "D",
           "instant": true,
@@ -2915,7 +3267,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max by (plug) (label_replace({__name__=~\"homeassistant_sensor_.+\", entity=~\"sensor.(threadripper|gaming_pc|hp_sff|truenas|macbook|nas_psu|hp_elite|shed_lab)_cost_last_month\"}, \"plug\", \"$1\", \"entity\", \"sensor.(threadripper|gaming_pc|hp_sff|truenas|macbook|nas_psu|hp_elite|shed_lab)_cost_last_month\"))",
+          "expr": "max by (plug) (label_replace({__name__=~\"homeassistant_sensor_.+\", entity=~\"sensor.(threadripper|gaming_pc|hp_sff|truenas|macbook|nas_psu|network_switches|mini_elite_g13|mini_elite_g12|mini_dell_ultra|mini_nuc_13|shed_lab)_cost_last_month\"}, \"plug\", \"$1\", \"entity\", \"sensor.(threadripper|gaming_pc|hp_sff|truenas|macbook|nas_psu|network_switches|mini_elite_g13|mini_elite_g12|mini_dell_ultra|mini_nuc_13|shed_lab)_cost_last_month\"))",
           "legendFormat": "",
           "refId": "E",
           "instant": true,
@@ -2927,7 +3279,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max by (plug) (label_replace({__name__=~\"homeassistant_sensor_.+\", entity=~\"sensor.(threadripper|gaming_pc|hp_sff|truenas|macbook|nas_psu|hp_elite|shed_lab)_energy_daily\"}, \"plug\", \"$1\", \"entity\", \"sensor.(threadripper|gaming_pc|hp_sff|truenas|macbook|nas_psu|hp_elite|shed_lab)_energy_daily\"))",
+          "expr": "max by (plug) (label_replace({__name__=~\"homeassistant_sensor_.+\", entity=~\"sensor.(threadripper|gaming_pc|hp_sff|truenas|macbook|nas_psu|network_switches|mini_elite_g13|mini_elite_g12|mini_dell_ultra|mini_nuc_13|shed_lab)_energy_daily\"}, \"plug\", \"$1\", \"entity\", \"sensor.(threadripper|gaming_pc|hp_sff|truenas|macbook|nas_psu|network_switches|mini_elite_g13|mini_elite_g12|mini_dell_ultra|mini_nuc_13|shed_lab)_energy_daily\"))",
           "legendFormat": "",
           "refId": "F",
           "instant": true,
@@ -2939,7 +3291,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max by (plug) (label_replace({__name__=~\"homeassistant_sensor_.+\", entity=~\"sensor.(threadripper|gaming_pc|hp_sff|truenas|macbook|nas_psu|hp_elite|shed_lab)_energy_monthly\"}, \"plug\", \"$1\", \"entity\", \"sensor.(threadripper|gaming_pc|hp_sff|truenas|macbook|nas_psu|hp_elite|shed_lab)_energy_monthly\"))",
+          "expr": "max by (plug) (label_replace({__name__=~\"homeassistant_sensor_.+\", entity=~\"sensor.(threadripper|gaming_pc|hp_sff|truenas|macbook|nas_psu|network_switches|mini_elite_g13|mini_elite_g12|mini_dell_ultra|mini_nuc_13|shed_lab)_energy_monthly\"}, \"plug\", \"$1\", \"entity\", \"sensor.(threadripper|gaming_pc|hp_sff|truenas|macbook|nas_psu|network_switches|mini_elite_g13|mini_elite_g12|mini_dell_ultra|mini_nuc_13|shed_lab)_energy_monthly\"))",
           "legendFormat": "",
           "refId": "G",
           "instant": true,
@@ -2951,7 +3303,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max by (plug) (label_replace({__name__=~\"homeassistant_sensor_.+\", entity=~\"sensor.(threadripper|gaming_pc|hp_sff|truenas|macbook|nas_psu|hp_elite|shed_lab)_cost_rate\"}, \"plug\", \"$1\", \"entity\", \"sensor.(threadripper|gaming_pc|hp_sff|truenas|macbook|nas_psu|hp_elite|shed_lab)_cost_rate\")) * 8760",
+          "expr": "max by (plug) (label_replace({__name__=~\"homeassistant_sensor_.+\", entity=~\"sensor.(threadripper|gaming_pc|hp_sff|truenas|macbook|nas_psu|network_switches|mini_elite_g13|mini_elite_g12|mini_dell_ultra|mini_nuc_13|shed_lab)_cost_rate\"}, \"plug\", \"$1\", \"entity\", \"sensor.(threadripper|gaming_pc|hp_sff|truenas|macbook|nas_psu|network_switches|mini_elite_g13|mini_elite_g12|mini_dell_ultra|mini_nuc_13|shed_lab)_cost_rate\")) * 8760",
           "legendFormat": "",
           "refId": "H",
           "instant": true,
@@ -4546,7 +4898,7 @@
       },
       "options": {
         "mode": "markdown",
-        "content": "**Cost basis:** the all-in marginal rate, (energy + delivery riders) x (1 + tax), stepping between summer on-peak, summer off-peak and non-summer. Rates are `input_number` helpers in `my-apps/home-automation/home-assistant/configuration.yaml`; git is the source of truth.\n\n**Groups:** *Homelab* = Threadripper, TrueNAS, NAS Drive PSU, HP SFF, All Mini PCs (locked on). *Office* = Gaming PC + MacBook. **All Mini PCs** is one plug for the four mini PCs (Elite 600 G9, Elite 800 G9, Dell Pro Micro, NUC 13), so it can't be split per mini. **Shed** runs on solar: kWh only, no cost, in no group.\n\n**House** numbers come from the Consumers Energy portal once a day, a day late; *No CE data* means that sync is not delivering. Long-range per-day and per-month history lives in Home Assistant's statistics; Prometheus keeps 15 days."
+        "content": "**Cost basis:** the all-in marginal rate, (energy + delivery riders) x (1 + tax), stepping between summer on-peak, summer off-peak and non-summer. Rates are `input_number` helpers in `my-apps/home-automation/home-assistant/configuration.yaml`; git is the source of truth.\n\n**Groups:** *Homelab* = Threadripper, TrueNAS, NAS Drive PSU, HP SFF, Network Switches, the four minis (locked on). *Office* = Gaming PC + MacBook. The four minis each have their own outlet on the P316M strip: **Mini Elite G13** (Elite 600 G9), **Mini Elite G12** (Elite 800 G9), **Mini Dell Ultra** (Dell Pro Micro) and **Mini NUC 13**. **Network Switches** is the old mini-PC plug; its history starts at the split. **Shed** runs on solar: kWh only, no cost, in no group.\n\n**House** numbers come from the Consumers Energy portal once a day, a day late; *No CE data* means that sync is not delivering. Long-range per-day and per-month history lives in Home Assistant's statistics; Prometheus keeps 15 days."
       }
     },
     {
@@ -4716,12 +5068,88 @@
               {
                 "matcher": {
                   "id": "byName",
-                  "options": "hp_elite"
+                  "options": "network_switches"
                 },
                 "properties": [
                   {
                     "id": "displayName",
-                    "value": "All Mini PCs"
+                    "value": "Network Switches"
+                  },
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "light-blue"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "mini_elite_g13"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Mini Elite G13"
+                  },
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "light-blue"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "mini_elite_g12"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Mini Elite G12"
+                  },
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "light-blue"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "mini_dell_ultra"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Mini Dell Ultra"
+                  },
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "light-blue"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "mini_nuc_13"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Mini NUC 13"
                   },
                   {
                     "id": "color",
@@ -4775,7 +5203,7 @@
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "max by (plug) (label_replace({__name__=~\"homeassistant_sensor_.+\", entity=~\"sensor.(threadripper|gaming_pc|hp_sff|truenas|macbook|nas_psu|hp_elite|shed_lab)_voltage\"}, \"plug\", \"$1\", \"entity\", \"sensor.(threadripper|gaming_pc|hp_sff|truenas|macbook|nas_psu|hp_elite|shed_lab)_voltage\"))",
+              "expr": "max by (plug) (label_replace({__name__=~\"homeassistant_sensor_.+\", entity=~\"sensor.(threadripper|gaming_pc|hp_sff|truenas|macbook|nas_psu|network_switches|mini_elite_g13|mini_elite_g12|mini_dell_ultra|mini_nuc_13|shed_lab)_voltage\"}, \"plug\", \"$1\", \"entity\", \"sensor.(threadripper|gaming_pc|hp_sff|truenas|macbook|nas_psu|network_switches|mini_elite_g13|mini_elite_g12|mini_dell_ultra|mini_nuc_13|shed_lab)_voltage\"))",
               "legendFormat": "{{plug}}",
               "refId": "A",
               "instant": false,
@@ -4938,12 +5366,88 @@
               {
                 "matcher": {
                   "id": "byName",
-                  "options": "hp_elite"
+                  "options": "network_switches"
                 },
                 "properties": [
                   {
                     "id": "displayName",
-                    "value": "All Mini PCs"
+                    "value": "Network Switches"
+                  },
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "light-blue"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "mini_elite_g13"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Mini Elite G13"
+                  },
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "light-blue"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "mini_elite_g12"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Mini Elite G12"
+                  },
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "light-blue"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "mini_dell_ultra"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Mini Dell Ultra"
+                  },
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "light-blue"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "mini_nuc_13"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Mini NUC 13"
                   },
                   {
                     "id": "color",
@@ -4997,7 +5501,7 @@
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "max by (plug) (label_replace({__name__=~\"homeassistant_sensor_.+\", entity=~\"sensor.(threadripper|gaming_pc|hp_sff|truenas|macbook|nas_psu|hp_elite|shed_lab)_current\"}, \"plug\", \"$1\", \"entity\", \"sensor.(threadripper|gaming_pc|hp_sff|truenas|macbook|nas_psu|hp_elite|shed_lab)_current\"))",
+              "expr": "max by (plug) (label_replace({__name__=~\"homeassistant_sensor_.+\", entity=~\"sensor.(threadripper|gaming_pc|hp_sff|truenas|macbook|nas_psu|network_switches|mini_elite_g13|mini_elite_g12|mini_dell_ultra|mini_nuc_13|shed_lab)_current\"}, \"plug\", \"$1\", \"entity\", \"sensor.(threadripper|gaming_pc|hp_sff|truenas|macbook|nas_psu|network_switches|mini_elite_g13|mini_elite_g12|mini_dell_ultra|mini_nuc_13|shed_lab)_current\"))",
               "legendFormat": "{{plug}}",
               "refId": "A",
               "instant": false,
