@@ -50,12 +50,15 @@ def http(url, body=None, timeout=30):
         return r.read().decode()
 
 
-def http_status(url, timeout=30):
+def image_published(tag):
+    """True on 200, False on 404; anything else raises so a Docker Hub blip keeps the old answer."""
     try:
-        with urllib.request.urlopen(urllib.request.Request(url, method="HEAD"), timeout=timeout) as r:
-            return r.status
+        with urllib.request.urlopen(f"https://hub.docker.com/v2/repositories/vllm/vllm-openai/tags/{tag}", timeout=30):
+            return True
     except urllib.error.HTTPError as e:
-        return e.code
+        if e.code == 404:
+            return False
+        raise
 
 
 def version(tag):
@@ -82,7 +85,7 @@ def vllm_tags(old):
     images = dict(old.get("images", {}))
     rel = first["release"]
     if rel and not images.get(rel):
-        images[rel] = http_status(f"https://hub.docker.com/v2/repositories/vllm/vllm-openai/tags/{rel}") == 200
+        images[rel] = image_published(rel)
     return {"checked": checked, "first": first, "images": images}
 
 
@@ -345,7 +348,8 @@ def live(old, now_ts):
     new_identity = key != st.get("tested_key")
     if not new_identity and now_ts - st.get("tested_at", 0) < RETEST_S:
         return st, []
-    if busy() > 0 and st.get("defers", 0) < MAX_DEFER:
+    lookup_failed = "unknown" in (ver, image)  # an unknown field would read as a new identity when it recovers
+    if (lookup_failed or busy() > 0) and st.get("defers", 0) < MAX_DEFER:
         st["defers"] = st.get("defers", 0) + 1
         return st, []
     results = run_smoke(entry, ver)
@@ -410,11 +414,15 @@ def main():
     if "--dry-run" in sys.argv or os.environ.get("INKLING_WATCH_DRY_RUN") == "1":
         now["pending"] = old.get("pending")  # a test run never drops unsent text
     else:
-        r = subprocess.run(["gh", "issue", "comment", str(ISSUE), "-R", ISSUE_REPO, "--body", body],
-                           capture_output=True, text=True, timeout=60)
-        if r.returncode != 0:  # observations are saved; the unsent text goes out with the next run
+        try:
+            r = subprocess.run(["gh", "issue", "comment", str(ISSUE), "-R", ISSUE_REPO, "--body", body],
+                               capture_output=True, text=True, timeout=60)
+            err = (r.stderr.strip() or f"exit {r.returncode}") if r.returncode else None
+        except Exception as e:
+            err = f"{type(e).__name__}: {e}"
+        if err:  # observations are saved; the unsent text goes out with the next run
             now["pending"] = body[-20000:]
-            print(f"\n(comment on #{ISSUE} failed, will retry next run: {r.stderr.strip()[:200]})")
+            print(f"\n(comment on #{ISSUE} failed, will retry next run: {err[:200]})")
     save(now)
 
 

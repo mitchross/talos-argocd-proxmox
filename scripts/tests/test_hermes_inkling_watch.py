@@ -105,7 +105,11 @@ def test_chat_rejects_a_wrong_number(fake, monkeypatch):
 
 
 def test_identity_lookup_blip_is_not_a_new_revision(fake, monkeypatch):
+    monkeypatch.setattr(watch, 'pod_identity', lambda: ('unknown', None))
     st, lines = watch.live({}, 1000)
+    assert lines == [] and Fake.calls == 0 and st['defers'] == 1  # first sight with no image: wait
+    monkeypatch.setattr(watch, 'pod_identity', lambda: ('sha256:' + 'a' * 64, '2026-11-29T05:00:19Z'))
+    st, lines = watch.live(st, 1000)
     assert lines
     monkeypatch.setattr(watch, 'pod_identity', lambda: ('unknown', None))
     st, lines = watch.live(st, 1000 + watch.RETEST_S)
@@ -183,7 +187,7 @@ def test_first_release_tag_with_the_fix_is_reported_once(monkeypatch):
             return json.dumps(tags)
         return 'behind' if '/compare/v0.35' in path or '/compare/v0.36' in path else 'diverged'
     monkeypatch.setattr(watch, 'gh_api', gh_api)
-    monkeypatch.setattr(watch, 'http_status', lambda url: 404)
+    monkeypatch.setattr(watch, 'image_published', lambda tag: False)
     old = {'checked': {'v0.34.0': False}, 'images': {}}
     pre = watch.vllm_tags(old)
     assert pre['checked'] == {'v0.34.0': False, 'v0.35.0rc0': True, 'v0.34.1': False}  # v0.33.0 never compared
@@ -193,7 +197,7 @@ def test_first_release_tag_with_the_fix_is_reported_once(monkeypatch):
     rel = watch.vllm_tags(pre)
     lines = watch.upstream_lines({'vllm': pre}, {'vllm': rel})
     assert len(lines) == 1 and 'release **v0.35.0**' in lines[0] and 'not published yet' in lines[0]
-    monkeypatch.setattr(watch, 'http_status', lambda url: 200)
+    monkeypatch.setattr(watch, 'image_published', lambda tag: True)
     img = watch.vllm_tags(rel)
     assert watch.upstream_lines({'vllm': rel}, {'vllm': img}) == [
         '- Image `vllm/vllm-openai:v0.35.0` (first release with the Inkling commit) is now published.']
@@ -201,6 +205,15 @@ def test_first_release_tag_with_the_fix_is_reported_once(monkeypatch):
     later = watch.vllm_tags(img)
     assert later['first'] == {'pre': 'v0.35.0rc0', 'release': 'v0.35.0'}
     assert watch.upstream_lines({'vllm': img}, {'vllm': later}) == []
+
+
+def test_docker_hub_error_keeps_old_answer(monkeypatch):
+    import urllib.error
+    def hub(url, timeout):
+        raise urllib.error.HTTPError(url, 503, 'unavailable', {}, None)
+    monkeypatch.setattr(watch.urllib.request, 'urlopen', hub)
+    with pytest.raises(urllib.error.HTTPError):
+        watch.image_published('v0.35.0')
 
 
 def test_recipe_ampere_entry_is_flagged():
