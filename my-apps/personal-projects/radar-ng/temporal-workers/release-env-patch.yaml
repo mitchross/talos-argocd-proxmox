@@ -131,8 +131,8 @@
   value:
     name: MRMS_SEVERE_ENABLED
     value: '1'
-# RFC #389 shadow dual-write mode: mirror state -> Postgres (`radar` schema) and
-# grids/tiles -> RustFS (`core/` prefix) while reads remain on disk (`*_READ_*=0`).
+# RFC #389 Phase 1 live (state reads/writes on Postgres `radar` schema);
+# grids/tiles remain in shadow dual-write (`*_READ_S3=0`) pending RustFS quota increase.
 - op: add
   path: /spec/template/spec/containers/0/env/-
   value:
@@ -150,7 +150,7 @@
   path: /spec/template/spec/containers/0/env/-
   value:
     name: RADAR_STATE_READ_PG
-    value: '0'
+    value: '1'
 - op: add
   path: /spec/template/spec/containers/0/env/-
   value:
