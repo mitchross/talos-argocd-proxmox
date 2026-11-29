@@ -324,7 +324,7 @@ docker buildx imagetools inspect ghcr.io/mitchross/hermes-dev:main | grep Digest
 ```
 
 Put the digest in every `hermes-dev` reference in one PR.
-The references are the four containers in `deployment.yaml` (`seed`, `hermes`, `worktree-gc`, `usage-exporter`) and `image-prepull.yaml`.
+The references are the four containers in `deployment.yaml` (`seed`, `hermes`, `worktree-gc`, `usage-exporter`).
 Check with `git grep -n hermes-dev@ my-apps/development/hermes`.
 
 ### Build and test it yourself
@@ -690,7 +690,7 @@ Availability comes from fast failover, not from a second pod.
 
 - The volume must keep 2 Longhorn copies on different nodes. An older volume can still have 1. Check with `kubectl -n longhorn-system get volumes.longhorn.io <pvc> -o jsonpath='{.spec.numberOfReplicas}'` and raise it to 2.
 - The pod tolerates `not-ready` and `unreachable` for 30 s (the default is 300 s), then reschedules. Longhorn's `node-down-pod-deletion-policy` detaches the volume. Expect 1 to 2 minutes for eviction, attach and start.
-- `image-prepull.yaml` keeps the ~7 GB `hermes-dev` image on every amd64 node, so a failover does not wait for a pull. Bump its digest together with `deployment.yaml`.
+- A failover to a node without the image pulls the ~7 GB `hermes-dev` image first. Expect a few extra minutes.
 - The `hermes-data` volume has offline rebuilding disabled. With it on, Longhorn attaches a degraded, detached volume to another node to rebuild it and holds it there, so the new Hermes pod cannot attach. The global setting stays on for kopiur clones. Longhorn stores this setting per volume, not in Git. Apply it again after the volume is recreated:
 
     ```bash

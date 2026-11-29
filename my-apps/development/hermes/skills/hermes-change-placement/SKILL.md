@@ -29,7 +29,7 @@ Caches are not state. `rustup`, `cargo`, Python venvs and build output are safe 
 1. Open a pull request on `homelab-images`. Pin the version with a `# renovate:` comment and an `ARG`. Verify the download against the publisher's checksum file.
 2. Add the command to `images/hermes-dev/scripts/smoke.sh`.
 3. Wait for Mitch to merge. The image build runs on `main`, not on the pull request.
-4. Open a pull request on talos that sets the new digest in `deployment.yaml` and `image-prepull.yaml`. There are four references.
+4. Open a pull request on talos that sets the new digest in `deployment.yaml`. There are four references.
 
 Never install a program under `/opt/data/tools` or with `curl` into the volume.
 
