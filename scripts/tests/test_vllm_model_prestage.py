@@ -5,6 +5,7 @@ import io
 import json
 import os
 from pathlib import Path
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -18,7 +19,9 @@ MODEL_CACHE_SHA256 = '9be7ea0340abcfa370e12e86b2999f1948816efbcb169330ac83a648be
 
 
 def load_wrapper():
-    with patch.dict(os.environ, {'MODEL_CACHE_DIR': str(APP / 'scripts')}):
+    # Restore sys.path and sys.modules so other tests never see the patched model_cache.
+    with patch.dict(os.environ, {'MODEL_CACHE_DIR': str(APP / 'scripts')}), \
+            patch.object(sys, 'path', list(sys.path)), patch.dict(sys.modules):
         spec = importlib.util.spec_from_file_location('prestage_cache', WRAPPER)
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
