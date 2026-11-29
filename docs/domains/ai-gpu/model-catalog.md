@@ -34,6 +34,7 @@ Model Server in `my-apps/ai/whisper` and is not a chat model.
 | Backend | Replicas | Cards | Model | Status |
 |---|---:|---:|---|---|
 | vLLM | `1` | 2 | `qwen3.8-27b` | active INT4/W4A8 |
+| vLLM (Inkling component) | n/a | 2 | `inkling-2-mini` | parked; weights and image staged, see the vLLM runbook |
 | Strata | `0` | 2 | `qwen3.8-flash-next` | parked |
 | NInfer | n/a | 1 | `qwen3.8-ninfer` | archived (`my-apps/ai/_archive/ninfer/`) |
 | ComfyUI / SwarmUI | `0` | 1 | image generation | parked |

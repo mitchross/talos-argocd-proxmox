@@ -1,0 +1,246 @@
+# Stage Inkling 2 Mini while Qwen serves: NAS download, NVMe copy and a CPU-only image check.
+# None of these Jobs requests a GPU, and each mounts only objects from an earlier or the same wave.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: vllm-prestage-inkling-download
+  namespace: vllm
+  annotations:
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  ttlSecondsAfterFinished: 600
+  backoffLimit: 4
+  activeDeadlineSeconds: 21600
+  template:
+    spec:
+      restartPolicy: OnFailure
+      nodeSelector:
+        node.vanillax.dev/link: wired
+      containers:
+        - name: download
+          image: python:3.15-alpine@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd
+          command:
+            - python3
+            - /opt/repo-scripts/model_cache.py
+            - download
+            - --manifest
+            - /opt/prestage/inkling-2-mini.json
+          resources:
+            requests:
+              cpu: 250m
+              memory: 128Mi
+            limits:
+              cpu: "2"
+              memory: 1Gi
+          volumeMounts:
+            - name: repo-scripts
+              mountPath: /opt/repo-scripts
+              readOnly: true
+            - name: prestage
+              mountPath: /opt/prestage
+              readOnly: true
+            - name: models
+              mountPath: /models
+      volumes:
+        - name: repo-scripts
+          configMap:
+            name: vllm-scripts
+            defaultMode: 0555
+        - name: prestage
+          configMap:
+            name: vllm-prestage
+        - name: models
+          persistentVolumeClaim:
+            claimName: vllm-download-models
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: vllm-prestage-inkling-sync
+  namespace: vllm
+  annotations:
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  ttlSecondsAfterFinished: 600
+  backoffLimit: 4
+  activeDeadlineSeconds: 21600
+  template:
+    spec:
+      restartPolicy: OnFailure
+      nodeSelector:
+        gpu-worker: "true"
+      tolerations:
+        - key: nvidia.com/gpu
+          operator: Exists
+          effect: NoSchedule
+      containers:
+        - name: sync
+          image: python:3.15-alpine@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd
+          command:
+            - python3
+            - /opt/repo-scripts/model_cache.py
+            - sync
+            - --manifest
+            - /opt/prestage/inkling-2-mini.json
+            - --target
+            - /dst
+          resources:
+            # Same sizing as vllm-cache-sync: the serving pod shares this node.
+            requests:
+              cpu: 500m
+              memory: 64Mi
+            limits:
+              memory: 2Gi
+          volumeMounts:
+            - name: repo-scripts
+              mountPath: /opt/repo-scripts
+              readOnly: true
+            - name: prestage
+              mountPath: /opt/prestage
+              readOnly: true
+            - name: src
+              mountPath: /src
+              readOnly: true
+            - name: dst
+              mountPath: /dst
+              subPath: vllm
+      volumes:
+        - name: repo-scripts
+          configMap:
+            name: vllm-scripts
+            defaultMode: 0555
+        - name: prestage
+          configMap:
+            name: vllm-prestage
+        - name: src
+          persistentVolumeClaim:
+            claimName: vllm-models-pvc
+        - name: dst
+          persistentVolumeClaim:
+            claimName: ai-model-cache-vllm
+---
+# Pulls the 10 GB Inkling image onto the GPU node and checks flags and tokenizer with no GPU attached.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: vllm-inkling-preflight
+  namespace: vllm
+  annotations:
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  ttlSecondsAfterFinished: 86400
+  backoffLimit: 2
+  activeDeadlineSeconds: 21600
+  template:
+    spec:
+      restartPolicy: OnFailure
+      # No runtimeClassName: the default runtime exposes no GPU.
+      enableServiceLinks: false
+      nodeSelector:
+        feature.node.kubernetes.io/pci-0300_10de.present: "true"
+        gpu-worker: "true"
+      tolerations:
+        - key: nvidia.com/gpu
+          operator: Exists
+          effect: NoSchedule
+      initContainers:
+        - name: wait-for-staged-copy
+          image: python:3.15-alpine@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd
+          command:
+            - python3
+            - /opt/repo-scripts/model_cache.py
+            - wait
+            - --manifest
+            - /opt/prestage/inkling-2-mini.json
+          resources:
+            requests: { cpu: 10m, memory: 16Mi }
+            limits: { memory: 128Mi }
+          volumeMounts:
+            - name: repo-scripts
+              mountPath: /opt/repo-scripts
+              readOnly: true
+            - name: prestage
+              mountPath: /opt/prestage
+              readOnly: true
+            - name: models
+              mountPath: /models
+              subPath: vllm
+              readOnly: true
+      containers:
+        - name: preflight
+          # Keep equal to the image in models/thinkingmachines-inkling-2-mini (tested).
+          image: ghcr.io/noonghunna/vllm-inkling-club3090:r2@sha256:80afbe992065e8d1e6e91079c23e72e9cd1ffe15a0e005731aac97bc0c9fe275
+          imagePullPolicy: IfNotPresent
+          command:
+            - python3
+            - /opt/prestage/inkling_preflight.py
+          # Keep equal to the component's vLLM args (tested).
+          args:
+            - /models/Inkling-2-Mini-ed40e7da625f
+            - --served-model-name
+            - inkling-2-mini
+            - --host
+            - 0.0.0.0
+            - --port
+            - "8000"
+            - --tensor-parallel-size
+            - "2"
+            - --disable-custom-all-reduce
+            - --max-model-len
+            - "262144"
+            - --gpu-memory-utilization
+            - "0.90"
+            - --no-enable-extensible-kv-cache
+            - --max-num-seqs
+            - "8"
+            - --kv-cache-dtype
+            - auto
+            - --enable-auto-tool-choice
+            - --tool-call-parser
+            - inkling
+            - --reasoning-parser
+            - inkling
+            - --speculative-config
+            - '{"method":"dspark","num_speculative_tokens":7,"draft_sample_method":"probabilistic"}'
+            - --default-chat-template-kwargs
+            - '{"reasoning_effort":"high"}'
+          env:
+            - name: NVIDIA_VISIBLE_DEVICES
+              value: void
+            - name: HF_HUB_OFFLINE
+              value: "1"
+            - name: TRANSFORMERS_OFFLINE
+              value: "1"
+            - name: VLLM_NO_USAGE_STATS
+              value: "1"
+          resources:
+            requests:
+              cpu: 500m
+              memory: 1Gi
+            limits:
+              memory: 8Gi
+          volumeMounts:
+            - name: prestage
+              mountPath: /opt/prestage
+              readOnly: true
+            - name: models
+              mountPath: /models
+              subPath: vllm
+              readOnly: true
+      volumes:
+        - name: repo-scripts
+          configMap:
+            name: vllm-scripts
+            defaultMode: 0555
+        - name: prestage
+          configMap:
+            name: vllm-prestage
+        - name: models
+          persistentVolumeClaim:
+            claimName: ai-model-cache-vllm

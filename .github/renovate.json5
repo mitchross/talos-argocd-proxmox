@@ -245,6 +245,11 @@
       automerge: false,
     },
     {
+      description: 'club-3090 Inkling bridge image: pinned to the build the club measured; bump by hand after its recipe changes.',
+      matchPackageNames: ['ghcr.io/noonghunna/vllm-inkling-club3090'],
+      enabled: false,
+    },
+    {
       description: 'Umami fork (mitchross/umami): tags are <upstream x.y.z>-homelab.<n>; review each bump, startup runs migrations.',
       matchPackageNames: ['ghcr.io/mitchross/umami'],
       versioning: 'regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)-(?<compatibility>homelab)\\.(?<build>\\d+)$',
