@@ -45,7 +45,6 @@ spec:
         app.kubernetes.io/part-of: applications
         platform.vanillax.dev/category: '{{ index .path.segments 1 }}'
       annotations:
-        argocd.argoproj.io/manifest-generate-paths: '{{ .path.path }}'
         argocd.argoproj.io/sync-wave: "6"
         # Server-side diff, so a field deleted from Git is removed live.
         # With SSA and the old client-side diff, removed fields never showed

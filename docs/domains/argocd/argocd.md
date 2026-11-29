@@ -260,10 +260,10 @@ Generated Applications use these sync options:
 | `ServerSideApply=true` | All four ApplicationSets | Explicit field ownership, and support for large resources |
 | `FailOnSharedResource=true` | All four ApplicationSets | A directory or layout mistake cannot make two Applications fight over one Kubernetes object |
 | Retry with `limit: 10` | All four ApplicationSets | A failed hook cannot hold the root Application on a stale manifest snapshot forever |
-| `RespectIgnoreDifferences=true` | Infrastructure, database, and monitoring | Use it only with narrowly scoped ignore rules |
-| `ApplyOutOfSyncOnly=true` | `my-apps` only | A PVC whose only drift is an ignored restore field stays Synced and is not re-applied |
+| `RespectIgnoreDifferences=true` | Bootstrap/core cert & Secret apps only (`root`, `argocd`, `cilium`, `cert-manager`, `longhorn`) | Kept narrowly where generated TLS/Secret data is ignored |
+| `ApplyOutOfSyncOnly=true` | `my-apps`, `infrastructure`, and `database` | A PVC whose only drift is an ignored restore field stays Synced and is not re-applied |
 
-The `my-apps` ApplicationSet does not set `RespectIgnoreDifferences=true`.
+The four ApplicationSets and standalone apps without generated-secret ignores do not set `RespectIgnoreDifferences=true`.
 On Argo CD `v3.6.1` that option rewrites resources from live state before the apply, so HTTPRoute rule edits did not reach the cluster.
 For the same reason, never add an ignore rule for a path inside a list where `RespectIgnoreDifferences=true` is on.
 Argo CD then replaces the whole list from Git with the live list.

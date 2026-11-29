@@ -40,7 +40,6 @@ spec:
       labels:
         app.kubernetes.io/part-of: monitoring
       annotations:
-        argocd.argoproj.io/manifest-generate-paths: '{{ .path.path }}'
         argocd.argoproj.io/sync-wave: "5"
     spec:
       project: monitoring
@@ -60,7 +59,6 @@ spec:
         syncOptions:
         - CreateNamespace=true
         - ServerSideApply=true
-        - RespectIgnoreDifferences=true
         - FailOnSharedResource=true
         retry:
           # Bounded retry — see root.yaml. Unbounded -1 plus a misbehaving
