@@ -124,10 +124,10 @@ wait for all the Applications it generates. Those reconcile independently. See
 | Omni server + `omnictl` | `v1.12.4` | `omni/omni/omni.env.example` |
 | Talos Linux | set in the template | `omni/cluster-template/cluster-template-prod-v2.yaml` |
 | Kubernetes | set in the template | `omni/cluster-template/cluster-template-prod-v2.yaml` |
-| Cilium | `1.20.1` | `infrastructure/networking/cilium/kustomization.yaml` |
+| Cilium | `1.20.5` | `infrastructure/networking/cilium/kustomization.yaml` |
 | Gateway API CRDs | `v1.6.1` | bootstrap commands below |
-| ArgoCD Helm chart | `10.12.1` + Argo CD `v3.6.1` image/CRDs | `infrastructure/controllers/argocd/` |
-| Proxmox provider | `v0.3.0@sha256:ff59ae…` | `omni/proxmox-providers/docker-compose.yml` |
+| ArgoCD Helm chart | `10.20.0` + Argo CD `v3.6.1` image/CRDs | `infrastructure/controllers/argocd/` |
+| Proxmox provider | `v0.4.0@sha256:9d12ce…` | `omni/proxmox-providers/docker-compose.yml` |
 
 Keep the Omni server and local `omnictl` on the **same** release. Mismatched versions fail with obscure gRPC errors.
 
@@ -262,7 +262,7 @@ else
 fi
 
 "$CILIUM_CMD" install \
-    --version 1.20.1 \
+    --version 1.20.5 \
     --set cluster.name=talos-prod-cluster-v2 \
     --set ipam.mode=kubernetes \
     --set kubeProxyReplacement=true \

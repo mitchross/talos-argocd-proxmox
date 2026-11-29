@@ -7,7 +7,6 @@ metadata:
   namespace: argocd
   annotations:
     argocd.argoproj.io/sync-wave: "1"
-    argocd.argoproj.io/manifest-generate-paths: infrastructure/storage/snapshot-controller
   labels:
     app.kubernetes.io/part-of: infrastructure
 spec:
@@ -27,7 +26,6 @@ spec:
     syncOptions:
     - CreateNamespace=true
     - ServerSideApply=true
-    - RespectIgnoreDifferences=true
     retry:
       # Bounded retry — see root.yaml. Unbounded -1 plus a misbehaving
       # PreSync hook can wedge the entire app-of-apps behind a stale

@@ -11,9 +11,9 @@ def app(hint, source="my-apps/ai/example"):
     return {"kind": "Application", "metadata": {"name": "example", "annotations": {module.ANNOTATION: hint}}, "spec": {"source": {"path": source}}}
 
 
-def appset(hint):
+def appset(hint, name="my-apps"):
     template = app(hint, "{{ .path.path }}")
-    return {"kind": "ApplicationSet", "metadata": {"name": "my-apps"}, "spec": {"template": template}}
+    return {"kind": "ApplicationSet", "metadata": {"name": name}, "spec": {"template": template}}
 
 
 class CachePathsTest(unittest.TestCase):
@@ -29,6 +29,8 @@ class CachePathsTest(unittest.TestCase):
     def test_shared_component_is_required(self):
         self.assertTrue(module.validate([appset(".")]))
         self.assertFalse(module.validate([appset(".;/my-apps/common")]))
+        self.assertTrue(module.validate([appset(".", "infrastructure")]))
+        self.assertFalse(module.validate([appset(".;/my-apps/common", "infrastructure")]))
 
     def test_unrelated_app_does_not_match(self):
         paths = module.resolve_paths("my-apps/ai/example", ".;/my-apps/common")

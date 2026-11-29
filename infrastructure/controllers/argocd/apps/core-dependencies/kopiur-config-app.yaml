@@ -9,7 +9,6 @@ metadata:
   namespace: argocd
   annotations:
     argocd.argoproj.io/sync-wave: "3"
-    argocd.argoproj.io/manifest-generate-paths: infrastructure/backup/kopiur
   finalizers:
     - resources-finalizer.argocd.argoproj.io
 spec:
@@ -29,7 +28,6 @@ spec:
     syncOptions:
       - CreateNamespace=false
       - ServerSideApply=true
-      - RespectIgnoreDifferences=true
     retry:
       limit: 5
       backoff:
