@@ -1,4 +1,4 @@
-# Two copies on two `flash` disks (GPU worker + truenas-worker-01) for new databases; see docs/domains/storage/storage-tiers.md.
+# Two copies on two `flash` disks (GPU worker + asus-nuc-gen13) for new databases; see docs/domains/storage/storage-tiers.md.
 apiVersion: storage.k8s.io/v1
 kind: StorageClass
 metadata:
