@@ -21,7 +21,7 @@ spec:
         app: tile-server
       annotations:
         # Bump to force a ReplicaSet roll when only env changes — a stale field-manager can mask env diffs under SSA.
-        config-rev: "2026-11-28-rfc389-shadow"
+        config-rev: "2026-11-29-rfc389-state-pg"
     spec:
       priorityClassName: app-critical
       # No gpu-worker preference: after a drain moves workers off the GPU node, preferring gpu-worker
@@ -113,8 +113,8 @@ spec:
                 secretKeyRef:
                   name: radar-ng-telemetry
                   key: TELEMETRY_TOKEN
-            # RFC #389 shadow dual-write mode: mirror state -> Postgres (`radar` schema) and
-            # grids/tiles -> RustFS (`core/` prefix) while reads remain on disk (`*_READ_*=0`).
+            # RFC #389 Phase 1 live (state reads/writes on Postgres `radar` schema);
+            # grids/tiles remain in shadow dual-write (`*_READ_S3=0`) pending RustFS quota increase.
             - name: RADAR_STATE_DATABASE_URL
               valueFrom:
                 secretKeyRef:
@@ -123,7 +123,7 @@ spec:
             - name: RADAR_STATE_SCHEMA
               value: radar
             - name: RADAR_STATE_READ_PG
-              value: "0"
+              value: "1"
             - name: RADAR_S3_ENDPOINT
               value: http://192.168.10.133:30292
             - name: RADAR_S3_BUCKET
