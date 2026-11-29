@@ -58,9 +58,8 @@ class InklingPrestageTests(unittest.TestCase):
     def test_prestage_ships_the_component_manifest_byte_for_byte(self):
         self.assertIn('inkling-2-mini.json=models/thinkingmachines-inkling-2-mini/model-manifest.json',
                       self.prestage['files'])
-        component = yaml.safe_load((INKLING / 'kustomization.yaml').read_text())
-        self.assertEqual(component['configMapGenerator'],
-                         [{'name': 'vllm-scripts', 'behavior': 'merge', 'files': ['model-manifest.json']}])
+        patch = yaml.safe_load((INKLING / 'manifest-patch.yaml').read_text())
+        self.assertEqual(patch['data']['model-manifest.json'], (INKLING / 'model-manifest.json').read_text())
 
     def test_manifest_is_flat_pinned_and_matches_the_served_path(self):
         self.assertRegex(self.manifest['revision'], r'^[0-9a-f]{40}$')
