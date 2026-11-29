@@ -137,6 +137,48 @@ def test_unknown_image_after_all_deferrals_keeps_the_known_identity(fake, monkey
     assert lines == [] and Fake.calls == 8 and st['tested_key']['image'] == 'sha256:' + 'a' * 64
 
 
+def test_first_sighting_lookup_failure_announces_once(fake, monkeypatch):
+    known = ('sha256:' + 'a' * 64, '2026-11-29T05:00:19Z')
+    monkeypatch.setattr(watch, 'pod_identity', lambda: ('unknown', None))
+    st, posts = {}, []
+    for i in range(watch.MAX_DEFER + 1):
+        st, lines = watch.live(st, 1000 + i)
+        posts += lines[:1]
+    assert len(posts) == 1 and 'lookup failed: image' in posts[0] and st['posted_key']['image'] == 'unknown'
+    monkeypatch.setattr(watch, 'pod_identity', lambda: known)
+    st, lines = watch.live(st, 2000)
+    assert lines == [] and st['tested_key']['image'] == st['posted_key']['image'] == known[0]
+    st, lines = watch.live(st, 1000 + watch.RETEST_S + 10)
+    assert lines == [] and Fake.calls == 8  # daily retest of the same deployment stays quiet
+    monkeypatch.setattr(watch, 'pod_identity', lambda: ('sha256:' + 'b' * 64, None))
+    st, lines = watch.live(st, 1000 + watch.RETEST_S + 20)
+    assert 'new model or revision' in lines[0]
+
+
+def test_saved_null_version_recovers_without_a_new_announcement(fake):
+    st, lines = watch.live({}, 1000)
+    for k in ('tested_key', 'posted_key'):
+        st[k]['version'] = None  # state written before missing versions became "unknown"
+    st, lines = watch.live(st, 2000)
+    assert lines == [] and st['posted_key']['version'] == '0.35.0'
+    st, lines = watch.live(st, 1000 + watch.RETEST_S)
+    assert lines == []
+    assert watch.fill({'version': 'unknown'}, {'version': None}) == {'version': 'unknown'}
+
+
+def test_change_during_lookup_failure_announces_once(fake, monkeypatch):
+    st, lines = watch.live({}, 1000)
+    st['tested_key']['version'] = st['posted_key']['version'] = '0.34.9'  # pretend the last post was an older vLLM
+    monkeypatch.setattr(watch, 'pod_identity', lambda: ('unknown', None))
+    for i in range(watch.MAX_DEFER + 1):
+        st, lines = watch.live(st, 2000 + i)
+    assert 'new model or revision' in lines[0] and 'lookup failed: image' in lines[0]
+    assert st['posted_key']['image'] == 'unknown'  # the old image is not borrowed for the new revision
+    monkeypatch.setattr(watch, 'pod_identity', lambda: ('sha256:' + 'b' * 64, None))
+    st, lines = watch.live(st, 3000)
+    assert lines == [] and st['posted_key']['image'] == 'sha256:' + 'b' * 64
+
+
 def test_tool_call_cut_off_by_max_tokens_fails(fake, monkeypatch):
     call = {'function': {'name': 'get_weather', 'arguments': '{"city": "Paris"}'}}
     monkeypatch.setattr(watch, 'chat', lambda *a, **k: {'choices': [{'finish_reason': 'length', 'message': {
