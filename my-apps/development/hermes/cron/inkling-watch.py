@@ -322,6 +322,25 @@ def busy():
     return sum(float(m) for m in re.findall(r"^vllm:num_requests_(?:running|waiting)\{[^}]*\}\s+([0-9.e+]+)", text, re.M))
 
 
+def failed(k, v):
+    return v == "unknown" or (v is None and k in ("version", "image"))  # older state saved a missing version as None
+
+
+def fill(key, known):
+    """Replace a key's failed lookups with values from known that did not fail."""
+    def pick(k, v):
+        if not failed(k, v):
+            return v
+        return known[k] if not failed(k, known.get(k, "unknown")) else "unknown"
+    return {k: pick(k, v) for k, v in key.items()}
+
+
+def same_identity(a, b):
+    """Same deployment unless a field both sides looked up successfully differs."""
+    return bool(a and b) and all(a.get(k) == b.get(k) or failed(k, a.get(k)) or failed(k, b.get(k))
+                                 for k in ("id", "root", "version", "image"))
+
+
 def live(old, now_ts):
     """Returns (new live state, lines to post)."""
     st = dict(old)
@@ -338,39 +357,44 @@ def live(old, now_ts):
         return st, lines
     st["served"] = entry["id"]
     try:
-        ver = json.loads(http(f"{VLLM}/version", timeout=15)).get("version")
+        ver = json.loads(http(f"{VLLM}/version", timeout=15)).get("version") or "unknown"
     except Exception:
         ver = "unknown"
     image, started = pod_identity()
     prev = st.get("tested_key") or {}
-    key = {"id": entry["id"], "root": entry.get("root"), "version": ver, "image": image}
+    lookup_failed = "unknown" in (ver, image)
+    raw = {"id": entry["id"], "root": entry.get("root"), "version": ver, "image": image}
+    key = fill(raw, prev) if same_identity(raw, prev) else raw  # never borrow a field across a real change
+    ver, image = key["version"], key["image"]
     due = now_ts - st.get("tested_at", 0) >= RETEST_S
-    lookup_failed = "unknown" in (ver, image)  # an unknown field would read as a new identity when it recovers
-    same_model = (prev.get("id"), prev.get("root")) == (entry["id"], entry.get("root"))
-    if not due and (key == prev or (lookup_failed and same_model)):
+    if not due and same_identity(key, prev):
+        st.update(tested_key=fill(prev, key))  # a recovered lookup fills the gap silently
+        if st.get("posted_key"):
+            st["posted_key"] = fill(st["posted_key"], key)
         return st, []
     if (lookup_failed or busy() > 0) and st.get("defers", 0) < MAX_DEFER:
         st["defers"] = st.get("defers", 0) + 1
         return st, []
-    if lookup_failed and same_model:  # still unknown after the deferrals: keep the known fields
-        ver = prev["version"] if ver == "unknown" else ver
-        image = prev["image"] if image == "unknown" else image
-        key = {"id": entry["id"], "root": entry.get("root"), "version": ver, "image": image}
     results = run_smoke(entry, ver)
     flips = [n for n, r in results.items() if n in (st.get("results") or {}) and st["results"][n]["ok"] != r["ok"]]
     old_tps = st.get("posted_tps")
     tps = results["decode speed"].get("tps")
     speed_moved = bool(old_tps and tps and abs(tps - old_tps) / old_tps > SPEED_DELTA)
     st.update(served=entry["id"], tested_key=key, tested_at=now_ts, defers=0, results=results)
-    why = (["new model or revision"] if key != st.get("posted_key") else []) + \
+    new_identity = not same_identity(key, st.get("posted_key"))
+    if not new_identity:
+        st["posted_key"] = fill(st["posted_key"], key)
+    why = (["new model or revision"] if new_identity else []) + \
           ([f"pass/fail changed: {', '.join(flips)}"] if flips else []) + \
           ([f"decode speed {old_tps} -> {tps} tok/s"] if speed_moved else [])
     if not why:
         return st, []
-    st.update(posted_key=key, posted_tps=tps)
+    st.update(posted_key=key if new_identity else st["posted_key"], posted_tps=tps)
     rows = "\n".join(f"| {n} | {'pass' if r['ok'] else '**FAIL**'} | {r['detail']} |" for n, r in results.items())
+    missing = [k for k in ("version", "image") if key[k] == "unknown"]
     head = (f"**Inkling live smoke** ({'; '.join(why)}): `{entry['id']}` from `{entry.get('root')}`, vLLM {ver}, "
-            f"image `{image[:19]}…`, pod started {started}")
+            f"image `{image[:19]}…`, pod started {started}"
+            + (f" (lookup failed: {', '.join(missing)}; filled in silently when it recovers)" if missing else ""))
     return st, [head, "", "| Check | Result | Detail |", "|---|---|---|", rows]
 
 
