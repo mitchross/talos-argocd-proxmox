@@ -38,7 +38,7 @@ The [disaster recovery runbook](disaster-recovery.md) has the full procedure.
 | Add an app or learn how Argo CD finds it | [How ArgoCD deploys this repo](domains/argocd/argocd.md) |
 | Choose where an app's data lives | [Pick a StorageClass](domains/storage/storage-tiers.md) |
 | Add or fix a backup | [How kopiur backup and restore work](domains/storage/kopiur-backup-architecture.md) |
-| Run a Postgres database | [Run Postgres here](domains/cnpg/run-postgres-plain-english.md) |
+| Run a Postgres database | [Run Postgres here](domains/postgres/run-postgres-plain-english.md) |
 | Rebuild the cluster | [Disaster recovery runbook](disaster-recovery.md) |
 | Run a local LLM on your own GPUs | [Local AI starter kit](domains/ai-gpu/index.md) |
 

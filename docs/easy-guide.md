@@ -911,7 +911,7 @@ in [Part 5](#part-5-restore-before-bind).
 
 Databases use the same flow. Every database is a plain Postgres Deployment. Its
 PVC follows the same restore-before-bind path as every other PVC.
-[Run Postgres in plain English](domains/cnpg/run-postgres-plain-english.md) is
+[Run Postgres in plain English](domains/postgres/run-postgres-plain-english.md) is
 the guide for operating one.
 
 ### How do I add a backup to a new app?

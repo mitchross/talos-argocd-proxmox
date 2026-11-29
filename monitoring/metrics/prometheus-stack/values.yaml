@@ -6,7 +6,7 @@ crds:
   enabled: true
 defaultRules:
   disabled:
-    # Single-worker cluster: these demand N-1 failover headroom that cannot exist here.
+    # Homelab cluster with heterogeneous GPU/shed nodes: overcommit alerts are noisy here.
     KubeCPUOvercommit: true
     KubeMemoryOvercommit: true
     # Fires for every kept failed Job, even after the CronJob's next run succeeds.
