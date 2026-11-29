@@ -116,6 +116,19 @@ def test_identity_lookup_blip_is_not_a_new_revision(fake, monkeypatch):
     assert lines == [] and st['tested_key']['image'] == 'sha256:' + 'a' * 64
 
 
+def test_changed_version_with_unknown_image_waits_for_one_announcement(fake, monkeypatch):
+    st, lines = watch.live({}, 1000)
+    st['tested_key']['version'] = '0.34.9'  # pretend the last test ran on an older vLLM
+    monkeypatch.setattr(watch, 'pod_identity', lambda: ('unknown', None))
+    st, lines = watch.live(st, 2000)
+    assert lines == [] and Fake.calls == 4  # no test until the image is known again
+    monkeypatch.setattr(watch, 'pod_identity', lambda: ('sha256:' + 'a' * 64, '2026-11-29T05:00:19Z'))
+    st, lines = watch.live(st, 3000)
+    assert 'new model or revision' in lines[0] and Fake.calls == 8
+    st, lines = watch.live(st, 4000)
+    assert lines == []
+
+
 def test_needle_fails_without_the_code(fake, monkeypatch):
     monkeypatch.setattr(watch, 'needle_prompt', lambda: 'no code here')
     assert not watch.t_needle('inkling-2-mini')['ok']

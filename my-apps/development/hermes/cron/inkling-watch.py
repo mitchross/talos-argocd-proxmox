@@ -2,7 +2,8 @@
 """Watch Inkling 2 Mini on vLLM: upstream status and a live smoke test (no LLM).
 
 Prints only what changed and comments the same text on the tracking issue. Empty output = nothing new.
-The first run saves a baseline and prints nothing. --dry-run (or INKLING_WATCH_DRY_RUN=1) never comments.
+The first run saves a baseline and prints nothing. --dry-run (or INKLING_WATCH_DRY_RUN=1) never comments
+but still saves state, so run it with a scratch HERMES_HOME.
 Remove this job when Inkling runs on a stock vLLM release here, or the test ends.
 """
 import fcntl, json, os, re, subprocess, sys, time, urllib.error, urllib.request
@@ -341,14 +342,12 @@ def live(old, now_ts):
         ver = "unknown"
     image, started = pod_identity()
     prev = st.get("tested_key") or {}
-    if (prev.get("id"), prev.get("root")) == (entry["id"], entry.get("root")):  # a lookup blip is not a new revision
-        ver = prev["version"] if ver == "unknown" else ver
-        image = prev["image"] if image == "unknown" else image
     key = {"id": entry["id"], "root": entry.get("root"), "version": ver, "image": image}
-    new_identity = key != st.get("tested_key")
-    if not new_identity and now_ts - st.get("tested_at", 0) < RETEST_S:
-        return st, []
+    due = now_ts - st.get("tested_at", 0) >= RETEST_S
     lookup_failed = "unknown" in (ver, image)  # an unknown field would read as a new identity when it recovers
+    same_model = (prev.get("id"), prev.get("root")) == (entry["id"], entry.get("root"))
+    if not due and (key == prev or (lookup_failed and same_model)):
+        return st, []
     if (lookup_failed or busy() > 0) and st.get("defers", 0) < MAX_DEFER:
         st["defers"] = st.get("defers", 0) + 1
         return st, []
