@@ -14,38 +14,31 @@ ingress:
   - hostname: ingest-umami.vanillax.me
     service: https://cilium-gateway-gateway-external.gateway.svc.cluster.local:443
     originRequest:
-      noTLSVerify: true
       originServerName: ingest-umami.vanillax.me
   - hostname: libreddit.vanillax.me
     service: https://cilium-gateway-gateway-external.gateway.svc.cluster.local:443
     originRequest:
-      noTLSVerify: true
       originServerName: libreddit.vanillax.me
   - hostname: otel.vanillax.me
     service: https://cilium-gateway-gateway-external.gateway.svc.cluster.local:443
     originRequest:
-      noTLSVerify: true
       originServerName: otel.vanillax.me
   - hostname: radar-ng-api.vanillax.me
     service: https://cilium-gateway-gateway-external.gateway.svc.cluster.local:443
     originRequest:
-      noTLSVerify: true
       originServerName: radar-ng-api.vanillax.me
   - hostname: argocd-webhook.vanillax.me
     service: https://cilium-gateway-gateway-external.gateway.svc.cluster.local:443
     originRequest:
-      noTLSVerify: true
       originServerName: argocd-webhook.vanillax.me
   - hostname: radar.vanillax.me
     service: https://cilium-gateway-gateway-external.gateway.svc.cluster.local:443
     originRequest:
-      noTLSVerify: true
       originServerName: radar.vanillax.me
   # radar-ng Level II shadow API (radar-ng#293); JSON and tiles only, so skip the injector.
   - hostname: radar-l2-shadow.vanillax.me
     service: https://cilium-gateway-gateway-external.gateway.svc.cluster.local:443
     originRequest:
-      noTLSVerify: true
       originServerName: radar-l2-shadow.vanillax.me
   # Wildcard is intentional: only ExternalDNS-published hostnames reach the tunnel, internal
   # services have no Cloudflare DNS, and HTTPRoutes enforce hostnames.

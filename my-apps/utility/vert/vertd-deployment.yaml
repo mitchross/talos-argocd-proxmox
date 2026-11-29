@@ -30,14 +30,7 @@ spec:
             requests:
               cpu: 100m
               memory: 256Mi
+              gpu.intel.com/i915: 1
             limits:
               memory: 1Gi
-          volumeMounts:
-            - name: dev-dri
-              mountPath: /dev/dri
-              readOnly: true
-      volumes:
-        - name: dev-dri
-          hostPath:
-            path: /dev/dri
-            type: DirectoryOrCreate
+              gpu.intel.com/i915: 1
