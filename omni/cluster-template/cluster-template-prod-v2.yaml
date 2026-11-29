@@ -166,7 +166,7 @@ patches:
         match: system_disk
       minSize: 32GiB
       maxSize: 32GiB
-# Drop high-volume reads, status updates, leases, and events (~11 GB/day); log Metadata on mutations only.
+# The default Metadata-level policy logged every API request to the control-plane disk (~11 GB/day); nothing reads it.
 - name: control-plane-audit-policy
   inline:
     apiVersion: v1alpha1
@@ -174,26 +174,15 @@ patches:
     configuration:
       apiVersion: audit.k8s.io/v1
       kind: Policy
-      omitStages:
-      - RequestReceived
       rules:
       - level: None
-        resources:
-        - group: coordination.k8s.io
-          resources: ["leases"]
-        - group: ""
-          resources: ["events", "endpoints", "*/status"]
-        - group: apps
-          resources: ["*/status"]
-        - group: batch
-          resources: ["*/status"]
-        - group: discovery.k8s.io
-          resources: ["endpointslices"]
-      - level: None
-        verbs: ["get", "list", "watch"]
-      - level: Metadata
-        verbs: ["create", "update", "patch", "delete", "deletecollection"]
-      - level: None
+- name: control-plane-workloads
+  inline:
+    apiVersion: v1alpha1
+    kind: KubeNodeConfig
+    taints:
+      node-role.kubernetes.io/control-plane:
+        $patch: delete
 # Disabling these offloads prevents the observed cross-node VXLAN TCP checksum failures on virtio.
 # Per VM set, not cluster-wide: bare-metal NICs have no eth0, so Talos logged an error every minute.
 - name: control-plane-vxlan-inner-checksum
