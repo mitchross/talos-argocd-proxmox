@@ -1,4 +1,4 @@
-# Plain Postgres + kopiur hourly tier (gitea/postgres pattern); runbook: docs/domains/cnpg/run-postgres-plain-english.md
+# Plain Postgres + kopiur hourly tier (gitea/postgres pattern); runbook: docs/domains/postgres/run-postgres-plain-english.md
 apiVersion: apps/v1
 kind: Deployment
 metadata:

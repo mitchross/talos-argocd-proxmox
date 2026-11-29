@@ -191,7 +191,7 @@
       automerge: false,
     },
     {
-      description: 'Postgres images: never propose the next major. A data directory works with one major only; a major needs a planned dump and restore (docs/domains/cnpg/run-postgres-plain-english.md).',
+      description: 'Postgres images: never propose the next major. A data directory works with one major only; a major needs a planned dump and restore (docs/domains/postgres/run-postgres-plain-english.md).',
       matchPackageNames: ['postgres', 'docker.io/library/postgres', 'postgis/postgis', 'docker.io/postgis/postgis'],
       matchFileNames: ['**/postgres-19/**', 'my-apps/ai/langfuse/postgres-19.yaml', 'omni/pi-services/proxcenter/docker-compose.override.yml'],
       allowedVersions: '<20',
@@ -314,17 +314,6 @@
         'kubernetes:\\s*\\n(?:\\s*#[^\\n]*\\n)*\\s+version:\\s*(?<currentValue>v[0-9.]+)',
       ],
       depNameTemplate: 'ghcr.io/siderolabs/kubelet',
-      datasourceTemplate: 'docker',
-    },
-    {
-      description: 'K8sGPT operator CR image reference',
-      customType: 'regex',
-      managerFilePatterns: [
-        '/^monitoring/k8sgpt/.+\\.yaml$/',
-      ],
-      matchStrings: [
-        'repository:\\s*(?<depName>[^\\s]+)\\n\\s+version:\\s*"?(?<currentValue>[\\w.]+)(?:@(?<currentDigest>sha256:[a-f0-9]+))?',
-      ],
       datasourceTemplate: 'docker',
     },
     {

@@ -59,7 +59,7 @@ spec:
         automated:
           enabled: true
           prune: true
-          selfHeal: false
+          selfHeal: true
           allowEmpty: false
         syncOptions:
         - CreateNamespace=true

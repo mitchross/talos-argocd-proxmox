@@ -13,9 +13,8 @@ spec:
     kernelargs: []
     metavalues: []
     providerdata: |
-      # i5-8500T, 6 physical cores / 16 GiB on the host. 4 cores + 12 GiB keeps
-      # two cores and ~4 GiB for Proxmox, the provider agent, and qemu overhead
-      # so a 16 GiB box never reaches for swap.
+      # i5-8500T, 6 physical cores / 31 GiB on the host. 4 cores + 12 GiB keeps
+      # generous headroom for Proxmox, the provider agent, and qemu overhead.
       cores: 4
       sockets: 1
       memory: 12288

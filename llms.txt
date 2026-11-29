@@ -26,7 +26,7 @@ runs as app-owned Deployments backed up by kopiur; CNPG/Barman is retired.
   — backup and restore mechanics, per-PVC configuration, and verification.
 - [docs/domains/storage/kopiur-mover-permissions.md](docs/domains/storage/kopiur-mover-permissions.md)
   — mover permissions must match the data owner.
-- [docs/domains/cnpg/run-postgres-plain-english.md](docs/domains/cnpg/run-postgres-plain-english.md)
+- [docs/domains/postgres/run-postgres-plain-english.md](docs/domains/postgres/run-postgres-plain-english.md)
   — operating the app-owned databases.
 
 Do not use historical rebuild counts or retired operator procedures as current

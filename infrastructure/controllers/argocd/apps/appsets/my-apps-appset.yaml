@@ -105,12 +105,10 @@ spec:
         - /spec/dataSource
         - /spec/dataSourceRef
         - /spec/volumeName
-      # imagePullPolicy may differ from Git due to previous Kyverno admission mutation
+      # Kubernetes fills volumeClaimTemplates apiVersion/kind on live StatefulSets.
       - group: apps
         kind: StatefulSet
         jqPathExpressions:
-        - .spec.template.spec.containers[].imagePullPolicy
-        - .spec.template.spec.initContainers[].imagePullPolicy
         - .spec.volumeClaimTemplates[].apiVersion
         - .spec.volumeClaimTemplates[].kind
       # kopiur controller defaults these spec fields after apply → cosmetic

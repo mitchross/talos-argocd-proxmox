@@ -89,20 +89,6 @@ configs:
         - CiliumIdentity
         - CiliumEndpoint
         - CiliumEndpointSlice
-      - apiGroups:
-        - kyverno.io
-        - reports.kyverno.io
-        - wgpolicyk8s.io
-        kinds:
-        - PolicyReport
-        - ClusterPolicyReport
-        - EphemeralReport
-        - ClusterEphemeralReport
-        - AdmissionReport
-        - ClusterAdmissionReport
-        - BackgroundScanReport
-        - ClusterBackgroundScanReport
-        - UpdateRequest
     # Keep Helm inflation enabled for upstream charts. Kustomize's default
     # load restrictor remains active; no app should reference files outside
     # its own kustomization root.
@@ -244,8 +230,7 @@ configs:
       return hs
 # Argo CD server settings
 server:
-  # One schedulable worker / one physical failure domain: extra replicas do
-  # not add availability. Revisit when workers span multiple hosts.
+  # Single-operator homelab: one server replica is sufficient without Redis HA.
   replicas: 1
   env:
     - name: ARGOCD_GRPC_MAX_SIZE_MB
