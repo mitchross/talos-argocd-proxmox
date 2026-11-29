@@ -96,6 +96,24 @@ class InklingPrestageTests(unittest.TestCase):
                     with self.subTest(f'{name}/{c["name"]}'):
                         self.assertIn('/opt/prestage/inkling-2-mini.json', c['command'])
 
+    def test_hooks_mount_nothing_from_a_later_wave(self):
+        # #3948: a wave -1 hook mounting a wave 0 PVC hung the whole sync.
+        kustomization = yaml.safe_load((APP / 'kustomization.yaml').read_text())
+        wave = {}
+        for f in kustomization['resources']:
+            for d in load_all(APP / f):
+                notes = d['metadata'].get('annotations') or {}
+                wave[(d['kind'], d['metadata']['name'])] = int(notes.get('argocd.argoproj.io/sync-wave', '0'))
+        for g in kustomization['configMapGenerator']:
+            wave[('ConfigMap', g['name'])] = int(g['options']['annotations']['argocd.argoproj.io/sync-wave'])
+        for name, job in self.jobs.items():
+            hook_wave = int(job['metadata']['annotations']['argocd.argoproj.io/sync-wave'])
+            for v in job['spec']['template']['spec']['volumes']:
+                key = (('ConfigMap', v['configMap']['name']) if 'configMap' in v
+                       else ('PersistentVolumeClaim', v['persistentVolumeClaim']['claimName']))
+                with self.subTest(f'{name}/{key[1]}'):
+                    self.assertLessEqual(wave[key], hook_wave)
+
     def test_qwen_compile_cache_is_left_alone(self):
         self.assertEqual(self.ops[('replace', '/spec/template/spec/containers/0/volumeMounts/2/subPath')],
                          'inkling/torch_compile')
