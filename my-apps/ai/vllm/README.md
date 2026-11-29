@@ -37,6 +37,8 @@ While it is parked, three extra Sync hooks in `prestage-inkling-jobs.yaml` stage
 | `vllm-inkling-preflight` | 0 | Pulls the 10 GB image to the GPU node. With no GPU, it parses our flags with the image's own `vllm serve` parser and renders a chat with one tool from the staged tokenizer. |
 
 They read `vllm-prestage`, not `vllm-scripts`, so the serving pod keeps its spec and does not restart.
+The download and copy hooks run `scripts/prestage_cache.py`, which runs `model_cache.py` but fsyncs and drops the page cache every 256 MiB:
+a single 19.5 GB file streamed to NFS otherwise fills a 1 GiB hook's memory limit with dirty page cache and gets OOMKilled.
 The component's manifest and the `vllm-prestage` copy are the same file, so at the swap the marker already matches and nothing is copied again.
 `tiktoken/tokenizer.model` is left out because `model_cache.py` takes flat names only; the preflight shows whether `tokenizer.json` is enough.
 

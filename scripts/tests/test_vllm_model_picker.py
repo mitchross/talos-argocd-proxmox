@@ -91,7 +91,7 @@ class InklingPrestageTests(unittest.TestCase):
         for name, job in self.jobs.items():
             spec = job['spec']['template']['spec']
             for c in spec.get('initContainers', []) + spec['containers']:
-                if 'model_cache.py' in ' '.join(c.get('command', [])):
+                if re.search(r'(model|prestage)_cache\.py', ' '.join(c.get('command', []))):
                     with self.subTest(f'{name}/{c["name"]}'):
                         self.assertIn('/opt/prestage/inkling-2-mini.json', c['command'])
 
