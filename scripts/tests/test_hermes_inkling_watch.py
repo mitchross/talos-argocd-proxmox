@@ -1,0 +1,205 @@
+"""Guard the Inkling watch: silent baseline, change-only reports, and a smoke test exercised against a fake vLLM."""
+import fcntl
+import importlib.util
+import json
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+import pytest
+import yaml
+
+APP = Path(__file__).resolve().parents[2] / 'my-apps/development/hermes'
+spec = importlib.util.spec_from_file_location('inkling_watch', APP / 'cron/inkling-watch.py')
+watch = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(watch)
+
+
+class Fake:
+    """What the fake server serves; tests flip these."""
+    model = 'inkling-2-mini'
+    running = 0
+    tool_ok = True
+    calls = 0
+
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+    def _json(self, obj, code=200):
+        data = json.dumps(obj).encode()
+        self.send_response(code)
+        self.send_header('Content-Type', 'application/json')
+        self.send_header('Content-Length', str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def do_GET(self):
+        if self.path == '/v1/models':
+            self._json({'data': [{'id': Fake.model, 'root': '/models/x-ed40e7da625f', 'max_model_len': 262144}]})
+        elif self.path == '/version':
+            self._json({'version': '0.35.0'})
+        elif self.path == '/metrics':
+            body = f'vllm:num_requests_running{{engine="0"}} {Fake.running}.0\nvllm:num_requests_waiting{{engine="0"}} 0.0\n'.encode()
+            self.send_response(200)
+            self.send_header('Content-Length', str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+        else:
+            self._json({}, 404)
+
+    def do_POST(self):
+        Fake.calls += 1
+        req = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+        assert req['max_tokens'] == 2048
+        prompt = req['messages'][-1]['content']
+        if req.get('stream'):
+            answer = watch.NEEDLE if watch.NEEDLE in prompt else 'The bicycle began in 1817. ' * 20
+            self.send_response(200)
+            self.send_header('Content-Type', 'text/event-stream')
+            self.end_headers()
+            events = [{'choices': [{'delta': {'reasoning': 'thinking '}}]}]
+            events += [{'choices': [{'delta': {'content': w + ' '}}]} for w in answer.split()]
+            events += [{'choices': [{'delta': {}, 'finish_reason': 'stop'}]},
+                       {'choices': [], 'usage': {'prompt_tokens': len(prompt) // 4, 'completion_tokens': 60}}]
+            for ev in events:
+                self.wfile.write(f'data: {json.dumps(ev)}\n\n'.encode())
+            self.wfile.write(b'data: [DONE]\n\n')
+            return
+        if req.get('tools'):
+            calls = [{'id': 'c1', 'type': 'function', 'function': {
+                'name': 'get_weather', 'arguments': '{"city": "Paris"}' if Fake.tool_ok else 'not json'}}]
+            msg = {'role': 'assistant', 'content': None, 'reasoning': 'need the tool', 'tool_calls': calls}
+            return self._json({'choices': [{'message': msg, 'finish_reason': 'tool_calls'}]})
+        msg = {'role': 'assistant', 'content': '42', 'reasoning': '19 + 23 = 42'}
+        self._json({'choices': [{'message': msg, 'finish_reason': 'stop'}]})
+
+
+@pytest.fixture
+def fake(monkeypatch, tmp_path):
+    srv = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    monkeypatch.setattr(watch, 'VLLM', f'http://127.0.0.1:{srv.server_port}')
+    monkeypatch.setattr(watch, 'pod_identity', lambda: ('sha256:' + 'a' * 64, '2026-11-29T05:00:19Z'))
+    monkeypatch.setattr(watch, 'STATE', str(tmp_path / 'state/inkling-watch.json'))
+    Fake.model, Fake.running, Fake.tool_ok, Fake.calls = 'inkling-2-mini', 0, True, 0
+    yield srv
+    srv.shutdown()
+
+
+def test_smoke_functions_pass_against_fake_server(fake):
+    res = watch.run_smoke({'id': 'inkling-2-mini', 'max_model_len': 262144}, '0.35.0')
+    assert {n: r['ok'] for n, r in res.items()} == dict.fromkeys(
+        ['identity', 'chat', 'tool call', 'decode speed', 'needle 32K'], True)
+    assert res['decode speed']['tps'] > 0
+    assert int(res['needle 32K']['detail'].split()[0]) > 25000  # about 32K tokens at 4 chars a token
+
+
+def test_needle_fails_without_the_code(fake, monkeypatch):
+    monkeypatch.setattr(watch, 'needle_prompt', lambda: 'no code here')
+    assert not watch.t_needle('inkling-2-mini')['ok']
+
+
+def test_live_posts_on_speed_change_over_15_percent(fake, monkeypatch):
+    speed = {'tps': 100.0}
+    monkeypatch.setattr(watch, 't_speed', lambda m: {'ok': True, 'tps': speed['tps'], 'detail': ''})
+    st, lines = watch.live({}, 1000)
+    speed['tps'] = 90.0
+    st, lines = watch.live(st, 1000 + watch.RETEST_S)
+    assert lines == []
+    speed['tps'] = 80.0
+    st, lines = watch.live(st, 1000 + 2 * watch.RETEST_S)
+    assert 'decode speed 100.0 -> 80.0 tok/s' in lines[0]
+
+
+def test_live_posts_once_then_only_on_flip(fake, monkeypatch):
+    monkeypatch.setattr(watch, 'SPEED_DELTA', 1e9)  # local fake timing is noisy
+    st, lines = watch.live({}, 1000)
+    assert 'new model or revision' in lines[0] and '| tool call | pass |' in '\n'.join(lines)
+    st, lines = watch.live(st, 2000)
+    assert lines == [] and Fake.calls == 4  # not due again yet
+    st, lines = watch.live(st, 1000 + watch.RETEST_S)
+    assert lines == []  # daily retest, same results: quiet
+    Fake.tool_ok = False
+    st, lines = watch.live(st, 1000 + 2 * watch.RETEST_S)
+    assert 'pass/fail changed: tool call' in lines[0] and '| tool call | **FAIL** |' in '\n'.join(lines)
+
+
+def test_live_defers_while_busy_then_runs(fake):
+    Fake.running = 2
+    st = {}
+    for _ in range(watch.MAX_DEFER):
+        st, lines = watch.live(st, 1000)
+        assert lines == [] and Fake.calls == 0
+    st, lines = watch.live(st, 1000)
+    assert lines and Fake.calls == 4
+
+
+def test_live_skips_qwen_and_reports_when_inkling_goes_away(fake):
+    Fake.model = 'qwen3.8-27b'
+    assert watch.live({}, 1000) == ({'served': None}, [])
+    st, lines = watch.live({'served': 'inkling-2-mini'}, 1000)
+    assert lines == ['- Inkling is no longer served by vLLM (now: qwen3.8-27b).'] and Fake.calls == 0
+
+
+def test_live_keeps_state_when_vllm_is_down(monkeypatch):
+    monkeypatch.setattr(watch, 'VLLM', 'http://127.0.0.1:9')
+    assert watch.live({'served': 'inkling-2-mini'}, 1000) == ({'served': 'inkling-2-mini'}, [])
+
+
+def test_release_tag_with_the_fix_is_reported(monkeypatch):
+    def gh_api(path, jq=None):
+        if path.startswith('repos/vllm-project/vllm/tags'):
+            return '["v0.35.0", "v0.34.1", "v0.34.0", "v0.33.0"]'
+        return 'behind' if '/compare/v0.35.0...' in path else 'diverged'
+    monkeypatch.setattr(watch, 'gh_api', gh_api)
+    monkeypatch.setattr(watch, 'http_status', lambda url: 404)
+    old = {'checked': {'v0.34.0': False}, 'images': {}}
+    new = watch.vllm_tags(old)
+    assert new['checked'] == {'v0.34.0': False, 'v0.35.0': True, 'v0.34.1': False}  # v0.33.0 never compared
+    lines = watch.upstream_lines({'vllm': old}, {'vllm': new})
+    assert len(lines) == 1 and 'v0.35.0** (release)' in lines[0] and 'not published yet' in lines[0]
+    monkeypatch.setattr(watch, 'http_status', lambda url: 200)
+    newer = watch.vllm_tags(new)
+    assert watch.upstream_lines({'vllm': new}, {'vllm': newer}) == [
+        '- Image `vllm/vllm-openai:v0.35.0` (has the Inkling commit) is now published.']
+
+
+def test_recipe_ampere_entry_is_flagged():
+    base = {'min_vllm': '0.35.0', 'install_note': 'n', 'nightly': 'n', 'ampere': 'a', 'hardware': {'h100': 'verified'}}
+    grown = dict(base, hardware={'h100': 'verified', 'rtx3090': 'verified'})
+    lines = watch.upstream_lines({'recipe': base}, {'recipe': grown})
+    assert any('Ampere hardware: rtx3090' in l for l in lines)
+    assert watch.upstream_lines({'recipe': base}, {'recipe': dict(base)}) == []
+
+
+def test_source_errors_report_once_per_streak():
+    old = {}
+    for run in range(1, 6):
+        counts, lines = watch.error_lines(old, {'club': 'TimeoutExpired'})
+        old = {'fails': counts}
+        assert bool(lines) == (run == watch.FAILS_BEFORE_REPORT)
+    assert watch.error_lines(old, {}) == ({}, [])
+
+
+def test_main_first_run_silent_and_lock_skips(fake, monkeypatch, capsys, tmp_path):
+    Fake.model = 'qwen3.8-27b'
+    monkeypatch.setattr(watch, 'collect', lambda old: ({'issue': {'state': 'open'}}, {}))
+    monkeypatch.setattr('sys.argv', ['inkling-watch.py', '--dry-run'])
+    watch.main()
+    assert capsys.readouterr().out == '' and Path(watch.STATE).exists()
+    Path(watch.STATE).write_text(json.dumps({'live': {'served': 'inkling-2-mini'}}))
+    with open(watch.STATE + '.lock', 'w') as held:
+        fcntl.flock(held, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        watch.main()
+    assert capsys.readouterr().out == ''
+    watch.main()
+    assert 'no longer served' in capsys.readouterr().out
+
+
+def test_is_a_git_cron_job():
+    jobs = (APP / 'cron/jobs.txt').read_text()
+    assert 'inkling-watch|every 60m|inkling-watch.py|' in jobs
+    files = yaml.safe_load((APP / 'kustomization.yaml').read_text())['configMapGenerator']
+    assert any('cron-inkling-watch.py=cron/inkling-watch.py' in g.get('files', []) for g in files)

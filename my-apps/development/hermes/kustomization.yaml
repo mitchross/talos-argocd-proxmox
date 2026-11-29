@@ -47,6 +47,7 @@ configMapGenerator:
       - cron-jobs.txt=cron/jobs.txt
       - cron-upstream-watch.py=cron/upstream-watch.py
       - cron-strata-v31-watch.py=cron/strata-v31-watch.py
+      - cron-inkling-watch.py=cron/inkling-watch.py
       - cron-argo-rid-watch.py=cron/argo-rid-watch.py
       - cron-radar-kanban-unlock.py=cron/radar-kanban-unlock.py
       - cron-qwen-lab-doctor.py=cron/qwen-lab-doctor.py
