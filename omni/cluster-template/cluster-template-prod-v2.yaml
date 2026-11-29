@@ -594,6 +594,15 @@ patches:
         match: disk.model == "APPLE SSD SM0256" && !system_disk
       minSize: 200GB
       grow: true
+# Default 256-entry e1000e rings dropped 697k RX packets overnight under Longhorn backup bursts.
+- name: mini-pc-ultra-nic-rings
+  inline:
+    apiVersion: v1alpha1
+    kind: EthernetConfig
+    name: enp128s31f6
+    rings:
+      rx: 4096
+      tx: 4096
 ---
 # Dell Pro Micro QCM1250. Factory Windows on this NVMe is overwritten on install.
 kind: Machine
@@ -654,6 +663,15 @@ patches:
       kubeReserved:
         cpu: 250m
         memory: 512Mi
+# Match Intel NIC hardware max (4096 vs default 256) to prevent burst RX/TX ring drops.
+- name: hp-elite-gen12-nic-rings
+  inline:
+    apiVersion: v1alpha1
+    kind: EthernetConfig
+    name: eno1
+    rings:
+      rx: 4096
+      tx: 4096
 ---
 kind: Machine
 name: 8e57d492-b3b0-41c5-86a6-47c7c5516434
@@ -734,6 +752,15 @@ patches:
         match: '!system_disk && disk.model == "INTEL SSDSC2BA40"'
       minSize: 350GB
       grow: true
+# Match Intel NIC hardware max (4096 vs default 256) to prevent burst RX/TX ring drops.
+- name: asus-nuc-gen13-nic-rings
+  inline:
+    apiVersion: v1alpha1
+    kind: EthernetConfig
+    name: enp86s0
+    rings:
+      rx: 4096
+      tx: 4096
 ---
 kind: Machine
 name: e18a034e-f8b4-f5e3-960d-48210b7c0dda
