@@ -71,14 +71,14 @@ tests:
         alertname: KopiurBackupStale
         exp_alerts: []
   - name: stuck snapshots alert after 2h while terminal and short runs stay silent
-    interval: 10m
+    interval: 1m
     input_series:
       - series: kopiur_resource_phase{namespace="kopiur-system",exported_namespace="paperless-ngx",kind="Snapshot",policy="data",name="data-6h-stuck",phase="Running"}
-        values: '1+0x15'
+        values: '1+0x140'
       - series: kopiur_resource_phase{namespace="kopiur-system",exported_namespace="paperless-ngx",kind="Snapshot",policy="data",name="cluster-kopia-disc-1",phase="Discovered"}
-        values: '1+0x15'
+        values: '1+0x140'
       - series: kopiur_resource_phase{namespace="kopiur-system",exported_namespace="gitea",kind="Snapshot",policy="gitea-shared-storage",name="gitea-ok",phase="Succeeded"}
-        values: '1+0x15'
+        values: '1+0x140'
     alert_rule_test:
       - eval_time: 1h
         alertname: KopiurSnapshotStuck
