@@ -284,6 +284,7 @@ patches:
       node.vanillax.dev/pool: general
       topology.kubernetes.io/zone: hp-sff
       node.vanillax.dev/link: wired
+      storage.vanillax.dev/kopiur-clone-ok: "true"
     nodeIP:
       validSubnets:
       - 192.168.10.0/24
@@ -444,6 +445,7 @@ patches:
       node.vanillax.dev/gpu-class: rtx-3090
       node.vanillax.dev/pool: gpu
       topology.kubernetes.io/zone: house
+      storage.vanillax.dev/kopiur-clone-ok: "true"
 - name: longhorn-node-disks
   inline:
     apiVersion: v1alpha1
@@ -461,7 +463,7 @@ patches:
   inline:
     apiVersion: v1alpha1
     kind: KubeletConfig
-    image: ghcr.io/siderolabs/kubelet:v1.37.2
+    image: ghcr.io/siderolabs/kubelet:v1.37.3
     config:
       serializeImagePulls: false
       maxPods: 250
