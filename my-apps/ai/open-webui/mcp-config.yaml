@@ -27,7 +27,7 @@ spec:
                     operator: DoesNotExist
       containers:
       - name: mcpo-multi
-        image: ghcr.io/open-webui/mcpo:main@sha256:569ea417d1f15cfd9e18455f4df236f2e77f6d7280fecfc0044900f91f26adbb
+        image: ghcr.io/open-webui/mcpo:main@sha256:ad9bb617e57476c0e78b37e0b83a657e70b0760f40ff53cb9eec1c864e565bd2
         ports:
         - containerPort: 8001
           name: http
