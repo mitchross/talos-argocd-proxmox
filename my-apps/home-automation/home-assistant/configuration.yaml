@@ -66,7 +66,12 @@ prometheus:
       - sensor.nas_psu_*
       - sensor.truenas_*
       - sensor.hp_sff_*
-      - sensor.hp_elite_*
+      - sensor.network_switches_*
+      - sensor.mini_pcs_*
+      - sensor.mini_elite_g13_*
+      - sensor.mini_elite_g12_*
+      - sensor.mini_dell_ultra_*
+      - sensor.mini_nuc_13_*
       - sensor.gaming_pc_*
       - sensor.macbook_*
       # Solar-fed shed plug: watts/kWh only, no cost sensors.
@@ -386,9 +391,55 @@ sensor:
     max_sub_interval:
       minutes: 1
   - platform: integration
-    source: sensor.hp_elite_current_consumption
-    name: "HP Elite Energy"
+    source: sensor.network_switches_current_consumption
+    name: "Network Switches Energy"
+    unique_id: network_switches_energy
+    unit_prefix: k
+    round: 3
+    method: left
+    max_sub_interval:
+      minutes: 1
+  - platform: integration
+    source: sensor.mini_pcs_total_power
+    # unique_id kept on purpose so the old hp_elite long-term statistics carry on
+    name: "Mini PCs Energy"
     unique_id: hp_elite_energy
+    unit_prefix: k
+    round: 3
+    method: left
+    max_sub_interval:
+      minutes: 1
+  - platform: integration
+    source: sensor.mini_elite_g13_current_consumption
+    name: "Mini Elite G13 Energy"
+    unique_id: mini_elite_g13_energy
+    unit_prefix: k
+    round: 3
+    method: left
+    max_sub_interval:
+      minutes: 1
+  - platform: integration
+    source: sensor.mini_elite_g12_current_consumption
+    name: "Mini Elite G12 Energy"
+    unique_id: mini_elite_g12_energy
+    unit_prefix: k
+    round: 3
+    method: left
+    max_sub_interval:
+      minutes: 1
+  - platform: integration
+    source: sensor.mini_dell_ultra_current_consumption
+    name: "Mini Dell Ultra Energy"
+    unique_id: mini_dell_ultra_energy
+    unit_prefix: k
+    round: 3
+    method: left
+    max_sub_interval:
+      minutes: 1
+  - platform: integration
+    source: sensor.mini_nuc_13_current_consumption
+    name: "Mini NUC 13 Energy"
+    unique_id: mini_nuc_13_energy
     unit_prefix: k
     round: 3
     method: left
@@ -487,9 +538,55 @@ sensor:
     max_sub_interval:
       minutes: 1
   - platform: integration
-    source: sensor.hp_elite_cost_rate
-    name: "HP Elite Cost"
+    source: sensor.network_switches_cost_rate
+    name: "Network Switches Cost"
+    unique_id: network_switches_cost
+    unit_time: h
+    round: 4
+    method: left
+    max_sub_interval:
+      minutes: 1
+  - platform: integration
+    source: sensor.mini_pcs_cost_rate
+    # unique_id kept on purpose so the old hp_elite long-term statistics carry on
+    name: "Mini PCs Cost"
     unique_id: hp_elite_cost
+    unit_time: h
+    round: 4
+    method: left
+    max_sub_interval:
+      minutes: 1
+  - platform: integration
+    source: sensor.mini_elite_g13_cost_rate
+    name: "Mini Elite G13 Cost"
+    unique_id: mini_elite_g13_cost
+    unit_time: h
+    round: 4
+    method: left
+    max_sub_interval:
+      minutes: 1
+  - platform: integration
+    source: sensor.mini_elite_g12_cost_rate
+    name: "Mini Elite G12 Cost"
+    unique_id: mini_elite_g12_cost
+    unit_time: h
+    round: 4
+    method: left
+    max_sub_interval:
+      minutes: 1
+  - platform: integration
+    source: sensor.mini_dell_ultra_cost_rate
+    name: "Mini Dell Ultra Cost"
+    unique_id: mini_dell_ultra_cost
+    unit_time: h
+    round: 4
+    method: left
+    max_sub_interval:
+      minutes: 1
+  - platform: integration
+    source: sensor.mini_nuc_13_cost_rate
+    name: "Mini NUC 13 Cost"
+    unique_id: mini_nuc_13_cost
     unit_time: h
     round: 4
     method: left
@@ -677,22 +774,107 @@ utility_meter:
     name: "HP SFF Energy Yearly"
     source: sensor.hp_sff_energy
     cycle: yearly
-  # All Mini PCs (plug renamed from HP Elite; hp_elite_* prefix kept for history)
-  hp_elite_energy_daily:
-    name: "HP Elite Energy Daily"
-    source: sensor.hp_elite_energy
+  # Network Switches
+  network_switches_energy_daily:
+    name: "Network Switches Energy Daily"
+    source: sensor.network_switches_energy
     cycle: daily
-  hp_elite_energy_weekly:
-    name: "HP Elite Energy Weekly"
-    source: sensor.hp_elite_energy
+  network_switches_energy_weekly:
+    name: "Network Switches Energy Weekly"
+    source: sensor.network_switches_energy
     cycle: weekly
-  hp_elite_energy_monthly:
-    name: "HP Elite Energy Monthly"
-    source: sensor.hp_elite_energy
+  network_switches_energy_monthly:
+    name: "Network Switches Energy Monthly"
+    source: sensor.network_switches_energy
     cycle: monthly
-  hp_elite_energy_yearly:
-    name: "HP Elite Energy Yearly"
-    source: sensor.hp_elite_energy
+  network_switches_energy_yearly:
+    name: "Network Switches Energy Yearly"
+    source: sensor.network_switches_energy
+    cycle: yearly
+  # Mini PCs
+  mini_pcs_energy_daily:
+    name: "Mini PCs Energy Daily"
+    source: sensor.mini_pcs_energy
+    cycle: daily
+  mini_pcs_energy_weekly:
+    name: "Mini PCs Energy Weekly"
+    source: sensor.mini_pcs_energy
+    cycle: weekly
+  mini_pcs_energy_monthly:
+    name: "Mini PCs Energy Monthly"
+    source: sensor.mini_pcs_energy
+    cycle: monthly
+  mini_pcs_energy_yearly:
+    name: "Mini PCs Energy Yearly"
+    source: sensor.mini_pcs_energy
+    cycle: yearly
+  # Mini Elite G13
+  mini_elite_g13_energy_daily:
+    name: "Mini Elite G13 Energy Daily"
+    source: sensor.mini_elite_g13_energy
+    cycle: daily
+  mini_elite_g13_energy_weekly:
+    name: "Mini Elite G13 Energy Weekly"
+    source: sensor.mini_elite_g13_energy
+    cycle: weekly
+  mini_elite_g13_energy_monthly:
+    name: "Mini Elite G13 Energy Monthly"
+    source: sensor.mini_elite_g13_energy
+    cycle: monthly
+  mini_elite_g13_energy_yearly:
+    name: "Mini Elite G13 Energy Yearly"
+    source: sensor.mini_elite_g13_energy
+    cycle: yearly
+  # Mini Elite G12
+  mini_elite_g12_energy_daily:
+    name: "Mini Elite G12 Energy Daily"
+    source: sensor.mini_elite_g12_energy
+    cycle: daily
+  mini_elite_g12_energy_weekly:
+    name: "Mini Elite G12 Energy Weekly"
+    source: sensor.mini_elite_g12_energy
+    cycle: weekly
+  mini_elite_g12_energy_monthly:
+    name: "Mini Elite G12 Energy Monthly"
+    source: sensor.mini_elite_g12_energy
+    cycle: monthly
+  mini_elite_g12_energy_yearly:
+    name: "Mini Elite G12 Energy Yearly"
+    source: sensor.mini_elite_g12_energy
+    cycle: yearly
+  # Mini Dell Ultra
+  mini_dell_ultra_energy_daily:
+    name: "Mini Dell Ultra Energy Daily"
+    source: sensor.mini_dell_ultra_energy
+    cycle: daily
+  mini_dell_ultra_energy_weekly:
+    name: "Mini Dell Ultra Energy Weekly"
+    source: sensor.mini_dell_ultra_energy
+    cycle: weekly
+  mini_dell_ultra_energy_monthly:
+    name: "Mini Dell Ultra Energy Monthly"
+    source: sensor.mini_dell_ultra_energy
+    cycle: monthly
+  mini_dell_ultra_energy_yearly:
+    name: "Mini Dell Ultra Energy Yearly"
+    source: sensor.mini_dell_ultra_energy
+    cycle: yearly
+  # Mini NUC 13
+  mini_nuc_13_energy_daily:
+    name: "Mini NUC 13 Energy Daily"
+    source: sensor.mini_nuc_13_energy
+    cycle: daily
+  mini_nuc_13_energy_weekly:
+    name: "Mini NUC 13 Energy Weekly"
+    source: sensor.mini_nuc_13_energy
+    cycle: weekly
+  mini_nuc_13_energy_monthly:
+    name: "Mini NUC 13 Energy Monthly"
+    source: sensor.mini_nuc_13_energy
+    cycle: monthly
+  mini_nuc_13_energy_yearly:
+    name: "Mini NUC 13 Energy Yearly"
+    source: sensor.mini_nuc_13_energy
     cycle: yearly
   # Gaming PC
   gaming_pc_energy_daily:
@@ -866,22 +1048,107 @@ utility_meter:
     name: "HP SFF Cost Yearly"
     source: sensor.hp_sff_cost
     cycle: yearly
-  # All Mini PCs (plug renamed from HP Elite; hp_elite_* prefix kept for history)
-  hp_elite_cost_daily:
-    name: "HP Elite Cost Daily"
-    source: sensor.hp_elite_cost
+  # Network Switches
+  network_switches_cost_daily:
+    name: "Network Switches Cost Daily"
+    source: sensor.network_switches_cost
     cycle: daily
-  hp_elite_cost_weekly:
-    name: "HP Elite Cost Weekly"
-    source: sensor.hp_elite_cost
+  network_switches_cost_weekly:
+    name: "Network Switches Cost Weekly"
+    source: sensor.network_switches_cost
     cycle: weekly
-  hp_elite_cost_monthly:
-    name: "HP Elite Cost Monthly"
-    source: sensor.hp_elite_cost
+  network_switches_cost_monthly:
+    name: "Network Switches Cost Monthly"
+    source: sensor.network_switches_cost
     cycle: monthly
-  hp_elite_cost_yearly:
-    name: "HP Elite Cost Yearly"
-    source: sensor.hp_elite_cost
+  network_switches_cost_yearly:
+    name: "Network Switches Cost Yearly"
+    source: sensor.network_switches_cost
+    cycle: yearly
+  # Mini PCs
+  mini_pcs_cost_daily:
+    name: "Mini PCs Cost Daily"
+    source: sensor.mini_pcs_cost
+    cycle: daily
+  mini_pcs_cost_weekly:
+    name: "Mini PCs Cost Weekly"
+    source: sensor.mini_pcs_cost
+    cycle: weekly
+  mini_pcs_cost_monthly:
+    name: "Mini PCs Cost Monthly"
+    source: sensor.mini_pcs_cost
+    cycle: monthly
+  mini_pcs_cost_yearly:
+    name: "Mini PCs Cost Yearly"
+    source: sensor.mini_pcs_cost
+    cycle: yearly
+  # Mini Elite G13
+  mini_elite_g13_cost_daily:
+    name: "Mini Elite G13 Cost Daily"
+    source: sensor.mini_elite_g13_cost
+    cycle: daily
+  mini_elite_g13_cost_weekly:
+    name: "Mini Elite G13 Cost Weekly"
+    source: sensor.mini_elite_g13_cost
+    cycle: weekly
+  mini_elite_g13_cost_monthly:
+    name: "Mini Elite G13 Cost Monthly"
+    source: sensor.mini_elite_g13_cost
+    cycle: monthly
+  mini_elite_g13_cost_yearly:
+    name: "Mini Elite G13 Cost Yearly"
+    source: sensor.mini_elite_g13_cost
+    cycle: yearly
+  # Mini Elite G12
+  mini_elite_g12_cost_daily:
+    name: "Mini Elite G12 Cost Daily"
+    source: sensor.mini_elite_g12_cost
+    cycle: daily
+  mini_elite_g12_cost_weekly:
+    name: "Mini Elite G12 Cost Weekly"
+    source: sensor.mini_elite_g12_cost
+    cycle: weekly
+  mini_elite_g12_cost_monthly:
+    name: "Mini Elite G12 Cost Monthly"
+    source: sensor.mini_elite_g12_cost
+    cycle: monthly
+  mini_elite_g12_cost_yearly:
+    name: "Mini Elite G12 Cost Yearly"
+    source: sensor.mini_elite_g12_cost
+    cycle: yearly
+  # Mini Dell Ultra
+  mini_dell_ultra_cost_daily:
+    name: "Mini Dell Ultra Cost Daily"
+    source: sensor.mini_dell_ultra_cost
+    cycle: daily
+  mini_dell_ultra_cost_weekly:
+    name: "Mini Dell Ultra Cost Weekly"
+    source: sensor.mini_dell_ultra_cost
+    cycle: weekly
+  mini_dell_ultra_cost_monthly:
+    name: "Mini Dell Ultra Cost Monthly"
+    source: sensor.mini_dell_ultra_cost
+    cycle: monthly
+  mini_dell_ultra_cost_yearly:
+    name: "Mini Dell Ultra Cost Yearly"
+    source: sensor.mini_dell_ultra_cost
+    cycle: yearly
+  # Mini NUC 13
+  mini_nuc_13_cost_daily:
+    name: "Mini NUC 13 Cost Daily"
+    source: sensor.mini_nuc_13_cost
+    cycle: daily
+  mini_nuc_13_cost_weekly:
+    name: "Mini NUC 13 Cost Weekly"
+    source: sensor.mini_nuc_13_cost
+    cycle: weekly
+  mini_nuc_13_cost_monthly:
+    name: "Mini NUC 13 Cost Monthly"
+    source: sensor.mini_nuc_13_cost
+    cycle: monthly
+  mini_nuc_13_cost_yearly:
+    name: "Mini NUC 13 Cost Yearly"
+    source: sensor.mini_nuc_13_cost
     cycle: yearly
   # Gaming PC
   gaming_pc_cost_daily:
@@ -1365,13 +1632,15 @@ template:
              and states('sensor.nas_psu_current_consumption') not in ['unknown','unavailable']
              and states('sensor.truenas_current_consumption') not in ['unknown','unavailable']
              and states('sensor.hp_sff_current_consumption') not in ['unknown','unavailable']
-             and states('sensor.hp_elite_current_consumption') not in ['unknown','unavailable'] }}
+             and states('sensor.network_switches_current_consumption') not in ['unknown','unavailable']
+             and states('sensor.mini_pcs_total_power') not in ['unknown','unavailable'] }}
         state: >
           {{ (states('sensor.threadripper_current_consumption') | float(0)
             + states('sensor.nas_psu_current_consumption') | float(0)
             + states('sensor.truenas_current_consumption') | float(0)
             + states('sensor.hp_sff_current_consumption') | float(0)
-            + states('sensor.hp_elite_current_consumption') | float(0)) | round(1) }}
+            + states('sensor.network_switches_current_consumption') | float(0)
+            + states('sensor.mini_pcs_total_power') | float(0)) | round(1) }}
 
       - name: "Office Total Power"
         unique_id: office_total_power
@@ -1395,7 +1664,8 @@ template:
              and states('sensor.nas_psu_current_consumption') not in ['unknown','unavailable']
              and states('sensor.truenas_current_consumption') not in ['unknown','unavailable']
              and states('sensor.hp_sff_current_consumption') not in ['unknown','unavailable']
-             and states('sensor.hp_elite_current_consumption') not in ['unknown','unavailable']
+             and states('sensor.network_switches_current_consumption') not in ['unknown','unavailable']
+             and states('sensor.mini_pcs_total_power') not in ['unknown','unavailable']
              and states('sensor.gaming_pc_current_consumption') not in ['unknown','unavailable']
              and states('sensor.macbook_current_consumption') not in ['unknown','unavailable'] }}
         state: >
@@ -1403,9 +1673,27 @@ template:
             + states('sensor.nas_psu_current_consumption') | float(0)
             + states('sensor.truenas_current_consumption') | float(0)
             + states('sensor.hp_sff_current_consumption') | float(0)
-            + states('sensor.hp_elite_current_consumption') | float(0)
+            + states('sensor.network_switches_current_consumption') | float(0)
+            + states('sensor.mini_pcs_total_power') | float(0)
             + states('sensor.gaming_pc_current_consumption') | float(0)
             + states('sensor.macbook_current_consumption') | float(0)) | round(1) }}
+
+      # ----- the four minis on the P316M strip (sum of its outlets) -----
+      - name: "Mini PCs Total Power"
+        unique_id: mini_pcs_total_power
+        unit_of_measurement: "W"
+        device_class: power
+        state_class: measurement
+        availability: >
+          {{ states('sensor.mini_elite_g13_current_consumption') not in ['unknown','unavailable']
+             and states('sensor.mini_elite_g12_current_consumption') not in ['unknown','unavailable']
+             and states('sensor.mini_dell_ultra_current_consumption') not in ['unknown','unavailable']
+             and states('sensor.mini_nuc_13_current_consumption') not in ['unknown','unavailable'] }}
+        state: >
+          {{ (states('sensor.mini_elite_g13_current_consumption') | float(0)
+            + states('sensor.mini_elite_g12_current_consumption') | float(0)
+            + states('sensor.mini_dell_ultra_current_consumption') | float(0)
+            + states('sensor.mini_nuc_13_current_consumption') | float(0)) | round(1) }}
 
       # ----- live USD/h cost-rate (power_kW * current all-in rate) -----
       - name: "Homelab Cost Rate"
@@ -1478,14 +1766,64 @@ template:
           {{ (states('sensor.hp_sff_current_consumption') | float(0) / 1000
             * states('sensor.current_electricity_rate') | float(0)) | round(4) }}
 
-      - name: "HP Elite Cost Rate"
-        unique_id: hp_elite_cost_rate
+      - name: "Network Switches Cost Rate"
+        unique_id: network_switches_cost_rate
         unit_of_measurement: "USD/h"
         state_class: measurement
         icon: mdi:cash-fast
-        availability: "{{ has_value('sensor.hp_elite_current_consumption') and has_value('sensor.current_electricity_rate') }}"
+        availability: "{{ has_value('sensor.network_switches_current_consumption') and has_value('sensor.current_electricity_rate') }}"
         state: >
-          {{ (states('sensor.hp_elite_current_consumption') | float(0) / 1000
+          {{ (states('sensor.network_switches_current_consumption') | float(0) / 1000
+            * states('sensor.current_electricity_rate') | float(0)) | round(4) }}
+
+      - name: "Mini PCs Cost Rate"
+        unique_id: mini_pcs_cost_rate
+        unit_of_measurement: "USD/h"
+        state_class: measurement
+        icon: mdi:cash-fast
+        availability: "{{ has_value('sensor.mini_pcs_total_power') and has_value('sensor.current_electricity_rate') }}"
+        state: >
+          {{ (states('sensor.mini_pcs_total_power') | float(0) / 1000
+            * states('sensor.current_electricity_rate') | float(0)) | round(4) }}
+
+      - name: "Mini Elite G13 Cost Rate"
+        unique_id: mini_elite_g13_cost_rate
+        unit_of_measurement: "USD/h"
+        state_class: measurement
+        icon: mdi:cash-fast
+        availability: "{{ has_value('sensor.mini_elite_g13_current_consumption') and has_value('sensor.current_electricity_rate') }}"
+        state: >
+          {{ (states('sensor.mini_elite_g13_current_consumption') | float(0) / 1000
+            * states('sensor.current_electricity_rate') | float(0)) | round(4) }}
+
+      - name: "Mini Elite G12 Cost Rate"
+        unique_id: mini_elite_g12_cost_rate
+        unit_of_measurement: "USD/h"
+        state_class: measurement
+        icon: mdi:cash-fast
+        availability: "{{ has_value('sensor.mini_elite_g12_current_consumption') and has_value('sensor.current_electricity_rate') }}"
+        state: >
+          {{ (states('sensor.mini_elite_g12_current_consumption') | float(0) / 1000
+            * states('sensor.current_electricity_rate') | float(0)) | round(4) }}
+
+      - name: "Mini Dell Ultra Cost Rate"
+        unique_id: mini_dell_ultra_cost_rate
+        unit_of_measurement: "USD/h"
+        state_class: measurement
+        icon: mdi:cash-fast
+        availability: "{{ has_value('sensor.mini_dell_ultra_current_consumption') and has_value('sensor.current_electricity_rate') }}"
+        state: >
+          {{ (states('sensor.mini_dell_ultra_current_consumption') | float(0) / 1000
+            * states('sensor.current_electricity_rate') | float(0)) | round(4) }}
+
+      - name: "Mini NUC 13 Cost Rate"
+        unique_id: mini_nuc_13_cost_rate
+        unit_of_measurement: "USD/h"
+        state_class: measurement
+        icon: mdi:cash-fast
+        availability: "{{ has_value('sensor.mini_nuc_13_current_consumption') and has_value('sensor.current_electricity_rate') }}"
+        state: >
+          {{ (states('sensor.mini_nuc_13_current_consumption') | float(0) / 1000
             * states('sensor.current_electricity_rate') | float(0)) | round(4) }}
 
       - name: "Gaming PC Cost Rate"
@@ -1665,23 +2003,113 @@ template:
         state: >
           {{ state_attr('sensor.hp_sff_energy_monthly', 'last_period') | float(0) | round(3) }}
 
-      - name: "HP Elite Cost Last Month"
-        unique_id: hp_elite_cost_last_month
+      - name: "Network Switches Cost Last Month"
+        unique_id: network_switches_cost_last_month
         unit_of_measurement: "USD"
         icon: mdi:calendar-check
         availability: >
-          {{ is_number(state_attr('sensor.hp_elite_cost_monthly', 'last_period')) }}
+          {{ is_number(state_attr('sensor.network_switches_cost_monthly', 'last_period')) }}
         state: >
-          {{ state_attr('sensor.hp_elite_cost_monthly', 'last_period') | float(0) | round(4) }}
+          {{ state_attr('sensor.network_switches_cost_monthly', 'last_period') | float(0) | round(4) }}
 
-      - name: "HP Elite Energy Last Month"
-        unique_id: hp_elite_energy_last_month
+      - name: "Mini PCs Cost Last Month"
+        unique_id: mini_pcs_cost_last_month
+        unit_of_measurement: "USD"
+        icon: mdi:calendar-check
+        availability: >
+          {{ is_number(state_attr('sensor.mini_pcs_cost_monthly', 'last_period')) }}
+        state: >
+          {{ state_attr('sensor.mini_pcs_cost_monthly', 'last_period') | float(0) | round(4) }}
+
+      - name: "Mini Elite G13 Cost Last Month"
+        unique_id: mini_elite_g13_cost_last_month
+        unit_of_measurement: "USD"
+        icon: mdi:calendar-check
+        availability: >
+          {{ is_number(state_attr('sensor.mini_elite_g13_cost_monthly', 'last_period')) }}
+        state: >
+          {{ state_attr('sensor.mini_elite_g13_cost_monthly', 'last_period') | float(0) | round(4) }}
+
+      - name: "Mini Elite G12 Cost Last Month"
+        unique_id: mini_elite_g12_cost_last_month
+        unit_of_measurement: "USD"
+        icon: mdi:calendar-check
+        availability: >
+          {{ is_number(state_attr('sensor.mini_elite_g12_cost_monthly', 'last_period')) }}
+        state: >
+          {{ state_attr('sensor.mini_elite_g12_cost_monthly', 'last_period') | float(0) | round(4) }}
+
+      - name: "Mini Dell Ultra Cost Last Month"
+        unique_id: mini_dell_ultra_cost_last_month
+        unit_of_measurement: "USD"
+        icon: mdi:calendar-check
+        availability: >
+          {{ is_number(state_attr('sensor.mini_dell_ultra_cost_monthly', 'last_period')) }}
+        state: >
+          {{ state_attr('sensor.mini_dell_ultra_cost_monthly', 'last_period') | float(0) | round(4) }}
+
+      - name: "Mini NUC 13 Cost Last Month"
+        unique_id: mini_nuc_13_cost_last_month
+        unit_of_measurement: "USD"
+        icon: mdi:calendar-check
+        availability: >
+          {{ is_number(state_attr('sensor.mini_nuc_13_cost_monthly', 'last_period')) }}
+        state: >
+          {{ state_attr('sensor.mini_nuc_13_cost_monthly', 'last_period') | float(0) | round(4) }}
+
+      - name: "Network Switches Energy Last Month"
+        unique_id: network_switches_energy_last_month
         unit_of_measurement: "kWh"
         device_class: energy
         availability: >
-          {{ is_number(state_attr('sensor.hp_elite_energy_monthly', 'last_period')) }}
+          {{ is_number(state_attr('sensor.network_switches_energy_monthly', 'last_period')) }}
         state: >
-          {{ state_attr('sensor.hp_elite_energy_monthly', 'last_period') | float(0) | round(3) }}
+          {{ state_attr('sensor.network_switches_energy_monthly', 'last_period') | float(0) | round(3) }}
+
+      - name: "Mini PCs Energy Last Month"
+        unique_id: mini_pcs_energy_last_month
+        unit_of_measurement: "kWh"
+        device_class: energy
+        availability: >
+          {{ is_number(state_attr('sensor.mini_pcs_energy_monthly', 'last_period')) }}
+        state: >
+          {{ state_attr('sensor.mini_pcs_energy_monthly', 'last_period') | float(0) | round(3) }}
+
+      - name: "Mini Elite G13 Energy Last Month"
+        unique_id: mini_elite_g13_energy_last_month
+        unit_of_measurement: "kWh"
+        device_class: energy
+        availability: >
+          {{ is_number(state_attr('sensor.mini_elite_g13_energy_monthly', 'last_period')) }}
+        state: >
+          {{ state_attr('sensor.mini_elite_g13_energy_monthly', 'last_period') | float(0) | round(3) }}
+
+      - name: "Mini Elite G12 Energy Last Month"
+        unique_id: mini_elite_g12_energy_last_month
+        unit_of_measurement: "kWh"
+        device_class: energy
+        availability: >
+          {{ is_number(state_attr('sensor.mini_elite_g12_energy_monthly', 'last_period')) }}
+        state: >
+          {{ state_attr('sensor.mini_elite_g12_energy_monthly', 'last_period') | float(0) | round(3) }}
+
+      - name: "Mini Dell Ultra Energy Last Month"
+        unique_id: mini_dell_ultra_energy_last_month
+        unit_of_measurement: "kWh"
+        device_class: energy
+        availability: >
+          {{ is_number(state_attr('sensor.mini_dell_ultra_energy_monthly', 'last_period')) }}
+        state: >
+          {{ state_attr('sensor.mini_dell_ultra_energy_monthly', 'last_period') | float(0) | round(3) }}
+
+      - name: "Mini NUC 13 Energy Last Month"
+        unique_id: mini_nuc_13_energy_last_month
+        unit_of_measurement: "kWh"
+        device_class: energy
+        availability: >
+          {{ is_number(state_attr('sensor.mini_nuc_13_energy_monthly', 'last_period')) }}
+        state: >
+          {{ state_attr('sensor.mini_nuc_13_energy_monthly', 'last_period') | float(0) | round(3) }}
 
       - name: "Gaming PC Cost Last Month"
         unique_id: gaming_pc_cost_last_month
@@ -1773,15 +2201,70 @@ template:
             {{ (states('sensor.hp_sff_current_consumption') | float(0) / total * 100) | round(1) }}
           {% else %}0{% endif %}
 
-      - name: "HP Elite Power Share"
-        unique_id: hp_elite_power_share
+      - name: "Network Switches Power Share"
+        unique_id: network_switches_power_share
         unit_of_measurement: "%"
         state_class: measurement
         icon: mdi:chart-pie
         state: >
           {% set total = states('sensor.combined_total_power') | float(0) %}
           {% if total > 0 %}
-            {{ (states('sensor.hp_elite_current_consumption') | float(0) / total * 100) | round(1) }}
+            {{ (states('sensor.network_switches_current_consumption') | float(0) / total * 100) | round(1) }}
+          {% else %}0{% endif %}
+
+      - name: "Mini PCs Power Share"
+        unique_id: mini_pcs_power_share
+        unit_of_measurement: "%"
+        state_class: measurement
+        icon: mdi:chart-pie
+        state: >
+          {% set total = states('sensor.combined_total_power') | float(0) %}
+          {% if total > 0 %}
+            {{ (states('sensor.mini_pcs_total_power') | float(0) / total * 100) | round(1) }}
+          {% else %}0{% endif %}
+
+      - name: "Mini Elite G13 Power Share"
+        unique_id: mini_elite_g13_power_share
+        unit_of_measurement: "%"
+        state_class: measurement
+        icon: mdi:chart-pie
+        state: >
+          {% set total = states('sensor.combined_total_power') | float(0) %}
+          {% if total > 0 %}
+            {{ (states('sensor.mini_elite_g13_current_consumption') | float(0) / total * 100) | round(1) }}
+          {% else %}0{% endif %}
+
+      - name: "Mini Elite G12 Power Share"
+        unique_id: mini_elite_g12_power_share
+        unit_of_measurement: "%"
+        state_class: measurement
+        icon: mdi:chart-pie
+        state: >
+          {% set total = states('sensor.combined_total_power') | float(0) %}
+          {% if total > 0 %}
+            {{ (states('sensor.mini_elite_g12_current_consumption') | float(0) / total * 100) | round(1) }}
+          {% else %}0{% endif %}
+
+      - name: "Mini Dell Ultra Power Share"
+        unique_id: mini_dell_ultra_power_share
+        unit_of_measurement: "%"
+        state_class: measurement
+        icon: mdi:chart-pie
+        state: >
+          {% set total = states('sensor.combined_total_power') | float(0) %}
+          {% if total > 0 %}
+            {{ (states('sensor.mini_dell_ultra_current_consumption') | float(0) / total * 100) | round(1) }}
+          {% else %}0{% endif %}
+
+      - name: "Mini NUC 13 Power Share"
+        unique_id: mini_nuc_13_power_share
+        unit_of_measurement: "%"
+        state_class: measurement
+        icon: mdi:chart-pie
+        state: >
+          {% set total = states('sensor.combined_total_power') | float(0) %}
+          {% if total > 0 %}
+            {{ (states('sensor.mini_nuc_13_current_consumption') | float(0) / total * 100) | round(1) }}
           {% else %}0{% endif %}
 
       - name: "Gaming PC Power Share"

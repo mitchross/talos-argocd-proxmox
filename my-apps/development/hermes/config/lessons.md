@@ -27,3 +27,4 @@ Git owns it: `my-apps/development/hermes/config/lessons.md` in talos-argocd-prox
 - Never run `pkill -f <pattern>` or `pgrep -f` from the terminal tool: the pattern matches the tool's own shell and kills it. Find the PID with `ps -eo pid,args`, then `kill <pid>`.
 - Heredocs, `python -c` and `rm -rf` in the terminal tool trigger approval prompts that wait for Mitch. Write the script to a file under `/opt/data/cache/scratch` and run it.
 - The seed copies a library skill only when the volume lacks it. A Git edit to a skill that already exists does not reach the live copy.
+- To move a Home Assistant sensor's long-term statistics to a new entity ID, keep its `unique_id` and rename the entity_id in the entity registry. A new `unique_id` or `utility_meter` key starts an empty series.

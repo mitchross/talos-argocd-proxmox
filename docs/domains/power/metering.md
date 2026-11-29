@@ -4,7 +4,7 @@ This page answers what each machine costs to run, where to read that number, and
 to add a plug. The later sections are reference detail for each part of the pipeline.
 
 Every always-on machine and both office workstations sit behind a TP-Link Tapo P115
-smart plug. Home Assistant reads watts from each plug and integrates them into kWh.
+smart plug, or an outlet of the Tapo P316M power strip for the four mini PCs. Home Assistant reads watts from each plug and integrates them into kWh.
 It prices the kWh against the live time-of-use electricity rate and exports the
 result to Grafana.
 
@@ -16,7 +16,12 @@ result to Grafana.
 | NAS Drive PSU | `nas_psu_*` | homelab | The drive-shelf PSU for the NAS |
 | TrueNAS (DL360) | `truenas_*` | homelab | The TrueNAS/DL360 host itself (`192.168.10.133`) |
 | HP SFF | `hp_sff_*` | homelab | HP 8500 SFF (`.21`) only |
-| All Mini PCs | `hp_elite_*` | homelab | All four office minis: Elite 600 G9 (`hp-elite-gen13`), Elite 800 G9 (`hp-elite-gen12`), Dell Pro Micro (`mini-pc-dell-ultra-worker`), ASUS NUC 13 (`asus-nuc-gen13`). About 93 W together. The prefix kept its old name so history carries on |
+| Network Switches | `network_switches_*` | homelab | The network switches (~38 W). This is the old P115 that fed all four minis; its series start at the split |
+| Mini Elite G13 | `mini_elite_g13_*` | homelab | P316M outlet: HP Elite 600 G9 (`hp-elite-gen13`) |
+| Mini Elite G12 | `mini_elite_g12_*` | homelab | P316M outlet: HP Elite 800 G9 (`hp-elite-gen12`) |
+| Mini Dell Ultra | `mini_dell_ultra_*` | homelab | P316M outlet: Dell Pro Micro (`mini-pc-dell-ultra-worker`) |
+| Mini NUC 13 | `mini_nuc_13_*` | homelab | P316M outlet: ASUS NUC 13 (`asus-nuc-gen13`) |
+| Mini PCs (aggregate) | `mini_pcs_*` | homelab | Template sum of the four strip outlets. `sensor.mini_pcs_energy` and `sensor.mini_pcs_cost` keep the old `hp_elite_energy`/`hp_elite_cost` unique_ids, so the all-minis history carries on. Groups count this aggregate, never the four outlets as well |
 | Gaming PC | `gaming_pc_*` | office | 7800X3D workstation. **Not a cluster node.** The two AI RTX 3090s are on Threadripper |
 | MacBook + Monitor | `macbook_*` | office | Office desk |
 | Shed Lab (solar) | `shed_lab_*` | none | HP micro in the shed (`.20`), solar-fed |
@@ -25,7 +30,8 @@ Shed Lab runs off the shed's own solar panels and battery bank. It has watts and
 with the daily, weekly, monthly and yearly meters, but no cost entities. It is not in
 any group or in the house-share numbers. See [Shed solar](#shed-solar).
 
-Household plugs (dryer, TV, office lamps, the garage fridge) exist in Home Assistant
+Household plugs (dryer, TV, office lamps, the garage fridge) and the P316M strip's
+own device and spare outlets (`mini_pc_strip_*`, `strip_spare_*`) exist in Home Assistant
 but are outside this accounting. The Prometheus filter exports only the prefixes in
 the table.
 
@@ -33,7 +39,7 @@ the table.
 
 | Group | Members | Use it for |
 |---|---|---|
-| `homelab_*` | The five always-on servers | The number to compare against the bill |
+| `homelab_*` | The always-on servers, the network switches and the minis | The number to compare against the bill |
 | `office_*` | Gaming PC + MacBook | Workstations. Metered and priced, but not locked on, so they can drop to zero |
 | `combined_*` | Everything | Total household draw from metered plugs |
 
@@ -62,9 +68,14 @@ If Left At This Draw* multiply the current instant to a full year. They answer "
 does it cost to leave this on?" Use *Cost This Month* or *Cost Last Month* for a bill
 estimate.
 
-**The All Mini PCs plug cannot be split per mini.** It feeds four hosts. Since
-2026-11-11 the HP SFF plug feeds only the SFF. History before that date mixes
-some minis into the SFF plug.
+**Mini history before the strip is one series.** Until the P316M strip arrived, one
+plug fed all four minis (the old `hp_elite_*` series). Its energy and cost now continue
+as `sensor.mini_pcs_energy` / `sensor.mini_pcs_cost`; the per-mini outlets start at the
+split. The old plug now feeds the network switches, and `network_switches_*` starts at
+zero. Since
+2026-11-11 the HP SFF plug feeds only the SFF. History before that date mixes some minis
+into the SFF plug. The Findings view needs every plug series for a day, so it skips days
+before the split until 14 new days have accumulated.
 
 ## How cost is computed
 
@@ -190,8 +201,8 @@ Revert dashboard and config changes through a PR.
 ## The power-off lockout
 
 The `Homelab plug power-off lockout` automation turns a homelab plug back on when
-someone switches it off, and it raises a persistent notification. It covers the five
-homelab plugs. It excludes the office plugs on purpose, because those machines are
+someone switches it off, and it raises a persistent notification. It covers the homelab
+plugs, including the network switches and the four mini outlets. It excludes the office plugs on purpose, because those machines are
 meant to be powered down.
 
 A hidden switch in `customize.yaml` is cosmetic only. The automation is the real
@@ -348,7 +359,7 @@ landing page.
 The analysis uses the preceding 14 local days and excludes today. A day counts only
 when all of these exist:
 
-- a common set of complete hourly readings across the seven plug-energy series, the
+- a common set of complete hourly readings across the eleven plug-energy series, the
   homelab and office groups, detected gaming energy, and cooling hours
 - the previous hourly boundary
 - matching CE daily energy and cost records
