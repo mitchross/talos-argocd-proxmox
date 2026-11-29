@@ -265,7 +265,7 @@ Generated Applications use these sync options:
 
 The four ApplicationSets and standalone apps without generated-secret ignores do not set `RespectIgnoreDifferences=true`.
 On Argo CD `v3.6.1` that option rewrites resources from live state before the apply, so HTTPRoute rule edits did not reach the cluster.
-Note: `ApplyOutOfSyncOnly=true` skips a Bound PVC whose only drift is an ignored restore field. If a Bound PVC later goes `OutOfSync` for a non-ignored change (such as a size expansion) while its live `dataSourceRef` differs from Git, Argo applies Git's fields and hits an immutable-field error; recover by applying the expansion with `kubectl patch pvc` (matching Git) or temporarily toggling `ServerSideDiff=false` as noted in `my-apps-appset.yaml` until the PVC is recreated.
+Note: `ApplyOutOfSyncOnly=true` skips a Bound PVC whose only drift is an ignored restore field. If a Bound PVC later goes `OutOfSync` for a non-ignored change (such as a size expansion) while its live `dataSourceRef` differs from Git, Argo applies Git's fields and hits an immutable-field error; fix that apply error by matching Git live with `kubectl patch pvc` so the PVC returns to `Synced` and `ApplyOutOfSyncOnly=true` skips it. (The `ServerSideDiff=false` toggle in `my-apps-appset.yaml` solves a different case — an SSA dry-run *comparison* error during diff — and does not change what a sync applies.)
 For the same reason, never add an ignore rule for a path inside a list where `RespectIgnoreDifferences=true` is on.
 Argo CD then replaces the whole list from Git with the live list.
 
