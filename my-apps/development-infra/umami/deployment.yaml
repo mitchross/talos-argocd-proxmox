@@ -70,6 +70,9 @@ spec:
               value: "1"
             - name: DISABLE_UPDATES
               value: "1"
+            # Cloudflare's cf-ipcountry has no city; use the bundled GeoLite2-City lookup instead.
+            - name: SKIP_LOCATION_HEADERS
+              value: "1"
             # No CLIENT_IP_HEADER: Umami reads cf-connecting-ip before x-real-ip/x-forwarded-for by default.
             # Fork feature: create the websites in this file at startup (scripts/provision-websites.js).
             - name: WEBSITES_CONFIG
