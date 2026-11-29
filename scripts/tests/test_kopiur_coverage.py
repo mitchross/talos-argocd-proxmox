@@ -63,9 +63,24 @@ class KopiurCoverageTest(unittest.TestCase):
                 pvc = deepcopy(PVC)
                 pvc["spec"] = {"storageClassName": storage}
                 result = run(NS, pvc)
-                self.assertEqual(result.returncode, 0)
+                self.assertEqual(result.returncode, 1)
                 self.assertIn("[gap]", result.stdout)
                 self.assertIn(storage, result.stdout)
+
+    def test_missing_exempt_reason_fails(self):
+        pvc = deepcopy(PVC)
+        pvc["spec"] = {"storageClassName": "longhorn"}
+        pvc["metadata"]["labels"] = {"backup-exempt": "true"}
+        result = run(NS, pvc)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("[exempt]", result.stdout)
+
+    def test_missing_mover_security_context_fails(self):
+        policy = deepcopy(POLICY)
+        del policy["spec"]["mover"]
+        result = run(NS, PVC, policy, RESTORE)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("[mover]", result.stdout)
 
     def test_reasoned_exemption(self):
         pvc = deepcopy(PVC)

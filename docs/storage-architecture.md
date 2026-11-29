@@ -110,14 +110,15 @@ lists the other rules that limit SSD wear.
 ### Two copies for data that can't be re-created
 
 The default `longhorn` class and `longhorn-wired-ha` both make two replicas on
-different `wired-storage` nodes. Replica anti-affinity is hard, so Longhorn never puts both
-replicas on one node. A volume created or restored from either class gets two copies, and
-the loss of one node does not stop it.
+different `wired-storage` nodes (both use `dataLocality: disabled` so pod moves
+never re-copy whole volumes). `longhorn-flash` and `longhorn-flash-ha` both make
+two replicas on disks tagged `flash` (`gpu-worker` + `asus-nuc-gen13`, `dataLocality: disabled`).
+Replica anti-affinity is hard, so Longhorn never puts both replicas on one node.
+A volume created or restored from these classes gets two copies, and the loss of
+one node does not stop it.
 
-Three kinds of volume keep one copy:
+Two kinds of volume keep one copy:
 
-- **`longhorn-flash` volumes.** The class uses one disk on one host. Its users (radar-ng,
-  product-bench) stop when the Threadripper stops.
 - **Volumes created before the classes made two copies.** The replica count is stored on
   the live Longhorn Volume, not read again from the class. Caches and data that an app can
   re-create stay at one copy on purpose.

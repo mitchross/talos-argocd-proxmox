@@ -316,7 +316,7 @@ patches:
     name: longhorn-hp-sff-ssd
     provisioning:
       diskSelector:
-        match: "!system_disk && disk.size >= 600u * GB"
+        match: "!system_disk && disk.size >= 600u * GB && disk.size < 850u * GB"
       minSize: 600GB
       grow: true
 # Second PNY (920 GiB VM disk); 900 GB floor keeps it off the 690 GiB disk above.
