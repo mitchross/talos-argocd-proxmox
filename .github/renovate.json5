@@ -312,6 +312,7 @@
       ],
       matchStrings: [
         'kubernetes:\\s*\\n(?:\\s*#[^\\n]*\\n)*\\s+version:\\s*(?<currentValue>v[0-9.]+)',
+        'image:\\s*ghcr\\.io/siderolabs/kubelet:(?<currentValue>v[0-9.]+)',
       ],
       depNameTemplate: 'ghcr.io/siderolabs/kubelet',
       datasourceTemplate: 'docker',
