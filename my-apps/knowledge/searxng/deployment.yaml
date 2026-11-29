@@ -44,7 +44,7 @@ spec:
               readOnly: true
       containers:
         - name: searxng
-          image: ghcr.io/searxng/searxng:2026.11.28-d96f0ec9b
+          image: ghcr.io/searxng/searxng:2026.11.29-254cb8159
           resources:
             requests:
               memory: 100M
