@@ -27,6 +27,7 @@ RETEST_S = 23 * 3600  # daily, with slack for the 60-minute schedule drifting
 MAX_DEFER = 6
 SPEED_DELTA = 0.15
 FAILS_BEFORE_REPORT = 3
+RETRY_S = 30
 
 
 def sh(*cmd, timeout=90):
@@ -286,10 +287,14 @@ def t_needle(model):
 def run_smoke(entry, ver):
     results = {"identity": t_identity(entry, ver)}
     for name, fn in (("chat", t_chat), ("tool call", t_tool), ("decode speed", t_speed), ("needle 32K", t_needle)):
-        try:
-            results[name] = fn(entry["id"])
-        except Exception as e:
-            results[name] = {"ok": False, "detail": f"error {type(e).__name__}: {str(e)[:150]}"}
+        for attempt in (1, 2):  # one retry, so a single 503 or timeout is not reported as a failure
+            try:
+                results[name] = fn(entry["id"])
+                break
+            except Exception as e:
+                results[name] = {"ok": False, "detail": f"error {type(e).__name__}: {str(e)[:150]}"}
+                if attempt == 1:
+                    time.sleep(RETRY_S)
     return results
 
 
@@ -395,20 +400,22 @@ def main():
         if now["live"].get("tested_key"):
             now["live"].update(posted_key=now["live"]["tested_key"],
                                posted_tps=now["live"]["results"]["decode speed"].get("tps"))
-    save_ok = True
-    if not lines and not live_lines:
+    new = "\n".join(lines + ([""] if lines and live_lines else []) + live_lines)
+    body = "\n\n".join(p for p in (old.get("pending"), new) if p)
+    if not body:
         save(now)
         return
-    body = "\n".join(["**Inkling watch**"] + lines + ([""] if lines and live_lines else []) + live_lines)
+    body = body if body.startswith("**Inkling watch**") else "**Inkling watch**\n" + body
     print(body)
-    if "--dry-run" not in sys.argv and os.environ.get("INKLING_WATCH_DRY_RUN") != "1":
+    if "--dry-run" in sys.argv or os.environ.get("INKLING_WATCH_DRY_RUN") == "1":
+        now["pending"] = old.get("pending")  # a test run never drops unsent text
+    else:
         r = subprocess.run(["gh", "issue", "comment", str(ISSUE), "-R", ISSUE_REPO, "--body", body],
                            capture_output=True, text=True, timeout=60)
-        save_ok = r.returncode == 0
-        if not save_ok:  # keep the old state so the next run reports the same changes again
+        if r.returncode != 0:  # observations are saved; the unsent text goes out with the next run
+            now["pending"] = body[-20000:]
             print(f"\n(comment on #{ISSUE} failed, will retry next run: {r.stderr.strip()[:200]})")
-    if save_ok:
-        save(now)
+    save(now)
 
 
 if __name__ == "__main__":

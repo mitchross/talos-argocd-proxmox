@@ -84,6 +84,7 @@ def fake(monkeypatch, tmp_path):
     monkeypatch.setattr(watch, 'pod_identity', lambda: ('sha256:' + 'a' * 64, '2026-11-29T05:00:19Z'))
     monkeypatch.setattr(watch, 'STATE', str(tmp_path / 'state/inkling-watch.json'))
     monkeypatch.setattr(watch, 'SPEED_DELTA', 1e9)  # local fake timing is noisy; the speed test sets it back
+    monkeypatch.setattr(watch, 'RETRY_S', 0)
     Fake.model, Fake.running, Fake.tool_ok, Fake.calls = 'inkling-2-mini', 0, True, 0
     yield srv
     srv.shutdown()
@@ -114,6 +115,18 @@ def test_identity_lookup_blip_is_not_a_new_revision(fake, monkeypatch):
 def test_needle_fails_without_the_code(fake, monkeypatch):
     monkeypatch.setattr(watch, 'needle_prompt', lambda: 'no code here')
     assert not watch.t_needle('inkling-2-mini')['ok']
+
+
+def test_smoke_retries_one_transient_error(fake, monkeypatch):
+    seen = []
+
+    def flaky(model):
+        seen.append(model)
+        if len(seen) == 1:
+            raise TimeoutError('read timed out')
+        return {'ok': True, 'detail': 'fine'}
+    monkeypatch.setattr(watch, 't_chat', flaky)
+    assert watch.run_smoke({'id': 'inkling-2-mini', 'max_model_len': 262144}, '0.35.0')['chat']['ok'] and len(seen) == 2
 
 
 def test_live_posts_on_speed_change_over_15_percent(fake, monkeypatch):
@@ -240,12 +253,15 @@ def test_failed_comment_keeps_state_for_retry(fake, monkeypatch, capsys):
 
     monkeypatch.setattr(watch.subprocess, 'run', lambda cmd, **k: posts.append(cmd) or Done(1))
     watch.main()
-    assert json.loads(Path(watch.STATE).read_text())['live']['served'] == 'inkling-2-mini'
+    saved = json.loads(Path(watch.STATE).read_text())
+    assert saved['live']['served'] is None and 'no longer served' in saved['pending']
     assert 'will retry' in capsys.readouterr().out
     monkeypatch.setattr(watch.subprocess, 'run', lambda cmd, **k: posts.append(cmd) or Done(0))
     watch.main()
-    assert json.loads(Path(watch.STATE).read_text())['live']['served'] is None
-    assert len(posts) == 2 and posts[0][:4] == ['gh', 'issue', 'comment', '4099']
+    assert 'pending' not in json.loads(Path(watch.STATE).read_text())
+    assert len(posts) == 2 and posts[0][:4] == ['gh', 'issue', 'comment', '4099'] and 'no longer served' in posts[1][-1]
+    watch.main()
+    assert len(posts) == 2
 
 
 def test_is_a_git_cron_job():
