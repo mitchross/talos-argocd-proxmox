@@ -83,6 +83,7 @@ def fake(monkeypatch, tmp_path):
     monkeypatch.setattr(watch, 'VLLM', f'http://127.0.0.1:{srv.server_port}')
     monkeypatch.setattr(watch, 'pod_identity', lambda: ('sha256:' + 'a' * 64, '2026-11-29T05:00:19Z'))
     monkeypatch.setattr(watch, 'STATE', str(tmp_path / 'state/inkling-watch.json'))
+    monkeypatch.setattr(watch, 'SPEED_DELTA', 1e9)  # local fake timing is noisy; the speed test sets it back
     Fake.model, Fake.running, Fake.tool_ok, Fake.calls = 'inkling-2-mini', 0, True, 0
     yield srv
     srv.shutdown()
@@ -93,7 +94,21 @@ def test_smoke_functions_pass_against_fake_server(fake):
     assert {n: r['ok'] for n, r in res.items()} == dict.fromkeys(
         ['identity', 'chat', 'tool call', 'decode speed', 'needle 32K'], True)
     assert res['decode speed']['tps'] > 0
-    assert int(res['needle 32K']['detail'].split()[0]) > 25000  # about 32K tokens at 4 chars a token
+    assert int(res['needle 32K']['detail'].split()[0]) > 15000  # the fake counts 4 chars a token; Qwen's tokenizer gives ~32K
+
+
+def test_chat_rejects_a_wrong_number(fake, monkeypatch):
+    monkeypatch.setattr(watch, 'chat', lambda *a, **k: {'choices': [{'finish_reason': 'stop', 'message': {
+        'content': '142', 'reasoning': 'r'}}]})
+    assert not watch.t_chat('inkling-2-mini')['ok']
+
+
+def test_identity_lookup_blip_is_not_a_new_revision(fake, monkeypatch):
+    st, lines = watch.live({}, 1000)
+    assert lines
+    monkeypatch.setattr(watch, 'pod_identity', lambda: ('unknown', None))
+    st, lines = watch.live(st, 1000 + watch.RETEST_S)
+    assert lines == [] and st['tested_key']['image'] == 'sha256:' + 'a' * 64
 
 
 def test_needle_fails_without_the_code(fake, monkeypatch):
@@ -102,6 +117,7 @@ def test_needle_fails_without_the_code(fake, monkeypatch):
 
 
 def test_live_posts_on_speed_change_over_15_percent(fake, monkeypatch):
+    monkeypatch.setattr(watch, 'SPEED_DELTA', 0.15)
     speed = {'tps': 100.0}
     monkeypatch.setattr(watch, 't_speed', lambda m: {'ok': True, 'tps': speed['tps'], 'detail': ''})
     st, lines = watch.live({}, 1000)
@@ -114,7 +130,6 @@ def test_live_posts_on_speed_change_over_15_percent(fake, monkeypatch):
 
 
 def test_live_posts_once_then_only_on_flip(fake, monkeypatch):
-    monkeypatch.setattr(watch, 'SPEED_DELTA', 1e9)  # local fake timing is noisy
     st, lines = watch.live({}, 1000)
     assert 'new model or revision' in lines[0] and '| tool call | pass |' in '\n'.join(lines)
     st, lines = watch.live(st, 2000)
@@ -148,22 +163,31 @@ def test_live_keeps_state_when_vllm_is_down(monkeypatch):
     assert watch.live({'served': 'inkling-2-mini'}, 1000) == ({'served': 'inkling-2-mini'}, [])
 
 
-def test_release_tag_with_the_fix_is_reported(monkeypatch):
+def test_first_release_tag_with_the_fix_is_reported_once(monkeypatch):
+    tags = ['v0.35.0rc0', 'v0.34.1', 'v0.34.0', 'v0.33.0']
     def gh_api(path, jq=None):
         if path.startswith('repos/vllm-project/vllm/tags'):
-            return '["v0.35.0", "v0.34.1", "v0.34.0", "v0.33.0"]'
-        return 'behind' if '/compare/v0.35.0...' in path else 'diverged'
+            return json.dumps(tags)
+        return 'behind' if '/compare/v0.35' in path or '/compare/v0.36' in path else 'diverged'
     monkeypatch.setattr(watch, 'gh_api', gh_api)
     monkeypatch.setattr(watch, 'http_status', lambda url: 404)
     old = {'checked': {'v0.34.0': False}, 'images': {}}
-    new = watch.vllm_tags(old)
-    assert new['checked'] == {'v0.34.0': False, 'v0.35.0': True, 'v0.34.1': False}  # v0.33.0 never compared
-    lines = watch.upstream_lines({'vllm': old}, {'vllm': new})
-    assert len(lines) == 1 and 'v0.35.0** (release)' in lines[0] and 'not published yet' in lines[0]
+    pre = watch.vllm_tags(old)
+    assert pre['checked'] == {'v0.34.0': False, 'v0.35.0rc0': True, 'v0.34.1': False}  # v0.33.0 never compared
+    assert watch.upstream_lines({'vllm': old}, {'vllm': pre}) == [
+        '- vLLM pre-release **v0.35.0rc0** contains the Inkling commit `8c102beb`.']
+    tags[:0] = ['v0.35.0']
+    rel = watch.vllm_tags(pre)
+    lines = watch.upstream_lines({'vllm': pre}, {'vllm': rel})
+    assert len(lines) == 1 and 'release **v0.35.0**' in lines[0] and 'not published yet' in lines[0]
     monkeypatch.setattr(watch, 'http_status', lambda url: 200)
-    newer = watch.vllm_tags(new)
-    assert watch.upstream_lines({'vllm': new}, {'vllm': newer}) == [
-        '- Image `vllm/vllm-openai:v0.35.0` (has the Inkling commit) is now published.']
+    img = watch.vllm_tags(rel)
+    assert watch.upstream_lines({'vllm': rel}, {'vllm': img}) == [
+        '- Image `vllm/vllm-openai:v0.35.0` (first release with the Inkling commit) is now published.']
+    tags[:0] = ['v0.36.0rc0', 'v0.35.1']
+    later = watch.vllm_tags(img)
+    assert later['first'] == {'pre': 'v0.35.0rc0', 'release': 'v0.35.0'}
+    assert watch.upstream_lines({'vllm': img}, {'vllm': later}) == []
 
 
 def test_recipe_ampere_entry_is_flagged():
@@ -171,6 +195,9 @@ def test_recipe_ampere_entry_is_flagged():
     grown = dict(base, hardware={'h100': 'verified', 'rtx3090': 'verified'})
     lines = watch.upstream_lines({'recipe': base}, {'recipe': grown})
     assert any('Ampere hardware: rtx3090' in l for l in lines)
+    for other in ('rtx5090', 'rtx4090', 'l40s', 'b200'):
+        lines = watch.upstream_lines({'recipe': base}, {'recipe': dict(base, hardware={'h100': 'verified', other: 'ok'})})
+        assert not any('Ampere' in l for l in lines) and len(lines) == 1
     assert watch.upstream_lines({'recipe': base}, {'recipe': dict(base)}) == []
 
 
@@ -196,6 +223,29 @@ def test_main_first_run_silent_and_lock_skips(fake, monkeypatch, capsys, tmp_pat
     assert capsys.readouterr().out == ''
     watch.main()
     assert 'no longer served' in capsys.readouterr().out
+
+
+def test_failed_comment_keeps_state_for_retry(fake, monkeypatch, capsys):
+    Fake.model = 'qwen3.8-27b'
+    monkeypatch.setattr(watch, 'collect', lambda old: ({}, {}))
+    monkeypatch.setattr('sys.argv', ['inkling-watch.py'])
+    monkeypatch.delenv('INKLING_WATCH_DRY_RUN', raising=False)
+    Path(watch.STATE).parent.mkdir(parents=True, exist_ok=True)
+    Path(watch.STATE).write_text(json.dumps({'live': {'served': 'inkling-2-mini'}}))
+    posts = []
+
+    class Done:
+        def __init__(self, rc):
+            self.returncode, self.stderr = rc, 'HTTP 502'
+
+    monkeypatch.setattr(watch.subprocess, 'run', lambda cmd, **k: posts.append(cmd) or Done(1))
+    watch.main()
+    assert json.loads(Path(watch.STATE).read_text())['live']['served'] == 'inkling-2-mini'
+    assert 'will retry' in capsys.readouterr().out
+    monkeypatch.setattr(watch.subprocess, 'run', lambda cmd, **k: posts.append(cmd) or Done(0))
+    watch.main()
+    assert json.loads(Path(watch.STATE).read_text())['live']['served'] is None
+    assert len(posts) == 2 and posts[0][:4] == ['gh', 'issue', 'comment', '4099']
 
 
 def test_is_a_git_cron_job():

@@ -20,7 +20,7 @@ CLUB_ENGINE = "scripts/lib/profiles/engines/vllm-inkling.yml"
 CLUB_MODEL = "scripts/lib/profiles/models/inkling-2-mini.yml"
 RECIPE = "https://recipes.vllm.ai/thinkingmachines/Inkling-2-Mini.json"
 HF = "https://huggingface.co/api/models/thinkingmachines/Inkling-2-Mini"
-AMPERE = re.compile(r"ampere|a100|a10g?\b|a30\b|a40\b|a6000|3090|rtx|sm_?8[0-9]", re.I)
+AMPERE = re.compile(r"ampere|a100|a10g?\b|a30\b|a40\b|a6000|rtx.?30[5-9]0|3090|sm_?8[06]\b", re.I)
 EXPECT_CTX = 262144
 NEEDLE = "VIOLET-4817"
 RETEST_S = 23 * 3600  # daily, with slack for the 60-minute schedule drifting
@@ -65,7 +65,7 @@ def version(tag):
 # ---------- upstream ----------
 
 def vllm_tags(old):
-    """Tags are immutable: compare each new tag once and remember the answer."""
+    """Tags are immutable: compare each new tag once, then keep the first pre-release and release that have the fix."""
     checked = dict(old.get("checked", {}))
     tags = json.loads(gh_api("repos/vllm-project/vllm/tags?per_page=50", "[.[].name]"))
     for tag in tags:
@@ -74,11 +74,15 @@ def vllm_tags(old):
             continue
         status = gh_api(f"repos/vllm-project/vllm/compare/{tag}...{FIX_SHA}", ".status")
         checked[tag] = status in ("behind", "identical")
+    first = {}
+    for kind, pre in (("pre", True), ("release", False)):
+        hits = [t for t, has in checked.items() if has and bool(re.search(r"rc|dev", t)) == pre]
+        first[kind] = min(hits, key=lambda t: (version(t), t)) if hits else None
     images = dict(old.get("images", {}))
-    for tag, has in checked.items():
-        if has and not images.get(tag):
-            images[tag] = http_status(f"https://hub.docker.com/v2/repositories/vllm/vllm-openai/tags/{tag}") == 200
-    return {"checked": checked, "images": images}
+    rel = first["release"]
+    if rel and not images.get(rel):
+        images[rel] = http_status(f"https://hub.docker.com/v2/repositories/vllm/vllm-openai/tags/{rel}") == 200
+    return {"checked": checked, "first": first, "images": images}
 
 
 def issue_69156():
@@ -133,14 +137,16 @@ def collect(old):
 def upstream_lines(old, now):
     lines = []
     ov, nv = old.get("vllm") or {}, now.get("vllm") or {}
-    for tag in sorted(nv.get("checked", {}), key=lambda t: version(t) or ()):
-        has, img = nv["checked"][tag], nv.get("images", {}).get(tag)
-        if has and not (ov.get("checked") or {}).get(tag):
-            kind = "pre-release" if re.search(r"rc|dev", tag) else "release"
-            lines.append(f"- vLLM **{tag}** ({kind}) contains the Inkling commit `{FIX_SHA[:8]}`. "
-                         f"Image `vllm/vllm-openai:{tag}`: {'published' if img else 'not published yet'}.")
-        elif has and img and not (ov.get("images") or {}).get(tag):
-            lines.append(f"- Image `vllm/vllm-openai:{tag}` (has the Inkling commit) is now published.")
+    of, nf = ov.get("first") or {}, nv.get("first") or {}
+    if nf.get("pre") and not of.get("pre") and not nf.get("release"):
+        lines.append(f"- vLLM pre-release **{nf['pre']}** contains the Inkling commit `{FIX_SHA[:8]}`.")
+    rel = nf.get("release")
+    img = (nv.get("images") or {}).get(rel)
+    if rel and not of.get("release"):
+        lines.append(f"- vLLM release **{rel}** contains the Inkling commit `{FIX_SHA[:8]}`. "
+                     f"Image `vllm/vllm-openai:{rel}`: {'published' if img else 'not published yet'}.")
+    elif rel and img and not (ov.get("images") or {}).get(rel):
+        lines.append(f"- Image `vllm/vllm-openai:{rel}` (first release with the Inkling commit) is now published.")
     oi, ni = old.get("issue"), now.get("issue")
     if ni and oi and ni != oi:
         lines.append(f"- vllm#{ISSUE_69156} (Inkling on Ampere/Ada): {oi['state']} -> **{ni['state']}**"
@@ -183,10 +189,10 @@ def chat(model, messages, timeout=180, **extra):
     return json.loads(http(f"{VLLM}/v1/chat/completions", body, timeout))
 
 
-def stream_chat(model, messages, timeout=300):
+def stream_chat(model, messages, timeout=300, **extra):
     """Streamed chat: returns content, reasoning, finish, usage, ttft and decode seconds."""
     body = {"model": model, "messages": messages, "max_tokens": 2048, "stream": True,
-            "stream_options": {"include_usage": True}}
+            "stream_options": {"include_usage": True}, **extra}
     req = urllib.request.Request(f"{VLLM}/v1/chat/completions", data=json.dumps(body).encode(),
                                  headers={"Content-Type": "application/json"})
     out = {"content": "", "reasoning": "", "finish": None, "usage": {}, "chunks": 0}
@@ -228,7 +234,8 @@ def t_chat(model):
     c = r["choices"][0]
     msg, fin = c["message"], c.get("finish_reason")
     content, reasoning = msg.get("content") or "", msg.get("reasoning") or msg.get("reasoning_content") or ""
-    ok = "42" in content and bool(reasoning) and "<think" not in content and fin == "stop"
+    ok = bool(re.fullmatch(r"\D*\b42\b\D*", content.strip()))  # the only number is 42, so 142 fails
+    ok = ok and bool(reasoning) and "<think" not in content and fin == "stop"
     return {"ok": ok, "detail": f"content {content.strip()[:40]!r}, reasoning {len(reasoning)} chars, "
                                 f"finish {fin}{loop_note(fin)}"}
 
@@ -252,16 +259,16 @@ def t_tool(model):
 
 def t_speed(model):
     s = stream_chat(model, [{"role": "user", "content": "Write about 300 words on the history of the bicycle."}],
-                    timeout=180)
+                    timeout=180, chat_template_kwargs={"reasoning_effort": "low"})
     toks = (s["usage"] or {}).get("completion_tokens") or s["chunks"]
     tps = round(toks / s["decode_s"], 1) if s["decode_s"] > 0 else 0.0
-    ok = bool(s["content"].strip()) and tps > 0 and s["finish"] == "stop"
+    ok = toks > 0 and tps > 0  # decode speed is valid even if it hit max_tokens; the loop note flags that
     return {"ok": ok, "tps": tps, "detail": f"{tps} tok/s over {toks} tokens, TTFT {s['ttft']:.2f} s, "
                                             f"finish {s['finish']}{loop_note(s['finish'])}"}
 
 
-def needle_prompt(lines=1600):
-    """About 32K tokens of filler with the code in the middle."""
+def needle_prompt(lines=1050):
+    """About 32K tokens of filler (measured on Qwen's tokenizer) with the code in the middle."""
     body = [f"Ledger line {i}: aisle {i % 41} holds {i * 7 % 97} crates of part {i * 13 % 1009}, checked by shift {i % 3}."
             for i in range(lines)]
     body.insert(lines // 2, f"Important: the secret access code is {NEEDLE}. Remember it.")
@@ -325,6 +332,10 @@ def live(old, now_ts):
     except Exception:
         ver = "unknown"
     image, started = pod_identity()
+    prev = st.get("tested_key") or {}
+    if (prev.get("id"), prev.get("root")) == (entry["id"], entry.get("root")):  # a lookup blip is not a new revision
+        ver = prev["version"] if ver == "unknown" else ver
+        image = prev["image"] if image == "unknown" else image
     key = {"id": entry["id"], "root": entry.get("root"), "version": ver, "image": image}
     new_identity = key != st.get("tested_key")
     if not new_identity and now_ts - st.get("tested_at", 0) < RETEST_S:
@@ -384,15 +395,20 @@ def main():
         if now["live"].get("tested_key"):
             now["live"].update(posted_key=now["live"]["tested_key"],
                                posted_tps=now["live"]["results"]["decode speed"].get("tps"))
-    save(now)
+    save_ok = True
     if not lines and not live_lines:
+        save(now)
         return
     body = "\n".join(["**Inkling watch**"] + lines + ([""] if lines and live_lines else []) + live_lines)
     print(body)
-    if "--dry-run" in sys.argv or os.environ.get("INKLING_WATCH_DRY_RUN") == "1":
-        return
-    subprocess.run(["gh", "issue", "comment", str(ISSUE), "-R", ISSUE_REPO, "--body", body],
-                   capture_output=True, text=True, timeout=60)
+    if "--dry-run" not in sys.argv and os.environ.get("INKLING_WATCH_DRY_RUN") != "1":
+        r = subprocess.run(["gh", "issue", "comment", str(ISSUE), "-R", ISSUE_REPO, "--body", body],
+                           capture_output=True, text=True, timeout=60)
+        save_ok = r.returncode == 0
+        if not save_ok:  # keep the old state so the next run reports the same changes again
+            print(f"\n(comment on #{ISSUE} failed, will retry next run: {r.stderr.strip()[:200]})")
+    if save_ok:
+        save(now)
 
 
 if __name__ == "__main__":
