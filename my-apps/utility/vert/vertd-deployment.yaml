@@ -17,6 +17,25 @@ spec:
       labels:
         app.kubernetes.io/name: vertd
     spec:
+      # Prefer the idle 13th-gen iGPU on asus-nuc-gen13 (HEVC/VP9/H.264), staying off overloaded hp-sff (.21)
+      # and leaving priority iGPU nodes (frigate on mini-pc-dell-ultra, whisper on hp-elite-gen12) untouched.
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: node.vanillax.dev/class
+                    operator: In
+                    values:
+                      - asus-nuc-gen13
+            - weight: 50
+              preference:
+                matchExpressions:
+                  - key: node.vanillax.dev/class
+                    operator: In
+                    values:
+                      - hp-elite-worker
       containers:
         - name: vertd
           image: ghcr.io/vert-sh/vertd:latest@sha256:98354bad7fa8dc76957a183820b0e3138c0bd5e654809a7bc5f03f63dffc5512
