@@ -129,6 +129,21 @@ def test_changed_version_with_unknown_image_waits_for_one_announcement(fake, mon
     assert lines == []
 
 
+def test_unknown_image_after_all_deferrals_keeps_the_known_identity(fake, monkeypatch):
+    st, lines = watch.live({}, 1000)
+    monkeypatch.setattr(watch, 'pod_identity', lambda: ('unknown', None))
+    for i in range(watch.MAX_DEFER + 1):
+        st, lines = watch.live(st, 1000 + watch.RETEST_S + i)
+    assert lines == [] and Fake.calls == 8 and st['tested_key']['image'] == 'sha256:' + 'a' * 64
+
+
+def test_tool_call_cut_off_by_max_tokens_fails(fake, monkeypatch):
+    call = {'function': {'name': 'get_weather', 'arguments': '{"city": "Paris"}'}}
+    monkeypatch.setattr(watch, 'chat', lambda *a, **k: {'choices': [{'finish_reason': 'length', 'message': {
+        'tool_calls': [call]}}]})
+    assert not watch.t_tool('inkling-2-mini')['ok']
+
+
 def test_needle_fails_without_the_code(fake, monkeypatch):
     monkeypatch.setattr(watch, 'needle_prompt', lambda: 'no code here')
     assert not watch.t_needle('inkling-2-mini')['ok']
@@ -288,6 +303,19 @@ def test_failed_comment_keeps_state_for_retry(fake, monkeypatch, capsys):
     assert len(posts) == 2 and posts[0][:4] == ['gh', 'issue', 'comment', '4099'] and 'no longer served' in posts[1][-1]
     watch.main()
     assert len(posts) == 2
+
+
+def test_pending_retry_alone_prints_nothing(fake, monkeypatch, capsys):
+    Fake.model = 'qwen3.8-27b'
+    monkeypatch.setattr(watch, 'collect', lambda old: ({}, {}))
+    monkeypatch.setattr('sys.argv', ['inkling-watch.py'])
+    monkeypatch.delenv('INKLING_WATCH_DRY_RUN', raising=False)
+    Path(watch.STATE).parent.mkdir(parents=True, exist_ok=True)
+    Path(watch.STATE).write_text(json.dumps({'live': {}, 'pending': '**Inkling watch**\n- old news'}))
+    monkeypatch.setattr(watch.subprocess, 'run', lambda cmd, **k: type('R', (), {'returncode': 1, 'stderr': 'x'})())
+    watch.main()
+    assert capsys.readouterr().out == ''
+    assert json.loads(Path(watch.STATE).read_text())['pending'] == '**Inkling watch**\n- old news'
 
 
 def test_is_a_git_cron_job():

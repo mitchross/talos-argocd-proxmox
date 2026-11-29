@@ -256,6 +256,7 @@ def t_tool(model):
     try:
         args = json.loads(calls[0]["function"]["arguments"])
         ok = calls[0]["function"]["name"] == "get_weather" and "paris" in str(args.get("city", "")).lower()
+        ok = ok and fin != "length"
         detail = f"{calls[0]['function']['name']}({json.dumps(args)})"
     except Exception as e:
         ok, detail = False, f"no valid tool call ({type(e).__name__})"
@@ -351,6 +352,10 @@ def live(old, now_ts):
     if (lookup_failed or busy() > 0) and st.get("defers", 0) < MAX_DEFER:
         st["defers"] = st.get("defers", 0) + 1
         return st, []
+    if lookup_failed and same_model:  # still unknown after the deferrals: keep the known fields
+        ver = prev["version"] if ver == "unknown" else ver
+        image = prev["image"] if image == "unknown" else image
+        key = {"id": entry["id"], "root": entry.get("root"), "version": ver, "image": image}
     results = run_smoke(entry, ver)
     flips = [n for n, r in results.items() if n in (st.get("results") or {}) and st["results"][n]["ok"] != r["ok"]]
     old_tps = st.get("posted_tps")
@@ -409,19 +414,21 @@ def main():
         save(now)
         return
     body = body if body.startswith("**Inkling watch**") else "**Inkling watch**\n" + body
-    print(body)
+    if new:  # a pending retry alone stays quiet; stdout only carries new observations
+        print("**Inkling watch**\n" + new)
     if "--dry-run" in sys.argv or os.environ.get("INKLING_WATCH_DRY_RUN") == "1":
         now["pending"] = old.get("pending")  # a test run never drops unsent text
     else:
         try:
             r = subprocess.run(["gh", "issue", "comment", str(ISSUE), "-R", ISSUE_REPO, "--body", body],
                                capture_output=True, text=True, timeout=60)
-            err = (r.stderr.strip() or f"exit {r.returncode}") if r.returncode else None
+            gh_err = (r.stderr.strip() or f"exit {r.returncode}") if r.returncode else None
         except Exception as e:
-            err = f"{type(e).__name__}: {e}"
-        if err:  # observations are saved; the unsent text goes out with the next run
+            gh_err = f"{type(e).__name__}: {e}"
+        if gh_err:  # observations are saved; the unsent text goes out with the next run
             now["pending"] = body[-20000:]
-            print(f"\n(comment on #{ISSUE} failed, will retry next run: {err[:200]})")
+            if new:
+                print(f"\n(comment on #{ISSUE} failed, will retry next run: {gh_err[:200]})")
     save(now)
 
 
