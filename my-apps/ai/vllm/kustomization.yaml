@@ -41,6 +41,7 @@ configMapGenerator:
     files:
       - inkling-2-mini.json=models/thinkingmachines-inkling-2-mini/model-manifest.json
       - scripts/inkling_preflight.py
+      - scripts/prestage_cache.py
     options:
       annotations:
         argocd.argoproj.io/sync-wave: "-2"

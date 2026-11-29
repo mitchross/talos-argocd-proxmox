@@ -23,7 +23,7 @@ spec:
           image: python:3.15-alpine@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd
           command:
             - python3
-            - /opt/repo-scripts/model_cache.py
+            - /opt/prestage/prestage_cache.py
             - download
             - --manifest
             - /opt/prestage/inkling-2-mini.json
@@ -33,7 +33,7 @@ spec:
               memory: 128Mi
             limits:
               cpu: "2"
-              memory: 1Gi
+              memory: 2Gi
           volumeMounts:
             - name: repo-scripts
               mountPath: /opt/repo-scripts
@@ -82,7 +82,7 @@ spec:
           image: python:3.15-alpine@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd
           command:
             - python3
-            - /opt/repo-scripts/model_cache.py
+            - /opt/prestage/prestage_cache.py
             - sync
             - --manifest
             - /opt/prestage/inkling-2-mini.json
