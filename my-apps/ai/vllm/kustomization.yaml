@@ -12,6 +12,7 @@ resources:
   - download-pvc.yaml
   - download-model-job.yaml
   - cache-sync-job.yaml
+  - prestage-inkling-jobs.yaml
   - deployment.yaml
   - service.yaml
   - httproute.yaml
@@ -21,16 +22,25 @@ replicas:
   - name: vllm-server
     count: 1
 
-# Model picker: exactly ONE line active. Clients always see the served name qwen3.8-27b.
+# Model picker: exactly ONE line active. Qwen lines serve qwen3.8-27b; Inkling serves inkling-2-mini.
 components:
   - models/frozenlock-qwen3.8-27b-int4-autoround      # ON  — INT4 W4A8 (default)
   # - models/qwen-qwen3.8-27b-fp8                    # OFF — official FP8
   # - models/huihui-qwen3.8-27b-abliterated-fp8      # OFF — abliterated FP8
+  # - models/thinkingmachines-inkling-2-mini         # OFF — Inkling 2 Mini, club-3090 image (README: swap)
 
 configMapGenerator:
   - name: vllm-scripts
     files:
       - scripts/model_cache.py
+    options:
+      annotations:
+        argocd.argoproj.io/sync-wave: "-2"
+  # Inkling's weights and image check, staged while parked. Never fold into vllm-scripts: a new hash restarts vLLM.
+  - name: vllm-prestage
+    files:
+      - inkling-2-mini.json=models/thinkingmachines-inkling-2-mini/model-manifest.json
+      - scripts/inkling_preflight.py
     options:
       annotations:
         argocd.argoproj.io/sync-wave: "-2"

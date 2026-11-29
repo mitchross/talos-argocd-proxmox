@@ -1,0 +1,92 @@
+# thinkingmachines/Inkling-2-Mini on club-3090's sm_86 bridge image (recipe vllm/inkling-2-mini-dual-fast).
+# Replaces the image, every arg and every env var; the `test` ops fail the build if another model is on.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+
+patches:
+  # Same bytes as the vllm-prestage copy, so the marker written while parked is valid at the swap.
+  - path: manifest-patch.yaml
+    target:
+      kind: ConfigMap
+      name: vllm-scripts
+  - target:
+      kind: Deployment
+      name: vllm-server
+    patch: |
+      - op: test
+        path: /spec/template/spec/containers/0/args/0
+        value: /models/SET-BY-MODEL-COMPONENT
+      - op: replace
+        path: /spec/template/spec/containers/0/image
+        value: ghcr.io/noonghunna/vllm-inkling-club3090:r2@sha256:80afbe992065e8d1e6e91079c23e72e9cd1ffe15a0e005731aac97bc0c9fe275
+      - op: replace
+        path: /spec/template/spec/containers/0/args
+        value:
+          - /models/Inkling-2-Mini-ed40e7da625f
+          - --served-model-name
+          - inkling-2-mini
+          - --host
+          - 0.0.0.0
+          - --port
+          - "8000"
+          - --tensor-parallel-size
+          - "2"
+          # The club compose sets this from a host NVLink probe; these cards have no NVLink.
+          - --disable-custom-all-reduce
+          - --max-model-len
+          - "262144"
+          - --gpu-memory-utilization
+          - "0.90"
+          - --no-enable-extensible-kv-cache
+          # With DSpark, more slots run the sampler warm-up out of memory (club compose).
+          - --max-num-seqs
+          - "8"
+          # BF16 KV: FP8 KV was slower on 3090s and looped on the club's haiku test.
+          - --kv-cache-dtype
+          - auto
+          - --enable-auto-tool-choice
+          - --tool-call-parser
+          - inkling
+          - --reasoning-parser
+          - inkling
+          - --speculative-config
+          - '{"method":"dspark","num_speculative_tokens":7,"draft_sample_method":"probabilistic"}'
+          - --default-chat-template-kwargs
+          - '{"reasoning_effort":"high"}'
+      - op: replace
+        path: /spec/template/spec/containers/0/env
+        value:
+          # int8 weights for attention, LM head and DSpark layers; unset means bf16 (image default).
+          - name: VLLM_INKLING_W8
+            value: attn,head,markov,draft
+          - name: NVIDIA_DRIVER_CAPABILITIES
+            value: compute,utility
+          - name: HF_HUB_OFFLINE
+            value: "1"
+          - name: TRANSFORMERS_OFFLINE
+            value: "1"
+          - name: VLLM_NO_USAGE_STATS
+            value: "1"
+          - name: VLLM_WORKER_MULTIPROC_METHOD
+            value: spawn
+          - name: NCCL_P2P_DISABLE
+            value: "1"
+          - name: NCCL_CUMEM_ENABLE
+            value: "0"
+          - name: OMP_NUM_THREADS
+            value: "1"
+          - name: TRITON_CACHE_DIR
+            value: /root/.triton/cache
+      # Separate compile caches, so Qwen's survive for a rollback.
+      - op: test
+        path: /spec/template/spec/containers/0/volumeMounts/2/subPath
+        value: torch_compile
+      - op: replace
+        path: /spec/template/spec/containers/0/volumeMounts/2/subPath
+        value: inkling/torch_compile
+      - op: test
+        path: /spec/template/spec/containers/0/volumeMounts/3/subPath
+        value: triton
+      - op: replace
+        path: /spec/template/spec/containers/0/volumeMounts/3/subPath
+        value: inkling/triton
