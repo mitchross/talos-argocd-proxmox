@@ -119,6 +119,18 @@ class InklingPrestageTests(unittest.TestCase):
                 with self.subTest(f'{name}/{key[1]}'):
                     self.assertLessEqual(wave[key], hook_wave)
 
+    def test_litellm_route_matches_the_component_and_never_falls_back(self):
+        config = yaml.safe_load((APP.parent / 'litellm/config.yaml').read_text())
+        route = next(m for m in config['model_list'] if m['model_name'] == 'inkling-2-mini')['litellm_params']
+        args = self.ops[('replace', '/spec/template/spec/containers/0/args')]
+        self.assertEqual(route['model'], 'openai/' + args[args.index('--served-model-name') + 1])
+        self.assertEqual(route['api_base'], 'http://vllm-service.vllm.svc.cluster.local:8080/v1')
+        self.assertEqual(route['max_parallel_requests'], int(args[args.index('--max-num-seqs') + 1]))
+        self.assertNotIn('extra_body', route)  # Qwen's enable_thinking/samplers do not apply
+        settings = config['router_settings']
+        for rule in settings['fallbacks'] + settings['context_window_fallbacks']:
+            self.assertNotIn('inkling-2-mini', rule)
+
     def test_qwen_compile_cache_is_left_alone(self):
         self.assertEqual(self.ops[('replace', '/spec/template/spec/containers/0/volumeMounts/2/subPath')],
                          'inkling/torch_compile')
