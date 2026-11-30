@@ -60,6 +60,22 @@ model_list:
     model_info:
       input_cost_per_token: 0
       output_cost_per_token: 0
+  # Inkling 2 Mini test on vLLM (my-apps/ai/vllm README: swap). No fallback, so a test never answers from the cloud.
+  - model_name: inkling-2-mini
+    litellm_params:
+      model: openai/inkling-2-mini
+      api_base: http://vllm-service.vllm.svc.cluster.local:8080/v1
+      api_key: "vllm-no-key-required"
+      timeout: 1800
+      # Equals the component's --max-num-seqs.
+      max_parallel_requests: 8
+      # Default only, a client's own max_tokens wins: Inkling always reasons and can loop.
+      max_tokens: 16384
+    model_info:
+      input_cost_per_token: 0
+      output_cost_per_token: 0
+      max_input_tokens: 262144
+      supports_vision: true
   - model_name: deepseek-flash
     litellm_params:
       model: openrouter/~deepseek/deepseek-flash-latest

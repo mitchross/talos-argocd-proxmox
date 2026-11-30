@@ -2,6 +2,8 @@
 
 vLLM runs one Qwen3.8-27B model on both 3090s. Every app reaches it as `qwen3.8-27b`.
 
+**Now testing Inkling 2 Mini** (`inkling-2-mini`); Qwen is parked. Revert the swap PR to bring Qwen back.
+
 ## Switch models
 
 1. Open `kustomization.yaml`.
@@ -13,10 +15,10 @@ Apps need no change. Two active lines fail the build on purpose.
 
 | Folder in `models/` | Model | Notes |
 |---|---|---|
-| `frozenlock-qwen3.8-27b-int4-autoround` | [INT4 AutoRound](https://huggingface.co/Frozenlock/Qwen3.8-27B-int4-AutoRound) | Default. 19 GB. Fastest. |
+| `frozenlock-qwen3.8-27b-int4-autoround` | [INT4 AutoRound](https://huggingface.co/Frozenlock/Qwen3.8-27B-int4-AutoRound) | Default, parked during the Inkling test. 19 GB. Fastest. |
 | `qwen-qwen3.8-27b-fp8` | [Official FP8](https://huggingface.co/Qwen/Qwen3.8-27B-FP8) | Rollback. 29 GB. |
 | `huihui-qwen3.8-27b-abliterated-fp8` | [Abliterated FP8](https://huggingface.co/munekazu/Huihui-Qwen3.8-27B-abliterated-FP8) | Uncensored. 31 GB. Not booted on this image yet. |
-| `thinkingmachines-inkling-2-mini` | [Inkling 2 Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini) | Parked. 20 GB. Serves `inkling-2-mini`, not `qwen3.8-27b`. See below. |
+| `thinkingmachines-inkling-2-mini` | [Inkling 2 Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini) | ON for the test. 20 GB. Serves `inkling-2-mini`, not `qwen3.8-27b`. See below. |
 
 To add a model, copy a folder. Then pin the new repo revision and file checksums in its `manifest-patch.yaml`.
 
