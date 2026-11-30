@@ -49,6 +49,7 @@ spec:
       balloon: false
       # Proxmox USB Resource Mappings, attached as usb0/usb1/usb2 in list order.
       # Each name must exist in this host's Datacenter -> Resource Mappings.
+      # Both SDRs are 0bda:2838, so each mapping pins a host port (path=1-8 / 1-12 / 2-1); keep dongles in their ports.
       usb_devices:
         - mapping: sdr-blogv4
           usb3: true

@@ -1,8 +1,14 @@
 """Static contract for the vLLM model picker and the parked Inkling prestage hooks."""
+import argparse
+import importlib.util
+import io
 import json
 from pathlib import Path
 import re
+import sys
+import types
 import unittest
+from unittest.mock import patch
 
 import yaml
 
@@ -118,6 +124,51 @@ class InklingPrestageTests(unittest.TestCase):
                          'inkling/torch_compile')
         self.assertEqual(self.ops[('replace', '/spec/template/spec/containers/0/volumeMounts/3/subPath')],
                          'inkling/triton')
+
+
+class InklingPreflightScriptTests(unittest.TestCase):
+    """Runs inkling_preflight.py against stub vLLM modules that behave like a GPU-less node."""
+
+    def load(self, make_arg_parser):
+        platform = types.SimpleNamespace(device_type='')
+        stubs = {
+            'vllm': types.ModuleType('vllm'),
+            'vllm.platforms': types.SimpleNamespace(current_platform=platform),
+            'vllm.entrypoints.common.cli_args': types.SimpleNamespace(
+                make_arg_parser=make_arg_parser, validate_parsed_serve_args=lambda args: None),
+            'vllm.reasoning': types.SimpleNamespace(ReasoningParserManager=types.SimpleNamespace(
+                get_reasoning_parser=lambda name: None)),
+            'vllm.tool_parsers': types.SimpleNamespace(ToolParserManager=types.SimpleNamespace(
+                get_tool_parser=lambda name: None)),
+            'vllm.utils.argparse_utils': types.SimpleNamespace(FlexibleArgumentParser=lambda **kw: None),
+        }
+        with patch.dict(sys.modules, stubs):
+            spec = importlib.util.spec_from_file_location('inkling_preflight', APP / 'scripts/inkling_preflight.py')
+            module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)
+        return module, platform
+
+    def test_parser_sees_a_device_type_without_a_gpu(self):
+        # vLLM's DeviceConfig raises 'Failed to infer device type' while building the parser if this is ''.
+        seen = []
+
+        def parser(_):
+            seen.append(platform.device_type)
+            raise SystemExit(0)
+        module, platform = self.load(parser)
+        with self.assertRaises(SystemExit):
+            module.check_flags(['/models/x'])
+        self.assertEqual(seen, ['cuda'])
+
+    def test_a_wrong_flag_still_fails_the_job(self):
+        def parser(_):
+            p = argparse.ArgumentParser()
+            p.add_argument('model_tag')
+            return p
+        module, _ = self.load(parser)
+        with patch('sys.stderr', io.StringIO()), self.assertRaises(SystemExit) as caught:
+            module.check_flags(['/models/x', '--no-such-flag'])
+        self.assertEqual(caught.exception.code, 2)
 
 
 if __name__ == '__main__':
