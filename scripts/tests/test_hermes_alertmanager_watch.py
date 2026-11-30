@@ -1,0 +1,210 @@
+"""Guard the Alertmanager watch and the restore-canary --check path with fake Alertmanager, Kanban and kubectl."""
+import datetime as dt
+import importlib.util
+import json
+import subprocess
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+CRON = Path(__file__).resolve().parents[2] / 'my-apps/development/hermes/cron'
+
+
+def load(name, file):
+    spec = importlib.util.spec_from_file_location(name, CRON / file)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+watch = load('alertmanager_watch', 'alertmanager-watch.py')
+drill = load('restore_canary_drill', 'restore-canary-drill.py')
+
+SHED = 'talos-prod-cluster-v2-hp-micro-workers-pstbbd'
+NOON = dt.datetime(2026, 11, 29, 17, 0, tzinfo=dt.timezone.utc)
+SHED_WINDOW = dt.datetime(2026, 11, 29, 7, 50, tzinfo=dt.timezone.utc)  # 02:50 EST
+
+
+def alert(fp, name='KubeNodeNotReady', severity='warning', **labels):
+    return {'fingerprint': fp, 'startsAt': '2026-11-29T07:45:00Z', 'annotations': {'summary': f'{name} fired'},
+            'labels': {'alertname': name, 'severity': severity, **labels}}
+
+
+@pytest.fixture
+def env(monkeypatch, tmp_path):
+    """Fake Alertmanager response, card sink and a passing drill check; returns a mutable harness."""
+    h = SimpleNamespace(alerts=[], cards=[], drill_rc=0, drill_out='', now=NOON)
+    monkeypatch.setattr(watch, 'STATE', tmp_path / 'state' / 'alertmanager-watch.json')
+
+    def fetch(*a, **k):
+        if isinstance(h.alerts, Exception):
+            raise h.alerts
+        return h.alerts
+    monkeypatch.setattr(watch, 'fetch_alerts', fetch)
+
+    def create(title, body, key):
+        h.cards.append((title, body, key))
+        return f't_{len(h.cards)}'
+    monkeypatch.setattr(watch, 'create_card', create)
+    monkeypatch.setattr(watch.subprocess, 'run',
+                        lambda *a, **k: subprocess.CompletedProcess(a, h.drill_rc, h.drill_out, ''))
+    h.run = lambda dry=False: watch.main(dry=dry, now=h.now)
+    return h
+
+
+def test_filters_drop_noise():
+    assert not watch.actionable(alert('a', 'Watchdog', 'none'), NOON)
+    assert not watch.actionable(alert('a', 'InfoInhibitor', 'none'), NOON)
+    assert not watch.actionable(alert('a', severity='info'), NOON)
+    assert not watch.actionable(alert('a', severity='none'), NOON)
+    assert watch.actionable(alert('a', severity='critical'), NOON)
+
+
+def test_shed_node_muted_only_in_router_window():
+    assert not watch.actionable(alert('a', node=SHED), SHED_WINDOW)
+    assert watch.actionable(alert('a', node=SHED), NOON)
+    assert watch.actionable(alert('a', node='talos-prod-cluster-v2-gpu-workers-jxfkdr'), SHED_WINDOW)
+    assert watch.actionable(alert('a', node=SHED), dt.datetime(2026, 11, 29, 8, 15, tzinfo=dt.timezone.utc))
+
+
+def test_card_groups_by_alertname():
+    groups = watch.group_new([alert('f2', 'KopiurBackupStale', namespace='b'), alert('f1', 'KopiurBackupStale', namespace='a'),
+                              alert('f3', 'TargetDown', namespace='x', node='n1')], {}, NOON)
+    assert sorted(groups) == ['KopiurBackupStale', 'TargetDown']
+    title, body, key = watch.card('KopiurBackupStale', groups['KopiurBackupStale'])
+    assert title == 'homelab alert: KopiurBackupStale a, b'
+    assert key.startswith('alertmanager-watch:') and key != 'alertmanager-watch:f1'
+    assert 'triage read-only first' in body.lower() and 'PR-only fixes' in body
+    assert 'fingerprint f1' in body and 'startsAt: 2026-11-29T07:45:00Z' in body and 'summary: KopiurBackupStale fired' in body
+    title, _, key = watch.card('TargetDown', groups['TargetDown'])
+    assert title == 'homelab alert: TargetDown x/n1' and key == 'alertmanager-watch:f3'
+
+
+def test_create_card_passes_key_and_parses_id(monkeypatch):
+    seen = {}
+
+    def run(args, **kw):
+        seen['args'], seen['input'] = args, kw.get('input')
+        return subprocess.CompletedProcess(args, 0, '  Command helper: applied 8 secrets\n{"id": "t_feb68248", "status": "ready"}\n', '')
+    monkeypatch.setattr(watch.subprocess, 'run', run)
+    assert watch.create_card('homelab alert: X ns', 'body', 'alertmanager-watch:fp') == 't_feb68248'
+    assert seen['args'][1:4] == ['kanban', 'create', 'homelab alert: X ns']
+    assert seen['args'][seen['args'].index('--idempotency-key') + 1] == 'alertmanager-watch:fp'
+    assert seen['input'] == 'body'
+
+
+def test_baseline_then_new_then_silent_then_refire(env, capsys):
+    env.alerts = [alert('old', 'KopiurBackupStale', 'critical', namespace='a')]
+    env.run()
+    assert env.cards == [] and 'baseline' in capsys.readouterr().out
+
+    env.alerts.append(alert('new', namespace='b'))
+    env.run()
+    assert [c[2] for c in env.cards] == ['alertmanager-watch:new']
+    assert capsys.readouterr().out.strip() == 'new alert KubeNodeNotReady (1x b) -> card t_1'
+
+    env.run()
+    assert len(env.cards) == 1 and capsys.readouterr().out == ''
+
+    env.alerts = [a for a in env.alerts if a['fingerprint'] != 'new']
+    env.run()
+    assert 'new' not in json.loads(watch.STATE.read_text())['seen']
+    env.alerts.append(alert('new', namespace='b'))
+    env.run()
+    assert len(env.cards) == 2
+
+
+def test_unreachable_keeps_state(env, capsys):
+    env.alerts = [alert('x')]
+    env.run()
+    before = json.loads(watch.STATE.read_text())['seen']
+    env.alerts = OSError('connection refused')
+    env.run()
+    out = capsys.readouterr().out.strip().splitlines()
+    assert out[-1] == 'alertmanager-watch: Alertmanager unreachable: connection refused'
+    assert json.loads(watch.STATE.read_text())['seen'] == before
+
+
+def test_failed_create_retries_next_run(env, monkeypatch, capsys):
+    env.alerts = []
+    env.run()
+    env.alerts = [alert('x')]
+    monkeypatch.setattr(watch, 'create_card', lambda *a: (_ for _ in ()).throw(RuntimeError('db locked')))
+    env.run()
+    assert 'card create failed' in capsys.readouterr().out
+    assert 'x' not in json.loads(watch.STATE.read_text())['seen']
+
+
+def test_dry_run_writes_nothing(env, capsys):
+    env.alerts = [alert('x')]
+    env.run(dry=True)
+    assert env.cards == [] and not watch.STATE.exists()
+    assert "[dry-run] would create card 'homelab alert: KubeNodeNotReady cluster'" in capsys.readouterr().out
+
+
+def test_restore_check_one_card_per_month(env, capsys):
+    env.alerts = []
+    env.drill_rc, env.drill_out = 1, 'restore-canary: last drill fail (hash-mismatch) 3d ago (2026-11-26T00:00:00Z)'
+    env.run()
+    assert [c[2] for c in env.cards] == ['restore-canary-drill:2026-11']
+    assert 'hash-mismatch' in env.cards[0][1]
+    env.now = NOON + dt.timedelta(days=1)
+    env.run()
+    assert len(env.cards) == 1 and capsys.readouterr().out.count('restore-canary drill stale') == 1
+    env.now = dt.datetime(2026, 12, 2, 17, 0, tzinfo=dt.timezone.utc)
+    env.run()
+    assert env.cards[-1][2] == 'restore-canary-drill:2026-12'
+
+
+def test_restore_check_pass_and_error(env, capsys):
+    env.alerts = []
+    env.run()
+    assert env.cards == []
+    env.now = NOON + dt.timedelta(days=1)
+    env.drill_rc, env.drill_out = 2, 'restore-canary: check failed: forbidden'
+    env.run()
+    assert env.cards == [] and 'restore-canary check error' in capsys.readouterr().out
+    assert json.loads(watch.STATE.read_text())['restore_check_day'] == '2026-11-29'
+
+
+ANN = drill.ANN
+NOW = dt.datetime(2026, 11, 30, 1, 0, tzinfo=dt.timezone.utc)
+
+
+@pytest.mark.parametrize('anns,ok,text', [
+    ({ANN + 'last-drill-result': 'pass', ANN + 'last-drill-at': '2026-11-30T00:07:04Z'}, True, 'pass 0d ago'),
+    ({ANN + 'last-drill-result': 'pass', ANN + 'last-drill-at': '2026-10-20T00:00:00Z'}, False, 'pass 41d ago'),
+    ({ANN + 'last-drill-result': 'fail', ANN + 'last-drill-at': '2026-11-29T00:00:00Z',
+      ANN + 'last-drill-reason': 'stale-pin'}, False, 'fail (stale-pin) 1d ago'),
+    ({}, False, 'no drill recorded'),
+    ({ANN + 'last-drill-result': 'pass', ANN + 'last-drill-at': 'yesterday'}, False, 'unreadable'),
+])
+def test_drill_status(anns, ok, text):
+    got_ok, msg = drill.drill_status(anns, NOW, 35)
+    assert got_ok is ok and text in msg
+
+
+def test_check_reads_namespace(monkeypatch, capsys):
+    calls = []
+
+    def kubectl(*args, **kw):
+        calls.append(args)
+        return json.dumps({'metadata': {'annotations': {ANN + 'last-drill-result': 'pass',
+                                                        ANN + 'last-drill-at': '2026-09-01T00:00:00Z'}}})
+    monkeypatch.setattr(drill, 'kubectl', kubectl)
+    assert drill.check(35) == 1
+    assert calls == [('get', 'namespace', 'restore-canary', '-o', 'json')]
+    assert 'last drill pass' in capsys.readouterr().out
+
+
+def test_check_kubectl_error_is_2(monkeypatch, capsys):
+    monkeypatch.setattr(drill, 'kubectl', lambda *a, **k: (_ for _ in ()).throw(RuntimeError('forbidden')))
+    assert drill.check(35) == 2
+    assert 'check failed: forbidden' in capsys.readouterr().out
+
+
+def test_snapshot_id_falls_back_to_log_tail():
+    assert drill.snapshot_id({'snapshot': {'kopiaSnapshotID': 'abc'}}) == 'abc'
+    assert drill.snapshot_id({'logTail': 'Snapshot created: 81aa7882e45927f3fdc0479b31dcbf2e'}) == '81aa7882e45927f3fdc0479b31dcbf2e'
+    assert drill.snapshot_id({}) == ''
