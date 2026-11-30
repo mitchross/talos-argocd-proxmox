@@ -165,6 +165,14 @@ def test_running_marker_is_not_final(monkeypatch):
     assert not ok and 'running' in msg
 
 
+def test_corrupt_state_stops_without_rebaseline(env, capsys):
+    watch.STATE.parent.mkdir(parents=True)
+    watch.STATE.write_text('{not json')
+    env.alerts = [alert('x')]
+    env.run()
+    assert 'unreadable state' in capsys.readouterr().out and watch.STATE.read_text() == '{not json'
+
+
 def test_failed_first_fetch_does_not_skip_baseline(env, capsys):
     env.alerts = OSError('down')
     env.run()
@@ -275,3 +283,80 @@ def test_drill_refuses_to_overlap(tmp_path):
         r = subprocess.run([sys.executable, str(CRON / 'restore-canary-drill.py')], capture_output=True, text=True,
                            timeout=30, env={**os.environ, 'HERMES_HOME': str(tmp_path), 'PATH': ''})
     assert r.returncode == 1 and 'already running' in r.stdout
+
+
+class FakeKube:
+    """Just enough kubectl for drill(): one canary pod, a Snapshot, the PVC and the Restore Argo recreates."""
+
+    def __init__(self, snap_phase='Succeeded', restored_ok=True, new_pv=True):
+        self.calls, self.file, self.snap_phase = [], '', snap_phase
+        self.restored_ok, self.new_pv, self.deleted = restored_ok, new_pv, False
+        self.annotations = {}
+
+    def __call__(self, *args, input_=None, check=True):
+        self.calls.append(args)
+        verb = args[0]
+        if verb == 'exec':
+            cmd = args[-1]
+            if cmd.startswith('printf'):
+                self.file = cmd.split("'")[3] + '\n'
+                return ''
+            data = self.file if (self.restored_ok or not self.deleted) else 'other\n'
+            return drill.hashlib.sha256(data.encode()).hexdigest() + '  /data/drill-sentinel\n'
+        if verb == 'delete':
+            self.deleted = True
+            return ''
+        if verb == 'annotate':
+            if args[1] == 'namespace':
+                self.annotations.update(dict(kv.split('=', 1) for kv in args[4:]))
+            return ''
+        if verb == 'create':
+            return ''
+        kind = args[1]
+        if kind == 'pods':
+            pod = {'metadata': {'name': 'canary-2' if self.deleted else 'canary-1'},
+                   'status': {'phase': 'Running', 'containerStatuses': [{'ready': True}]}}
+            return json.dumps({'items': [pod]})
+        if kind == 'snapshot':
+            return json.dumps({'status': {'phase': self.snap_phase, 'snapshot': {'kopiaSnapshotID': 'k1'}}})
+        if kind == 'pvc':
+            pv = 'pv-new' if (self.deleted and self.new_pv) else 'pv-old'
+            return json.dumps({'spec': {'volumeName': pv}, 'status': {'phase': 'Bound'}})
+        if kind == 'restore':
+            return json.dumps({'metadata': {'creationTimestamp': '2099-01-01T00:00:00Z'},
+                               'status': {'resolved': {'pinnedAt': '2099-01-01T00:00:00Z', 'kopiaSnapshotID': 'k1'}}})
+        raise AssertionError(f'unexpected kubectl {args}')
+
+
+@pytest.fixture
+def kube(monkeypatch):
+    def make(**kw):
+        k = FakeKube(**kw)
+        monkeypatch.setattr(drill, 'kubectl', k)
+        monkeypatch.setattr(drill.time, 'sleep', lambda s: None)
+        monkeypatch.setattr(drill, 'RECORDED', False)
+        return k
+    return make
+
+
+def test_drill_pass_records_pass(kube):
+    k = kube()
+    drill.drill()
+    assert k.annotations[ANN + 'last-drill-result'] == 'pass' and k.annotations[ANN + 'last-drill-kopia_id'] == 'k1'
+    deletes = [c for c in k.calls if c[0] == 'delete']
+    assert all('restore-canary' in c for c in deletes) and {c[1] for c in deletes} == {'restore', 'pvc', 'pod'}
+
+
+def test_failed_snapshot_never_deletes(kube):
+    k = kube(snap_phase='Failed')
+    with pytest.raises(SystemExit):
+        drill.drill()
+    assert not any(c[0] == 'delete' for c in k.calls)
+    assert k.annotations.get(ANN + 'last-drill-result') != 'pass'
+
+
+def test_hash_mismatch_records_fail(kube):
+    k = kube(restored_ok=False)
+    with pytest.raises(SystemExit):
+        drill.drill()
+    assert k.annotations[ANN + 'last-drill-result'] == 'fail' and k.annotations[ANN + 'last-drill-reason'] == 'hash-mismatch'

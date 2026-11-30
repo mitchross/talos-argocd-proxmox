@@ -99,10 +99,14 @@ def mark(seen, alerts, name, now):
 
 
 def load_state():
+    """{} when the file is missing; None when it is unreadable, so the run stops instead of re-baselining."""
     try:
         return json.loads(STATE.read_text())
-    except (OSError, ValueError):
+    except FileNotFoundError:
         return {}
+    except (OSError, ValueError) as e:
+        print(f"alertmanager-watch: unreadable state {STATE}: {e}; fix or delete it")
+        return None
 
 
 def save_state(state):
@@ -165,6 +169,8 @@ def restore_check(state, now, dry):
 def main(dry=False, now=None):
     now = now or dt.datetime.now(dt.timezone.utc)
     state = load_state()
+    if state is None:
+        return
     seen = state.setdefault("seen", {})
     out = []
     try:
