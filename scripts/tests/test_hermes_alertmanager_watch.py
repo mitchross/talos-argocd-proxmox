@@ -155,6 +155,16 @@ def test_record_failure_leaves_flag_unset(monkeypatch):
     assert drill.RECORDED is False
 
 
+def test_running_marker_is_not_final(monkeypatch):
+    calls = []
+    monkeypatch.setattr(drill, 'RECORDED', False)
+    monkeypatch.setattr(drill, 'kubectl', lambda *a, **k: calls.append(a) or '')
+    drill.record('running', final=False, snapshot='s1')
+    assert drill.RECORDED is False and any(f'{ANN}last-drill-result=running' in c for c in calls[0])
+    ok, msg = drill.drill_status({ANN + 'last-drill-result': 'running', ANN + 'last-drill-at': '2026-11-30T00:00:00Z'}, NOW, 35)
+    assert not ok and 'running' in msg
+
+
 def test_failed_first_fetch_does_not_skip_baseline(env, capsys):
     env.alerts = OSError('down')
     env.run()

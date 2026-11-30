@@ -68,12 +68,12 @@ def exec_sh(pod, cmd):
     return kubectl("exec", "-n", NS, pod, "-c", "sleeper", "--", "sh", "-c", cmd)
 
 
-def record(result, **fields):
+def record(result, final=True, **fields):
     global RECORDED
     anns = {ANN + "last-drill-result": result, ANN + "last-drill-at": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
     anns.update({ANN + "last-drill-" + k: str(v) for k, v in fields.items()})
     kubectl("annotate", "namespace", NS, "--overwrite", *[f"{k}={v}" for k, v in anns.items()])
-    RECORDED = True
+    RECORDED = RECORDED or final
     log(f"recorded {result} on namespace {NS}")
 
 
@@ -108,6 +108,7 @@ def drill():
     our_id = snapshot_id(s)
     log(f"snapshot {snap} Succeeded, kopia id {our_id or 'n/a'}")
 
+    record("running", final=False, snapshot=snap)  # a drill killed mid-way must not leave the old pass standing
     old_pv = kjson("get", "pvc", "-n", NS, PVC)["spec"]["volumeName"]
     kubectl("delete", "restore", "-n", NS, RESTORE, "--wait=false")
     kubectl("delete", "pvc", "-n", NS, PVC, "--wait=false")
