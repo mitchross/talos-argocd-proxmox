@@ -70,8 +70,9 @@ def card(name, alerts):
     scopes = sorted({scope(a["labels"]) for a in alerts})
     where = ", ".join(scopes[:3]) + (f" +{len(scopes) - 3} more" if len(scopes) > 3 else "")
     title = f"homelab alert: {name} {where}"
-    fps = [a["fingerprint"] for a in alerts]
-    key = "alertmanager-watch:" + (fps[0] if len(fps) == 1 else hashlib.sha256(",".join(fps).encode()).hexdigest()[:16])
+    # startsAt changes when an alert re-fires, so a re-fire gets a new card instead of the old one's id.
+    occ = [f"{a['fingerprint']}@{a.get('startsAt', '')}" for a in alerts]
+    key = "alertmanager-watch:" + (occ[0] if len(occ) == 1 else hashlib.sha256(",".join(occ).encode()).hexdigest()[:16])
     lines = [
         f"Alertmanager reported {len(alerts)} new firing alert(s) named {name}.",
         "",
@@ -154,7 +155,6 @@ def restore_check(state, now, dry):
 
 def main(dry=False, now=None):
     now = now or dt.datetime.now(dt.timezone.utc)
-    first_run = not STATE.exists()
     state = load_state()
     seen = state.setdefault("seen", {})
     out = []
@@ -167,7 +167,8 @@ def main(dry=False, now=None):
         current = {a["fingerprint"] for a in alerts if actionable(a, now)}
         for fp in [fp for fp in seen if fp not in current]:
             del seen[fp]
-        if first_run and not dry:  # baseline: no card flood for alerts that were firing before this job existed
+        if not state.get("baselined") and not dry:  # no card flood for alerts firing before this job existed
+            state["baselined"] = True
             groups = group_new(alerts, seen, now)
             for name, group in groups.items():
                 for a in group:

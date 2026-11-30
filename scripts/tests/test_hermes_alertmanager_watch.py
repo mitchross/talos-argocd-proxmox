@@ -1,6 +1,9 @@
 """Guard the Alertmanager watch and the restore-canary --check path with fake Alertmanager, Kanban and kubectl."""
 import datetime as dt
+import fcntl
 import importlib.util
+import os
+import sys
 import json
 import subprocess
 from pathlib import Path
@@ -78,7 +81,7 @@ def test_card_groups_by_alertname():
     assert 'triage read-only first' in body.lower() and 'PR-only fixes' in body
     assert 'fingerprint f1' in body and 'startsAt: 2026-11-29T07:45:00Z' in body and 'summary: KopiurBackupStale fired' in body
     title, _, key = watch.card('TargetDown', groups['TargetDown'])
-    assert title == 'homelab alert: TargetDown x/n1' and key == 'alertmanager-watch:f3'
+    assert title == 'homelab alert: TargetDown x/n1' and key == 'alertmanager-watch:f3@2026-11-29T07:45:00Z'
 
 
 def test_create_card_passes_key_and_parses_id(monkeypatch):
@@ -101,7 +104,7 @@ def test_baseline_then_new_then_silent_then_refire(env, capsys):
 
     env.alerts.append(alert('new', namespace='b'))
     env.run()
-    assert [c[2] for c in env.cards] == ['alertmanager-watch:new']
+    assert [c[2] for c in env.cards] == ['alertmanager-watch:new@2026-11-29T07:45:00Z']
     assert capsys.readouterr().out.strip() == 'new alert KubeNodeNotReady (1x b) -> card t_1'
 
     env.run()
@@ -110,9 +113,19 @@ def test_baseline_then_new_then_silent_then_refire(env, capsys):
     env.alerts = [a for a in env.alerts if a['fingerprint'] != 'new']
     env.run()
     assert 'new' not in json.loads(watch.STATE.read_text())['seen']
-    env.alerts.append(alert('new', namespace='b'))
+    refire = alert('new', namespace='b')
+    refire['startsAt'] = '2026-11-29T18:00:00Z'
+    env.alerts.append(refire)
     env.run()
-    assert len(env.cards) == 2
+    assert len(env.cards) == 2 and env.cards[1][2] == 'alertmanager-watch:new@2026-11-29T18:00:00Z'
+
+
+def test_failed_first_fetch_does_not_skip_baseline(env, capsys):
+    env.alerts = OSError('down')
+    env.run()
+    env.alerts = [alert('old')]
+    env.run()
+    assert env.cards == [] and 'baseline' in capsys.readouterr().out
 
 
 def test_unreachable_keeps_state(env, capsys):
@@ -208,3 +221,12 @@ def test_snapshot_id_falls_back_to_log_tail():
     assert drill.snapshot_id({'snapshot': {'kopiaSnapshotID': 'abc'}}) == 'abc'
     assert drill.snapshot_id({'logTail': 'Snapshot created: 81aa7882e45927f3fdc0479b31dcbf2e'}) == '81aa7882e45927f3fdc0479b31dcbf2e'
     assert drill.snapshot_id({}) == ''
+
+
+def test_drill_refuses_to_overlap(tmp_path):
+    (tmp_path / 'state').mkdir()
+    with open(tmp_path / 'state' / 'restore-canary-drill.lock', 'w') as held:
+        fcntl.flock(held, fcntl.LOCK_EX)
+        r = subprocess.run([sys.executable, str(CRON / 'restore-canary-drill.py')], capture_output=True, text=True,
+                           timeout=30, env={**os.environ, 'HERMES_HOME': str(tmp_path), 'PATH': ''})
+    assert r.returncode == 1 and 'already running' in r.stdout

@@ -6,8 +6,10 @@ Exit codes: 0 pass/fresh, 1 failed or stale drill, 2 could not check.
 """
 import argparse
 import datetime as dt
+import fcntl
 import hashlib
 import json
+import os
 import re
 import subprocess
 import sys
@@ -20,6 +22,7 @@ RESTORE = "restore-canary-data-restore"
 POLICY = "restore-canary-data"
 APP = "my-apps-restore-canary"
 ANN = "restore-canary.vanillax.dev/"
+LOCK = os.path.join(os.environ.get("HERMES_HOME", "/opt/data"), "state", "restore-canary-drill.lock")
 RECORDED = False
 
 
@@ -189,6 +192,13 @@ if __name__ == "__main__":
     a = ap.parse_args()
     if a.check:
         sys.exit(check(a.max_age_days))
+    os.makedirs(os.path.dirname(LOCK), exist_ok=True)
+    lock = open(LOCK, "w")
+    try:  # cron and a manual run would delete each other's PVC and Restore
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        print(f"restore-canary drill already running (lock {LOCK}); not starting another")
+        sys.exit(1)
     try:
         drill()
     except BaseException as e:  # noqa: BLE001  record every failure so --check sees it
