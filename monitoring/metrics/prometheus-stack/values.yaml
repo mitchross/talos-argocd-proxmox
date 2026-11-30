@@ -260,6 +260,18 @@ alertmanager:
         - receiver: "null"
           matchers:
             - alertname = "InfoInhibitor"
+        # Shed node drops off Wi-Fi when its router reboots at 2:40 ET; alerts still firing after 03:15 notify as usual.
+        - receiver: "null"
+          matchers:
+            - node =~ "talos-prod-cluster-v2-hp-micro-workers-.*"
+          mute_time_intervals: ["shed-router-reboot"]
+    time_intervals:
+      - name: shed-router-reboot
+        time_intervals:
+          - times:
+              - start_time: "02:35"
+                end_time: "03:15"
+            location: America/Detroit
     receivers:
       # This receivers list REPLACES the chart's — omitting "null" fails operator validation and the old config silently stays live.
       - name: "null"
