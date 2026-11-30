@@ -12,7 +12,7 @@ import numpy as np
 from PIL import Image
 
 _DEFAULT_SERVER = "http://litellm-service.litellm.svc.cluster.local:4000"
-_DEFAULT_MODEL = "qwen3.8-27b"
+_DEFAULT_MODEL = "inkling-2-mini"
 
 
 def _image_to_base64(image_tensor):
@@ -32,6 +32,8 @@ def _chat_completion(server_url, model, messages, temperature, max_tokens):
         "temperature": temperature,
         "max_tokens": max_tokens,
         "stream": False,
+        # Inkling always reasons; low effort keeps captions quick and inside max_tokens.
+        "chat_template_kwargs": {"reasoning_effort": "low"},
     }
 
     # Existing saved workflows may still contain either retired direct service URL.
@@ -62,8 +64,7 @@ def _chat_completion(server_url, model, messages, temperature, max_tokens):
     except Exception as e:
         return f"[ERROR] {e}"
 
-    # With enable_thinking=true, llama.cpp separates thinking into reasoning_content
-    # and the actual answer into content. Only use content.
+    # The reasoning parser puts thinking in reasoning_content and the answer in content.
     choice = result.get("choices", [{}])[0]
     message = choice.get("message", {})
     text = message.get("content", "").strip()
@@ -147,7 +148,7 @@ class LlamaCppVisionCaption:
                 ),
                 "server_url": ("STRING", {"default": _DEFAULT_SERVER}),
                 "model": ("STRING", {"default": _DEFAULT_MODEL}),
-                "temperature": ("FLOAT", {"default": 0.6, "min": 0.0, "max": 2.0, "step": 0.1}),
+                "temperature": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 2.0, "step": 0.1}),
                 "max_tokens": ("INT", {"default": 4096, "min": 64, "max": 8192, "step": 64}),
             },
         }
@@ -168,7 +169,7 @@ class LlamaCppVisionCaption:
         "lighting, colors, composition, artistic style, and mood. Output ONLY the prompt text.",
         server_url=_DEFAULT_SERVER,
         model=_DEFAULT_MODEL,
-        temperature=0.6,
+        temperature=1.0,
         max_tokens=4096,
     ):
         b64_str = _image_to_base64(image)
@@ -206,7 +207,7 @@ class LlamaCppTextModify:
             "optional": {
                 "server_url": ("STRING", {"default": _DEFAULT_SERVER}),
                 "model": ("STRING", {"default": _DEFAULT_MODEL}),
-                "temperature": ("FLOAT", {"default": 0.6, "min": 0.0, "max": 2.0, "step": 0.1}),
+                "temperature": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 2.0, "step": 0.1}),
                 "max_tokens": ("INT", {"default": 4096, "min": 64, "max": 8192, "step": 64}),
             },
         }
@@ -222,7 +223,7 @@ class LlamaCppTextModify:
         instructions="Make it cyberpunk style with neon lighting",
         server_url=_DEFAULT_SERVER,
         model=_DEFAULT_MODEL,
-        temperature=0.6,
+        temperature=1.0,
         max_tokens=4096,
     ):
         messages = [

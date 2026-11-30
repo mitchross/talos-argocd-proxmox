@@ -26,7 +26,7 @@ flowchart LR
     end
     Proxy[Proxy: LiteLLM]
     Router{{Router: pi-auto<br/>easy or hard?}}
-    Local[Model server: vLLM<br/>Qwen on 2x RTX 3090<br/>free, private]
+    Local[Model server: vLLM<br/>Inkling 2 Mini on 2x RTX 3090<br/>free, private]
     Cloud[Cloud model: DeepSeek Flash<br/>via OpenRouter, paid]
     Metrics[Metrics: Prometheus + Grafana]
     Traces[Traces: Langfuse]
@@ -47,7 +47,7 @@ flowchart LR
 | Part | What it does | Here | Lives in |
 |---|---|---|---|
 | GPUs | Do the math that runs the model | 2x RTX 3090, 24 GB each, 200 W cap | GPU worker node |
-| Model | The weights: a large file of numbers that produces answers | Qwen3.8 27B, INT4 | NAS, copied to local disk |
+| Model | The weights: a large file of numbers that produces answers | Inkling 2 Mini (Qwen3.8 27B INT4 is the rollback) | NAS, copied to local disk |
 | Model server | Loads the model on the GPUs and answers over an OpenAI-style API | vLLM | [`my-apps/ai/vllm/`](https://github.com/mitchross/talos-argocd-proxmox/tree/main/my-apps/ai/vllm) |
 | Proxy | One URL and key for every client; maps model names to backends; holds cloud keys; records requests | LiteLLM | [`my-apps/ai/litellm/`](https://github.com/mitchross/talos-argocd-proxmox/tree/main/my-apps/ai/litellm) |
 | Cloud model | A stronger model for work the local one gets wrong | DeepSeek Flash via OpenRouter | OpenRouter account, key in 1Password |
@@ -105,8 +105,8 @@ flowchart LR
 
 Track your progress:
 
-- [ ] 1. `curl …/v1/models` prints `qwen3.8-27b`
-- [ ] 2. The proxy answers a `qwen3.8-27b` request
+- [ ] 1. `curl …/v1/models` prints `inkling-2-mini`
+- [ ] 2. The proxy answers an `inkling-2-mini` request
 - [ ] 3. Open WebUI answers a chat message
 - [ ] 4. That message shows in Grafana and Langfuse
 - [ ] 5. One easy and one hard request go to different models
@@ -119,12 +119,12 @@ Put the model server on the GPUs and load the model.
 
 | Choice | Why |
 |---|---|
-| 27B model in INT4 | Fits two 24 GB cards with a 262,144-token context window |
+| 26B MoE model, 3.5B active | Fits two 24 GB cards with a 262,144-token context window |
 | vLLM | Serves many requests at once; speaks the OpenAI API every tool expects |
 | Two cards (TP=2) | One card works; two read long prompts faster ([one card or two](3090-llm-optimization.md#one-card-or-two)) |
 | 200 W per card | Less heat and noise for a small speed loss |
 
-The step is done when this command prints `qwen3.8-27b`:
+The step is done when this command prints `inkling-2-mini`:
 
 ```bash
 curl -s https://vllm.vanillax.me/v1/models | jq -r '.data[].id'
@@ -141,7 +141,7 @@ calls vLLM directly.
 Apps in the cluster use the internal service URL. People's PCs use
 `https://litellm.vanillax.me/v1`. For every URL and key, see [model catalog § Wiring](model-catalog.md#wiring).
 
-The step is done when a request with `"model":"qwen3.8-27b"` to the proxy URL
+The step is done when a request with `"model":"inkling-2-mini"` to the proxy URL
 answers.
 
 A client that calls vLLM directly still works, but it skips every record in
@@ -232,5 +232,5 @@ Setup guides: [Pi](pi-agent-local-dev.md#pi-in-five-minutes), [Hermes in the clu
 - Use one model server. Here that is vLLM. Do not add Ollama beside it.
 - Give each graphics card to one app at a time.
 - Make every client call the proxy, never the model server.
-- Keep private work on the local model. Use `pi-qwen-only`, not `pi-auto`.
+- Keep private work on the local model. Use `pi-inkling-only`, not `pi-auto`.
 - Change everything through Git and ArgoCD. Do not edit the cluster by hand.

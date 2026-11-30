@@ -14,7 +14,7 @@
     },
     {
       "id": "llama-cpp-cluster",
-      "name": "LiteLLM (Qwen3.8-27B)",
+      "name": "LiteLLM (Inkling 2 Mini)",
       "type": "openai",
       "config": {
         "apiKey": "",
@@ -22,8 +22,8 @@
       },
       "chatModels": [
         {
-          "name": "Qwen 3.8 27B (vLLM, 2x3090)",
-          "key": "qwen3.8-27b"
+          "name": "Inkling 2 Mini (vLLM, 2x3090)",
+          "key": "inkling-2-mini"
         }
       ],
       "embeddingModels": []

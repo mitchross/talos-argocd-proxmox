@@ -27,7 +27,7 @@ class ReconcileTests(unittest.TestCase):
             self.assertEqual((root / "userConfig.json").stat().st_mode & 0o777, 0o600)
             with sqlite3.connect(root / "fastapi.db") as db:
                 saved = json.loads(db.execute("SELECT config FROM provider_settings WHERE id=1").fetchone()[0])
-            self.assertEqual(saved["CUSTOM_MODEL"], "qwen3.8-27b")
+            self.assertEqual(saved["CUSTOM_MODEL"], "inkling-2-mini")
             self.assertEqual(saved["IMAGE_PROVIDER"], "pexels")
             self.assertIn("litellm-service", saved["CUSTOM_LLM_URL"])
 

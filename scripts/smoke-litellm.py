@@ -18,11 +18,10 @@ BASE_URL = os.environ.get('LITELLM_BASE_URL', 'http://127.0.0.1:4000/v1').rstrip
 HEADERS = {'Authorization': 'Bearer ' + os.environ['LITELLM_MASTER_KEY'],
            'Content-Type': 'application/json'}
 BASE = {
-    'model': 'qwen3.8-27b', 'max_tokens': 2048,
-    'temperature': 1.0, 'top_p': 0.95, 'top_k': 20, 'min_p': 0.0,
-    'presence_penalty': 0.0, 'repetition_penalty': 1.0,
-    'chat_template_kwargs': {'enable_thinking': True, 'preserve_thinking': True,
-                            'reasoning_effort': 'medium'},
+    # Thinking Machines sampler; Inkling reads effort only from chat_template_kwargs.
+    'model': os.environ.get('LITELLM_SMOKE_MODEL', 'inkling-2-mini'), 'max_tokens': 4096,
+    'temperature': 1.0, 'top_p': 1.0, 'top_k': 0, 'min_p': 0.0,
+    'chat_template_kwargs': {'reasoning_effort': 'medium'},
     'metadata': {'session_id': MARKER, 'trace_user_id': 'synthetic-smoke',
                  'tags': ['smoke-test']},
 }
@@ -76,10 +75,10 @@ def call(case, **options):
 
 def main():
     print('Langfuse session_id marker: ' + MARKER, flush=True)
-    off = call('off', messages=[{'role': 'user', 'content': 'Reply: telemetry-ok'}],
-               chat_template_kwargs={'enable_thinking': False, 'preserve_thinking': False},
-               temperature=0.7, top_p=0.8, presence_penalty=1.5)
-    check(not reasoning(off) and off.get('content'), 'Thinking-off response invalid')
+    # Inkling always reasons; minimal is its lowest effort, not off.
+    minimal = call('minimal', messages=[{'role': 'user', 'content': 'Reply: telemetry-ok'}],
+                   chat_template_kwargs={'reasoning_effort': 'minimal'})
+    check('telemetry-ok' in (minimal.get('content') or ''), 'Minimal-effort response invalid')
     streamed = call('medium-stream', stream=True, stream_options={'include_usage': True},
                     messages=[{'role': 'user', 'content': 'What is 17 plus 25?'}])
     check(reasoning(streamed) and '42' in streamed['content'], 'Stream lost reasoning/content')
@@ -107,7 +106,7 @@ def main():
         {'type': 'text', 'text': 'What color fills this image? Answer in one word.'},
         {'type': 'image_url', 'image_url': {'url': 'data:image/png;base64,' + base64.b64encode(png).decode()}}]}])
     check('red' in (vision.get('content') or '').lower(), 'Vision response invalid')
-    print('PASS: off, streamed medium + usage, tool call, preserved followup, vision.')
+    print('PASS: minimal, streamed medium + usage, tool call, preserved followup, vision.')
 
 
 if __name__ == '__main__':

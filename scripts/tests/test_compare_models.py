@@ -46,14 +46,14 @@ class CompareBaselineTests(unittest.TestCase):
     def test_saved_run_is_a_column_and_not_rerun(self):
         old = self.run_compare('old', '--models', 'qwen3.8-27b')
         self.assertEqual(old.returncode, 0, old.stderr)
-        new = self.run_compare('new', '--models', 'qwen3.8-flash-next',
+        new = self.run_compare('new', '--models', 'inkling-2-mini',
                                '--baseline', str(self.tmp / 'old/results.json'))
         self.assertEqual(new.returncode, 0, new.stderr)
         doc = json.loads((self.tmp / 'new/results.json').read_text())
-        self.assertEqual([r['model'] for r in doc['results']], ['qwen3.8-flash-next'])
+        self.assertEqual([r['model'] for r in doc['results']], ['inkling-2-mini'])
         self.assertEqual([r['model'] for r in doc['baseline_results']], ['qwen3.8-27b (baseline)'])
         self.assertEqual(set(doc['side_by_side']['short-chat']),
-                         {'qwen3.8-27b (baseline)', 'qwen3.8-flash-next'})
+                         {'qwen3.8-27b (baseline)', 'inkling-2-mini'})
         self.assertEqual(doc['meta']['baselines'][0]['problems'], [])
         md = (self.tmp / 'new/results.md').read_text()
         self.assertIn('| short-chat | qwen3.8-27b (baseline) |', md)
