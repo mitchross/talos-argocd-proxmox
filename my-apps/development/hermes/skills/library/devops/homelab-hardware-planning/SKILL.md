@@ -22,7 +22,7 @@ For "is X worth buying", "how do I get 64GB+ VRAM", "which node should host mode
 - Electricity cost: use Home Assistant `sensor.*_energy_last_month` kWh times `sensor.current_electricity_rate` (all-in), and say that unmetered gear (Pi, network, some mini PCs) is missing. Never annualize a live watt reading or quote the HA `*_yearly` counters, which only count since tracking started. Mitch caught an undercount of about 3x from this.
 - Lead with the verdict, then one table, then a numbered pick. Keep chat to ~200 words; full evidence goes in `/opt/data/workspace/reports/<topic>-<date>.md`.
 - Label every number measured / from records / estimated. Never present a simulator output or spec sheet as a measurement.
-- Prefer recommendations that also fix measured bottlenecks or known-failing parts, and that keep current services (vLLM Qwen) running.
+- Prefer recommendations that also fix measured bottlenecks or known-failing parts, and that keep current services (vLLM Inkling) running.
 - Spend-to-save asks ("I have ~$X, will it save electricity"): rank by watts/kWh saved and what it enables. Never show payback-period math; Mitch said he doesn't care about it.
 - His end state is an all-mini-PC Kubernetes cluster, plus a NAS on any box, plus one AI rig in the basement (heat is fine there; gaming-room heat is not). He wants local AI to replace paid subscriptions. Judge every option by whether it moves toward that end state.
 - In the RAM shortage, a used workstation (Precision 7920/7820, Z8/Z6 G4, P920, WRX80, EPYC tower) with 256 GB+ already installed is often cheaper than buying the RAM alone. Skip blades: they need a chassis, are loud, and have no room for GPUs.

@@ -3,16 +3,19 @@
 # Local-only: the only model endpoint is vLLM in the cluster. No LiteLLM, no fallbacks, no cloud keys.
 model:
   provider: homelab-vllm
-  default: qwen3.8-27b
+  default: inkling-2-mini
 
 # vLLM runs without --api-key; the value is a placeholder, not a secret.
+# Inkling ignores top-level reasoning_effort and reads only chat_template_kwargs, so effort rides in extra_body.
 providers:
   homelab-vllm:
     name: homelab-vllm
     base_url: http://vllm-service.vllm.svc.cluster.local:8080/v1
     api_key: no-key
+    extra_body:
+      chat_template_kwargs: {reasoning_effort: high}
     models:
-      qwen3.8-27b:
+      inkling-2-mini:
         supports_vision: true
 
 fallback_providers: []
@@ -44,38 +47,39 @@ timezone: "America/Detroit"
 
 agent:
   max_turns: 150
-  reasoning_effort: xhigh
+  # Keep equal to extra_body above; Hermes sends this one top-level, which Inkling ignores.
+  reasoning_effort: high
   # Cloud-backed or connector toolsets stay off: TTS is Edge (cloud), connections are hosted.
   disabled_toolsets: [tts, connections, image_gen, video_gen, x_search, computer_use]
 
-# 262K window, but a 27B on two 3090s slows down on long prompts; compact well before that.
+# 262K window, but long prompts slow the shared GPUs; compact well before that.
 compression:
   threshold_tokens: 100000
 
 # Subagents run on the same local model; few at a time so the apps keep vLLM slots.
 delegation:
   provider: homelab-vllm
-  model: qwen3.8-27b
+  model: inkling-2-mini
   max_concurrent_children: 2
   max_spawn_depth: 1
 
-# Every helper task pinned to local Qwen at low effort. vision is pinned on purpose: each image is
-# read in its own call. vLLM takes one image per request, so a second screenshot in a chat fails with HTTP 400.
+# Every helper task pinned to local Inkling at low effort, or Hermes picks a cloud model for it.
+# Inkling ignores the top-level effort Hermes sends, so each extra_body sets it: minimal where Hermes asks none.
 auxiliary:
-  vision: {provider: homelab-vllm, model: qwen3.8-27b, reasoning_effort: low, timeout: 300}
-  compression: {provider: homelab-vllm, model: qwen3.8-27b, reasoning_effort: low, timeout: 300}
-  approval: {provider: homelab-vllm, model: qwen3.8-27b, reasoning_effort: none, timeout: 120}
-  mcp: {provider: homelab-vllm, model: qwen3.8-27b, reasoning_effort: none, timeout: 120}
-  title_generation: {provider: homelab-vllm, model: qwen3.8-27b, reasoning_effort: none, timeout: 120}
-  memory_query_rewrite: {provider: homelab-vllm, model: qwen3.8-27b, timeout: 60}
-  triage_specifier: {provider: homelab-vllm, model: qwen3.8-27b, reasoning_effort: low, timeout: 300}
-  kanban_decomposer: {provider: homelab-vllm, model: qwen3.8-27b, reasoning_effort: low, timeout: 300}
-  profile_describer: {provider: homelab-vllm, model: qwen3.8-27b, reasoning_effort: none, timeout: 120}
-  goal_judge: {provider: homelab-vllm, model: qwen3.8-27b, reasoning_effort: low, timeout: 300}
-  group_router: {provider: homelab-vllm, model: qwen3.8-27b, reasoning_effort: none, timeout: 120}
-  curator: {provider: homelab-vllm, model: qwen3.8-27b, reasoning_effort: low, timeout: 900}
-  review: {provider: homelab-vllm, model: qwen3.8-27b}
-  background_review: {provider: homelab-vllm, model: qwen3.8-27b, reasoning_effort: low, timeout: 300}
+  vision: {provider: homelab-vllm, model: inkling-2-mini, reasoning_effort: low, timeout: 300, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
+  compression: {provider: homelab-vllm, model: inkling-2-mini, reasoning_effort: low, timeout: 300, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
+  approval: {provider: homelab-vllm, model: inkling-2-mini, reasoning_effort: none, timeout: 120, extra_body: {chat_template_kwargs: {reasoning_effort: minimal}}}
+  mcp: {provider: homelab-vllm, model: inkling-2-mini, reasoning_effort: none, timeout: 120, extra_body: {chat_template_kwargs: {reasoning_effort: minimal}}}
+  title_generation: {provider: homelab-vllm, model: inkling-2-mini, reasoning_effort: none, timeout: 120, extra_body: {chat_template_kwargs: {reasoning_effort: minimal}}}
+  memory_query_rewrite: {provider: homelab-vllm, model: inkling-2-mini, timeout: 60, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
+  triage_specifier: {provider: homelab-vllm, model: inkling-2-mini, reasoning_effort: low, timeout: 300, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
+  kanban_decomposer: {provider: homelab-vllm, model: inkling-2-mini, reasoning_effort: low, timeout: 300, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
+  profile_describer: {provider: homelab-vllm, model: inkling-2-mini, reasoning_effort: none, timeout: 120, extra_body: {chat_template_kwargs: {reasoning_effort: minimal}}}
+  goal_judge: {provider: homelab-vllm, model: inkling-2-mini, reasoning_effort: low, timeout: 300, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
+  group_router: {provider: homelab-vllm, model: inkling-2-mini, reasoning_effort: none, timeout: 120, extra_body: {chat_template_kwargs: {reasoning_effort: minimal}}}
+  curator: {provider: homelab-vllm, model: inkling-2-mini, reasoning_effort: low, timeout: 900, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
+  review: {provider: homelab-vllm, model: inkling-2-mini}
+  background_review: {provider: homelab-vllm, model: inkling-2-mini, reasoning_effort: low, timeout: 300, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
 
 sessions:
   auto_archive: true

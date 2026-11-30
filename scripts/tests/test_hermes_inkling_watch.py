@@ -95,7 +95,7 @@ def test_smoke_functions_pass_against_fake_server(fake):
     assert {n: r['ok'] for n, r in res.items()} == dict.fromkeys(
         ['identity', 'chat', 'tool call', 'decode speed', 'needle 32K'], True)
     assert res['decode speed']['tps'] > 0
-    assert int(res['needle 32K']['detail'].split()[0]) > 15000  # the fake counts 4 chars a token; Qwen's tokenizer gives ~32K
+    assert int(res['needle 32K']['detail'].split()[0]) > 15000  # the fake counts 4 chars a token; Inkling's tokenizer gives ~27K
 
 
 def test_chat_rejects_a_wrong_number(fake, monkeypatch):

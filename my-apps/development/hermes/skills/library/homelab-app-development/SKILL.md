@@ -38,8 +38,8 @@ Applies to Mitch's self-hosted apps (deal-scout, radar-ng, news-reader and simil
 
 ## LLM features (standing rules)
 
-- Use only the local Qwen on vLLM through LiteLLM (model id currently `qwen3.8-27b`; check `talos-argocd-proxmox/my-apps/ai/README.md` for the live id). No DeepSeek, no `auto` router, no cloud model — Mitch wants it free and local.
-- Enforce it in code: a config var with the Qwen default and a guard that refuses non-`qwen` model ids, falling back to the non-AI path. A config typo should never silently route to a paid model.
+- Use only the local Inkling 2 Mini on vLLM through LiteLLM (model id currently `inkling-2-mini-local`, which has no cloud fallback; check `talos-argocd-proxmox/my-apps/ai/README.md` for the live id). No DeepSeek, no `auto` router, no cloud model — Mitch wants it free and local.
+- Enforce it in code: a config var with the local default and a guard that refuses any id but `inkling-2-mini-local`, falling back to the non-AI path. A config typo should never silently route to a paid model.
 - Reuse the app's existing LLM client and env (`DIGEST_LLM_URL`, `LITELLM_API_KEY` in deal-scout) so no cluster change is needed.
 - Split the work: LLM parses the question into strict JSON filters, validated against known catalogs; code runs the query and computes trends; LLM only narrates the given facts. Drop narrated sentences citing numbers not in the facts.
 - Always ship a deterministic fallback (keyword parse, plain facts summary) so the feature works when vLLM is down or busy.
@@ -57,7 +57,7 @@ When he asks how a feature's AI works, he means the stack, not the product flow.
 
 - Facebook scraping runs on Mitch's desktop runner with his own login. Never let public visitors trigger FB scrapes (account ban risk); visitor location features use stored data and the in-cluster geocoder (`geocoder-api.geocoder.svc:8000`).
 - FB Marketplace `deliveryMethod` is `local_pick_up` or `shipping` (omit for both). Search-result payloads can omit SHIPPING, so trust the filtered URL.
-- vLLM `qwen3.8-27b` accepts one image per prompt, so photo-reading features are possible. Run them in a background queue, never on the request path.
+- Inkling on vLLM reads images, so photo-reading features are possible. It always thinks first, so leave `max_tokens` room for the answer. Run them in a background queue, never on the request path.
 - The first Ask after a deploy can hit the ~5 s parse timeout while vLLM warms up, and it falls back to keywords. Re-run it once before you call the parse broken.
 - When several feature branches run in parallel, tell each child which shared files (route table, index.html, today.js, find.js, the `state` object in state.js) others are editing and to keep its edits there additive. Parallel branches that each add a field to the one-line `state` literal conflict on every merge; the fix is to keep both fields.
 - When a deal-scout PR makes a POST endpoint public, also add it to the `deal-scout-public` HTTPRoute allowlist in talos (`my-apps/personal-projects/deal-scout/httproute.yaml`); the external gateway only passes listed POST paths, so the feature works on LAN and 404s for everyone else. Test step 10 catches it.
