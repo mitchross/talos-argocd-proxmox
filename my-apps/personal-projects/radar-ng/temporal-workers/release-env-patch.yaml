@@ -131,8 +131,7 @@
   value:
     name: MRMS_SEVERE_ENABLED
     value: '1'
-# RFC #389 Phase 1 live (state reads/writes on Postgres `radar` schema);
-# grids/tiles remain in shadow dual-write (`*_READ_S3=0`) pending RustFS quota increase.
+# RFC #389 Phases 1-3 live: state on Postgres (`radar` schema), grids and RTB1 tiles on RustFS (`core/`).
 - op: add
   path: /spec/template/spec/containers/0/env/-
   value:
@@ -186,9 +185,9 @@
   path: /spec/template/spec/containers/0/env/-
   value:
     name: RADAR_GRIDS_READ_S3
-    value: '0'
+    value: '1'
 - op: add
   path: /spec/template/spec/containers/0/env/-
   value:
     name: RADAR_TILES_READ_S3
-    value: '0'
+    value: '1'
