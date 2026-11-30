@@ -32,7 +32,8 @@ spec:
   storageClassName: longhorn-flash
   resources:
     requests:
-      storage: 20Gi
+      # 20Gi hit 0% free in late Nov 2026 (~18Gi steady); inodes under 1%.
+      storage: 30Gi
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
