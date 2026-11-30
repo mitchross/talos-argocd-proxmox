@@ -44,7 +44,7 @@ spec:
       containers:
         - name: open-meteo
           # Both containers use one verified artifact so the sync format matches the served binary.
-          image: ghcr.io/mitchross/radar-ng-open-meteo-worker:v2.0.71@sha256:e3948b8ab7d697eeea8b827642a9a659f1cadf7bca640e9d889d93e767aa4a72
+          image: ghcr.io/mitchross/radar-ng-open-meteo-worker:v2.0.72@sha256:ec21cbb31d2ecf05fd27127b1258f932f48a6df886615d4f667cd5727bad5241
           imagePullPolicy: IfNotPresent
           workingDir: /app
           command: ["/app/openmeteo-api"]
@@ -88,7 +88,7 @@ spec:
         # Sidecar, not a standalone WorkerDeployment: it must share this RWO volume with the serve container (same pod).
         # Runs non-versioned (no TEMPORAL_DEPLOYMENT_NAME/BUILD_ID env).
         - name: sync-worker
-          image: ghcr.io/mitchross/radar-ng-open-meteo-worker:v2.0.71@sha256:e3948b8ab7d697eeea8b827642a9a659f1cadf7bca640e9d889d93e767aa4a72
+          image: ghcr.io/mitchross/radar-ng-open-meteo-worker:v2.0.72@sha256:ec21cbb31d2ecf05fd27127b1258f932f48a6df886615d4f667cd5727bad5241
           imagePullPolicy: IfNotPresent
           securityContext:
             allowPrivilegeEscalation: false
