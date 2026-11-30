@@ -12,6 +12,8 @@ spec:
   strategy:
     type: Recreate            # whole-card GPU workload; never two pods on the cards at once
   revisionHistoryLimit: 1
+  # Longer than the startupProbe's ~3,630 s, so a slow first compile is not marked Degraded at 600 s.
+  progressDeadlineSeconds: 3900
   selector:
     matchLabels:
       app: vllm-server
