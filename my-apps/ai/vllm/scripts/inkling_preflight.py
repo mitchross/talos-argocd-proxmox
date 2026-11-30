@@ -2,7 +2,13 @@
 """CPU-only check that the Inkling image accepts our serve flags and can render a chat from the staged files."""
 import sys
 
-from vllm.entrypoints.common.cli_args import make_arg_parser, validate_parsed_serve_args
+from vllm.platforms import current_platform
+
+# No GPU here, so vLLM picks UnspecifiedPlatform (device_type ''), and building the parser raises.
+if not current_platform.device_type:
+    current_platform.device_type = 'cuda'
+
+from vllm.entrypoints.common.cli_args import make_arg_parser, validate_parsed_serve_args  # noqa: E402
 from vllm.reasoning import ReasoningParserManager
 from vllm.tool_parsers import ToolParserManager
 from vllm.utils.argparse_utils import FlexibleArgumentParser
