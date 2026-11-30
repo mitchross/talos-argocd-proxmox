@@ -19,7 +19,7 @@ function newestImageOnly(payload: Record<string, unknown>): Record<string, unkno
       }
       content[j] = {
         type: "text",
-        text: "[Earlier image omitted from this request: local Qwen/pi-auto permits one image. Only the newest image is visible; use prior text observations or re-read the needed image.]",
+        text: "[Earlier image omitted from this request: the local/pi-auto route sends one image. Only the newest image is visible; use prior text observations or re-read the needed image.]",
       };
       changed = true;
     }
@@ -29,10 +29,28 @@ function newestImageOnly(payload: Record<string, unknown>): Record<string, unkno
     ? { ...payload, messages } : payload;
 }
 
-// Pi's thinking toggle changes template kwargs, but does not switch Qwen's sampler.
+// The Qwen ids are temporary LiteLLM aliases served by Inkling.
+const LOCAL_MODELS = new Set(["inkling-2-mini", "inkling-2-mini-local", "qwen3.8-27b", "qwen3.8-27b-local"]);
+// Inkling always reasons and reads minimal/low/medium/high; off asks for the least it does.
+const EFFORTS: Record<string, string> = {
+  off: "minimal", none: "minimal", minimal: "minimal", low: "low",
+  medium: "medium", high: "high", xhigh: "high", max: "high",
+};
+
+function inklingKwargs(payload: Record<string, unknown>): Record<string, unknown> | undefined {
+  const kwargs = payload.chat_template_kwargs as Record<string, unknown> | undefined;
+  const { enable_thinking, preserve_thinking: _, ...rest } = kwargs ?? {};
+  const level = enable_thinking === false ? "off" : (rest.reasoning_effort ?? payload.reasoning_effort);
+  const effort = typeof level === "string" ? EFFORTS[level] : undefined;
+  // No usable level leaves the server default (high); Qwen-only switches are dropped either way.
+  delete rest.reasoning_effort;
+  if (effort !== undefined) return { ...rest, reasoning_effort: effort };
+  return kwargs === undefined ? undefined : rest;
+}
+
 export default function (pi: ExtensionAPI) {
   pi.on("before_provider_request", (event, ctx) => {
-    const local = ctx.model?.provider === "vanillax-vllm" && ctx.model.id === "qwen3.8-27b";
+    const local = ctx.model?.provider === "vanillax-vllm" && LOCAL_MODELS.has(ctx.model.id);
     const auto = ctx.model?.provider === "vanillax-auto" && ctx.model.id === "pi-auto";
     const original = event.payload as Record<string, unknown>;
     const payload = local || auto ? newestImageOnly(original) : original;
@@ -48,16 +66,18 @@ export default function (pi: ExtensionAPI) {
       },
     };
     if (!local) return traced;
-    const kwargs = payload.chat_template_kwargs as Record<string, unknown> | undefined;
-    const off = kwargs?.enable_thinking === false;
+    const { chat_template_kwargs: _kwargs, reasoning_effort: _effort, ...rest } = traced;
+    const kwargs = inklingKwargs(payload);
+    // Thinking Machines sampler; zero penalties reset any stale Qwen value.
     return {
-      ...traced,
-      temperature: off ? 0.7 : 1.0,
-      top_p: off ? 0.8 : 0.95,
-      top_k: 20,
+      ...rest,
+      ...(kwargs !== undefined && { chat_template_kwargs: kwargs }),
+      temperature: 1.0,
+      top_p: 1.0,
+      top_k: 0,
       min_p: 0.0,
-      presence_penalty: off ? 1.5 : 0.0,
-      repetition_penalty: off ? 1.0 : 1.05,
+      presence_penalty: 0.0,
+      repetition_penalty: 1.0,
     };
   });
 }

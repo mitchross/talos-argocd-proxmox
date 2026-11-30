@@ -394,7 +394,7 @@
       "id": 7,
       "type": "stat",
       "title": "Local share of calls",
-      "description": "Share of model calls answered by the local Qwen on vLLM.",
+      "description": "Share of model calls answered by the local model on vLLM (Inkling, Qwen before it).",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -406,7 +406,7 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "100 * sum(increase(hermes_model_api_calls_total{source=~\"$source\",model=~\"qwen.*\"}[$__range])) / sum(increase(hermes_model_api_calls_total{source=~\"$source\"}[$__range]))",
+          "expr": "100 * sum(increase(hermes_model_api_calls_total{source=~\"$source\",model=~\"inkling.*|qwen.*\"}[$__range])) / sum(increase(hermes_model_api_calls_total{source=~\"$source\"}[$__range]))",
           "legendFormat": "__auto",
           "instant": true,
           "range": false
@@ -461,7 +461,7 @@
       "id": 8,
       "type": "stat",
       "title": "Subagent spend",
-      "description": "Cost of delegate_task children. Routes: local = qwen3.8-27b, fast = deepseek-flash, balanced = claude-sonnet-5-5, codex = gpt-6.1-sol, deep = claude-opus-5-5.",
+      "description": "Cost of delegate_task children. Routes: local = inkling-2-mini (qwen3.8-27b before), fast = deepseek-flash, balanced = claude-sonnet-5-5, codex = gpt-6.1-sol, deep = claude-opus-5-5.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -885,7 +885,7 @@
       "id": 16,
       "type": "bargauge",
       "title": "Subagent calls by model",
-      "description": "Which delegation routes actually ran. local = qwen3.8-27b, fast = deepseek-flash, balanced = claude-sonnet-5-5, codex = gpt-6.1-sol, deep = claude-opus-5-5.",
+      "description": "Which delegation routes actually ran. local = inkling-2-mini (qwen3.8-27b before), fast = deepseek-flash, balanced = claude-sonnet-5-5, codex = gpt-6.1-sol, deep = claude-opus-5-5.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"

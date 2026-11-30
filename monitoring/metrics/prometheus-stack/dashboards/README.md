@@ -107,7 +107,7 @@ JSON can't hold comments, so the traps a future editor will hit are listed here.
   surface or task shows up about 3 minutes late: the sidecar serves a new label
   set as 0 first so `increase()` counts that call. Surface `local` is the Hermes
   CLI/terminal session source, not the local model. Codex
-  (subscription) and local Qwen cost $0.
+  (subscription) and local Inkling (Qwen before it) cost $0.
 - **radar-ng:** don't `clamp_min(denominator, 1)` on low-traffic ratios; it
   pushes them toward 0.
 - **radar-ng mobile:** Tempo has no metrics-generator, so TraceQL `rate()` and

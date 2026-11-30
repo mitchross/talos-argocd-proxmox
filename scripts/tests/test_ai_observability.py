@@ -26,6 +26,12 @@ def environment(document):
     return {entry['name']: entry.get('value') for entry in container(document)['env']}
 
 
+def inkling_args():
+    component = read('my-apps/ai/vllm/models/thinkingmachines-inkling-2-mini/kustomization.yaml')
+    ops = next(yaml.safe_load(p['patch']) for p in component['patches'] if 'patch' in p)
+    return next(op['value'] for op in ops if op['path'].endswith('/containers/0/args'))
+
+
 class AIObservabilityTests(unittest.TestCase):
     def test_langfuse_uses_v4_otel_and_shared_project_credentials(self):
         app = 'my-apps/ai/litellm/'
@@ -161,27 +167,34 @@ class AIObservabilityTests(unittest.TestCase):
         config = read('my-apps/ai/litellm/config.yaml')
         routes = {route['model_name']: route for route in config['model_list']}
         deployment = read('my-apps/ai/vllm/deployment.yaml')
-        args = container(deployment)['args']
+        args = inkling_args()
         slots = int(args[args.index('--max-num-seqs') + 1])
-        self.assertEqual(slots, 16)
-        for name in ('qwen3.8-27b', 'qwen3.8-27b-auto', 'pi-classifier', 'qwen3.8-27b-local'):
+        self.assertEqual(slots, 8)
+        # The qwen3.8-27b* names are temporary aliases served by Inkling.
+        for name in ('inkling-2-mini', 'inkling-2-mini-auto', 'inkling-2-mini-local', 'pi-classifier',
+                     'qwen3.8-27b', 'qwen3.8-27b-auto', 'qwen3.8-27b-local'):
             params = routes[name]['litellm_params']
             self.assertEqual(params['api_base'], 'http://vllm-service.vllm.svc.cluster.local:8080/v1')
-            self.assertEqual(params['model'], 'openai/qwen3.8-27b')
+            self.assertEqual(params['model'], 'openai/' + args[args.index('--served-model-name') + 1])
             self.assertEqual(params['max_parallel_requests'], slots)
+        for name in ('inkling-2-mini', 'inkling-2-mini-auto', 'inkling-2-mini-local',
+                     'qwen3.8-27b', 'qwen3.8-27b-auto', 'qwen3.8-27b-local'):
+            self.assertEqual(routes[name]['model_info']['input_cost_per_token'], 0)
+            self.assertEqual(routes[name]['model_info']['output_cost_per_token'], 0)
+            self.assertEqual(routes[name]['model_info']['max_input_tokens'], 262144)
         fallbacks = {k: v for entry in config['router_settings']['fallbacks'] for k, v in entry.items()}
+        self.assertEqual(fallbacks['inkling-2-mini'], ['deepseek-flash'])
         self.assertEqual(fallbacks['qwen3.8-27b'], ['deepseek-flash'])
+        self.assertNotIn('inkling-2-mini-local', fallbacks)
         self.assertNotIn('qwen3.8-27b-local', fallbacks)
         self.assertNotIn('qwen3.8-flash-next', routes)
         self.assertEqual(deployment['spec']['replicas'], 1)
         self.assertEqual(read('my-apps/ai/strata/deployment.yaml')['spec']['replicas'], 0)
-        self.assertNotIn('--language-model-only', args)
-        self.assertNotIn('--speculative-config', args)
         self.assertNotIn('--rope-scaling', args)
         self.assertEqual(args[args.index('--max-model-len') + 1], '262144')
-        self.assertEqual(json.loads(args[args.index('--limit-mm-per-prompt') + 1]), {'image': 1, 'video': 0})
-        hermes = read('my-apps/development/hermes/config/config.yaml')
-        self.assertTrue(hermes['providers']['litellm']['models']['qwen3.8-27b-local']['supports_vision'])
+        hermes = read('my-apps/development/hermes/config/config.yaml')['providers']['litellm']['models']
+        local = next(m for m in ('inkling-2-mini-local', 'qwen3.8-27b-local') if m in hermes)
+        self.assertTrue(hermes[local]['supports_vision'])
 
     def test_pi_auto_router_keeps_easy_work_local_and_escalates_hard_work(self):
         config = read('my-apps/ai/litellm/config.yaml')
@@ -196,13 +209,11 @@ class AIObservabilityTests(unittest.TestCase):
         self.assertTrue(router['classifier_context_include_assistant_turns'])
         self.assertGreater(router['classifier_context_window_size'], 0)
         classifier = routes[router['classifier_llm_config']['model']]['litellm_params']
-        # Classification must stay local, avoid recursive routing, and produce JSON without thinking.
-        self.assertEqual(classifier['model'], routes['qwen3.8-27b']['litellm_params']['model'])
-        self.assertEqual(classifier['api_base'], routes['qwen3.8-27b']['litellm_params']['api_base'])
-        self.assertEqual(classifier['extra_body']['chat_template_kwargs'], {
-            'enable_thinking': False, 'preserve_thinking': False,
-        })
-        self.assertLessEqual(classifier['max_tokens'], 128)
+        # Classification must stay local and avoid recursive routing; Inkling reasons low before the JSON.
+        self.assertEqual(classifier['model'], routes['inkling-2-mini']['litellm_params']['model'])
+        self.assertEqual(classifier['api_base'], routes['inkling-2-mini']['litellm_params']['api_base'])
+        self.assertEqual(classifier['extra_body']['chat_template_kwargs'], {'reasoning_effort': 'low'})
+        self.assertGreaterEqual(classifier['max_tokens'], 1024)
         # Sampled classification routed one ask three different ways across runs.
         self.assertEqual(classifier['temperature'], 0)
         self.assertEqual(classifier['top_p'], 1)
@@ -210,14 +221,14 @@ class AIObservabilityTests(unittest.TestCase):
             self.assertNotIn(noisy, classifier)
         self.assertNotIn('top_k', classifier['extra_body'])
         self.assertEqual(router['tiers'], {
-            'SIMPLE': 'qwen3.8-27b-auto',
-            'MEDIUM': 'qwen3.8-27b-auto',
+            'SIMPLE': 'inkling-2-mini-auto',
+            'MEDIUM': 'inkling-2-mini-auto',
             'COMPLEX': 'deepseek-flash',
             'REASONING': 'deepseek-flash',
         })
         # The auto route is the same vLLM backend under a separate name.
-        auto_local = routes['qwen3.8-27b-auto']['litellm_params']
-        shared = routes['qwen3.8-27b']['litellm_params']
+        auto_local = routes['inkling-2-mini-auto']['litellm_params']
+        shared = routes['inkling-2-mini']['litellm_params']
         self.assertEqual(auto_local['model'], shared['model'])
         self.assertEqual(auto_local['api_base'], shared['api_base'])
         # Paid tiers must never fall back to the provider's default effort.
@@ -226,8 +237,8 @@ class AIObservabilityTests(unittest.TestCase):
             for tier, entries in router['tier_model_configs'].items()
         }
         self.assertEqual(efforts, {'COMPLEX': 'high', 'REASONING': 'max'})
-        # Local work is the point of the two 3090s: Qwen must keep a real tier.
-        self.assertEqual(router['tiers']['MEDIUM'], 'qwen3.8-27b-auto')
+        # Local work is the point of the two 3090s: Inkling must keep a real tier.
+        self.assertEqual(router['tiers']['MEDIUM'], 'inkling-2-mini-auto')
         for tier, entries in router['tier_model_configs'].items():
             self.assertEqual(entries[0]['model_name'], router['tiers'][tier])
             # OpenRouter exposes low/high/max for Flash; drop_params eats anything else.
@@ -248,20 +259,24 @@ class AIObservabilityTests(unittest.TestCase):
         # vLLM being down must not fail the request.
         settings = config['router_settings']
         # Only the default and auto routes divert local traffic to paid overflow.
-        self.assertEqual(settings['fallbacks'], [{'qwen3.8-27b-auto': ['deepseek-flash']},
-                                                 {'qwen3.8-27b': ['deepseek-flash']}])
+        self.assertEqual(settings['fallbacks'], [{'inkling-2-mini': ['deepseek-flash']},
+                                                 {'inkling-2-mini-auto': ['deepseek-flash']},
+                                                 {'qwen3.8-27b': ['deepseek-flash']},
+                                                 {'qwen3.8-27b-auto': ['deepseek-flash']}])
         self.assertEqual(settings['context_window_fallbacks'],
-                         [{'qwen3.8-27b-auto': ['deepseek-flash']}])
+                         [{'inkling-2-mini-auto': ['deepseek-flash']},
+                          {'qwen3.8-27b-auto': ['deepseek-flash']}])
         self.assertEqual(auto['model_info'], {
             'max_input_tokens': 229376,
             'max_output_tokens': 32768,
         })
-        self.assertEqual(routes['qwen3.8-27b']['litellm_params']['api_base'],
+        self.assertEqual(routes['inkling-2-mini']['litellm_params']['api_base'],
                          'http://vllm-service.vllm.svc.cluster.local:8080/v1')
-        # The private alias has no cloud fallback.
-        self.assertEqual(routes['qwen3.8-27b-local']['litellm_params']['api_base'],
+        # The private routes have no cloud fallback.
+        self.assertEqual(routes['inkling-2-mini-local']['litellm_params']['api_base'],
                          'http://vllm-service.vllm.svc.cluster.local:8080/v1')
         for rule in settings['fallbacks'] + settings['context_window_fallbacks']:
+            self.assertNotIn('inkling-2-mini-local', rule)
             self.assertNotIn('qwen3.8-27b-local', rule)
         deepseek = routes['deepseek-flash']
         self.assertEqual(deepseek['litellm_params']['model'],
@@ -280,7 +295,7 @@ class AIObservabilityTests(unittest.TestCase):
         self.assertGreaterEqual(tuple(map(int, match.groups())), (1, 102, 1), image)
 
         guide = (ROOT / 'docs/domains/ai-gpu/model-catalog.md').read_text()
-        self.assertIn('`SIMPLE` and `MEDIUM` work stays on local Qwen', guide)
+        self.assertIn('`SIMPLE` and `MEDIUM` work stays on local Inkling', guide)
         self.assertIn('`REASONING` work goes to DeepSeek', guide)
         self.assertIn('stall_escalation_enabled', guide)
         self.assertIn('LITELLM ESCALATE', guide)

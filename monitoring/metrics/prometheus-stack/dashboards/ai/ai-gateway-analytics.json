@@ -425,7 +425,7 @@
         "wideLayout": true,
         "showPercentChange": false
       },
-      "description": "LiteLLM's cost estimate. Local Qwen is priced at $0; paid spend is OpenRouter (DeepSeek Flash).",
+      "description": "LiteLLM's cost estimate. Local Inkling (and Qwen before it) is priced at $0; paid spend is OpenRouter (DeepSeek Flash).",
       "id": 6,
       "gridPos": {
         "x": 16,
@@ -955,7 +955,7 @@
         "type": "prometheus",
         "uid": "prometheus"
       },
-      "description": "Local Qwen shows $0; everything else is paid.",
+      "description": "Local Inkling (and Qwen before it) shows $0; everything else is paid.",
       "targets": [
         {
           "datasource": {
@@ -1128,6 +1128,25 @@
           }
         },
         "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*inkling.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              },
+              {
+                "id": "displayName",
+                "value": "Local Inkling (free)"
+              }
+            ]
+          },
           {
             "matcher": {
               "id": "byRegexp",
@@ -1414,7 +1433,7 @@
           "title": "How pi-auto routes",
           "options": {
             "mode": "markdown",
-            "content": "Pi asks LiteLLM for **`pi-auto`**. Local Qwen (`pi-classifier`) grades **every request**: SIMPLE and MEDIUM stay on **local Qwen (free)**, COMPLEX and REASONING go to **DeepSeek Flash on OpenRouter (paid)**. Repeating tool calls, prompts too big for Qwen, a failed classification or a vLLM outage also send the request to DeepSeek.\n\nPi's own cost readout prices every request as DeepSeek; the spend here is LiteLLM's.",
+            "content": "Pi asks LiteLLM for **`pi-auto`**. Local Inkling (`pi-classifier`) grades **every request**: SIMPLE and MEDIUM stay on **local Inkling (free)**, COMPLEX and REASONING go to **DeepSeek Flash on OpenRouter (paid)**. Repeating tool calls, prompts too big for Inkling, a failed classification or a vLLM outage also send the request to DeepSeek.\n\nPi's own cost readout prices every request as DeepSeek; the spend here is LiteLLM's.",
             "code": {
               "language": "plaintext",
               "showLineNumbers": false,
@@ -1443,7 +1462,7 @@
                 "uid": "prometheus"
               },
               "refId": "A",
-              "expr": "100 * sum(increase(litellm_deployment_success_responses_total{requested_model=~\"pi-auto|qwen3.8-27b-auto\", litellm_model_name=~\"qwen3.8-27b.*\"}[$__range])) / (sum(increase(litellm_deployment_success_responses_total{requested_model=~\"pi-auto|qwen3.8-27b-auto\"}[$__range])) > 0)",
+              "expr": "100 * sum(increase(litellm_deployment_success_responses_total{requested_model=~\"pi-auto|inkling-2-mini-auto|qwen3.8-27b-auto\", litellm_model_name=~\"inkling-2-mini.*|qwen3.8-27b.*\"}[$__range])) / (sum(increase(litellm_deployment_success_responses_total{requested_model=~\"pi-auto|inkling-2-mini-auto|qwen3.8-27b-auto\"}[$__range])) > 0)",
               "legendFormat": "__auto",
               "instant": true,
               "range": false
@@ -1513,7 +1532,7 @@
                 "uid": "prometheus"
               },
               "refId": "A",
-              "expr": "sum(increase(litellm_deployment_success_responses_total{requested_model=~\"pi-auto|qwen3.8-27b-auto\", litellm_model_name!~\"qwen3.8-27b.*\"}[$__range]))",
+              "expr": "sum(increase(litellm_deployment_success_responses_total{requested_model=~\"pi-auto|inkling-2-mini-auto|qwen3.8-27b-auto\", litellm_model_name!~\"inkling-2-mini.*|qwen3.8-27b.*\"}[$__range]))",
               "legendFormat": "__auto",
               "instant": true,
               "range": false
@@ -1724,7 +1743,7 @@
                 "uid": "prometheus"
               },
               "refId": "A",
-              "expr": "sum by (litellm_model_name) (increase(litellm_deployment_success_responses_total{requested_model=~\"pi-auto|qwen3.8-27b-auto\"}[$__range]))",
+              "expr": "sum by (litellm_model_name) (increase(litellm_deployment_success_responses_total{requested_model=~\"pi-auto|inkling-2-mini-auto|qwen3.8-27b-auto\"}[$__range]))",
               "legendFormat": "{{litellm_model_name}}",
               "instant": true,
               "range": false
@@ -1739,6 +1758,25 @@
               }
             },
             "overrides": [
+              {
+                "matcher": {
+                  "id": "byRegexp",
+                  "options": ".*inkling.*"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "green"
+                    }
+                  },
+                  {
+                    "id": "displayName",
+                    "value": "Local Inkling (free)"
+                  }
+                ]
+              },
               {
                 "matcher": {
                   "id": "byRegexp",
@@ -1826,7 +1864,7 @@
                 "uid": "prometheus"
               },
               "refId": "A",
-              "expr": "sum by (litellm_model_name) (increase(litellm_deployment_success_responses_total{requested_model=~\"pi-auto|qwen3.8-27b-auto\"}[$__interval])) > 0",
+              "expr": "sum by (litellm_model_name) (increase(litellm_deployment_success_responses_total{requested_model=~\"pi-auto|inkling-2-mini-auto|qwen3.8-27b-auto\"}[$__interval])) > 0",
               "legendFormat": "{{litellm_model_name}}",
               "instant": false,
               "range": true
@@ -1868,6 +1906,25 @@
               "decimals": 0
             },
             "overrides": [
+              {
+                "matcher": {
+                  "id": "byRegexp",
+                  "options": ".*inkling.*"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "green"
+                    }
+                  },
+                  {
+                    "id": "displayName",
+                    "value": "Local Inkling (free)"
+                  }
+                ]
+              },
               {
                 "matcher": {
                   "id": "byRegexp",

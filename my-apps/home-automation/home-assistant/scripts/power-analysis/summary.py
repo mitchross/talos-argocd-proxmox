@@ -112,9 +112,10 @@ def build_facts(states, now, report=None):
 
 def request_body(facts, model):
     return {
-        'model': model, 'temperature': 0.2, 'max_tokens': 1200,
+        # Inkling always reasons; minimal effort leaves the 4096 budget to the JSON answer.
+        'model': model, 'temperature': 1.0, 'max_tokens': 4096,
         'response_format': {'type': 'json_object'},
-        'chat_template_kwargs': {'enable_thinking': False},
+        'chat_template_kwargs': {'reasoning_effort': 'minimal'},
         'messages': [
             {'role': 'system', 'content': SYSTEM_PROMPT},
             {'role': 'user', 'content': json.dumps(facts, allow_nan=False)},

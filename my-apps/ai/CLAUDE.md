@@ -3,31 +3,31 @@
 ## LLM Backend
 
 The Git-declared production backend is **vLLM**, never Ollama. See
-[`vllm/README.md`](vllm/README.md) for the pinned AutoRound INT4 checkpoint,
-staging order, runtime flags, reasoning/sampling controls and rollback.
+[`vllm/README.md`](vllm/README.md) for the pinned checkpoint, staging order,
+runtime flags, reasoning/sampling controls and rollback.
 
-- Model ID: `qwen3.8-27b`; `Frozenlock/Qwen3.8-27B-int4-AutoRound`.
-- vLLM (version: `my-apps/ai/vllm/deployment.yaml`), two RTX 3090s with TP=2, FP8 KV, vision, 262,144-token ceiling.
-- **MTP/speculation stays off** pending the long-session fixes and validation.
-- Server default: `xhigh`, preservation true; thinking budgets low=4096, medium=16384, xhigh=16384.
-  The baked template maps high/max to xhigh and minimal to low; explicit client efforts still win.
-- Off requests use `enable_thinking=false`, `preserve_thinking=false`, and
-  the separate non-thinking sampler in the vLLM runbook. Preserve the server's
-  thinking sampler; do not globally disable preserved thinking.
+- Model ID: `inkling-2-mini`; `thinkingmachines/Inkling-2-Mini` (26B MoE, 3.5B active) in the
+  `models/thinkingmachines-inkling-2-mini` component. Qwen3.8-27B components stay as rollback.
+- club-3090 Inkling vLLM image, two RTX 3090s with TP=2, BF16 KV, vision, 262,144-token ceiling, DSpark speculation.
+- Inkling always reasons. Effort is read only from `chat_template_kwargs.reasoning_effort`
+  (minimal/low/medium/high; server default high; `none` is not off).
+- Sampler: temperature 1.0, top_p 1.0, top_k 0, min_p 0. No Qwen samplers, no `enable_thinking`.
+- Keep `max_tokens` at 1024 or more: reasoning shares the budget and small caps return empty content.
 - Application URL: `http://litellm-service.litellm.svc.cluster.local:4000/v1`; authenticate with an ExternalSecret from `litellm/master_key`.
 - Direct diagnostic / gateway upstream URL: `http://vllm-service.vllm.svc.cluster.local:8080/v1`.
 - Both LAN hostnames (`vllm.vanillax.me`, `llama.vanillax.me`) route to the vLLM
   selector Service.
 - Historical capacity and current client guidance: `docs/domains/ai-gpu/3090-llm-optimization.md`.
   A configured ceiling is not proof of concurrent near-ceiling vision capacity.
-- Strata is parked (`replicas: 0`); vLLM serves INT4/W4A8 with `max-num-seqs=16`.
-- LiteLLM default/auto routes keep paid DeepSeek overflow; `qwen3.8-27b-local` is private-only.
-  Each deployment cap is 16 per LiteLLM pod, not a shared engine-wide admission cap.
+- Strata is parked (`replicas: 0`); vLLM serves Inkling with `max-num-seqs=8`.
+- LiteLLM default/auto routes keep paid DeepSeek overflow; `inkling-2-mini-local` is private-only.
+  Each deployment cap is 8 per LiteLLM pod, not a shared engine-wide admission cap.
+  `qwen3.8-27b`, `-local` and `-auto` are temporary aliases to Inkling; remove them once no client sends them.
 
-Pi's direct-Qwen settings and launcher are managed in `mitchross/dotfiles`;
-keep their explicit xhigh preference unchanged unless requested. Explicit client efforts still win.
-`pi-auto` inherits the local server default without forwarding Qwen effort;
-its classifier stays thinking-off and its DeepSeek high/max routes are unchanged.
+Pi's direct-local settings and launcher are managed in `mitchross/dotfiles`;
+keep their explicit high preference unchanged unless requested. Explicit client efforts still win.
+`pi-auto` inherits the local server default without forwarding an effort;
+its classifier runs Inkling at low effort, greedy, 1024 tokens, and its DeepSeek high/max routes are unchanged.
 
 ## GPU Topology
 

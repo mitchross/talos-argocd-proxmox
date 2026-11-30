@@ -25,15 +25,15 @@ def main():
     provider = TracerProvider()
     provider.add_span_processor(SimpleSpanProcessor(exporter))
     kwargs = {
-        'model': 'qwen3.8-27b',
+        'model': 'inkling-2-mini',
         'messages': [{'role': 'user', 'content': 'synthetic'}],
         'litellm_params': {'metadata': {'session_id': 'synthetic-session',
                                       'trace_name': 'smoke', 'generation_name': 'medium-tool'}},
-        'standard_logging_object': {'model': 'qwen3.8-27b', 'response_cost': 0.0,
+        'standard_logging_object': {'model': 'inkling-2-mini', 'response_cost': 0.0,
                                     'model_parameters': {}, 'metadata': {}},
     }
     response = ModelResponse(
-        model='qwen3.8-27b',
+        model='inkling-2-mini',
         choices=[{'message': {'role': 'assistant', 'content': None, 'tool_calls': [
             {'id': 'test', 'type': 'function',
              'function': {'name': 'lookup', 'arguments': '{"key":"test"}'}}]}}],

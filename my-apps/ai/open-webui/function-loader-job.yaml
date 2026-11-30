@@ -40,9 +40,9 @@ spec:
         - name: tps-function
           mountPath: /functions/tokens-per-second-function.py
           subPath: tokens-per-second-function.py
-        - name: qwen-no-think-filter
-          mountPath: /functions/qwen-no-think-filter.py
-          subPath: qwen-no-think-filter.py
+        - name: reasoning-policy-filter
+          mountPath: /functions/reasoning-policy-filter.py
+          subPath: reasoning-policy-filter.py
         - name: data
           mountPath: /app/backend/data
       volumes:
@@ -56,9 +56,9 @@ spec:
       - name: tps-function
         configMap:
           name: tokens-per-second-function
-      - name: qwen-no-think-filter
+      - name: reasoning-policy-filter
         configMap:
-          name: qwen-no-think-filter
+          name: reasoning-policy-filter
       - name: data
         persistentVolumeClaim:
           claimName: storage-recovered

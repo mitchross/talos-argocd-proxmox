@@ -18,7 +18,7 @@ stores metrics, and to Langfuse, which stores one trace per request.
 ```mermaid
 flowchart LR
     Clients[Pi, Open WebUI, apps] --> LiteLLM
-    LiteLLM -->|free| vLLM[vLLM: local Qwen on 2x RTX 3090]
+    LiteLLM -->|free| vLLM[vLLM: local Inkling 2 Mini on 2x RTX 3090]
     LiteLLM -->|paid| OR[OpenRouter: DeepSeek Flash]
     LiteLLM -->|prometheus callback| Prom[Prometheus → Grafana]
     LiteLLM -->|langfuse_otel callback| LF[Langfuse]
@@ -38,7 +38,7 @@ flowchart LR
 Grafana shows totals and trends. Langfuse shows single requests. Start in
 Grafana, then open Langfuse to see why one request went where it did.
 
-## Reading the Qwen / DeepSeek split
+## Reading the local / DeepSeek split
 
 Pi shows the `pi-auto` name, never the backend that answered. LiteLLM records
 two model labels on each request. Compare them to see which backend ran:
@@ -46,20 +46,24 @@ two model labels on each request. Compare them to see which backend ran:
 ```mermaid
 flowchart LR
     R[Pi sends model = pi-auto] --> T{tier}
-    T -->|local| Q["requested_model = qwen3.8-27b-auto<br/>litellm_model_name = qwen3.8-27b"]
+    T -->|local| Q["requested_model = inkling-2-mini-auto<br/>litellm_model_name = inkling-2-mini"]
     T -->|paid| D["requested_model = pi-auto<br/>litellm_model_name = ~deepseek/deepseek-flash-latest"]
 ```
 
-| Label | Meaning | Local Qwen turn | DeepSeek turn |
+| Label | Meaning | Local Inkling turn | DeepSeek turn |
 |---|---|---|---|
-| `requested_model` | the route LiteLLM counted | `qwen3.8-27b-auto` | `pi-auto` |
-| `litellm_model_name` | what actually ran | `qwen3.8-27b` | `~deepseek/deepseek-flash-latest` |
+| `requested_model` | the route LiteLLM counted | `inkling-2-mini-auto` | `pi-auto` |
+| `litellm_model_name` | what actually ran | `inkling-2-mini` | `~deepseek/deepseek-flash-latest` |
+
+History before the Inkling switch carries `qwen3.8-27b-auto` and
+`qwen3.8-27b`. The temporary `qwen3.8-27b*` aliases now report
+`litellm_model_name = inkling-2-mini`. The dashboards match both names.
 
 !!! warning "Match both route names"
-    LiteLLM counts a local turn under the tier route `qwen3.8-27b-auto`, not
+    LiteLLM counts a local turn under the tier route `inkling-2-mini-auto`, not
     under `pi-auto`. A query that filters on `requested_model="pi-auto"` alone
-    shows 0% local. Use `requested_model=~"pi-auto|qwen3.8-27b-auto"`. Only
-    `pi-auto` can reach `qwen3.8-27b-auto`, so the query counts no other client.
+    shows 0% local. Use `requested_model=~"pi-auto|inkling-2-mini-auto|qwen3.8-27b-auto"`.
+    Only `pi-auto` is meant to reach the `-auto` routes, so the query counts no other client.
 
 `litellm_proxy_total_requests_metric_total` carries only `requested_model`, so
 it cannot show the split. Use `litellm_deployment_success_responses_total`.
@@ -168,7 +172,7 @@ for p in "What is 2+2?" "Design a lock-free MPMC queue in Rust and prove it line
 done
 ```
 
-Expect `openai/qwen3.8-27b` first and `openrouter/~deepseek/deepseek-flash-latest`
+Expect `openai/inkling-2-mini` first and `openrouter/~deepseek/deepseek-flash-latest`
 second. The hard request costs a fraction of a cent. Both then show on
 `/d/ai-gateway-analytics` under the **Pi Auto-Routing** row.
 
@@ -191,7 +195,7 @@ version, before that version reaches the cluster.
 | Requests work, no traces | adapter or key mismatch | run the adapter check above |
 | Empty charts, project missing | signed into the wrong project | open **Homelab AI** |
 | Traces stop after a version bump | v4 data-model or SDK drift | re-run the adapter check, then step 4 of the verify list |
-| Pi Auto-Routing row shows 0% local | query filters on `pi-auto` only | match `pi-auto\|qwen3.8-27b-auto` |
+| Pi Auto-Routing row shows 0% local | query filters on `pi-auto` only | match `pi-auto\|inkling-2-mini-auto\|qwen3.8-27b-auto` |
 | TTFT panel empty | no streaming traffic | send a streamed request |
 
 Availability and restart panels never prove ingestion. Only step 4 of

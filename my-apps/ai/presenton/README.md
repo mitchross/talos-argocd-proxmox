@@ -1,7 +1,7 @@
 # Presenton
 
 Presentation generation and Mem0 call the authenticated LiteLLM gateway using
-`qwen3.8-27b`. CPU embeddings and Pexels image search keep their existing
+`inkling-2-mini`. CPU embeddings and Pexels image search keep their existing
 configuration. `presenton-litellm` reads the gateway key from `litellm/master_key`
 in 1Password; credentials never enter the ConfigMap.
 

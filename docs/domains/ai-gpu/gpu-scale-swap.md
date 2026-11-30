@@ -27,7 +27,7 @@ Two mechanisms enforce the rule:
 
 | App | Cards | `replicas` in Git | File |
 |---|---:|---:|---|
-| vLLM (Qwen3.8-27B INT4/W4A8) | 2 | `1` | `my-apps/ai/vllm/kustomization.yaml` |
+| vLLM (Inkling 2 Mini; Qwen3.8-27B is the rollback) | 2 | `1` | `my-apps/ai/vllm/kustomization.yaml` |
 | Strata (Qwen3.8-Flash-Next, parked) | 2 | `0` | `my-apps/ai/strata/kustomization.yaml` |
 | NInfer-3090 (archived, not deployed) | 1 | n/a | `my-apps/ai/_archive/ninfer/deployment.yaml` |
 | ComfyUI | 1 | `0` | `my-apps/ai/comfyui/deployment.yaml` |
