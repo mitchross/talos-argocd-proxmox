@@ -1,4 +1,4 @@
-# Rust `radar api` (one process): /tiles from the PVC, /basemap styles + tiles (proxied to basemap), /api, /v1.
+# Rust `radar api` (one process): stateless (RFC #389: state in Postgres, grids & RTB1 tiles in RustFS, /basemap proxied).
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -7,11 +7,13 @@ metadata:
   labels:
     app: tile-server
 spec:
-  # One replica: the API mounts Longhorn RWO publication volumes.
-  replicas: 1
-  # RWO Longhorn volumes — Recreate, or the replacement pod deadlocks on Multi-Attach.
+  # Stateless HA (RFC #389): no RWO Longhorn PVCs mounted.
+  replicas: 2
   strategy:
-    type: Recreate
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
   selector:
     matchLabels:
       app: tile-server
@@ -21,7 +23,7 @@ spec:
         app: tile-server
       annotations:
         # Bump to force a ReplicaSet roll when only env changes — a stale field-manager can mask env diffs under SSA.
-        config-rev: "2026-11-29-rfc389-s3-read"
+        config-rev: "2026-11-29-rfc389-no-volumes"
     spec:
       priorityClassName: app-critical
       # No gpu-worker preference: after a drain moves workers off the GPU node, preferring gpu-worker
@@ -39,9 +41,6 @@ spec:
         runAsNonRoot: true
         runAsUser: 1000
         runAsGroup: 1000
-        # fsGroup so this non-root pod can read the group-owned files the worker writes on the RWO volumes.
-        fsGroup: 1000
-        fsGroupChangePolicy: OnRootMismatch
         seccompProfile:
           type: RuntimeDefault
       containers:
@@ -153,21 +152,11 @@ spec:
             periodSeconds: 15
             timeoutSeconds: 5
             failureThreshold: 4
-          # TCP only: an HTTP readiness check empties this single-replica Service whenever the API is slow.
+          # TCP only: an HTTP readiness check empties the Service whenever the API is slow.
           readinessProbe:
             tcpSocket:
               port: 8080
             periodSeconds: 10
-          volumeMounts:
-            - name: tiles
-              mountPath: /data/tiles
-              readOnly: true
-            - name: grids
-              mountPath: /data/grids
-              readOnly: true
-            - name: state
-              mountPath: /data/state
-              readOnly: true
           resources:
             requests:
               cpu: 250m
@@ -177,13 +166,3 @@ spec:
               # Sized for the former Python api; the Rust api uses far less (see radar-ng benchmark-results.md).
               cpu: "3"
               memory: 2Gi
-      volumes:
-        - name: tiles
-          persistentVolumeClaim:
-            claimName: tiles-v2
-        - name: grids
-          persistentVolumeClaim:
-            claimName: grids
-        - name: state
-          persistentVolumeClaim:
-            claimName: state
