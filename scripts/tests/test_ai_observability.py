@@ -181,7 +181,7 @@ class AIObservabilityTests(unittest.TestCase):
         self.assertEqual(args[args.index('--max-model-len') + 1], '262144')
         self.assertEqual(json.loads(args[args.index('--limit-mm-per-prompt') + 1]), {'image': 1, 'video': 0})
         hermes = read('my-apps/development/hermes/config/config.yaml')
-        self.assertTrue(hermes['providers']['litellm']['models']['qwen3.8-27b-local']['supports_vision'])
+        self.assertTrue(hermes['providers']['litellm']['models']['inkling-2-mini-local']['supports_vision'])
 
     def test_pi_auto_router_keeps_easy_work_local_and_escalates_hard_work(self):
         config = read('my-apps/ai/litellm/config.yaml')

@@ -23,7 +23,7 @@ def _profiles():
 
 def test_every_model_route_is_local_vllm():
     base = _base()
-    assert base['model'] == {'provider': 'homelab-vllm', 'default': 'qwen3.8-27b'}
+    assert base['model'] == {'provider': 'homelab-vllm', 'default': 'inkling-2-mini'}
     assert list(base['providers']) == ['homelab-vllm']
     assert base['providers']['homelab-vllm']['base_url'] == VLLM
     assert base['fallback_providers'] == []
@@ -31,9 +31,31 @@ def test_every_model_route_is_local_vllm():
     # Hermes defaults aux tasks to "auto", which falls back to cloud providers; pin every one.
     for task, cfg in base['auxiliary'].items():
         assert cfg['provider'] == 'homelab-vllm', task
-        assert cfg['model'] == 'qwen3.8-27b', task
+        assert cfg['model'] == 'inkling-2-mini', task
     for task in ('compression', 'approval', 'mcp', 'title_generation', 'curator', 'kanban_decomposer'):
         assert task in base['auxiliary'], task
+
+
+EFFORTS = {'none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'}
+
+
+def _effort(cfg):
+    return cfg.get('extra_body', {}).get('chat_template_kwargs', {}).get('reasoning_effort')
+
+
+def test_inkling_effort_rides_in_chat_template_kwargs():
+    # Inkling ignores top-level reasoning_effort, so each profile's extra_body must carry the same level.
+    base = _base()
+    assert _effort(base['providers']['homelab-vllm']) == base['agent']['reasoning_effort'] == 'high'
+    for name, prof in _profiles().items():
+        cfg = prof.get('config') or {}
+        want = cfg.get('agent', {}).get('reasoning_effort')
+        sent = _effort(cfg.get('providers', {}).get('homelab-vllm', {})) or _effort(base['providers']['homelab-vllm'])
+        assert sent == (want or base['agent']['reasoning_effort']), name
+    for task, cfg in base['auxiliary'].items():
+        assert _effort(cfg) in EFFORTS | {None}, task
+        if cfg.get('reasoning_effort') == 'none':
+            assert _effort(cfg) == 'minimal', task
 
 
 def test_no_cloud_endpoints_or_keys_in_lab_files():

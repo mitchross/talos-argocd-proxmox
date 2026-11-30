@@ -46,7 +46,7 @@ def test_helpers_think_less_and_workers_have_no_subagents():
 
 def test_lab_reads_each_image_in_its_own_call():
     vision = yaml.safe_load((APP / 'qwen-lab/base.yaml').read_text())['auxiliary']['vision']
-    assert (vision['provider'], vision['model']) == ('homelab-vllm', 'qwen3.8-27b')
+    assert (vision['provider'], vision['model']) == ('homelab-vllm', 'inkling-2-mini')
 
 
 def test_seed_rewrites_cron_scripts_from_git_on_every_start():

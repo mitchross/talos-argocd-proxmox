@@ -137,7 +137,7 @@ def seed_board():
     if not any(line.split()[:2] and BOARD in line.split()[:2] for line in boards.splitlines()):
         log("creating Kanban board qwen-lab")
         run("kanban", "boards", "create", BOARD, "--name", "Qwen Lab", "--color", "#7c3aed",
-            "--description", "Jobs for the local Qwen team (qwen-* profiles).", "--default-workdir", str(SANDBOX))
+            "--description", "Jobs for the local Qwen Lab team (qwen-* profiles).", "--default-workdir", str(SANDBOX))
 
 
 def main():

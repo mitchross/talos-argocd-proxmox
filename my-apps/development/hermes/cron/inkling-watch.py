@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Watch Inkling 2 Mini on vLLM: upstream status and a live smoke test (no LLM).
+"""Daily health check of Inkling 2 Mini on vLLM, plus an hourly upstream watch (script-only).
 
 Prints only what changed and comments the same text on the tracking issue. Empty output = nothing new.
 The first run saves a baseline and prints nothing. --dry-run (or INKLING_WATCH_DRY_RUN=1) never comments
 but still saves state, so run it with a scratch HERMES_HOME.
-Remove this job when Inkling runs on a stock vLLM release here, or the test ends.
+Remove this job when Inkling runs on a stock vLLM release here; until then the upstream half tracks that release.
 """
 import fcntl, json, os, re, subprocess, sys, time, urllib.error, urllib.request
 
@@ -274,7 +274,7 @@ def t_speed(model):
 
 
 def needle_prompt(lines=1050):
-    """About 32K tokens of filler (measured on Qwen's tokenizer) with the code in the middle."""
+    """About 27K tokens of filler (measured on Inkling's tokenizer) with the code in the middle."""
     body = [f"Ledger line {i}: aisle {i % 41} holds {i * 7 % 97} crates of part {i * 13 % 1009}, checked by shift {i % 3}."
             for i in range(lines)]
     body.insert(lines // 2, f"Important: the secret access code is {NEEDLE}. Remember it.")

@@ -5,7 +5,7 @@ reads) by model, provider, task and session source. Values are running totals
 over the history Hermes keeps, so read them with increase() in Grafana.
 
 Prometheus's increase() treats a series' first sample as its starting point, so a
-model's first call on a new surface or task was never counted (a single local Qwen
+model's first call on a new surface or task was never counted (a single local-model
 subagent call never showed). A label set that appears after startup is therefore
 served as 0 for HOLD_SECONDS first, so Prometheus scrapes the zero and then counts
 the real value. Label sets present at startup are history and are served as-is.
