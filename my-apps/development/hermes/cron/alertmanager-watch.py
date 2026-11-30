@@ -56,10 +56,11 @@ def scope(labels):
 
 
 def group_new(alerts, seen, now):
-    """{alertname: [alert, ...]} of actionable alerts whose fingerprint is not in seen."""
+    """{alertname: [alert, ...]} of actionable alerts not in seen, or re-fired (new startsAt) since."""
     groups = {}
     for a in alerts:
-        if actionable(a, now) and a["fingerprint"] not in seen:
+        prev = seen.get(a["fingerprint"])
+        if actionable(a, now) and (prev is None or prev.get("startsAt") != a.get("startsAt")):
             groups.setdefault(a["labels"].get("alertname", "unknown"), []).append(a)
     return groups
 
@@ -90,6 +91,11 @@ def card(name, alerts):
             lines.append(f"generatorURL: {a['generatorURL']}")
         lines.append("")
     return title, "\n".join(lines), key
+
+
+def mark(seen, alerts, name, now):
+    for a in alerts:
+        seen[a["fingerprint"]] = {"alertname": name, "startsAt": a.get("startsAt"), "first_seen": now.strftime("%Y-%m-%dT%H:%M:%SZ")}
 
 
 def load_state():
@@ -131,7 +137,10 @@ def restore_check(state, now, dry):
     today = now.strftime("%Y-%m-%d")
     if state.get("restore_check_day") == today and not dry:
         return []
-    r = subprocess.run([sys.executable, str(DRILL), "--check"], capture_output=True, text=True, timeout=120)
+    try:
+        r = subprocess.run([sys.executable, str(DRILL), "--check"], capture_output=True, text=True, timeout=120)
+    except (OSError, subprocess.SubprocessError) as e:
+        return [f"restore-canary check error: {e}"]
     msg = (r.stdout or r.stderr).strip()
     if r.returncode not in (0, 1):
         return [f"restore-canary check error: {msg}"]  # retry next run; day not marked
@@ -171,8 +180,7 @@ def main(dry=False, now=None):
             state["baselined"] = True
             groups = group_new(alerts, seen, now)
             for name, group in groups.items():
-                for a in group:
-                    seen[a["fingerprint"]] = {"alertname": name, "first_seen": now.strftime("%Y-%m-%dT%H:%M:%SZ")}
+                mark(seen, group, name, now)
             if groups:
                 out.append(f"alertmanager-watch: baseline, {len(current)} alert(s) already firing, not carded: {', '.join(sorted(groups))}")
         for name, group in sorted(group_new(alerts, seen, now).items()):
@@ -185,8 +193,7 @@ def main(dry=False, now=None):
             except (RuntimeError, OSError, subprocess.SubprocessError) as e:
                 out.append(f"alertmanager-watch: card create failed for {name}: {e}")
                 continue  # not marked seen, so the next run retries
-            for a in group:
-                seen[a["fingerprint"]] = {"alertname": name, "first_seen": now.strftime("%Y-%m-%dT%H:%M:%SZ")}
+            mark(seen, group, name, now)
             out.append(f"new alert {name} ({len(group)}x {', '.join(sorted({scope(a['labels']) for a in group}))}) -> card {cid}")
     out += restore_check(state, now, dry)
     if not dry:

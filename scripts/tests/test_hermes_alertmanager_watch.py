@@ -120,6 +120,41 @@ def test_baseline_then_new_then_silent_then_refire(env, capsys):
     assert len(env.cards) == 2 and env.cards[1][2] == 'alertmanager-watch:new@2026-11-29T18:00:00Z'
 
 
+def test_refire_between_polls_is_new(env):
+    env.alerts = []
+    env.run()
+    env.alerts = [alert('x')]
+    env.run()
+    env.alerts[0]['startsAt'] = '2026-11-29T18:00:00Z'
+    env.run()
+    assert len(env.cards) == 2
+    env.run()
+    assert len(env.cards) == 2
+
+
+def test_check_timeout_keeps_cards_and_state(env, monkeypatch, capsys):
+    env.alerts = []
+    env.run()
+    env.alerts = [alert('x')]
+    env.now = NOON + dt.timedelta(days=1)
+
+    def slow(*a, **k):
+        raise subprocess.TimeoutExpired(a[0], 120)
+    monkeypatch.setattr(watch.subprocess, 'run', slow)
+    env.run()
+    out = capsys.readouterr().out
+    assert 'new alert KubeNodeNotReady' in out and 'restore-canary check error' in out
+    assert 'x' in json.loads(watch.STATE.read_text())['seen']
+
+
+def test_record_failure_leaves_flag_unset(monkeypatch):
+    monkeypatch.setattr(drill, 'RECORDED', False)
+    monkeypatch.setattr(drill, 'kubectl', lambda *a, **k: (_ for _ in ()).throw(RuntimeError('forbidden')))
+    with pytest.raises(RuntimeError):
+        drill.record('pass')
+    assert drill.RECORDED is False
+
+
 def test_failed_first_fetch_does_not_skip_baseline(env, capsys):
     env.alerts = OSError('down')
     env.run()

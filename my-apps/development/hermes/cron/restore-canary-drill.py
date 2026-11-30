@@ -70,10 +70,10 @@ def exec_sh(pod, cmd):
 
 def record(result, **fields):
     global RECORDED
-    RECORDED = True
     anns = {ANN + "last-drill-result": result, ANN + "last-drill-at": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
     anns.update({ANN + "last-drill-" + k: str(v) for k, v in fields.items()})
     kubectl("annotate", "namespace", NS, "--overwrite", *[f"{k}={v}" for k, v in anns.items()])
+    RECORDED = True
     log(f"recorded {result} on namespace {NS}")
 
 
