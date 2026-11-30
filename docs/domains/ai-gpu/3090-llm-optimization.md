@@ -25,8 +25,9 @@ the model writing the answer. Long prompts cost prefill time.
 
 ## Current capacity
 
-vLLM serves Qwen3.8-27B INT4 AutoRound on two cards with `--gpu-memory-utilization 0.90`
-and 16 slots. The values below come from the vLLM startup on 2026-11-08.
+vLLM now serves Inkling 2 Mini on two cards with `--gpu-memory-utilization 0.90` and 8 slots;
+its settings and measurements are in the [vLLM runbook](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/ai/vllm/README.md).
+The values below are for the Qwen3.8-27B INT4 AutoRound rollback with 16 slots, from the vLLM startup on 2026-11-08.
 
 | Measurement | Value |
 |---|---|
@@ -88,19 +89,19 @@ enlarge the KV pool, which lives on the GPUs.
 
 | Do | Why |
 |---|---|
-| Use xhigh reasoning by default | 16,384 thinking-token cap; low=4,096, medium/high/xhigh/max=16,384; explicit client budgets win |
-| Keep one image in submitted history | a second retained screenshot exceeds the one-image limit |
+| Use high reasoning by default | Inkling's server default; minimal/low/medium/high only, and reasoning shares `max_tokens` |
+| Keep one image in submitted history | Qwen's one-image limit; Inkling takes more, but each image costs prefill |
 | Keep tool outputs bounded | dumping unrelated files burns context and triggers expensive prefill |
 | Run at most two full-length sessions at once | the measured pool holds 2.3 × 262,144 tokens; a third waits or causes preemption |
 | Leave image generation parked | vLLM owns both cards; use [scale-swap](gpu-scale-swap.md) to change that |
 
 Prefer browser DOM or text output over screenshots. Keep preserved reasoning on
-for agents. A stateless chat can turn it off. A thinking-off request needs
-Qwen's separate non-thinking sampler. The WebUI policy and the Pi hook select
-that sampler by mode.
+for agents. A stateless chat can turn it off. Inkling cannot turn reasoning
+off; the lowest effort is minimal. The WebUI policy and the Pi hook send the
+Thinking Machines sampler for every effort.
 
 Pi uses the 262K window, a 32K output budget, and automatic compaction that
-reserves 49,152 tokens. Xhigh can use more of that output allowance. It does
+reserves 49,152 tokens. High effort can use more of that output allowance. It does
 not expand context or guarantee better answers. See the
 [Pi and Hermes guide](pi-agent-local-dev.md).
 
@@ -125,7 +126,7 @@ curl -fsS http://127.0.0.1:18000/metrics | \
   rg 'cache_config_info|num_requests_running|num_requests_waiting|num_preemptions|kv_cache_usage'
 ```
 
-Expect two cards, a Ready deployment, the model id `qwen3.8-27b`, and a pool
+Expect two cards, a Ready deployment, the model id `inkling-2-mini`, and a pool
 that admits at least one maximum-length request.
 
 **Stop** on an out-of-memory error, a CUDA or Xid error, broken output, or

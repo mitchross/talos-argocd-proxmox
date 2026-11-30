@@ -12,7 +12,7 @@ def reconcile(directory: Path, api_key: str) -> None:
     policy = {
         "LLM": "custom",
         "CUSTOM_LLM_URL": "http://litellm-service.litellm.svc.cluster.local:4000/v1",
-        "CUSTOM_MODEL": "qwen3.8-27b",
+        "CUSTOM_MODEL": "inkling-2-mini",
         "CUSTOM_LLM_API_KEY": api_key,
     }
     directory.mkdir(parents=True, exist_ok=True)

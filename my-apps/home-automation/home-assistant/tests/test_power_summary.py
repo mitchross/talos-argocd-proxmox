@@ -90,7 +90,7 @@ class PowerSummaryTest(unittest.TestCase):
     def test_only_allowlisted_data_sent(self):
         facts = summary.build_facts({'person.owner': state('home'), 'sensor.secret': state('private'),
                                      'sensor.shed_lab_cost_daily': state(9)}, NOW)
-        encoded = json.dumps(summary.request_body(facts, 'qwen3.8-27b'))
+        encoded = json.dumps(summary.request_body(facts, 'inkling-2-mini'))
         self.assertNotIn('person.owner', encoded)
         self.assertNotIn('private', encoded)
         self.assertNotIn('shed_lab_cost', encoded)

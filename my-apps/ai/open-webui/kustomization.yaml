@@ -35,9 +35,9 @@ configMapGenerator:
   - tokens-per-second-function.py
   options:
     disableNameSuffixHash: true
-- name: qwen-no-think-filter
+- name: reasoning-policy-filter
   files:
-  - qwen-no-think-filter.py
+  - reasoning-policy-filter.py
   options:
     disableNameSuffixHash: true
 - name: open-webui-configmap

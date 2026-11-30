@@ -36,7 +36,7 @@ tests:
   - name: a busy gateway with no inserts is the silent-loss case
     interval: 1m
     input_series:
-      - series: litellm_proxy_total_requests_metric_total{requested_model="qwen3.8-27b",job="litellm"}
+      - series: litellm_proxy_total_requests_metric_total{requested_model="inkling-2-mini",job="litellm"}
         values: '0+2x120'
       - series: ClickHouseProfileEvents_InsertedRows{job="langfuse-clickhouse",instance="10.244.0.5:9363"}
         values: '5000+0x120'
@@ -65,7 +65,7 @@ tests:
   - name: healthy ingestion alongside a busy gateway stays quiet
     interval: 1m
     input_series:
-      - series: litellm_proxy_total_requests_metric_total{requested_model="qwen3.8-27b",job="litellm"}
+      - series: litellm_proxy_total_requests_metric_total{requested_model="inkling-2-mini",job="litellm"}
         values: '0+2x120'
       - series: ClickHouseProfileEvents_InsertedRows{job="langfuse-clickhouse",instance="10.244.0.5:9363"}
         values: '5000+40x120'

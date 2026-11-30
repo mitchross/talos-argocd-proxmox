@@ -18,7 +18,7 @@ DS = {"type": "prometheus", "uid": "prometheus"}
 # Engine facts the queries depend on. Models are matched only by the validator's isolation check.
 ENGINES = {
     "vllm": {"name": "vLLM", "deployment": "vllm-server", "job": "vllm-service",
-             "container": "vllm-server", "uid": "vllm-inference", "model_regex": r"^qwen3\.8-27b"},
+             "container": "vllm-server", "uid": "vllm-inference", "model_regex": r"^(inkling-2-mini|qwen3\.8-27b)"},
 }
 
 # Engine status codes shared by the status expression, its value mappings and the promtool fixtures.

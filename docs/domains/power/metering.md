@@ -386,7 +386,7 @@ unpriced when the live configured rate is unknown.
 
 The Overview includes hourly AI summaries for today so far, yesterday, month to
 date, and recent completed days. `sensor.power_ai_summary` sends only allowlisted
-power meters and the read-only completed-day analysis to `qwen3.8-27b` on vLLM
+power meters and the read-only completed-day analysis to `inkling-2-mini` on vLLM
 through authenticated LiteLLM.
 
 These summaries are generated interpretations. The measured tiles and the

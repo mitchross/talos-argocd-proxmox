@@ -11,20 +11,24 @@ models, one local and one paid, under these names:
 
 | Model name | Where it runs | Cost | Paid fallback |
 |---|---|---|---|
-| `qwen3.8-27b` | the two RTX 3090s | free | yes, when vLLM is busy or down |
-| `qwen3.8-27b-local` | the same vLLM engine | free | no, the request fails instead |
+| `inkling-2-mini` | the two RTX 3090s | free | yes, when vLLM is busy or down |
+| `inkling-2-mini-local` | the same vLLM engine | free | no, the request fails instead |
 | `deepseek-flash` | OpenRouter, outside the lab | paid | n/a |
 | `pi-auto` | one of the two, chosen per request | mixed | n/a |
 
 !!! tip "In 10 seconds"
-    - Qwen runs locally. The default and auto routes can overflow to the paid cloud model.
-    - Use `qwen3.8-27b-local` for private work. It never leaves the lab.
+    - Inkling 2 Mini runs locally. The default and auto routes can overflow to the paid cloud model.
+    - Use `inkling-2-mini-local` for private work. It never leaves the lab.
     - DeepSeek Flash is cloud and paid. Its prompts leave the lab.
     - `pi-auto` is not a third model. It is a LiteLLM router that picks one of the two for each request.
 
 Strata, a second local engine, is parked at 0 replicas, and LiteLLM has no
 Flash-Next route. A client that still selects Flash-Next must select another
-model. Hermes uses `qwen3.8-27b-local` for its local worker.
+model.
+
+The old names `qwen3.8-27b`, `qwen3.8-27b-local` and `qwen3.8-27b-auto` are
+temporary LiteLLM aliases. They answer from Inkling with the same fallback
+rules as their Inkling twins, so a client that was not renamed keeps working.
 
 LiteLLM also has a `whisper` route for speech-to-text. It goes to the OpenVINO
 Model Server in `my-apps/ai/whisper` and is not a chat model.
@@ -33,8 +37,8 @@ Model Server in `my-apps/ai/whisper` and is not a chat model.
 
 | Backend | Replicas | Cards | Model | Status |
 |---|---:|---:|---|---|
-| vLLM | `1` | 2 | `qwen3.8-27b` | active INT4/W4A8 |
-| vLLM (Inkling component) | n/a | 2 | `inkling-2-mini` | parked; weights and image staged, see the vLLM runbook |
+| vLLM (Inkling component) | `1` | 2 | `inkling-2-mini` | active |
+| vLLM (Qwen components) | n/a | 2 | `qwen3.8-27b` | rollback; components stay in Git |
 | Strata | `0` | 2 | `qwen3.8-flash-next` | parked |
 | NInfer | n/a | 1 | `qwen3.8-ninfer` | archived (`my-apps/ai/_archive/ninfer/`) |
 | ComfyUI / SwarmUI | `0` | 1 | image generation | parked |
@@ -42,30 +46,36 @@ Model Server in `my-apps/ai/whisper` and is not a chat model.
 Both cards belong to vLLM. Other GPU workloads stay parked. To give the cards
 to another app, follow the [GPU scale-swap runbook](gpu-scale-swap.md).
 
-## Local: Qwen3.8-27B INT4
+## Local: Inkling 2 Mini
 
 | Property | Value |
 |---|---|
-| Engine | patched vLLM image built in homelab-images, pinned by digest in `deployment.yaml` |
-| Weights | `Frozenlock/Qwen3.8-27B-int4-AutoRound`, pinned revision |
+| Engine | club-3090 Inkling vLLM image, pinned by digest in the Inkling model component |
+| Weights | `thinkingmachines/Inkling-2-Mini` (26B MoE, 3.5B active), pinned revision |
 | Placement | TP=2, two RTX 3090s, no CPU offload |
-| KV / recurrent state | FP8 E4M3 / bfloat16 |
+| KV | BF16 |
 | Context ceiling | 262,144 tokens |
-| Concurrency | up to 16 sequences sharing the KV pool |
-| Vision | one image per request, video disabled |
-| Reasoning | off / low / medium / xhigh. The server default is xhigh |
-| Speculation | disabled |
+| Concurrency | up to 8 sequences sharing the KV pool |
+| Vision | native image input |
+| Reasoning | always on: minimal / low / medium / high. The server default is high |
+| Sampler | Thinking Machines: temperature 1.0, top_p 1.0, top_k 0, min_p 0 |
+| Speculation | DSpark |
 | Power | 200 W per card |
+| Measured | about 128-157 tok/s decode; first token 47 s at 128K, 107 s at 250K |
 
 The KV pool is the GPU memory that holds the tokens of requests in progress.
 All running requests share it. The 262,144-token ceiling is therefore a limit
 for one request. It does not promise several full-length sessions at once.
 
-Reasoning effort sets how many tokens the model may spend thinking before it
-answers. The server defaults to `xhigh` with a 16,384 thinking-token cap. `low`
-gets 4,096. `medium`, `high`, `xhigh` and `max` get 16,384. An explicit budget
-in the request wins. More reasoning does not guarantee a better answer, and a
-client can turn reasoning off.
+Reasoning effort sets how long the model thinks before it answers. Inkling
+reads it only from `chat_template_kwargs.reasoning_effort`; `none` does not turn
+reasoning off. There is no separate thinking cap, so reasoning and answer share
+`max_tokens`. LiteLLM gives the Inkling routes a 16,384-token default that a
+client's own `max_tokens` overrides. Below about 1,024 tokens the answer can come
+back empty because reasoning used the budget.
+
+Qwen3.8-27B INT4 stays in Git as the rollback model (`models/` components,
+commented out in the vLLM kustomization).
 
 The exact flags, rollout checks and rollback are in the
 [vLLM runbook](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/ai/vllm/README.md).
@@ -99,9 +109,9 @@ split one answer across two models.
 |---|---|
 | Gateway model | `pi-auto` |
 | Implementation | **beta** LiteLLM `auto_router/complexity_router` |
-| Local tiers | `SIMPLE`, `MEDIUM` → `qwen3.8-27b-auto` |
+| Local tiers | `SIMPLE`, `MEDIUM` → `inkling-2-mini-auto` |
 | Paid tiers | `COMPLEX` → `deepseek-flash` at `high`; `REASONING` at `max` |
-| Classifier | local Qwen, greedy, 64 tokens |
+| Classifier | local Inkling, low effort, greedy, 1,024 tokens |
 | Classified | every request |
 | Classifier failure | `deepseek-flash` |
 | Stuck-task rescue | `stall_escalation_enabled`, 3 repeats in 6 tool calls |
@@ -114,8 +124,8 @@ split one answer across two models.
 sequenceDiagram
     participant C as Client (Pi)
     participant L as LiteLLM pi-auto
-    participant K as Classifier (local Qwen)
-    participant Q as Qwen (free)
+    participant K as Classifier (local Inkling)
+    participant Q as Inkling (free)
     participant D as DeepSeek (paid)
     C->>L: request, model = pi-auto
     L->>K: last 4 turns
@@ -134,12 +144,12 @@ sequenceDiagram
 
 | Tier | Model | Effort | Runs on |
 |---|---|---|---|
-| `SIMPLE`, `MEDIUM` | `qwen3.8-27b-auto` | server default: xhigh | the two RTX 3090s, free |
+| `SIMPLE`, `MEDIUM` | `inkling-2-mini-auto` | server default: high | the two RTX 3090s, free |
 | `COMPLEX` | `deepseek-flash` | `high` | OpenRouter, paid |
 | `REASONING` | `deepseek-flash` | `max` | OpenRouter, paid |
 | classifier failed | `deepseek-flash` | as above | OpenRouter, paid |
 
-`SIMPLE` and `MEDIUM` work stays on local Qwen. Examples are greetings,
+`SIMPLE` and `MEDIUM` work stays on local Inkling. Examples are greetings,
 renames, writing tests, explaining code and inspecting the cluster. `COMPLEX`
 and `REASONING` work goes to DeepSeek. Examples are debugging, root-cause hunts
 and architecture. A failed classification goes to DeepSeek, because a wrong
@@ -147,10 +157,13 @@ cheap answer costs more than a paid answer.
 
 ### How it decides
 
-Local Qwen grades each request through the `pi-classifier` route, with thinking
-off, greedy decoding and a 64-token answer. Do not change the classifier to
-sampled decoding. Sampled classification returned `SIMPLE`, `MEDIUM` and
-`COMPLEX` for one identical input across six runs.
+Local Inkling grades each request through the `pi-classifier` route, with low
+reasoning effort, greedy decoding and a 1,024-token budget. Inkling cannot turn
+reasoning off: Qwen's 64-token setting returned an empty reply for 20 of 20
+test prompts. With low effort it gave a verdict for 20 of 20, matched the
+expected tier for 18, repeated its answer on every rerun, and took 0.97 s at the
+median and 3.6 s at worst. Minimal effort with sampling flipped 2 of 10 answers
+between runs and once took 9.5 s, so keep it greedy.
 
 `classification_mode: every_request` grades every request. It does not hold one
 grade through a tool loop. LiteLLM rejects `stall_escalation_enabled` together
@@ -158,7 +171,7 @@ with `classification_mode: user_turn` or `session_affinity`, because a held
 grade hides the tool calls that stall detection watches.
 
 `stall_escalation_enabled` moves a task up one tier when its newest tool call
-repeats, or fails, three times in the last six. It rescues a task that Qwen
+repeats, or fails, three times in the last six. It rescues a task that Inkling
 accepted and then could not finish.
 
 Include `LITELLM ESCALATE` in a message to force a one-tier bump. It picks a
@@ -172,13 +185,13 @@ stronger tier, not a specific model.
 | `enable_context_window_escalation: true` | an oversized prompt moves up instead of being cut |
 | `router_settings.fallbacks` on default / auto | busy or unavailable vLLM sends those routes to paid DeepSeek |
 
-`qwen3.8-27b-auto` is the same vLLM backend as `qwen3.8-27b` under a second
-name. Both names have paid overflow. Open WebUI, Hindsight, bare `pi` and other
-default clients can therefore reach OpenRouter during an outage or a burst. For
-private requests, use `qwen3.8-27b-local`, which fails and does not fall back.
+`inkling-2-mini-auto` is the same vLLM backend as `inkling-2-mini` under a second
+name. Both names have paid overflow. Open WebUI, bare `pi` and other default
+clients can therefore reach OpenRouter during an outage or a burst. For private
+requests, use `inkling-2-mini-local`, which fails and does not fall back.
 
-Each route name has its own cap of 16 requests per LiteLLM pod. vLLM shares one
-16-sequence scheduler across all of them.
+Each route name has its own cap of 8 requests per LiteLLM pod. vLLM shares one
+8-sequence scheduler across all of them.
 
 The source of truth is [`litellm/config.yaml`](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/ai/litellm/config.yaml).
 To see the split live, read [AI gateway and analytics](ai-observability.md).
@@ -189,7 +202,7 @@ To see the split live, read [AI gateway and analytics](ai-observability.md).
 |---|---|---|
 | Apps → gateway | `http://litellm-service.litellm.svc.cluster.local:4000/v1` | namespace `ExternalSecret` |
 | Workstation → gateway | `https://litellm.vanillax.me/v1` | LiteLLM key in `~/.pi/agent/litellm-api-key` |
-| Gateway → Qwen | `http://vllm-service.vllm.svc.cluster.local:8080/v1` | local placeholder |
+| Gateway → Inkling | `http://vllm-service.vllm.svc.cluster.local:8080/v1` | local placeholder |
 | Gateway → DeepSeek | OpenRouter | `litellm-secrets` `ExternalSecret` |
 | Gateway → Langfuse | `http://langfuse-web.langfuse.svc.cluster.local:3000` | project keys |
 | Direct diagnostics | `llama.vanillax.me`, `vllm.vanillax.me` | none; bypasses all telemetry |
@@ -202,7 +215,8 @@ gateway key. It does not give each app its own budget or access control.
 Every declared LLM consumer uses LiteLLM: Open WebUI, Perplexica/Vane,
 Presenton, Hindsight, Hermes, Home Assistant, Karakeep, ComfyUI's vision
 bridge, WorldMonitor, Deal Scout, News Reader and Radar-ng. Each one stays on
-local Qwen unless you change its model explicitly. Hindsight is the exception.
+local Inkling unless you change its model explicitly. Deal Scout still sends
+the `qwen3.8-27b` alias until its code accepts the new name. Hindsight is the exception.
 It extracts facts with paid `deepseek-flash` (reasoning off), so memory saves
 keep working while vLLM is down.
 
