@@ -77,9 +77,14 @@ spec:
               command: [sh, -c, "test $(find /tmp/temporal-healthy -mmin -3)"]
             periodSeconds: 30
             failureThreshold: 2
+          volumeMounts:
+            - { name: scratch-data, mountPath: /data }
           resources:
             requests: { cpu: "500m", memory: "1Gi" }
             limits:   { cpu: "6", memory: "6Gi" }
+      volumes:
+        - name: scratch-data
+          emptyDir: {}
 ---
 apiVersion: temporal.io/v1alpha1
 kind: WorkerDeployment
@@ -150,9 +155,14 @@ spec:
               command: [sh, -c, "test $(find /tmp/temporal-healthy -mmin -3)"]
             periodSeconds: 30
             failureThreshold: 2
+          volumeMounts:
+            - { name: scratch-data, mountPath: /data }
           resources:
             requests: { cpu: "500m", memory: "2.5Gi" }
             limits:   { cpu: "8", memory: "12Gi" }
+      volumes:
+        - name: scratch-data
+          emptyDir: {}
 ---
 apiVersion: temporal.io/v1alpha1
 kind: WorkerDeployment
@@ -223,10 +233,15 @@ spec:
               command: [sh, -c, "test $(find /tmp/temporal-healthy -mmin -3)"]
             periodSeconds: 30
             failureThreshold: 2
+          volumeMounts:
+            - { name: scratch-data, mountPath: /data }
           resources:
             requests: { cpu: "500m", memory: "1Gi" }
             # 4 concurrent decodes peak at ~3.9 cores; a 4-core limit throttled ~15% of CFS periods.
             limits:   { cpu: "6", memory: "6Gi" }
+      volumes:
+        - name: scratch-data
+          emptyDir: {}
 ---
 apiVersion: temporal.io/v1alpha1
 kind: WorkerDeployment
@@ -298,9 +313,14 @@ spec:
               command: [sh, -c, "test $(find /tmp/temporal-healthy -mmin -3)"]
             periodSeconds: 30
             failureThreshold: 2
+          volumeMounts:
+            - { name: scratch-data, mountPath: /data }
           resources:
             requests: { cpu: "250m", memory: "768Mi" }
             limits:   { cpu: "2", memory: "4Gi" }
+      volumes:
+        - name: scratch-data
+          emptyDir: {}
 ---
 apiVersion: temporal.io/v1alpha1
 kind: WorkerDeployment
@@ -371,6 +391,11 @@ spec:
               command: [sh, -c, "test $(find /tmp/temporal-healthy -mmin -3)"]
             periodSeconds: 30
             failureThreshold: 2
+          volumeMounts:
+            - { name: scratch-data, mountPath: /data }
           resources:
             requests: { cpu: "250m", memory: "512Mi" }
             limits:   { cpu: "1", memory: "1Gi" }
+      volumes:
+        - name: scratch-data
+          emptyDir: {}
