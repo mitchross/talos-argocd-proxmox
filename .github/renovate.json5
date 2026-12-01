@@ -193,8 +193,14 @@
     {
       description: 'Postgres images: never propose the next major. A data directory works with one major only; a major needs a planned dump and restore (docs/domains/postgres/run-postgres-plain-english.md).',
       matchPackageNames: ['postgres', 'docker.io/library/postgres', 'postgis/postgis', 'docker.io/postgis/postgis'],
-      matchFileNames: ['**/postgres-19/**', 'my-apps/ai/langfuse/postgres-19.yaml', 'omni/pi-services/proxcenter/docker-compose.override.yml'],
+      matchFileNames: ['**/postgres-19/**', 'my-apps/ai/langfuse/postgres-19.yaml'],
       allowedVersions: '<20',
+    },
+    {
+      description: 'ProxCenter on the Pi runs a Postgres 16 data directory; a major needs a dump and restore (omni/pi-services/README.md).',
+      matchPackageNames: ['postgres', 'docker.io/library/postgres'],
+      matchFileNames: ['omni/pi-services/proxcenter/docker-compose.override.yml'],
+      allowedVersions: '<17',
     },
     {
       description: 'temporal-worker-controller: chart and IMAGE share the same OCI repo (docker.io/temporalio/temporal-worker-controller). Image tags look like v1.5.x; chart tags look like 0.24.x. Constrain to chart-style (no `v` prefix, two-part minor) so Renovate cannot bump us onto an image tag (it did exactly that in #1224, breaking CI repo-wide for ~9 days because `helm pull` rejects a plain image OCI artifact with "manifest does not contain minimum number of descriptors").',
