@@ -539,6 +539,7 @@ systemExtensions:
 - siderolabs/nfs-utils # renovate: datasource=docker depName=siderolabs/nfs-utils
 - siderolabs/nfsrahead # renovate: datasource=docker depName=siderolabs/nfsrahead
 - siderolabs/util-linux-tools # renovate: datasource=docker depName=siderolabs/util-linux-tools
+- siderolabs/realtek-firmware # renovate: datasource=docker depName=siderolabs/realtek-firmware
 patches:
 - name: mini-pc-ultra-watchdog
   inline:
@@ -629,6 +630,7 @@ systemExtensions:
 - siderolabs/nfs-utils # renovate: datasource=docker depName=siderolabs/nfs-utils
 - siderolabs/nfsrahead # renovate: datasource=docker depName=siderolabs/nfsrahead
 - siderolabs/util-linux-tools # renovate: datasource=docker depName=siderolabs/util-linux-tools
+- siderolabs/realtek-firmware # renovate: datasource=docker depName=siderolabs/realtek-firmware
 patches:
 - name: hp-elite-gen12-watchdog
   inline:
