@@ -66,7 +66,7 @@ template:
           requests:
             cpu: 500m
             memory: 1Gi
-            ephemeral-storage: 10Gi
+            ephemeral-storage: 40Gi
           limits:
             cpu: "4"
             memory: 8Gi
@@ -80,7 +80,7 @@ template:
         emptyDir: {}
       - name: work
         emptyDir:
-          sizeLimit: 20Gi
+          sizeLimit: 60Gi  # cargo test target dir passed 20Gi and got the pod evicted
       - name: docker-data
         emptyDir:
           sizeLimit: 40Gi
