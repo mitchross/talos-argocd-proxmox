@@ -1,26 +1,26 @@
 # AI model catalog
 
 This page lists each model name a client can ask for, where that model runs,
-and what it costs. It also explains how the `pi-auto` router picks between the
-local model and the paid model. Read it before you point an app at the gateway.
+and what it costs. It also explains how the `pi-auto` router grades requests
+for the local model. Read it before you point an app at the gateway.
 
 New to the stack? Read [Local AI starter kit](index.md) first.
 
-The gateway is LiteLLM, the proxy that every client calls. It offers two chat
-models, one local and one paid, under these names:
+The gateway is LiteLLM, the proxy that every client calls. It serves one local
+chat model under these names, and keeps one paid model defined but unused:
 
 | Model name | Where it runs | Cost | Paid fallback |
 |---|---|---|---|
-| `inkling-2-mini` | the two RTX 3090s | free | yes, when vLLM is busy or down |
-| `inkling-2-mini-local` | the same vLLM engine | free | no, the request fails instead |
-| `deepseek-flash` | OpenRouter, outside the lab | paid | n/a |
-| `pi-auto` | one of the two, chosen per request | mixed | n/a |
+| `inkling-2-mini` | the two RTX 3090s | free | no, the request waits or fails |
+| `inkling-2-mini-local` | the same vLLM engine | free | no, the request waits or fails |
+| `deepseek-flash` | OpenRouter, outside the lab | paid | n/a; only a client that names it explicitly |
+| `pi-auto` | local Inkling, graded per request | free | no |
 
 !!! tip "In 10 seconds"
-    - Inkling 2 Mini runs locally. The default and auto routes can overflow to the paid cloud model.
-    - Use `inkling-2-mini-local` for private work. It never leaves the lab.
-    - DeepSeek Flash is cloud and paid. Its prompts leave the lab.
-    - `pi-auto` is not a third model. It is a LiteLLM router that picks one of the two for each request.
+    - Inkling 2 Mini runs locally. No route overflows to the cloud: when vLLM is busy or down, requests wait or fail.
+    - Hermes helpers, Hindsight, Pi and Open WebUI all share vLLM's 8 slots.
+    - DeepSeek Flash stays defined so overflow can be restored with a small PR. Nothing uses it by default.
+    - `pi-auto` is not a separate model. It is a LiteLLM router whose tiers all run on local Inkling.
 
 Strata, a second local engine, is parked at 0 replicas, and LiteLLM has no
 Flash-Next route. A client that still selects Flash-Next must select another
@@ -80,7 +80,11 @@ commented out in the vLLM kustomization).
 The exact flags, rollout checks and rollback are in the
 [vLLM runbook](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/ai/vllm/README.md).
 
-## Paid: DeepSeek Flash
+## Paid: DeepSeek Flash (defined, unused)
+
+No route, fallback, Hermes helper or Hindsight call uses this model. It stays
+in `litellm/config.yaml` so a fallback can be pointed back at it quickly.
+Only a client that asks for `deepseek-flash` by name reaches it.
 
 | Property | Value |
 |---|---|
@@ -109,15 +113,15 @@ split one answer across two models.
 |---|---|
 | Gateway model | `pi-auto` |
 | Implementation | **beta** LiteLLM `auto_router/complexity_router` |
-| Local tiers | `SIMPLE`, `MEDIUM` → `inkling-2-mini-auto` |
-| Paid tiers | `COMPLEX` → `deepseek-flash` at `high`; `REASONING` at `max` |
+| Tiers | all four → `inkling-2-mini-auto` |
+| Hard tiers | `COMPLEX` and `REASONING` pin `chat_template_kwargs.reasoning_effort: high` |
 | Classifier | local Inkling, low effort, greedy, 1,024 tokens |
 | Classified | every request |
-| Classifier failure | `deepseek-flash` |
+| Classifier failure | `inkling-2-mini-auto` |
 | Stuck-task rescue | `stall_escalation_enabled`, 3 repeats in 6 tool calls |
 | Manual override | `LITELLM ESCALATE` in a message bumps one tier |
 | Session pin | off |
-| Context escalation | on; an oversized prompt moves up rather than truncating |
+| Context escalation | off; every tier has the same 262K window |
 | Advertised limits | 229,376 input plus 32,768 output |
 
 ```mermaid
@@ -126,17 +130,15 @@ sequenceDiagram
     participant L as LiteLLM pi-auto
     participant K as Classifier (local Inkling)
     participant Q as Inkling (free)
-    participant D as DeepSeek (paid)
     C->>L: request, model = pi-auto
     L->>K: last 4 turns
     K-->>L: SIMPLE / MEDIUM / COMPLEX / REASONING
     alt SIMPLE or MEDIUM
-        L->>Q: forward
-        Q-->>L: answer
-    else COMPLEX, REASONING, stuck, too big, or classifier failed
-        L->>D: forward at high or max effort
-        D-->>L: answer
+        L->>Q: forward, server default effort
+    else COMPLEX, REASONING, stuck, or classifier failed
+        L->>Q: forward, effort pinned high
     end
+    Q-->>L: answer
     L-->>C: answer (Pi still shows pi-auto)
 ```
 
@@ -145,15 +147,15 @@ sequenceDiagram
 | Tier | Model | Effort | Runs on |
 |---|---|---|---|
 | `SIMPLE`, `MEDIUM` | `inkling-2-mini-auto` | server default: high | the two RTX 3090s, free |
-| `COMPLEX` | `deepseek-flash` | `high` | OpenRouter, paid |
-| `REASONING` | `deepseek-flash` | `max` | OpenRouter, paid |
-| classifier failed | `deepseek-flash` | as above | OpenRouter, paid |
+| `COMPLEX` | `inkling-2-mini-auto` | `high` (pinned) | the two RTX 3090s, free |
+| `REASONING` | `inkling-2-mini-auto` | `high` (pinned) | the two RTX 3090s, free |
+| classifier failed | `inkling-2-mini-auto` | server default: high | the two RTX 3090s, free |
 
-`SIMPLE` and `MEDIUM` work stays on local Inkling. Examples are greetings,
-renames, writing tests, explaining code and inspecting the cluster. `COMPLEX`
-and `REASONING` work goes to DeepSeek. Examples are debugging, root-cause hunts
-and architecture. A failed classification goes to DeepSeek, because a wrong
-cheap answer costs more than a paid answer.
+Every tier stays on local Inkling. `COMPLEX` and `REASONING` work, such as
+debugging, root-cause hunts and architecture, pins Inkling's top effort,
+`high`, because the template ignores top-level `reasoning_effort`. Before the local-only switch these tiers and classifier failures went to
+paid DeepSeek. To restore that, point the two tiers and
+`complexity_router_default_model` back at `deepseek-flash`.
 
 ### How it decides
 
@@ -171,8 +173,8 @@ with `classification_mode: user_turn` or `session_affinity`, because a held
 grade hides the tool calls that stall detection watches.
 
 `stall_escalation_enabled` moves a task up one tier when its newest tool call
-repeats, or fails, three times in the last six. It rescues a task that Inkling
-accepted and then could not finish.
+repeats, or fails, three times in the last six. With every tier on Inkling this
+only raises the effort pin; it no longer hands the task to another model.
 
 Include `LITELLM ESCALATE` in a message to force a one-tier bump. It picks a
 stronger tier, not a specific model.
@@ -181,14 +183,13 @@ stronger tier, not a specific model.
 
 | Rail | What it does |
 |---|---|
-| `max_tokens_from_tier_model: false` | keeps the client's 32K output cap; the default would hand Flash 943K |
-| `enable_context_window_escalation: true` | an oversized prompt moves up instead of being cut |
-| `router_settings.fallbacks` on default / auto | busy or unavailable vLLM sends those routes to paid DeepSeek |
+| `max_tokens_from_tier_model: false` | keeps the client's 32K output cap |
+| `enable_context_window_escalation: false` | every tier has the same window, so there is nothing larger to move to |
+| `router_settings.fallbacks: []` | a busy or unavailable vLLM makes requests wait or fail; nothing goes to the cloud |
 
 `inkling-2-mini-auto` is the same vLLM backend as `inkling-2-mini` under a second
-name. Both names have paid overflow. Open WebUI, bare `pi` and other default
-clients can therefore reach OpenRouter during an outage or a burst. For private
-requests, use `inkling-2-mini-local`, which fails and does not fall back.
+name. No Inkling name has paid overflow, so Open WebUI, bare `pi` and Hermes
+helpers fail during a GPU outage instead of reaching OpenRouter.
 
 Each route name has its own cap of 8 requests per LiteLLM pod. vLLM shares one
 8-sequence scheduler across all of them.
@@ -203,7 +204,7 @@ To see the split live, read [AI gateway and analytics](ai-observability.md).
 | Apps → gateway | `http://litellm-service.litellm.svc.cluster.local:4000/v1` | namespace `ExternalSecret` |
 | Workstation → gateway | `https://litellm.vanillax.me/v1` | LiteLLM key in `~/.pi/agent/litellm-api-key` |
 | Gateway → Inkling | `http://vllm-service.vllm.svc.cluster.local:8080/v1` | local placeholder |
-| Gateway → DeepSeek | OpenRouter | `litellm-secrets` `ExternalSecret` |
+| Gateway → DeepSeek (unused) | OpenRouter | `litellm-secrets` `ExternalSecret` |
 | Gateway → Langfuse | `http://langfuse-web.langfuse.svc.cluster.local:3000` | project keys |
 | Direct diagnostics | `llama.vanillax.me`, `vllm.vanillax.me` | none; bypasses all telemetry |
 
@@ -216,9 +217,9 @@ Every declared LLM consumer uses LiteLLM: Open WebUI, Perplexica/Vane,
 Presenton, Hindsight, Hermes, Home Assistant, Karakeep, ComfyUI's vision
 bridge, WorldMonitor, Deal Scout, News Reader and Radar-ng. Each one stays on
 local Inkling unless you change its model explicitly. Deal Scout still sends
-the `qwen3.8-27b` alias until its code accepts the new name. Hindsight is the exception.
-It extracts facts with paid `deepseek-flash` (reasoning off), so memory saves
-keep working while vLLM is down.
+the `qwen3.8-27b` alias until its code accepts the new name. Hindsight extracts
+facts with `inkling-2-mini-local` at low effort, at most 2 requests at a time, so
+memory saves queue or fail while vLLM is down.
 
 A direct vLLM call bypasses Langfuse. An app must use the authenticated gateway
 to appear in telemetry.

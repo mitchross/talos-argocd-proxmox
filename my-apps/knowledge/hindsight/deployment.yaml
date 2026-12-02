@@ -48,22 +48,27 @@ spec:
               value: "postgresql://hindsight:$(POSTGRES_PASSWORD)@hindsight-db-19:5432/hindsight"
             - name: HINDSIGHT_API_VECTOR_EXTENSION
               value: "pgvector"
-            # Fact extraction runs on cloud DeepSeek via LiteLLM/OpenRouter so memory saves keep working when the GPU node is down.
+            # Fact extraction runs on local Inkling (no cloud fallback): saves queue or fail while the GPU node is down.
             - name: HINDSIGHT_API_LLM_PROVIDER
               value: "openai"
             - name: HINDSIGHT_API_LLM_BASE_URL
               value: "http://litellm-service.litellm.svc.cluster.local:4000/v1"
             - name: HINDSIGHT_API_LLM_MODEL
-              value: "deepseek-flash"
-            # OpenRouter reasoning off: same JSON, ~60% fewer billed output tokens.
+              value: "inkling-2-mini-local"
+            # Inkling reads effort only here; long high-effort thinking once held every vLLM slot.
             - name: HINDSIGHT_API_LLM_EXTRA_BODY
-              value: '{"reasoning":{"enabled":false}}'
+              value: '{"chat_template_kwargs":{"reasoning_effort":"low"}}'
+            # Default is 64000; an overlong extraction is split and retried by Hindsight instead.
+            - name: HINDSIGHT_API_RETAIN_MAX_COMPLETION_TOKENS
+              value: "16384"
+            # Long enough that a slow call is not abandoned and re-sent while vLLM keeps generating it.
             - name: HINDSIGHT_API_LLM_TIMEOUT
               value: "600"
             - name: HINDSIGHT_API_LLM_MAX_RETRIES
               value: "1"
+            # 2 of vLLM's 8 slots, leaving the rest for Hermes helpers, Pi and the local route.
             - name: HINDSIGHT_API_LLM_MAX_CONCURRENT
-              value: "4"
+              value: "2"
             # Bound native inference and database work on the shared CPU nodes.
             - name: OMP_NUM_THREADS
               value: "2"

@@ -5,7 +5,7 @@ model:
   provider: anthropic
   default: claude-opus-5-5
 
-# vLLM picker (Inkling 2 Mini): -local never falls back to cloud; the default route may use DeepSeek overflow.
+# vLLM picker (Inkling 2 Mini): no LiteLLM route falls back to cloud; when vLLM is down these fail.
 # supports_vision: Hermes reads it here (agent/image_routing.py, providers.<p>.models.<model>) to send
 # images natively; without it a litellm model counts as text-only. vLLM keeps the vision tower.
 providers:
@@ -82,8 +82,6 @@ fallback_providers:
     model: gpt-6.1-sol
   - provider: anthropic
     model: claude-sonnet-5-5
-  - provider: litellm
-    model: deepseek-flash
 fallback:
   min_switch_reset_seconds: 120
 
@@ -102,10 +100,6 @@ delegation:
           description: "Free and private Inkling 2 Mini on vLLM across both 3090s; never leaves the house. Bulk reading, summaries, private data."
           provider: litellm
           model: inkling-2-mini-local
-        - name: fast
-          description: "Cheap, quick cloud model (DeepSeek Flash). Lookups, simple summaries, first-pass triage."
-          provider: litellm
-          model: deepseek-flash
         - name: balanced
           description: "Claude Sonnet. Scale down to it for spelled-out edits, bulk rewrites and simple research."
           provider: anthropic
@@ -160,17 +154,9 @@ moa:
         provider: anthropic
         model: claude-opus-5-5
         reasoning_effort: medium
-    # DeepSeek (OpenRouter, through LiteLLM) advises; local Inkling acts and never falls back to cloud.
-    inkling:
-      enabled: true
-      reference_models:
-        - provider: litellm
-          model: deepseek-flash
-      aggregator:
-        provider: litellm
-        model: inkling-2-mini-local
 
-# Small internal helper calls run on DeepSeek Flash (via LiteLLM) instead of Opus.
+# Small internal helper calls run on local Inkling (LiteLLM, no cloud fallback) instead of Opus.
+# Inkling reads effort only from chat_template_kwargs and always thinks; low effort leaves room for the answer.
 # Compression and the approval classifier stay on the main model on purpose.
 # background_review (the post-turn memory/skill review fork) runs on Codex: it was ~$75/week of Opus.
 auxiliary:
@@ -179,19 +165,34 @@ auxiliary:
     model: gpt-6.1-sol
   title_generation:
     provider: litellm
-    model: deepseek-flash
+    model: inkling-2-mini-local
+    extra_body:
+      chat_template_kwargs:
+        reasoning_effort: minimal
   skills_hub:
     provider: litellm
-    model: deepseek-flash
+    model: inkling-2-mini-local
+    extra_body:
+      chat_template_kwargs:
+        reasoning_effort: low
   mcp:
     provider: litellm
-    model: deepseek-flash
+    model: inkling-2-mini-local
+    extra_body:
+      chat_template_kwargs:
+        reasoning_effort: low
   triage_specifier:
     provider: litellm
-    model: deepseek-flash
+    model: inkling-2-mini-local
+    extra_body:
+      chat_template_kwargs:
+        reasoning_effort: low
   kanban_decomposer:
     provider: litellm
-    model: deepseek-flash
+    model: inkling-2-mini-local
+    extra_body:
+      chat_template_kwargs:
+        reasoning_effort: low
 
 # Weekly skill review may also merge overlapping agent-made skills (archived, never deleted).
 curator:

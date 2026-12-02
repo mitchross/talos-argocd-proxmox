@@ -66,21 +66,21 @@ The model picker sits at the bottom right of the chat box.
 Click "Refresh models" once after a new login.
 
 New sessions, the daily digest and Kanban workers on the default profile start on Claude Opus 5.5 (`claude-opus-5-5`) at medium effort, under the Anthropic provider.
-The `litellm` provider lists `qwen3.8-27b` and `qwen3.8-27b-local`. Both run on the cluster's GPUs at no cost.
-`qwen3.8-27b-local` never falls back to a cloud model. `qwen3.8-27b` can overflow to paid DeepSeek.
+The `litellm` provider lists `inkling-2-mini` and `inkling-2-mini-local`. Both run on the cluster's GPUs at no cost.
+No LiteLLM route falls back to a cloud model; when vLLM is down, these fail.
 GitHub Copilot comes from the `gh` login.
 The choice holds for that session.
 
-When Claude rate-limits or returns an error, the chat moves to Codex (`gpt-6.1-sol`), then to DeepSeek Flash.
+When Claude rate-limits or returns an error, the chat moves to Codex (`gpt-6.1-sol`), then to Claude Sonnet 5.5.
 Hermes waits instead of switching when the limit resets within 2 minutes.
 
 The brain only navigates and coordinates. Other models do the delegated work:
 
 | Work | Model | Set in |
 |---|---|---|
-| Subagents (`delegate_task`) | Route `opus` (Opus 5.5, medium) by default. `plan` (Fable 5.2) writes plans. `codex` takes exploratory work and second opinions. Hermes scales the rest up to `deep` (Opus high) or down to `balanced` (Sonnet), `fast` (DeepSeek) or `local` (Qwen). It states each pick in one line before it starts | `config/config.yaml`, `delegation`; `config/SOUL.md` |
+| Subagents (`delegate_task`) | Route `opus` (Opus 5.5, medium) by default. `plan` (Fable 5.2) writes plans. `codex` takes exploratory work and second opinions. Hermes scales the rest up to `deep` (Opus high) or down to `balanced` (Sonnet) or `local` (Inkling 2 Mini on vLLM). It states each pick in one line before it starts | `config/config.yaml`, `delegation`; `config/SOUL.md` |
 | Code changes | A Fable 5.2 planning pass for multi-step changes, then Claude Code on Opus 5.5 at high effort. Sonnet 5.5 for spelled-out fixes. Codex `gpt-6.1-sol` for exploratory spikes, second opinions and backup when Claude is rate-limited. Inside a run, Claude Code picks each of its own subagents' models and prints the pick | `skills/homelab-ops/SKILL.md`, `config/agent-rules.md` |
-| Small helper calls, such as chat titles | `deepseek-flash` through LiteLLM | `config/config.yaml`, `auxiliary` |
+| Small helper calls, such as chat titles | `inkling-2-mini-local` through LiteLLM, low or minimal effort; they share vLLM's 8 slots and fail while the GPU node is down | `config/config.yaml`, `auxiliary` |
 
 Kanban workers run the profile's main model (Opus) unless the card names another one.
 To send a card to Codex, create it with `--provider openai-codex --model gpt-6.1-sol`.

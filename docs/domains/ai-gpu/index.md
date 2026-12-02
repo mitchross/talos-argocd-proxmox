@@ -13,8 +13,9 @@ this lab. Every part below runs here, so each step ends with a check you can run
 
 Run a large language model (LLM) on your own graphics cards, so everyday work
 is free and stays private. Put one proxy in front of it. Every app and agent
-calls the proxy, never the model. The proxy can send hard work to a paid cloud
-model, and it records every request so you can see what ran and what it cost.
+calls the proxy, never the model. The proxy can also send work to a paid cloud
+model (this lab currently keeps every route local), and it records every request
+so you can see what ran and what it cost.
 
 ```mermaid
 flowchart LR
@@ -25,9 +26,8 @@ flowchart LR
         Apps[Other apps]
     end
     Proxy[Proxy: LiteLLM]
-    Router{{Router: pi-auto<br/>easy or hard?}}
+    Router{{Router: pi-auto<br/>picks effort}}
     Local[Model server: vLLM<br/>Inkling 2 Mini on 2x RTX 3090<br/>free, private]
-    Cloud[Cloud model: DeepSeek Flash<br/>via OpenRouter, paid]
     Metrics[Metrics: Prometheus + Grafana]
     Traces[Traces: Langfuse]
     Chat --> Proxy
@@ -35,8 +35,7 @@ flowchart LR
     Hermes --> Proxy
     Apps --> Proxy
     Proxy --> Router
-    Router -->|easy| Local
-    Router -->|hard| Cloud
+    Router --> Local
     Proxy -.-> Metrics
     Proxy -.-> Traces
     Local -.-> Metrics
@@ -50,8 +49,8 @@ flowchart LR
 | Model | The weights: a large file of numbers that produces answers | Inkling 2 Mini (Qwen3.8 27B INT4 is the rollback) | NAS, copied to local disk |
 | Model server | Loads the model on the GPUs and answers over an OpenAI-style API | vLLM | [`my-apps/ai/vllm/`](https://github.com/mitchross/talos-argocd-proxmox/tree/main/my-apps/ai/vllm) |
 | Proxy | One URL and key for every client; maps model names to backends; holds cloud keys; records requests | LiteLLM | [`my-apps/ai/litellm/`](https://github.com/mitchross/talos-argocd-proxmox/tree/main/my-apps/ai/litellm) |
-| Cloud model | A stronger model for work the local one gets wrong | DeepSeek Flash via OpenRouter | OpenRouter account, key in 1Password |
-| Router | Grades each request and picks local or cloud | LiteLLM `pi-auto` route | [`litellm/config.yaml`](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/ai/litellm/config.yaml) |
+| Cloud model | Defined but unused: nothing routes to it by default | DeepSeek Flash via OpenRouter | OpenRouter account, key in 1Password |
+| Router | Grades each request; every tier runs on local Inkling | LiteLLM `pi-auto` route | [`litellm/config.yaml`](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/ai/litellm/config.yaml) |
 | Chat UI | A ChatGPT-style web page for people | Open WebUI | [`my-apps/ai/open-webui/`](https://github.com/mitchross/talos-argocd-proxmox/tree/main/my-apps/ai/open-webui) |
 | Desk agent | Codes with you in a terminal: reads files, runs commands, edits | Pi | `~/.pi/agent/` on each PC |
 | Background agent | Runs without you: checks, daily digest, chat, opens PRs | Hermes | [`my-apps/development/hermes/`](https://github.com/mitchross/talos-argocd-proxmox/tree/main/my-apps/development/hermes) |
@@ -172,17 +171,18 @@ in Langfuse. For details, see [AI gateway and analytics](ai-observability.md).
 ### 5. Add the cloud model and the router
 
 Add the cloud model to the proxy, then the `pi-auto` route. A short local
-call, named the classifier, grades each request. Easy work stays local. Hard work,
-stuck tool loops, oversized prompts and classifier failures go to the cloud.
-Only clients that ask for `pi-auto` can reach the cloud. Every other client
-stays local. For how it decides, see [model catalog § The router](model-catalog.md#the-router).
+call, named the classifier, grades each request. This lab currently sends every
+grade, stuck tool loops and classifier failures to local Inkling, with hard grades
+pinned to high effort. The cloud model stays defined but unused; to use it, point
+the hard tiers or the fallbacks at it. For how it decides, see
+[model catalog § The router](model-catalog.md#the-router).
 
-The step is done when the [two-request check](ai-observability.md#check-that-pi-auto-uses-both-models)
-shows one local and one cloud answer, and the Pi Auto-Routing row on Grafana `/d/ai-gateway-analytics` shows the split.
+The step is done when the [two-request check](ai-observability.md#check-pi-auto-routing)
+shows two local answers, and the Pi Auto-Routing row on Grafana `/d/ai-gateway-analytics` shows the turns.
 
 !!! warning "Cloud prompts leave the lab"
-    One conversation can move between local and cloud message by message.
-    Every prompt that goes to the cloud leaves this network.
+    If a tier or fallback points at the cloud model, one conversation can move
+    between local and cloud message by message, and every cloud prompt leaves this network.
 
 ### 6. Give people agents
 
@@ -232,5 +232,5 @@ Setup guides: [Pi](pi-agent-local-dev.md#pi-in-five-minutes), [Hermes in the clu
 - Use one model server. Here that is vLLM. Do not add Ollama beside it.
 - Give each graphics card to one app at a time.
 - Make every client call the proxy, never the model server.
-- Keep private work on the local model. Use `pi-inkling-only`, not `pi-auto`.
+- Keep private work on the local model. Every default route is local; avoid `pi-flash` and `pi-direct-openrouter`.
 - Change everything through Git and ArgoCD. Do not edit the cluster by hand.

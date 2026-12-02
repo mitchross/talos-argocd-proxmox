@@ -1,6 +1,6 @@
 model_list:
   # vLLM serves Inkling 2 Mini on both 3090s; each route caps at its 8 sequences per LiteLLM pod.
-  # Default/auto overflow uses paid DeepSeek; -local never leaves home.
+  # No cloud fallback on any route: when vLLM is down or busy, requests fail or queue.
   - model_name: inkling-2-mini
     litellm_params:
       model: openai/inkling-2-mini
@@ -16,9 +16,9 @@ model_list:
       input_cost_per_token: 0
       output_cost_per_token: 0
       max_input_tokens: 262144
-      # Native vision; overflow to DeepSeek also supports images.
+      # Native vision.
       supports_vision: true
-  # Explicit private route; no paid fallback.
+  # Explicit private route.
   - model_name: inkling-2-mini-local
     litellm_params:
       model: openai/inkling-2-mini
@@ -32,7 +32,7 @@ model_list:
       output_cost_per_token: 0
       max_input_tokens: 262144
       supports_vision: true
-  # Pi's auto tiers; overflow and classifier failure resolve to DeepSeek.
+  # Pi's auto tiers; every tier and classifier failure resolve here.
   - model_name: inkling-2-mini-auto
     litellm_params:
       model: openai/inkling-2-mini
@@ -44,7 +44,6 @@ model_list:
     model_info:
       input_cost_per_token: 0
       output_cost_per_token: 0
-      # pi-auto's context-window escalation reads the tier model's window.
       max_input_tokens: 262144
       supports_vision: true
   # Temporary Qwen names answer from Inkling until every client is renamed; drop them after.
@@ -85,7 +84,6 @@ model_list:
     model_info:
       input_cost_per_token: 0
       output_cost_per_token: 0
-      # pi-auto's context-window escalation reads the tier model's window.
       max_input_tokens: 262144
       supports_vision: true
   - model_name: pi-classifier
@@ -105,6 +103,7 @@ model_list:
     model_info:
       input_cost_per_token: 0
       output_cost_per_token: 0
+  # Unused while everything runs local; kept so a route can be pointed back quickly.
   - model_name: deepseek-flash
     litellm_params:
       model: openrouter/~deepseek/deepseek-flash-latest
@@ -132,43 +131,39 @@ model_list:
         classifier_context_window_size: 4
         classifier_context_budget_chars: 8000
         classifier_context_include_assistant_turns: true
-        # Inkling owns the local half of the workload: tests, refactors, code
-        # explanation, cluster inspection. Escalation is what covers its misses.
+        # Local only: every tier is Inkling; hard tiers pin its top effort (the template ignores top-level reasoning_effort).
         tiers:
           SIMPLE: inkling-2-mini-auto
           MEDIUM: inkling-2-mini-auto
-          COMPLEX: deepseek-flash
-          REASONING: deepseek-flash
-        # OpenRouter's exposed Flash levels are low/high/max; xhigh is not one,
-        # and drop_params would discard it silently.
+          COMPLEX: inkling-2-mini-auto
+          REASONING: inkling-2-mini-auto
         tier_model_configs:
           COMPLEX:
-            - model_name: deepseek-flash
+            - model_name: inkling-2-mini-auto
               litellm_params:
-                reasoning_effort: high
+                extra_body:
+                  chat_template_kwargs:
+                    reasoning_effort: high
           REASONING:
-            - model_name: deepseek-flash
+            - model_name: inkling-2-mini-auto
               litellm_params:
-                reasoning_effort: max
+                extra_body:
+                  chat_template_kwargs:
+                    reasoning_effort: high
         # every_request is required by stall_escalation: holding one decision
         # through the tool loop hides the very tool calls it watches.
         classification_mode: every_request
-        # Rescue a task Inkling is stuck on: same tool call repeating or erroring.
+        # A stuck tool loop (same call repeating or erroring) moves up to the high-effort tier.
         stall_escalation_enabled: true
         stall_escalation_window: 6
         stall_escalation_repeat_threshold: 3
         session_affinity: false
-        # Defaults true since v1.102.0: without this the tier model's cap
-        # replaces Pi's 32K, which is 943K on Flash.
+        # Defaults true since v1.102.0: keep Pi's own 32K output cap.
         max_tokens_from_tier_model: false
-        # A prompt truncated to fit Inkling's window is the hallucination we care
-        # about most, so let an oversized request move up instead.
-        enable_context_window_escalation: true
-        context_window_escalation_buffer: 0.95
+        # Every tier has the same 262K window, so there is nothing bigger to escalate to.
+        enable_context_window_escalation: false
         return_raw_model_name: false
-      # Classification failures resolve upward: guessing cheap is the expensive
-      # mistake here.
-      complexity_router_default_model: deepseek-flash
+      complexity_router_default_model: inkling-2-mini-auto
     model_info:
       # Reserve the 32K output allowance inside Inkling's 262K total window.
       max_input_tokens: 229376
@@ -197,15 +192,9 @@ litellm_settings:
   drop_params: true
 
 router_settings:
-  # Busy/down vLLM falls back to paid DeepSeek; -local deliberately has no cloud fallback.
-  fallbacks:
-    - inkling-2-mini: ["deepseek-flash"]
-    - inkling-2-mini-auto: ["deepseek-flash"]
-    - qwen3.8-27b: ["deepseek-flash"]
-    - qwen3.8-27b-auto: ["deepseek-flash"]
-  context_window_fallbacks:
-    - inkling-2-mini-auto: ["deepseek-flash"]
-    - qwen3.8-27b-auto: ["deepseek-flash"]
+  # No fallbacks: vLLM only, nothing goes to the cloud (re-add deepseek-flash here to restore overflow).
+  fallbacks: []
+  context_window_fallbacks: []
 
 general_settings:
   master_key: os.environ/LITELLM_MASTER_KEY

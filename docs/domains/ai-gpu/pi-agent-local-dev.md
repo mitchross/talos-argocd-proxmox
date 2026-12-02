@@ -21,7 +21,7 @@ For that reason both appear in Grafana and Langfuse.
 | Where does it run? | your PC, in a terminal | one pod in the cluster, all day |
 | How do you talk to it? | `pi` in a terminal | `https://hermes.vanillax.me` (Tailscale) |
 | What is it good for? | coding in a repo on your PC | cluster health checks, daily digest, chat, opening PRs while you are away |
-| Which model is its brain? | your launcher picks Inkling, DeepSeek or `pi-auto` | Claude Opus, with Inkling in the picker as a no-cost choice |
+| Which model is its brain? | your launcher picks Inkling or `pi-auto` (both local); `pi-flash` is the explicit cloud opt-in | Claude Opus, with Inkling in the picker as a no-cost choice |
 | Who writes code? | Pi itself, with the brain model | Codex or Claude Code inside the pod |
 | Where is its config? | `~/.pi/agent/` from `mitchross/dotfiles` | [`my-apps/development/hermes/config/config.yaml`](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/development/hermes/config/config.yaml) |
 | Which gateway URL? | `https://litellm.vanillax.me/v1` | `http://litellm-service.litellm.svc.cluster.local:4000/v1` |
@@ -35,7 +35,7 @@ flowchart LR
     Hermes[Hermes pod] -->|litellm-service.litellm:4000| LiteLLM
     Hermes -->|brain| Anthropic[Claude subscription]
     LiteLLM -->|inkling-2-mini| vLLM[vLLM on 2x3090, free]
-    LiteLLM -->|deepseek-flash| OR[OpenRouter, paid]
+    LiteLLM -.->|deepseek-flash, explicit opt-in only| OR[OpenRouter, paid]
 ```
 
 Hermes does not run Pi and does not use `pi-auto`.
@@ -88,9 +88,9 @@ flowchart LR
 
 | Launcher | Model | Use it for |
 |---|---|---|
-| `pi-withflash` | `pi-auto` | automatic local/cloud selection |
+| `pi-withflash` | `pi-auto` | graded routing; every tier is local Inkling (the name is historical) |
 | `pi` / `pi-inkling-only` | local Inkling 2 Mini, high | nothing may leave the cluster |
-| `pi-flash` | DeepSeek Flash | you already know it is hard |
+| `pi-flash` | DeepSeek Flash | explicit cloud opt-in; nothing falls back to it |
 | `pi-direct-openrouter` | DeepSeek Flash, no cluster | the gateway is down |
 
 In `~/.zshrc`:
@@ -111,14 +111,14 @@ Ctrl+P does not pick the backend under `pi-withflash`.
 Pi always asks for `pi-auto`, and LiteLLM decides behind that alias.
 To override the choice, use a different launcher.
 
-A later message can move the same session from Inkling to OpenRouter.
-If the current conversation holds anything that must not leave the cluster, start `/new` before a cloud-eligible task.
+`pi-auto` no longer sends anything to OpenRouter: every tier, the classifier and its failure default are local.
+Only `pi-flash` and `pi-direct-openrouter` leave the cluster.
 
 ## What `pi-auto` does
 
-Under `pi-withflash`, LiteLLM grades every request.
-Easy work stays on local Inkling.
-Hard work, stuck tool loops and oversized prompts go to paid DeepSeek Flash.
+Under `pi-withflash`, LiteLLM grades every request, and every grade runs on local Inkling.
+Hard work and stuck tool loops pin Inkling's top effort, high.
+Nothing overflows to the cloud: when vLLM is busy or down, the request waits or fails.
 The [router section of the model catalog](model-catalog.md#the-router) owns the tiers, the grading and the safety rails.
 Routing changes are server-side, so they need no Pi reinstall.
 
@@ -131,8 +131,8 @@ Pi always displays `pi-auto`, so Pi does not tell you. Use the dashboards:
 
 [AI gateway and analytics](ai-observability.md) explains how to read both.
 
-Pi's cost readout prices every turn as DeepSeek, so local turns look paid when they cost nothing.
-Trust the dashboards.
+Every `pi-auto` turn is local and free, so the reference below prices it at zero.
+A workstation still on the old DeepSeek prices shows paid turns that cost nothing; update `models.json` in dotfiles.
 
 ## Reasoning defaults
 
@@ -143,7 +143,7 @@ High uses more time and more output tokens. It does not promise better answers.
 
 `pi-auto` shows `medium` in Pi but sends no effort to Inkling.
 Auto-routed Inkling uses the server default, high, with no separate thinking cap.
-DeepSeek uses high or max by tier.
+`COMPLEX` and `REASONING` grades pin `chat_template_kwargs.reasoning_effort: high` in LiteLLM.
 Do not forward Inkling's chat-template kwargs into cloud routes.
 
 A resumed session keeps its saved thinking level.
@@ -172,7 +172,7 @@ Every tool call runs on the workstation. Only the model request goes to LiteLLM.
 
 Children inherit the parent's model.
 Under `pi-withflash` they inherit `vanillax-auto/pi-auto`, and LiteLLM classifies each child's work separately.
-Use `pi-flash` for a forced DeepSeek second opinion.
+Use `pi-flash` only when you deliberately want a cloud DeepSeek second opinion.
 
 ## Images
 
@@ -273,8 +273,8 @@ To lower the default permanently, change `settings.json` and the launcher aliase
 Apply the changed settings and zshrc, then start a fresh session.
 Do not change model weights, sampler or KV precision to reduce effort.
 
-To turn off automatic routing, point `pi-withflash` at `$LOCAL` instead of `$AUTO`.
-Everything then stays local and nothing is billed.
+To skip the classifier call, point `pi-withflash` at `$LOCAL` instead of `$AUTO`.
+Both stay local and unbilled; direct Inkling also gets the sampler hook.
 To revert router behaviour, open a PR to `my-apps/ai/litellm/config.yaml`.
 
 ## CachyOS workstation inventory
@@ -394,7 +394,7 @@ This block is the Git repo's copy. CI checks it against `litellm/config.yaml`, s
       "models": [
         {
           "id": "pi-auto",
-          "name": "Pi Auto (LiteLLM: local Inkling or OpenRouter DeepSeek Flash)",
+          "name": "Pi Auto (LiteLLM: local Inkling, graded effort)",
           "reasoning": true,
           "thinkingLevelMap": {
             "off": null,
@@ -409,9 +409,9 @@ This block is the Git repo's copy. CI checks it against `litellm/config.yaml`, s
           "contextWindow": 262144,
           "maxTokens": 49152,
           "cost": {
-            "input": 0.3,
-            "output": 1.2,
-            "cacheRead": 0.03,
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
             "cacheWrite": 0
           }
         }

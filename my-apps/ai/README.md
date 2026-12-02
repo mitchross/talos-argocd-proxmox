@@ -14,8 +14,8 @@ ComfyUI and SwarmUI are parked while vLLM owns both cards. The API model is
 `inkling-2-mini`; the `qwen3.8-27b*` names are temporary LiteLLM aliases to it.
 
 [Strata](strata/README.md) is parked. vLLM uses both cards with 8 sequence slots.
-LiteLLM default/auto routes overflow to paid DeepSeek; the private `inkling-2-mini-local`
-route never falls back to cloud.
+No LiteLLM route falls back to the cloud: when vLLM is busy or down, requests wait or fail.
+`deepseek-flash` stays defined but unused.
 
 For coding, follow the [Pi.dev setup guide](../../docs/domains/ai-gpu/pi-agent-local-dev.md).
 Pi's local defaults and launcher also need the companion dotfiles update.

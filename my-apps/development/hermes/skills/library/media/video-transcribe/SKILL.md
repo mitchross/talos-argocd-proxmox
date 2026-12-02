@@ -19,7 +19,7 @@ Apps: `my-apps/media/metube`, `my-apps/ai/whisper` in talos-argocd-proxmox. If o
 
 **Captions fallback (YouTube only, also the fastest path when the video has captions):** `/opt/hermes/.venv/bin/python /opt/data/skills/media/youtube-content/scripts/fetch_transcript.py <id> --text-only --timestamps > $W/yt.txt`. It needs no Whisper or MeTube and returns in seconds. Say which path produced the transcript.
 
-**Several videos:** queue them all in MeTube at once (one `/add` per id). Then hand each long transcript to a `codex` or `fast` subagent with Mitch's setup in the context, asking for timestamped points plus an "idea | already have it? | worth adopting?" table. This keeps 100k+ characters of transcript out of the Opus main chat.
+**Several videos:** queue them all in MeTube at once (one `/add` per id). Then hand each long transcript to a `codex` or `local` subagent with Mitch's setup in the context, asking for timestamped points plus an "idea | already have it? | worth adopting?" table. This keeps 100k+ characters of transcript out of the Opus main chat.
 
 ## 1. Get an audio file
 **Link:** queue audio only, poll, then download it into the scratch dir.
