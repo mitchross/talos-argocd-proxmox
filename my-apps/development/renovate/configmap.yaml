@@ -48,9 +48,9 @@ data:
         ],
         "packageRules": [
           {
-            "description": "Group routine LAN image updates weekly per Application; protected images remain separate.",
+            "description": "Group routine LAN image updates into one weekly PR; protected images remain separate.",
             "matchUpdateTypes": ["minor", "patch", "digest", "pin", "pinDigest"],
-            "groupName": "weekly {{{replace \"^((?:infrastructure/database/[^/]+/[^/]+|(?:my-apps|infrastructure|monitoring)/[^/]+/[^/]+))(?:/.*)?$\" \"$1\" packageFileDir}}} updates",
+            "groupName": "weekly routine LAN updates",
             "groupSlug": "{{groupName}}",
             "schedule": ["* 0-5 * * 1"]
           },
