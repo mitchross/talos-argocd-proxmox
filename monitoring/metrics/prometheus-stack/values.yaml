@@ -51,7 +51,7 @@ prometheus:
       runAsUser: 65534
       fsGroup: 65534
     scrapeInterval: 30s
-    evaluationInterval: 30s
+    evaluationInterval: 45s
     scrapeTimeout: 10s
     # false = select every ServiceMonitor/PodMonitor/rule in any namespace, not just this release's.
     serviceMonitorSelectorNilUsesHelmValues: false
