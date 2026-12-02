@@ -58,10 +58,6 @@ spec:
               value: "inkling-2-mini"
             - name: REDDIT_FRONTEND
               value: "https://redlib.vanillax.me"
-            # Flush logs per line. Also the pod-template change the namespace move needs: the controller's
-            # build id hashes only the pod template and the connection, so temporalNamespace alone rolls nothing.
-            - name: PYTHONUNBUFFERED
-              value: "1"
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
