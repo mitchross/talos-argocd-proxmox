@@ -5,6 +5,8 @@ Silent when nothing is new. Seen fingerprints live in $HERMES_HOME/state/alertma
 a fingerprint that stops firing is pruned, so a re-fire counts as new. The first run records what is
 already firing without cards. Once a day it also runs
 restore-canary-drill.py --check and opens one card per month when the drill is failed or stale.
+Cards go to the default profile pinned to local Inkling (no cloud fallback), at most MAX_ACTIVE at once;
+the rest wait unassigned in state["queue"] and are assigned as slots free up.
 --dry-run prints the cards instead of creating them and leaves the state file alone.
 """
 import datetime as dt
@@ -30,6 +32,17 @@ HOME = Path(os.environ.get("HERMES_HOME", "/opt/data"))
 STATE = HOME / "state" / "alertmanager-watch.json"
 H = "/opt/hermes/bin/hermes"
 DRILL = Path(__file__).resolve().parent / "restore-canary-drill.py"
+WORKER = ["--provider", "litellm", "--model", "inkling-2-mini-local", "--max-runtime", "20m", "--max-retries", "1"]
+ASSIGNEE = "default"
+MAX_ACTIVE = 2  # running + assigned-ready alert cards; vLLM has ~8 slots shared with the apps
+RULES = """Rules (read-only triage):
+- Read only: kubectl get/describe/logs/top, Prometheus http://kube-prometheus-stack-prometheus.prometheus-stack.svc:9090,
+  Loki http://loki-read.loki-stack.svc:3100. Never kubectl apply/edit/patch/delete/scale/rollout restart, helm, argocd sync or talosctl writes.
+- PR-only fixes: a Git fix is a PR on mitchross/talos-argocd-proxmox from a fresh worktree on a feature branch. Never push main, never merge.
+- A live action needed (restart, delete, scale, drill): kanban_block with the exact command and why. Mitch runs it.
+- Expected noise: say so and propose a narrow mute or rule fix as a PR.
+- Finish with kanban_complete: cause in 3-5 lines, the evidence, and the PR link or the blocked command. If unsure, kanban_block with what you found.
+"""
 
 IGNORED_NAMES = {"Watchdog", "InfoInhibitor"}
 IGNORED_SEVERITIES = {"none", "info"}
@@ -77,9 +90,10 @@ def card(name, alerts):
     lines = [
         f"Alertmanager reported {len(alerts)} new firing alert(s) named {name}.",
         "",
-        "Triage read-only first (kubectl get/describe/logs, Prometheus, Loki). PR-only fixes: change Git via a PR,"
-        " never kubectl apply/edit; never merge. If it is expected noise, say so and propose a narrow mute or rule fix.",
+        f"First check it still fires: curl -sG {AM}/api/v2/alerts --data-urlencode 'filter=alertname=\"{name}\"'."
+        " If it returns [], say it resolved and kanban_complete.",
         "",
+        RULES,
     ]
     for a in alerts:
         lines.append(f"## {scope(a['labels'])} (fingerprint {a['fingerprint']})")
@@ -117,18 +131,61 @@ def save_state(state):
     os.replace(tmp, STATE)
 
 
-def create_card(title, body, key):
-    r = subprocess.run([H, "kanban", "create", title, "--body-file", "-", "--idempotency-key", key,
-                        "--created-by", "alertmanager-watch", "--json"],
-                       input=body, capture_output=True, text=True, timeout=120)
+def hermes(*args, input_=None):
+    r = subprocess.run([H, "kanban", *args], input=input_, capture_output=True, text=True, timeout=120)
     if r.returncode != 0:
         raise RuntimeError((r.stderr or r.stdout).strip()[-300:])
+    return r.stdout
+
+
+def active_cards():
+    """Alert cards a worker holds or will start soon; MAX_ACTIVE when the board can't be read, so we queue."""
+    try:
+        out = hermes("list", "--assignee", ASSIGNEE, "--json")
+        rows = json.loads(out[out.index("["):])  # the CLI may print helper lines before the JSON
+    except (RuntimeError, OSError, subprocess.SubprocessError, ValueError):
+        return MAX_ACTIVE
+    return sum(1 for t in rows if t.get("created_by") == "alertmanager-watch" and t.get("status") in ("ready", "running"))
+
+
+def create_card(title, body, key, assign=True):
+    args = ["create", title, "--body-file", "-", "--idempotency-key", key, "--created-by", "alertmanager-watch",
+            *WORKER, "--json"] + (["--assignee", ASSIGNEE] if assign else [])
+    out = hermes(*args, input_=body)
     try:  # the CLI may print helper lines before the JSON
-        out = json.loads(r.stdout[r.stdout.index("{"):])
-        return out.get("id") or out.get("task_id") or "?"
+        res = json.loads(out[out.index("{"):])
+        return res.get("id") or res.get("task_id") or "?"
     except ValueError:
-        m = re.search(r"\bt_[0-9a-f]+\b", r.stdout)
+        m = re.search(r"\bt_[0-9a-f]+\b", out)
         return m.group(0) if m else "?"
+
+
+def drain_queue(state, active):
+    """Assign queued cards while fewer than MAX_ACTIVE alert cards are active; returns the new active count."""
+    queue = state.get("queue") or []
+    while queue and active < MAX_ACTIVE:
+        try:
+            hermes("assign", queue[0], ASSIGNEE)
+            active += 1
+        except (RuntimeError, OSError, subprocess.SubprocessError) as e:
+            print(f"alertmanager-watch: could not assign queued card {queue[0]}: {e}")
+            if "no such task" not in str(e):
+                break  # transient (db locked, timeout): retry next run
+        queue.pop(0)
+    state["queue"] = queue
+    return active
+
+
+def submit(state, title, body, key):
+    """Create one card, assigned now if a slot is free, else queued unassigned. Returns a status line suffix."""
+    assign = state["_active"] < MAX_ACTIVE
+    cid = create_card(title, body, key, assign=assign)
+    if assign:
+        state["_active"] += 1
+        return f"card {cid}"
+    if cid != "?" and cid not in state.setdefault("queue", []):
+        state["queue"].append(cid)
+    return f"card {cid} (queued)"
 
 
 def fetch_alerts(url=AM + QUERY, timeout=20):
@@ -153,14 +210,14 @@ def restore_check(state, now, dry):
     if r.returncode == 0 or (state.get("restore_card") == key and not dry):
         return []
     title = "homelab alert: RestoreCanaryDrillStale restore-canary"
-    body = (f"{msg}\n\nRun the drill: python3 /opt/data/scripts/restore-canary-drill.py (namespace restore-canary only;"
-            " see docs/disaster-recovery.md#the-restore-canary). Triage read-only first; PR-only fixes.")
+    body = (f"{msg}\n\nThe fix is usually a fresh drill: python3 /opt/data/scripts/restore-canary-drill.py (namespace"
+            f" restore-canary only; see docs/disaster-recovery.md#the-restore-canary).\n\n{RULES}")
     if dry:
         return [f"[dry-run] would create card {title!r} key={key}\n{body}"]
     try:
-        cid = create_card(title, body, key)
+        where = submit(state, title, body, key)
         state["restore_card"] = key
-        return [f"restore-canary drill stale/failed -> card {cid}: {msg}"]
+        return [f"restore-canary drill stale/failed -> {where}: {msg}"]
     except (RuntimeError, OSError, subprocess.SubprocessError) as e:
         state.pop("restore_check_day", None)
         return [f"restore-canary card create failed: {e}"]
@@ -173,6 +230,8 @@ def main(dry=False, now=None):
         return
     seen = state.setdefault("seen", {})
     out = []
+    if not dry:
+        state["_active"] = drain_queue(state, active_cards())
     try:
         alerts = fetch_alerts()
     except Exception as e:  # unreachable or bad JSON: say so once, keep state
@@ -195,14 +254,15 @@ def main(dry=False, now=None):
                 out.append(f"[dry-run] would create card {title!r} key={key}\n{body}")
                 continue
             try:
-                cid = create_card(title, body, key)
+                where = submit(state, title, body, key)
             except (RuntimeError, OSError, subprocess.SubprocessError) as e:
                 out.append(f"alertmanager-watch: card create failed for {name}: {e}")
                 continue  # not marked seen, so the next run retries
             mark(seen, group, name, now)
-            out.append(f"new alert {name} ({len(group)}x {', '.join(sorted({scope(a['labels']) for a in group}))}) -> card {cid}")
+            out.append(f"new alert {name} ({len(group)}x {', '.join(sorted({scope(a['labels']) for a in group}))}) -> {where}")
     out += restore_check(state, now, dry)
     if not dry:
+        state.pop("_active", None)
         save_state(state)
     if out:
         print("\n".join(out))
