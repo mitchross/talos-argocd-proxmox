@@ -93,7 +93,7 @@ def test_create_card_passes_key_and_parses_id(monkeypatch):
 
     def run(args, **kw):
         seen['args'], seen['input'] = args, kw.get('input')
-        return subprocess.CompletedProcess(args, 0, '  Command helper: applied 8 secrets\n{"id": "t_feb68248", "status": "ready"}\n', '')
+        return subprocess.CompletedProcess(args, 0, '  Command helper: applied 8 secrets\n{"id": "t_feb68248", "status": "ready", "assignee": "default"}\n', '')
     monkeypatch.setattr(watch.subprocess, 'run', run)
     assert watch.create_card('homelab alert: X ns', 'body', 'alertmanager-watch:fp') == 't_feb68248'
     args = seen['args']
@@ -105,6 +105,14 @@ def test_create_card_passes_key_and_parses_id(monkeypatch):
     assert args[args.index('--max-runtime') + 1] == '20m' and args[args.index('--assignee') + 1] == 'default'
     watch.create_card('t', 'b', 'k', assign=False)
     assert '--assignee' not in seen['args'] and '--model' in seen['args']
+
+
+def test_create_card_assigns_an_existing_unassigned_card(monkeypatch):
+    calls = []
+    out = {'create': '{"id": "t_old", "assignee": null}', 'assign': ''}
+    monkeypatch.setattr(watch, 'hermes', lambda *a, **k: calls.append(a) or out[a[0]])
+    assert watch.create_card('t', 'b', 'k') == 't_old'
+    assert calls[-1] == ('assign', 't_old', 'default')
 
 
 def test_active_cards_counts_only_alert_cards(monkeypatch):

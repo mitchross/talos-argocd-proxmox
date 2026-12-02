@@ -154,7 +154,10 @@ def create_card(title, body, key, assign=True):
     out = hermes(*args, input_=body)
     try:  # the CLI may print helper lines before the JSON
         res = json.loads(out[out.index("{"):])
-        return res.get("id") or res.get("task_id") or "?"
+        cid = res.get("id") or res.get("task_id") or "?"
+        if assign and cid != "?" and not res.get("assignee"):  # idempotent hit on an earlier queued card
+            hermes("assign", cid, ASSIGNEE)
+        return cid
     except ValueError:
         m = re.search(r"\bt_[0-9a-f]+\b", out)
         return m.group(0) if m else "?"
