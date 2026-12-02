@@ -29,7 +29,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: ovms
-          image: openvino/model_server:2026.4.1-gpu@sha256:a928903fe429f1e3e27107cc45932d30d95febfd2d1159dc50869c3eac76fc58
+          image: openvino/model_server:2026.5.0-gpu@sha256:9b750a5cc0cf23190830bdfb6b5ad07997b6cb69a42bf8d2e774cbaaa1d1588f
           # First start pulls the model from Hugging Face into /models; later starts reuse it.
           args:
             - --rest_port=8000
