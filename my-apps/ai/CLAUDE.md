@@ -20,14 +20,15 @@ runtime flags, reasoning/sampling controls and rollback.
 - Historical capacity and current client guidance: `docs/domains/ai-gpu/3090-llm-optimization.md`.
   A configured ceiling is not proof of concurrent near-ceiling vision capacity.
 - Strata is parked (`replicas: 0`); vLLM serves Inkling with `max-num-seqs=8`.
-- LiteLLM default/auto routes keep paid DeepSeek overflow; `inkling-2-mini-local` is private-only.
+- No LiteLLM route falls back to the cloud (vLLM only); `deepseek-flash` stays defined but unused.
+  Hermes helpers, Hindsight, Pi and Open WebUI share vLLM's 8 slots and fail while the GPU node is down.
   Each deployment cap is 8 per LiteLLM pod, not a shared engine-wide admission cap.
   `qwen3.8-27b`, `-local` and `-auto` are temporary aliases to Inkling; remove them once no client sends them.
 
 Pi's direct-local settings and launcher are managed in `mitchross/dotfiles`;
 keep their explicit high preference unchanged unless requested. Explicit client efforts still win.
 `pi-auto` inherits the local server default without forwarding an effort;
-its classifier runs Inkling at low effort, greedy, 1024 tokens, and its DeepSeek high/max routes are unchanged.
+its classifier runs Inkling at low effort, greedy, 1024 tokens; every tier is Inkling, `COMPLEX`/`REASONING` pinned to high.
 
 ## GPU Topology
 

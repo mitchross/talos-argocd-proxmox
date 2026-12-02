@@ -169,7 +169,7 @@ class DeclaredPolicyTests(unittest.TestCase):
         self.assertIn('alias pi-inkling-only="pi --model $LOCAL --thinking high --models $LOCAL"', doc)
         self.assertIn('alias pi-withflash="pi --model $AUTO --thinking medium --models $AUTO"', doc)
 
-    def test_classifier_reasons_low_and_cloud_efforts_do_not_follow_local(self):
+    def test_classifier_reasons_low_and_hard_tiers_pin_inkling_high(self):
         config = yaml.safe_load((ROOT / 'my-apps/ai/litellm/config.yaml').read_text())
         routes = {route['model_name']: route['litellm_params'] for route in config['model_list']}
         classifier = routes['pi-classifier']
@@ -185,8 +185,11 @@ class DeclaredPolicyTests(unittest.TestCase):
             for qwen_only in ('top_k', 'presence_penalty', 'repetition_penalty', 'enable_thinking'):
                 self.assertNotIn(qwen_only, local)
         tiers = routes['pi-auto']['complexity_router_config']['tier_model_configs']
-        self.assertEqual(tiers['COMPLEX'][0]['litellm_params']['reasoning_effort'], 'high')
-        self.assertEqual(tiers['REASONING'][0]['litellm_params']['reasoning_effort'], 'max')
+        # The template ignores top-level reasoning_effort; only chat_template_kwargs reaches it.
+        for tier in ('COMPLEX', 'REASONING'):
+            params = tiers[tier][0]['litellm_params']
+            self.assertNotIn('reasoning_effort', params)
+            self.assertEqual(params['extra_body'], {'chat_template_kwargs': {'reasoning_effort': 'high'}})
 
 
 if __name__ == '__main__':

@@ -7,7 +7,7 @@ when a dashboard looks wrong.
 New to the stack? Read [Local AI starter kit](index.md) first.
 
 !!! tip "Which tool do I open?"
-    - To see how many requests ran, how fast, and at what cost, open Grafana `/d/ai-gateway-analytics` (expand the **Pi Auto-Routing** row for the local vs paid split).
+    - To see how many requests ran, how fast, and at what cost, open Grafana `/d/ai-gateway-analytics` (expand the **Pi Auto-Routing** row; paid panels now show only history).
     - To see why one request went where it did, open `langfuse.vanillax.me` and filter on the tag `pi`.
     - To check that telemetry works at all, run [Verify a deployment](#verify-a-deployment). It takes about 15 minutes.
 
@@ -19,7 +19,7 @@ stores metrics, and to Langfuse, which stores one trace per request.
 flowchart LR
     Clients[Pi, Open WebUI, apps] --> LiteLLM
     LiteLLM -->|free| vLLM[vLLM: local Inkling 2 Mini on 2x RTX 3090]
-    LiteLLM -->|paid| OR[OpenRouter: DeepSeek Flash]
+    LiteLLM -.->|defined, unused| OR[OpenRouter: DeepSeek Flash]
     LiteLLM -->|prometheus callback| Prom[Prometheus → Grafana]
     LiteLLM -->|langfuse_otel callback| LF[Langfuse]
     DCGM[dcgm-exporter] --> Prom
@@ -40,6 +40,9 @@ Grafana, then open Langfuse to see why one request went where it did.
 
 ## Reading the local / DeepSeek split
 
+Every `pi-auto` tier now runs on local Inkling, so new turns are all local.
+The DeepSeek column below explains history from before the switch.
+
 Pi shows the `pi-auto` name, never the backend that answered. LiteLLM records
 two model labels on each request. Compare them to see which backend ran:
 
@@ -47,7 +50,7 @@ two model labels on each request. Compare them to see which backend ran:
 flowchart LR
     R[Pi sends model = pi-auto] --> T{tier}
     T -->|local| Q["requested_model = inkling-2-mini-auto<br/>litellm_model_name = inkling-2-mini"]
-    T -->|paid| D["requested_model = pi-auto<br/>litellm_model_name = ~deepseek/deepseek-flash-latest"]
+    T -.->|paid, history only| D["requested_model = pi-auto<br/>litellm_model_name = ~deepseek/deepseek-flash-latest"]
 ```
 
 | Label | Meaning | Local Inkling turn | DeepSeek turn |
@@ -87,7 +90,7 @@ Per trace, read `routing_decision.cause`:
 | Cause | Meaning |
 |---|---|
 | `llm_classifier` | the classifier graded the request |
-| `default_model_fallback` | classification failed, so the request went to the default, DeepSeek |
+| `default_model_fallback` | classification failed, so the request went to the default, `inkling-2-mini-auto` (DeepSeek before the local-only switch) |
 
 ## Where the dashboards are stored
 
@@ -158,7 +161,7 @@ configuration.
    `Succeeded` with non-zero files. An empty PVC that has never been backed up
    is not a tested restore.
 
-## Check that `pi-auto` uses both models
+## Check `pi-auto` routing
 
 Send one easy and one hard request:
 
@@ -172,8 +175,8 @@ for p in "What is 2+2?" "Design a lock-free MPMC queue in Rust and prove it line
 done
 ```
 
-Expect `openai/inkling-2-mini` first and `openrouter/~deepseek/deepseek-flash-latest`
-second. The hard request costs a fraction of a cent. Both then show on
+Expect `openai/inkling-2-mini` for both: every tier is local Inkling, and the hard
+request only runs at pinned high effort. Both then show on
 `/d/ai-gateway-analytics` under the **Pi Auto-Routing** row.
 
 ## Check the adapter before a LiteLLM bump
