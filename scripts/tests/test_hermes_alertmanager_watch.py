@@ -37,7 +37,7 @@ def alert(fp, name='KubeNodeNotReady', severity='warning', **labels):
 @pytest.fixture
 def env(monkeypatch, tmp_path):
     """Fake Alertmanager response, card sink and a passing drill check; returns a mutable harness."""
-    h = SimpleNamespace(alerts=[], cards=[], assigned=[], assigns=[], active=0, drill_rc=0, drill_out='', now=NOON)
+    h = SimpleNamespace(alerts=[], cards=[], assigned=[], active=0, drill_rc=0, drill_out='', now=NOON)
     monkeypatch.setattr(watch, 'STATE', tmp_path / 'state' / 'alertmanager-watch.json')
 
     def fetch(*a, **k):
@@ -51,8 +51,7 @@ def env(monkeypatch, tmp_path):
         h.assigned.append(assign)
         return f't_{len(h.cards)}'
     monkeypatch.setattr(watch, 'create_card', create)
-    monkeypatch.setattr(watch, 'active_cards', lambda: h.active)
-    monkeypatch.setattr(watch, 'hermes', lambda *a, **k: h.assigns.append(a) or '')
+    monkeypatch.setattr(watch, 'drain_queue', lambda: h.active)
     monkeypatch.setattr(watch.subprocess, 'run',
                         lambda *a, **k: subprocess.CompletedProcess(a, h.drill_rc, h.drill_out, ''))
     h.run = lambda dry=False: watch.main(dry=dry, now=h.now)
@@ -97,7 +96,7 @@ def test_create_card_passes_key_and_parses_id(monkeypatch):
     monkeypatch.setattr(watch.subprocess, 'run', run)
     assert watch.create_card('homelab alert: X ns', 'body', 'alertmanager-watch:fp') == 't_feb68248'
     args = seen['args']
-    assert args[1:4] == ['kanban', 'create', 'homelab alert: X ns']
+    assert args[1:6] == ['kanban', '--board', 'default', 'create', 'homelab alert: X ns']
     assert args[args.index('--idempotency-key') + 1] == 'alertmanager-watch:fp'
     assert seen['input'] == 'body'
     # Local-only worker, bounded runtime, picked up by the dispatcher.
@@ -115,37 +114,50 @@ def test_create_card_assigns_an_existing_unassigned_card(monkeypatch):
     assert calls[-1] == ('assign', 't_old', 'default')
 
 
-def test_active_cards_counts_only_alert_cards(monkeypatch):
-    rows = [{'created_by': 'alertmanager-watch', 'status': 'running'}, {'created_by': 'alertmanager-watch', 'status': 'ready'},
-            {'created_by': 'alertmanager-watch', 'status': 'done'}, {'created_by': 'user', 'status': 'running'}]
-    monkeypatch.setattr(watch, 'hermes', lambda *a, **k: 'helper line\n' + json.dumps(rows))
-    assert watch.active_cards() == 2
+def card_row(cid, status='ready', assignee=None, model='inkling-2-mini-local', by='alertmanager-watch', at=0):
+    return {'id': cid, 'status': status, 'assignee': assignee, 'model_override': model, 'created_by': by, 'created_at': at}
+
+
+def test_board_cards_ignores_backlog_and_other_cards(monkeypatch):
+    rows = [card_row('run', 'running', 'default'), card_row('rdy', 'ready', 'default'), card_row('done', 'done', 'default'),
+            card_row('q2', at=2), card_row('q1', at=1), card_row('backlog', model=None), card_row('other', 'running', 'default', by='user')]
+    calls = []
+    monkeypatch.setattr(watch, 'hermes', lambda *a, **k: calls.append(a) or 'helper line\n' + json.dumps(rows))
+    assert watch.board_cards() == (2, ['q1', 'q2'])
+    assert calls == [('list', '--json')]
+
+
+def test_hermes_pins_the_board(monkeypatch):
+    seen = {}
+    monkeypatch.setattr(watch.subprocess, 'run', lambda args, **k: seen.setdefault('a', args) and subprocess.CompletedProcess(args, 0, '[]', ''))
+    watch.hermes('list', '--json')
+    assert seen['a'][1:5] == ['kanban', '--board', 'default', 'list']
+
+
+def test_drain_assigns_oldest_queued_up_to_cap(monkeypatch):
+    calls = []
+
+    def fake(*a, **k):
+        calls.append(a)
+        return json.dumps([card_row('run', 'running', 'default'), card_row('q2', at=2), card_row('q1', at=1)]) if a[0] == 'list' else ''
+    monkeypatch.setattr(watch, 'hermes', fake)
+    assert watch.drain_queue() == 2 and calls[1:] == [('assign', 'q1', 'default')]
+
+
+def test_drain_unreadable_board_counts_as_full(monkeypatch):
     monkeypatch.setattr(watch, 'hermes', lambda *a, **k: (_ for _ in ()).throw(RuntimeError('db locked')))
-    assert watch.active_cards() == watch.MAX_ACTIVE  # unknown board: queue rather than flood
+    assert watch.drain_queue() == watch.MAX_ACTIVE
 
 
-def test_cap_queues_then_drains(env, capsys):
+def test_cap_leaves_extra_cards_unassigned(env, capsys):
     env.alerts = []
     env.run()
     env.alerts = [alert('a', 'A'), alert('b', 'B'), alert('c', 'C')]
     env.active = 1
     env.run()
     assert env.assigned == [True, False, False]
-    assert json.loads(watch.STATE.read_text())['queue'] == ['t_2', 't_3']
     assert 'card t_2 (queued)' in capsys.readouterr().out
-    env.active = 0  # the first worker finished
-    env.run()
-    assert env.assigns == [('assign', 't_2', 'default'), ('assign', 't_3', 'default')]
-    assert json.loads(watch.STATE.read_text())['queue'] == [] and '_active' not in json.loads(watch.STATE.read_text())
-
-
-def test_drain_keeps_queue_on_transient_error(monkeypatch, capsys):
-    monkeypatch.setattr(watch, 'hermes', lambda *a, **k: (_ for _ in ()).throw(RuntimeError('database is locked')))
-    state = {'queue': ['t_1', 't_2']}
-    assert watch.drain_queue(state, 0) == 0 and state['queue'] == ['t_1', 't_2']
-    monkeypatch.setattr(watch, 'hermes', lambda *a, **k: (_ for _ in ()).throw(RuntimeError('no such task: t_1')))
-    watch.drain_queue(state, 0)
-    assert state['queue'] == []
+    assert '_active' not in json.loads(watch.STATE.read_text())
 
 
 def test_baseline_then_new_then_silent_then_refire(env, capsys):

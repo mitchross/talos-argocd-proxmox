@@ -5,8 +5,8 @@ Silent when nothing is new. Seen fingerprints live in $HERMES_HOME/state/alertma
 a fingerprint that stops firing is pruned, so a re-fire counts as new. The first run records what is
 already firing without cards. Once a day it also runs
 restore-canary-drill.py --check and opens one card per month when the drill is failed or stale.
-Cards go to the default profile pinned to local Inkling (no cloud fallback), at most MAX_ACTIVE at once;
-the rest wait unassigned in state["queue"] and are assigned as slots free up.
+Cards go to the default profile pinned to local Inkling, at most MAX_ACTIVE at once; the rest wait
+unassigned on the board (found by created_by + model) and are assigned as slots free up.
 --dry-run prints the cards instead of creating them and leaves the state file alone.
 """
 import datetime as dt
@@ -32,8 +32,9 @@ HOME = Path(os.environ.get("HERMES_HOME", "/opt/data"))
 STATE = HOME / "state" / "alertmanager-watch.json"
 H = "/opt/hermes/bin/hermes"
 DRILL = Path(__file__).resolve().parent / "restore-canary-drill.py"
-WORKER = ["--provider", "litellm", "--model", "inkling-2-mini-local", "--max-runtime", "20m", "--max-retries", "1"]
-ASSIGNEE = "default"
+MODEL = "inkling-2-mini-local"  # LiteLLM alias with no cloud fallback
+WORKER = ["--provider", "litellm", "--model", MODEL, "--max-runtime", "20m", "--max-retries", "1"]
+BOARD = ASSIGNEE = "default"
 MAX_ACTIVE = 2  # running + assigned-ready alert cards; vLLM has ~8 slots shared with the apps
 RULES = """Rules (read-only triage):
 - Read only: kubectl get/describe/logs/top, Prometheus http://kube-prometheus-stack-prometheus.prometheus-stack.svc:9090,
@@ -132,20 +133,24 @@ def save_state(state):
 
 
 def hermes(*args, input_=None):
-    r = subprocess.run([H, "kanban", *args], input=input_, capture_output=True, text=True, timeout=120)
+    r = subprocess.run([H, "kanban", "--board", BOARD, *args], input=input_, capture_output=True, text=True, timeout=120)
     if r.returncode != 0:
         raise RuntimeError((r.stderr or r.stdout).strip()[-300:])
     return r.stdout
 
 
-def active_cards():
-    """Alert cards a worker holds or will start soon; MAX_ACTIVE when the board can't be read, so we queue."""
+def board_cards():
+    """(active, queued ids oldest first) for this job's local-model cards; None when the board can't be read."""
     try:
-        out = hermes("list", "--assignee", ASSIGNEE, "--json")
+        out = hermes("list", "--json")
         rows = json.loads(out[out.index("["):])  # the CLI may print helper lines before the JSON
     except (RuntimeError, OSError, subprocess.SubprocessError, ValueError):
-        return MAX_ACTIVE
-    return sum(1 for t in rows if t.get("created_by") == "alertmanager-watch" and t.get("status") in ("ready", "running"))
+        return None
+    mine = [t for t in rows if t.get("created_by") == "alertmanager-watch" and t.get("model_override") == MODEL]
+    active = sum(1 for t in mine if t.get("assignee") and t.get("status") in ("ready", "running"))
+    queued = [t["id"] for t in sorted(mine, key=lambda t: t.get("created_at") or 0)
+              if not t.get("assignee") and t.get("status") == "ready"]
+    return active, queued
 
 
 def create_card(title, body, key, assign=True):
@@ -163,31 +168,29 @@ def create_card(title, body, key, assign=True):
         return m.group(0) if m else "?"
 
 
-def drain_queue(state, active):
-    """Assign queued cards while fewer than MAX_ACTIVE alert cards are active; returns the new active count."""
-    queue = state.get("queue") or []
-    while queue and active < MAX_ACTIVE:
+def drain_queue():
+    """Assign queued cards while fewer than MAX_ACTIVE are active; returns the active count (MAX_ACTIVE if unknown)."""
+    cards = board_cards()
+    if cards is None:
+        return MAX_ACTIVE  # can't see the board: queue new cards rather than flood
+    active, queued = cards
+    for cid in queued[:max(0, MAX_ACTIVE - active)]:
         try:
-            hermes("assign", queue[0], ASSIGNEE)
+            hermes("assign", cid, ASSIGNEE)
             active += 1
         except (RuntimeError, OSError, subprocess.SubprocessError) as e:
-            print(f"alertmanager-watch: could not assign queued card {queue[0]}: {e}")
-            if "no such task" not in str(e):
-                break  # transient (db locked, timeout): retry next run
-        queue.pop(0)
-    state["queue"] = queue
+            print(f"alertmanager-watch: could not assign queued card {cid}: {e}")
+            break  # retry next run
     return active
 
 
 def submit(state, title, body, key):
-    """Create one card, assigned now if a slot is free, else queued unassigned. Returns a status line suffix."""
+    """Create one card, assigned now if a slot is free, else left unassigned for a later drain."""
     assign = state["_active"] < MAX_ACTIVE
     cid = create_card(title, body, key, assign=assign)
     if assign:
         state["_active"] += 1
         return f"card {cid}"
-    if cid != "?" and cid not in state.setdefault("queue", []):
-        state["queue"].append(cid)
     return f"card {cid} (queued)"
 
 
@@ -234,7 +237,7 @@ def main(dry=False, now=None):
     seen = state.setdefault("seen", {})
     out = []
     if not dry:
-        state["_active"] = drain_queue(state, active_cards())
+        state["_active"] = drain_queue()
     try:
         alerts = fetch_alerts()
     except Exception as e:  # unreachable or bad JSON: say so once, keep state
