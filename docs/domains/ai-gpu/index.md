@@ -171,22 +171,18 @@ in Langfuse. For details, see [AI gateway and analytics](ai-observability.md).
 ### 5. Add the cloud model and the router
 
 Add the cloud model to the proxy, then the `pi-auto` route. A short local
-call, named the classifier, grades each request. Easy work stays local. Hard work,
-stuck tool loops, oversized prompts and classifier failures go to the cloud.
-Only clients that ask for `pi-auto` can reach the cloud. Every other client
-stays local. For how it decides, see [model catalog § The router](model-catalog.md#the-router).
+call, named the classifier, grades each request. This lab currently sends every
+grade, stuck tool loops and classifier failures to local Inkling, with hard grades
+pinned to high effort. The cloud model stays defined but unused; to use it, point
+the hard tiers or the fallbacks at it. For how it decides, see
+[model catalog § The router](model-catalog.md#the-router).
 
 The step is done when the [two-request check](ai-observability.md#check-pi-auto-routing)
-shows one local and one cloud answer, and the Pi Auto-Routing row on Grafana `/d/ai-gateway-analytics` shows the split.
-
-!!! note "Current state: local only"
-    This lab now points every `pi-auto` tier, its classifier-failure default and
-    every fallback at local Inkling. The cloud model stays defined but unused,
-    so the two-request check returns two local answers.
+shows two local answers, and the Pi Auto-Routing row on Grafana `/d/ai-gateway-analytics` shows the turns.
 
 !!! warning "Cloud prompts leave the lab"
-    One conversation can move between local and cloud message by message.
-    Every prompt that goes to the cloud leaves this network.
+    If a tier or fallback points at the cloud model, one conversation can move
+    between local and cloud message by message, and every cloud prompt leaves this network.
 
 ### 6. Give people agents
 
