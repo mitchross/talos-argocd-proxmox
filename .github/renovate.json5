@@ -62,7 +62,7 @@
   },
   packageRules: [
     {
-      description: 'Group routine updates weekly per Application; later rules preserve protected groups.',
+      description: 'Group routine updates into one weekly PR; later rules preserve protected groups.',
       matchUpdateTypes: [
         'minor',
         'patch',
@@ -70,8 +70,8 @@
         'pin',
         'pinDigest',
       ],
-      groupName: 'weekly {{{replace "^((?:infrastructure/database/[^/]+/[^/]+|(?:my-apps|infrastructure|monitoring)/[^/]+/[^/]+))(?:/.*)?$" "$1" packageFileDir}}} updates',
-      // Override inherited monorepo slugs with the rendered Application group name.
+      groupName: 'weekly routine updates',
+      // Override inherited monorepo slugs while letting later groupName rules derive their own slug.
       groupSlug: '{{groupName}}',
       schedule: ['* 0-5 * * 1'],
     },
