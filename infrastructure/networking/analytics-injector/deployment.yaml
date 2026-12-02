@@ -31,7 +31,7 @@ spec:
               app.kubernetes.io/name: analytics-injector
       containers:
         - name: nginx
-          image: nginx/nginx-unprivileged:1.31-alpine@sha256:86628f2c9eaa5e84e3b98d25e26563c4a4f9b0ead9cf5656da4731d86e0621de
+          image: nginx/nginx-unprivileged:1.31-alpine@sha256:2f67b750ab262c5821e067286dd0dc1adaee0ee8418fbe4956e751ac614b668a
           ports:
             - containerPort: 8080
               name: http
