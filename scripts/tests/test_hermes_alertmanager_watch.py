@@ -37,7 +37,7 @@ def alert(fp, name='KubeNodeNotReady', severity='warning', **labels):
 @pytest.fixture
 def env(monkeypatch, tmp_path):
     """Fake Alertmanager response, card sink and a passing drill check; returns a mutable harness."""
-    h = SimpleNamespace(alerts=[], cards=[], drill_rc=0, drill_out='', now=NOON)
+    h = SimpleNamespace(alerts=[], cards=[], assigned=[], active=0, drill_rc=0, drill_out='', now=NOON)
     monkeypatch.setattr(watch, 'STATE', tmp_path / 'state' / 'alertmanager-watch.json')
 
     def fetch(*a, **k):
@@ -46,10 +46,12 @@ def env(monkeypatch, tmp_path):
         return h.alerts
     monkeypatch.setattr(watch, 'fetch_alerts', fetch)
 
-    def create(title, body, key):
+    def create(title, body, key, assign=True):
         h.cards.append((title, body, key))
+        h.assigned.append(assign)
         return f't_{len(h.cards)}'
     monkeypatch.setattr(watch, 'create_card', create)
+    monkeypatch.setattr(watch, 'drain_queue', lambda: h.active)
     monkeypatch.setattr(watch.subprocess, 'run',
                         lambda *a, **k: subprocess.CompletedProcess(a, h.drill_rc, h.drill_out, ''))
     h.run = lambda dry=False: watch.main(dry=dry, now=h.now)
@@ -78,7 +80,8 @@ def test_card_groups_by_alertname():
     title, body, key = watch.card('KopiurBackupStale', groups['KopiurBackupStale'])
     assert title == 'homelab alert: KopiurBackupStale a, b'
     assert key.startswith('alertmanager-watch:') and key != 'alertmanager-watch:f1'
-    assert 'triage read-only first' in body.lower() and 'PR-only fixes' in body
+    assert 'read-only triage' in body and 'PR-only fixes' in body and 'never merge' in body
+    assert 'kanban_block with the exact command' in body and 'filter=alertname="KopiurBackupStale"' in body
     assert 'fingerprint f1' in body and 'startsAt: 2026-11-29T07:45:00Z' in body and 'summary: KopiurBackupStale fired' in body
     title, _, key = watch.card('TargetDown', groups['TargetDown'])
     assert title == 'homelab alert: TargetDown x/n1' and key == 'alertmanager-watch:f3@2026-11-29T07:45:00Z'
@@ -89,12 +92,72 @@ def test_create_card_passes_key_and_parses_id(monkeypatch):
 
     def run(args, **kw):
         seen['args'], seen['input'] = args, kw.get('input')
-        return subprocess.CompletedProcess(args, 0, '  Command helper: applied 8 secrets\n{"id": "t_feb68248", "status": "ready"}\n', '')
+        return subprocess.CompletedProcess(args, 0, '  Command helper: applied 8 secrets\n{"id": "t_feb68248", "status": "ready", "assignee": "default"}\n', '')
     monkeypatch.setattr(watch.subprocess, 'run', run)
     assert watch.create_card('homelab alert: X ns', 'body', 'alertmanager-watch:fp') == 't_feb68248'
-    assert seen['args'][1:4] == ['kanban', 'create', 'homelab alert: X ns']
-    assert seen['args'][seen['args'].index('--idempotency-key') + 1] == 'alertmanager-watch:fp'
+    args = seen['args']
+    assert args[1:6] == ['kanban', '--board', 'default', 'create', 'homelab alert: X ns']
+    assert args[args.index('--idempotency-key') + 1] == 'alertmanager-watch:fp'
     assert seen['input'] == 'body'
+    # Local-only worker, bounded runtime, picked up by the dispatcher.
+    assert args[args.index('--provider') + 1] == 'litellm' and args[args.index('--model') + 1] == 'inkling-2-mini-local'
+    assert args[args.index('--max-runtime') + 1] == '20m' and args[args.index('--assignee') + 1] == 'default'
+    watch.create_card('t', 'b', 'k', assign=False)
+    assert '--assignee' not in seen['args'] and '--model' in seen['args']
+
+
+def test_create_card_assigns_an_existing_unassigned_card(monkeypatch):
+    calls = []
+    out = {'create': '{"id": "t_old", "assignee": null}', 'assign': ''}
+    monkeypatch.setattr(watch, 'hermes', lambda *a, **k: calls.append(a) or out[a[0]])
+    assert watch.create_card('t', 'b', 'k') == 't_old'
+    assert calls[-1] == ('assign', 't_old', 'default')
+
+
+def card_row(cid, status='ready', assignee=None, model='inkling-2-mini-local', by='alertmanager-watch', at=0):
+    return {'id': cid, 'status': status, 'assignee': assignee, 'model_override': model, 'created_by': by, 'created_at': at}
+
+
+def test_board_cards_ignores_backlog_and_other_cards(monkeypatch):
+    rows = [card_row('run', 'running', 'default'), card_row('rdy', 'ready', 'default'), card_row('done', 'done', 'default'),
+            card_row('q2', at=2), card_row('q1', at=1), card_row('backlog', model=None), card_row('other', 'running', 'default', by='user')]
+    calls = []
+    monkeypatch.setattr(watch, 'hermes', lambda *a, **k: calls.append(a) or 'helper line\n' + json.dumps(rows))
+    assert watch.board_cards() == (2, ['q1', 'q2'])
+    assert calls == [('list', '--json')]
+
+
+def test_hermes_pins_the_board(monkeypatch):
+    seen = {}
+    monkeypatch.setattr(watch.subprocess, 'run', lambda args, **k: seen.setdefault('a', args) and subprocess.CompletedProcess(args, 0, '[]', ''))
+    watch.hermes('list', '--json')
+    assert seen['a'][1:5] == ['kanban', '--board', 'default', 'list']
+
+
+def test_drain_assigns_oldest_queued_up_to_cap(monkeypatch):
+    calls = []
+
+    def fake(*a, **k):
+        calls.append(a)
+        return json.dumps([card_row('run', 'running', 'default'), card_row('q2', at=2), card_row('q1', at=1)]) if a[0] == 'list' else ''
+    monkeypatch.setattr(watch, 'hermes', fake)
+    assert watch.drain_queue() == 2 and calls[1:] == [('assign', 'q1', 'default')]
+
+
+def test_drain_unreadable_board_counts_as_full(monkeypatch):
+    monkeypatch.setattr(watch, 'hermes', lambda *a, **k: (_ for _ in ()).throw(RuntimeError('db locked')))
+    assert watch.drain_queue() == watch.MAX_ACTIVE
+
+
+def test_cap_leaves_extra_cards_unassigned(env, capsys):
+    env.alerts = []
+    env.run()
+    env.alerts = [alert('a', 'A'), alert('b', 'B'), alert('c', 'C')]
+    env.active = 1
+    env.run()
+    assert env.assigned == [True, False, False]
+    assert 'card t_2 (queued)' in capsys.readouterr().out
+    assert '_active' not in json.loads(watch.STATE.read_text())
 
 
 def test_baseline_then_new_then_silent_then_refire(env, capsys):
@@ -196,7 +259,7 @@ def test_failed_create_retries_next_run(env, monkeypatch, capsys):
     env.alerts = []
     env.run()
     env.alerts = [alert('x')]
-    monkeypatch.setattr(watch, 'create_card', lambda *a: (_ for _ in ()).throw(RuntimeError('db locked')))
+    monkeypatch.setattr(watch, 'create_card', lambda *a, **k: (_ for _ in ()).throw(RuntimeError('db locked')))
     env.run()
     assert 'card create failed' in capsys.readouterr().out
     assert 'x' not in json.loads(watch.STATE.read_text())['seen']
