@@ -133,13 +133,12 @@ Subagents ran 131 tasks here. Most used `balanced` or the default route.
 
 ### Cron
 
-Three jobs run on a schedule:
+Two jobs run on a schedule:
 
 | Job | What it does |
 |---|---|
 | `homelab-digest` | Loads `homelab-ops`, checks cluster health, writes a short digest |
 | `upstream-watch` | A plain script with no model. Every day it reports new upstream Hermes releases and fixes. |
-| `strata-v31-watch` | A plain script with no model. Every 6 hours it checks for a new Strata release. |
 
 Copy this pattern. Put a script with no model behind a cron job when the job needs no reasoning. Such a job has no model cost.
 
