@@ -610,6 +610,11 @@ kind: Machine
 name: 4c4c4544-004a-4210-8037-b9c04f314b34
 install:
   diskSelector: disk.serial == "3GTCT3A8Z438"
+# Replaces Omni's whole list, so keep the console args. NO_LPM (k) for the RTL8156 USB NIC that drops off USB.
+kernelArgs:
+- console=tty0
+- console=ttyS0
+- usbcore.quirks=0bda:8156:k
 patches:
 - name: mini-pc-ultra-hostname
   inline:
