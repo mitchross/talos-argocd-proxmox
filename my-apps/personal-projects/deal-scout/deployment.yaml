@@ -29,7 +29,7 @@ spec:
       containers:
         - name: deal-scout
           # Source: github.com/mitchross/deal-scout, crates/dashboard/ (Rust)
-          image: ghcr.io/mitchross/deal-scout:v0.35.51@sha256:169ada4f00ed9d6a04080974a9f394078a66737d8d78d24e677eea145d629be6
+          image: ghcr.io/mitchross/deal-scout:v0.35.53@sha256:7ffe0ea0a1a379e4bb11e731e517a350e87b4c6d9bdc99bb44cfd0e63aaa576a
           imagePullPolicy: IfNotPresent
           env:
             - name: LITELLM_API_KEY
