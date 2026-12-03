@@ -48,11 +48,11 @@ data:
         ],
         "packageRules": [
           {
-            "description": "Group routine LAN image updates into one weekly PR; protected images remain separate.",
+            "description": "Group routine LAN image updates; run on every CronJob pass instead of waiting for Monday.",
             "matchUpdateTypes": ["minor", "patch", "digest", "pin", "pinDigest"],
-            "groupName": "weekly routine LAN updates",
+            "groupName": "routine LAN updates",
             "groupSlug": "{{groupName}}",
-            "schedule": ["* 0-5 * * 1"]
+            "schedule": ["at any time"]
           },
           {
             "description": "Self-hosted scope: disable EVERY manager (incl. the custom.regex managers the repo config defines for Omni/K8sGPT, which the GitHub App owns). Only registry.vanillax.me deps, re-enabled below, belong to this instance.",

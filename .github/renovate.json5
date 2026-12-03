@@ -76,6 +76,25 @@
       schedule: ['* 0-5 * * 1'],
     },
     {
+      description: 'First-party GHCR images (mitchross/*, including radar-ng) run at any time instead of waiting for Monday.',
+      matchDatasources: [
+        'docker',
+      ],
+      matchPackageNames: [
+        '/^ghcr\\.io\\/mitchross\\//',
+      ],
+      matchUpdateTypes: [
+        'minor',
+        'patch',
+        'digest',
+        'pin',
+        'pinDigest',
+      ],
+      groupName: 'first-party GHCR images',
+      schedule: ['at any time'],
+      automerge: false,
+    },
+    {
       matchUpdateTypes: [
         'minor',
         'patch',

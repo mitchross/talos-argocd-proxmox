@@ -6,9 +6,8 @@ metadata:
   labels:
     app.kubernetes.io/name: renovate
 spec:
-  # Poll hourly for LAN-registry image updates. Offset from the top of the hour
-  # to avoid the common CronJob burst. concurrencyPolicy=Forbid prevents overlap.
-  schedule: "17 * * * *"
+  # Poll every 15 minutes for LAN-registry image updates. concurrencyPolicy=Forbid prevents overlap.
+  schedule: "*/15 * * * *"
   timeZone: "Etc/UTC"
   concurrencyPolicy: Forbid
   startingDeadlineSeconds: 600
