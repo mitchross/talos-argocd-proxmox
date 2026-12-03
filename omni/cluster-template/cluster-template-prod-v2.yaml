@@ -416,6 +416,11 @@ kind: Machine
 name: 00e0d31e-1f61-4281-80e0-713248293ae8
 install:
   diskSelector: disk.serial == "22245M458316"
+# Replaces Omni's whole list, so keep the console args. NO_LPM (k) for the ASUS RTL8156 USB NIC.
+kernelArgs:
+- console=tty0
+- console=ttyS0
+- usbcore.quirks=0b05:1976:k
 patches:
 - name: hp-elite-gen13-hostname
   inline:
@@ -610,6 +615,11 @@ kind: Machine
 name: 4c4c4544-004a-4210-8037-b9c04f314b34
 install:
   diskSelector: disk.serial == "3GTCT3A8Z438"
+# Replaces Omni's whole list, so keep the console args. NO_LPM (k) for the RTL8156 USB NIC that drops off USB.
+kernelArgs:
+- console=tty0
+- console=ttyS0
+- usbcore.quirks=0bda:8156:k
 patches:
 - name: mini-pc-ultra-hostname
   inline:
