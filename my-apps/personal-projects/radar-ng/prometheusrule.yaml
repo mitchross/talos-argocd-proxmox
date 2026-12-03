@@ -50,9 +50,9 @@ spec:
               openmeteo-api logs CRITICAL/ERROR (radar-ng#62). Check the workflow's
               activity error in Temporal namespace default; forecasts stop updating
               while this persists.
-        # count(x unless x offset w) adds counters born in the window: increase() misses their first run.
+        # count(x unless last_over_time(x[30m] offset w)) adds counters born in the window: increase() misses their first run.
         - alert: RadarNgOpenMeteoSyncStalled
-          expr: ((sum(increase(temporal_workflow_completed{workflow_type="OpenMeteoSyncWorkflow"}[3h])) or vector(0)) + (count(temporal_workflow_completed{workflow_type="OpenMeteoSyncWorkflow"} unless temporal_workflow_completed{workflow_type="OpenMeteoSyncWorkflow"} offset 3h) or vector(0))) == 0
+          expr: ((sum(increase(temporal_workflow_completed{workflow_type="OpenMeteoSyncWorkflow"}[3h])) or vector(0)) + (count(temporal_workflow_completed{workflow_type="OpenMeteoSyncWorkflow"} unless last_over_time(temporal_workflow_completed{workflow_type="OpenMeteoSyncWorkflow"}[30m] offset 3h)) or vector(0))) == 0
           for: 30m
           labels:
             severity: warning
@@ -156,15 +156,15 @@ spec:
             description: >-
               A worker pool has reported no task slots for 10 minutes. Its schedules
               buffer and time out until a pod polls that queue again.
-        # count(x unless x offset w) adds counters born in the window: increase() misses their first run.
+        # count(x unless last_over_time(x[30m] offset w)) adds counters born in the window: increase() misses their first run.
         - alert: RadarNgScheduleOverdue
           expr: |
-            ((sum(increase(temporal_workflow_completed{workflow_type="IngestMrmsWorkflow"}[15m])) or vector(0)) + (count(temporal_workflow_completed{workflow_type="IngestMrmsWorkflow"} unless temporal_workflow_completed{workflow_type="IngestMrmsWorkflow"} offset 15m) or vector(0))) == 0
-              or ((sum(increase(temporal_workflow_completed{workflow_type="NowcastWorkflow"}[20m])) or vector(0)) + (count(temporal_workflow_completed{workflow_type="NowcastWorkflow"} unless temporal_workflow_completed{workflow_type="NowcastWorkflow"} offset 20m) or vector(0))) == 0
-              or ((sum(increase(temporal_workflow_completed{workflow_type="PollAlertsWorkflow"}[15m])) or vector(0)) + (count(temporal_workflow_completed{workflow_type="PollAlertsWorkflow"} unless temporal_workflow_completed{workflow_type="PollAlertsWorkflow"} offset 15m) or vector(0))) == 0
-              or ((sum(increase(temporal_workflow_completed{workflow_type="IngestHrrrWorkflow"}[2h])) or vector(0)) + (count(temporal_workflow_completed{workflow_type="IngestHrrrWorkflow"} unless temporal_workflow_completed{workflow_type="IngestHrrrWorkflow"} offset 2h) or vector(0))) == 0
-              or ((sum(increase(temporal_workflow_completed{workflow_type="IngestLightningWorkflow"}[150m])) or vector(0)) + (count(temporal_workflow_completed{workflow_type="IngestLightningWorkflow"} unless temporal_workflow_completed{workflow_type="IngestLightningWorkflow"} offset 150m) or vector(0))) == 0
-              or ((sum(increase(temporal_workflow_completed{workflow_type="IngestAirQualityWorkflow"}[3h])) or vector(0)) + (count(temporal_workflow_completed{workflow_type="IngestAirQualityWorkflow"} unless temporal_workflow_completed{workflow_type="IngestAirQualityWorkflow"} offset 3h) or vector(0))) == 0
+            ((sum(increase(temporal_workflow_completed{workflow_type="IngestMrmsWorkflow"}[15m])) or vector(0)) + (count(temporal_workflow_completed{workflow_type="IngestMrmsWorkflow"} unless last_over_time(temporal_workflow_completed{workflow_type="IngestMrmsWorkflow"}[30m] offset 15m)) or vector(0))) == 0
+              or ((sum(increase(temporal_workflow_completed{workflow_type="NowcastWorkflow"}[20m])) or vector(0)) + (count(temporal_workflow_completed{workflow_type="NowcastWorkflow"} unless last_over_time(temporal_workflow_completed{workflow_type="NowcastWorkflow"}[30m] offset 20m)) or vector(0))) == 0
+              or ((sum(increase(temporal_workflow_completed{workflow_type="PollAlertsWorkflow"}[15m])) or vector(0)) + (count(temporal_workflow_completed{workflow_type="PollAlertsWorkflow"} unless last_over_time(temporal_workflow_completed{workflow_type="PollAlertsWorkflow"}[30m] offset 15m)) or vector(0))) == 0
+              or ((sum(increase(temporal_workflow_completed{workflow_type="IngestHrrrWorkflow"}[2h])) or vector(0)) + (count(temporal_workflow_completed{workflow_type="IngestHrrrWorkflow"} unless last_over_time(temporal_workflow_completed{workflow_type="IngestHrrrWorkflow"}[30m] offset 2h)) or vector(0))) == 0
+              or ((sum(increase(temporal_workflow_completed{workflow_type="IngestLightningWorkflow"}[150m])) or vector(0)) + (count(temporal_workflow_completed{workflow_type="IngestLightningWorkflow"} unless last_over_time(temporal_workflow_completed{workflow_type="IngestLightningWorkflow"}[30m] offset 150m)) or vector(0))) == 0
+              or ((sum(increase(temporal_workflow_completed{workflow_type="IngestAirQualityWorkflow"}[3h])) or vector(0)) + (count(temporal_workflow_completed{workflow_type="IngestAirQualityWorkflow"} unless last_over_time(temporal_workflow_completed{workflow_type="IngestAirQualityWorkflow"}[30m] offset 3h)) or vector(0))) == 0
           for: 10m
           labels:
             severity: warning
