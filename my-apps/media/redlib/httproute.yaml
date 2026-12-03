@@ -19,6 +19,21 @@ spec:
   hostnames:
     - "redlib.vanillax.me"
   rules:
+    # Jail: matching visitors get the SFW-only instance. Add one match per entry; header matches outrank the default rule.
+    # CF-Connecting-IP is set by Cloudflare; cf-ipcity needs the zone's "Add visitor location headers" managed transform.
+    - matches:
+        - path: {type: PathPrefix, value: /}
+          headers:
+            - {name: cf-ipcity, type: Exact, value: Leipzig}
+        - path: {type: PathPrefix, value: /}
+          headers:
+            # 2a02:810a:7482:f100::/56 (2026-12-03). Envoy regex must match the whole value.
+            - {name: CF-Connecting-IP, type: RegularExpression, value: "2a02:810a:7482:f1[0-9a-f]{2}:.*"}
+      backendRefs:
+        - group: ""
+          kind: Service
+          name: redlib-sfw
+          port: 8080
     - matches:
         - path:
             type: PathPrefix
