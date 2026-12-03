@@ -241,7 +241,8 @@ spec:
               Renders fail with ENOSPC once a volume is full. tiles and grids are pruned by
               TileCleanupWorkflow; check that it runs, or expand the PVC.
         - alert: RadarNgNowcastSkillStale
-          expr: changes(radar_ng_nowcast_skill_runs[3h]) == 0
+          # level2-api also serves this metric but always reports 0; only tile-server reads the real count.
+          expr: max(changes(radar_ng_nowcast_skill_runs{job="tile-server"}[3h])) == 0
           for: 1h
           labels:
             severity: warning
