@@ -98,7 +98,8 @@ Clients must send `low`, `high`, `xhigh` or `off` there (`low` and `high` work o
 
 To swap, flip the picker line and point every LiteLLM route on `vllm-service` (the `inkling-2-mini*` and `qwen3.8-27b*`
 aliases and `pi-classifier`) at `openai/qwen4-35b-a3b` in the same PR; the picker test checks them all.
-Rollback is the reverse; Inkling's image, weights and compile cache stay on the node.
+Rollback is reverting that PR, client hooks included; Inkling's image, weights and compile cache stay on the node.
+At cutover, refresh the Pi hook on every workstation and `/reload` Pi: a cached copy still sends Inkling's `minimal`/`medium`.
 
 ## How to reach it
 
@@ -168,7 +169,7 @@ kubectl -n vllm logs deploy/vllm-server --tail=200   # look for the KV token cou
 kubectl -n vllm port-forward svc/vllm-service 18000:8080
 curl -fsS http://127.0.0.1:18000/v1/models
 curl -fsS http://127.0.0.1:18000/v1/chat/completions -H 'Content-Type: application/json' \
-  -d '{"model":"inkling-2-mini","messages":[{"role":"user","content":"What is 19 + 23?"}],"max_tokens":2048,"chat_template_kwargs":{"reasoning_effort":"minimal"}}'
+  -d '{"model":"inkling-2-mini","messages":[{"role":"user","content":"What is 19 + 23?"}],"max_tokens":2048,"reasoning_effort":"minimal"}'
 ```
 
 Expect `42`. Then try one image, one tool call and each reasoning effort.
