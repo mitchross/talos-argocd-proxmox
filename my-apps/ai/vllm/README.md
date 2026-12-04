@@ -83,8 +83,15 @@ Flags that differ from Inkling:
 | `--engram-config.disk_offload true` | The 20.5 GB n-gram table stays in the NVMe files and vLLM reads the rows each step needs, instead of holding it in pod RAM (64 GiB limit). |
 | `--gpu-memory-utilization 0.94` | The recipe value: a 386K-token BF16 KV pool, peak 22.4 of 24 GiB per card with a 250K request. |
 | `--speculative-config` MTP, 1 token | Fastest without NVLink: 151 tok/s at 1 stream vs 147 at MTP=3 and 113 with MTP off. |
-| `--reasoning-effort-map` | Qwen4 knows only `xhigh`, `high`, `low` and `off` and rejects anything else; this maps top-level `minimal`/`medium`/`max`. |
+| `--reasoning-effort-map` | Qwen4 knows only `xhigh`, `high`, `low` and `off` and rejects anything else. Top-level `minimal` becomes `none` (no thinking: titles, routers), `medium` becomes `high`, `max` becomes `xhigh`. |
+| `--served-model-name qwen4-35b-a3b inkling-2-mini` | Qwen Lab calls vLLM directly as `inkling-2-mini`; LiteLLM uses the first name. |
+| `--enable-prefix-caching` | On by default; stated so it stays on. The hybrid layers checkpoint per block, and Hermes resends long system prompts. |
+| `--default-chat-template-kwargs {"preserve_thinking":false}` | Hermes replays `reasoning_content`. This keeps it inside the current tool loop and drops older turns'. No default effort: the checkpoint's `high` applies, and a default effort would clash with `enable_thinking=false`. |
 | `--trust-remote-code` | The tokenizer is `tokenization_qwen4.py` from the checkpoint, pinned by SHA-256. |
+
+Left out on purpose: `VLLM_USE_RUST_FRONTEND=1` (the recipe sets it, but `--enable-force-include-usage`, which LiteLLM and Langfuse need, lives in the Python server;
+A/B it later), `--disable-flashinfer-autotune` (faster boot, slower prefill) and `--kv-cache-dtype nvfp4` (SM89+ only; 3090 is SM86).
+Sampling comes from the checkpoint's `generation_config.json` (temperature 1.0, top_p 0.95, top_k 20), the model card's thinking set.
 
 Effort set in `chat_template_kwargs` is not mapped: `minimal` or `medium` there returns an error on Qwen4.
 Clients must send `low`, `high`, `xhigh` or `off` there (`low` and `high` work on Inkling too) before the swap.

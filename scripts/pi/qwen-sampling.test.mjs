@@ -11,7 +11,7 @@ const context = { sessionManager: { getSessionId: () => "session-test" }, model:
 const SAMPLER = [1, 0.95, 20, 0, 0, 1];
 const sampler = (r) => [r.temperature, r.top_p, r.top_k, r.min_p, r.presence_penalty, r.repetition_penalty];
 
-for (const [level, effort] of [["minimal", "low"], ["low", "low"], ["medium", "high"], ["high", "high"], ["xhigh", "xhigh"], ["max", "xhigh"]]) {
+for (const [level, effort] of [["minimal", "off"], ["low", "low"], ["medium", "high"], ["high", "high"], ["xhigh", "xhigh"], ["max", "xhigh"]]) {
   test(`${level} sends Qwen4 effort ${effort} and preserves agent history`, () => {
     const payload = {
       chat_template_kwargs: { reasoning_effort: level, enable_thinking: true, preserve_thinking: true },

@@ -68,7 +68,7 @@ class LocalFilterTests(unittest.IsolatedAsyncioTestCase):
                     self.assert_mode(await self.request(**options), effort)
 
     async def test_openai_levels_map_onto_qwen4_and_invalid_effort_fails(self):
-        for given, expected in (('minimal', 'low'), ('medium', 'high'), ('max', 'xhigh'), ('none', 'none'), ('off', 'none')):
+        for given, expected in (('minimal', 'none'), ('medium', 'high'), ('max', 'xhigh'), ('none', 'none'), ('off', 'none')):
             with self.subTest(given=given):
                 self.assert_mode(await self.request(reasoning_effort=given), expected)
         with self.assertRaises(ValueError):
@@ -138,7 +138,8 @@ class DeclaredPolicyTests(unittest.TestCase):
         self.assertEqual(args[args.index('--max-model-len') + 1], '262144')
         self.assertEqual(args[args.index('--reasoning-parser') + 1], 'qwen4')
         effort_map = json.loads(args[args.index('--reasoning-effort-map') + 1])
-        self.assertEqual(effort_map, {'minimal': 'low', 'medium': 'high', 'max': 'xhigh'})
+        self.assertEqual(effort_map, {'minimal': 'none', 'medium': 'high', 'max': 'xhigh'})
+        self.assertIn('inkling-2-mini', args)  # qwen-lab calls vLLM directly by this name
 
     def test_inkling_rollback_defaults_high_effort_on_eight_slots(self):
         args = inkling_args()

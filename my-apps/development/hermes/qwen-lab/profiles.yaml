@@ -1,8 +1,8 @@
 # The Qwen Lab team. scripts/seed-qwen-lab.py creates each profile once, then rewrites its
 # config.yaml (base.yaml + config here), SOUL.md and lab skills on every start.
 # title/color/section only seed profile.yaml when it is missing, so desktop edits survive.
-# The whole team shares one local model, so thinking is the budget: helpers think at medium.
-# Inkling reads effort only from extra_body; keep agent.reasoning_effort equal to it.
+# The whole team shares one local model. Qwen4 has no medium, so helpers think at high.
+# Effort rides in extra_body; keep agent.reasoning_effort equal to it.
 qwen-lab:
   title: Qwen Lead
   color: "#7c3aed"
@@ -31,7 +31,7 @@ qwen-worker:
   skills: []
   config:
     agent:
-      reasoning_effort: medium
+      reasoning_effort: high
       # No subagents: Stop cannot reach a running subagent, and it takes GPU time from the cards.
       disabled_toolsets: [tts, connections, image_gen, video_gen, x_search, computer_use, delegation]
     providers:
@@ -69,7 +69,7 @@ qwen-researcher:
   skills: [research, grounded-citations]
   config:
     agent:
-      reasoning_effort: medium
+      reasoning_effort: high
     providers:
       homelab-vllm:
         extra_body:
@@ -90,7 +90,7 @@ qwen-designer:
   skills: []
   config:
     agent:
-      reasoning_effort: medium
+      reasoning_effort: high
     providers:
       homelab-vllm:
         extra_body:

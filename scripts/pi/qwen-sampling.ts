@@ -33,7 +33,7 @@ function newestImageOnly(payload: Record<string, unknown>): Record<string, unkno
 const LOCAL_MODELS = new Set(["qwen4-35b-a3b", "inkling-2-mini", "inkling-2-mini-local", "qwen3.8-27b", "qwen3.8-27b-local"]);
 // Qwen4 reads only xhigh/high/low/off and rejects anything else in chat_template_kwargs.
 const EFFORTS: Record<string, string> = {
-  off: "off", none: "off", minimal: "low", low: "low",
+  off: "off", none: "off", minimal: "off", low: "low",
   medium: "high", high: "high", xhigh: "xhigh", max: "xhigh",
 };
 

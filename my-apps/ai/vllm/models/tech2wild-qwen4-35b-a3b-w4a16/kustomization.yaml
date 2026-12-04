@@ -23,8 +23,10 @@ patches:
         path: /spec/template/spec/containers/0/args
         value:
           - /models/Qwen4-35B-A3B-W4A16-FP8PLE-ee8dacf40c7a
+          # inkling-2-mini is an alias for qwen-lab, which calls vLLM directly; LiteLLM uses the first name.
           - --served-model-name
           - qwen4-35b-a3b
+          - inkling-2-mini
           - --host
           - 0.0.0.0
           - --port
@@ -59,9 +61,15 @@ patches:
           # MTP=1 beat MTP=3 and MTP off on 2x3090 without NVLink.
           - --speculative-config
           - '{"method":"mtp","num_speculative_tokens":1,"index_share_for_mtp_iteration":true}'
-          # Qwen4 knows xhigh/high/low/off; map the other top-level OpenAI efforts our clients send.
+          # Qwen4 knows xhigh/high/low/off; minimal (titles, routers) means no thinking, "none" turns it off.
           - --reasoning-effort-map
-          - '{"minimal":"low","medium":"high","max":"xhigh"}'
+          - '{"minimal":"none","medium":"high","max":"xhigh"}'
+          # Default on, stated so it stays on: Hermes resends long system prompts; the hybrid layers checkpoint per block.
+          - --enable-prefix-caching
+          # Hermes replays reasoning_content; keep it only after the last user turn (the tool loop).
+          # Default effort stays the checkpoint's high; an effort here would clash with enable_thinking=false.
+          - --default-chat-template-kwargs
+          - '{"preserve_thinking":false}'
           - --enable-prompt-tokens-details
           - --enable-force-include-usage
       - op: replace

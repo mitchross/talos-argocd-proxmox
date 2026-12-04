@@ -6,7 +6,7 @@ from typing import Optional
 MODELS = {"inkling-2-mini", "inkling-2-mini-local", "inkling-2-mini-auto",
           "qwen3.8-27b", "qwen3.8-27b-local", "qwen3.8-27b-auto", "qwen4-35b-a3b"}
 # Qwen4 knows xhigh/high/low/off; vLLM turns "none" into off, so it is safe top-level and in kwargs.
-EFFORTS = {None: "high", "none": "none", "off": "none", "minimal": "low",
+EFFORTS = {None: "high", "none": "none", "off": "none", "minimal": "none",
            "low": "low", "medium": "high", "high": "high", "xhigh": "xhigh", "max": "xhigh"}
 # Qwen4's generation_config.json sampler; zero penalties reset stale client values.
 SAMPLER = dict(temperature=1.0, top_p=0.95, top_k=20, min_p=0.0,
