@@ -18,6 +18,25 @@ Rules live in an unmanaged Kubernetes Secret (`tartarust/tartarust-rules`) that 
 
 The 2,000-event ring buffer, SSE live feed, and per-rule hit counts are local to each replica. Because the `tartarust` Service load-balances across two pods, the console displays the serving pod name in the header so operators know which replica's buffer they are viewing.
 
+## Visitor IDs and Umami
+
+From `v0.1.3`, TartaRUST gives every browser a visitor ID so one person can be followed across IP changes.
+
+- Each page load without a valid cookie gets `_v=1.<id>.<mac>` (HttpOnly, Secure, 365 days, signed with the HMAC key). The ID is 8 base32 characters.
+- Page responses also carry the ID in an `x-visitor-id` header. The `analytics-injector` copies it into the Umami script tag as `data-distinct-id` and strips the header, so the browser never sees it.
+- Rules can match `visitor_ids`. A match lasts until the visitor clears cookies.
+- The console's **Visitors** tab lists one row per visitor (page views only) with **Pit** and **Release**. `https://tartarust.vanillax.me/?visitor=<id>` opens that visitor ready to pit.
+- Umami shows a **Pit** link beside each session's Distinct ID (`DISTINCT_ID_LINK_URL` and `DISTINCT_ID_LINK_LABEL` in `my-apps/development-infra/umami/deployment.yaml`).
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `TARTARUST_VISITOR_COOKIE_NAME` | `_v` | Visitor cookie name |
+| `TARTARUST_VISITOR_HEADER` | `x-visitor-id` | Response header the injector reads |
+| `TARTARUST_VISITOR_CAPACITY` | `5000` | Visitor rows kept per pod |
+| `TARTARUST_UMAMI_URL` | unset | Link shown per visitor; `{id}` becomes the visitor ID |
+
+Visitor rows, like the live feed, are per pod.
+
 ## Authentication and network boundary
 
 Port `8080` serves proxy traffic only and never exposes admin endpoints. Port `8081` serves the LAN-only Web Console (`/`, routed via `gateway-internal-technitium`), Kubernetes health probes (`/healthz`, `/readyz`), Prometheus metrics (`/metrics`), and the JSON/SSE API (`/api/*`).
