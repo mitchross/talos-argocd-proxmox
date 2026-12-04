@@ -34,7 +34,7 @@ spec:
       containers:
         - name: umami
           # Our fork (github.com/mitchross/umami, branch homelab): replay previews, page URLs, bulk replay delete, human-only replays, faster replay player, websites by hostname; synced with upstream dev.
-          image: ghcr.io/mitchross/umami:3.5.1-homelab.1@sha256:9df25745f290943a5748b9afc42863bdae9c39ded9f3e0c6b5d48a13b5153341
+          image: ghcr.io/mitchross/umami:3.5.1-homelab.2@sha256:4e249b58b64acf1397f21298a903d857b3d9233980c0a0cca8ee8f4f4153c31f
           imagePullPolicy: IfNotPresent
           securityContext:
             runAsUser: 1001 # `nextjs` in the official image
