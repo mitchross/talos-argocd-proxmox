@@ -168,7 +168,7 @@ auxiliary:
     model: inkling-2-mini-local
     extra_body:
       chat_template_kwargs:
-        reasoning_effort: minimal
+        reasoning_effort: low
   skills_hub:
     provider: litellm
     model: inkling-2-mini-local

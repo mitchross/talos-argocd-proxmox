@@ -115,7 +115,7 @@ def request_body(facts, model):
         # Inkling always reasons; minimal effort leaves the 4096 budget to the JSON answer.
         'model': model, 'temperature': 1.0, 'max_tokens': 4096,
         'response_format': {'type': 'json_object'},
-        'chat_template_kwargs': {'reasoning_effort': 'minimal'},
+        'chat_template_kwargs': {'reasoning_effort': 'low'},
         'messages': [
             {'role': 'system', 'content': SYSTEM_PROMPT},
             {'role': 'user', 'content': json.dumps(facts, allow_nan=False)},

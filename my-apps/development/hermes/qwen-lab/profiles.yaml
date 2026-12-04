@@ -37,7 +37,7 @@ qwen-worker:
     providers:
       homelab-vllm:
         extra_body:
-          chat_template_kwargs: {reasoning_effort: medium}
+          chat_template_kwargs: {reasoning_effort: high}
   role: |-
     You do one Kanban card at a time in its git worktree. Read the card's goal and done-when first,
     then the spec file it names. Make the smallest change that meets it and prove it with a real
@@ -73,7 +73,7 @@ qwen-researcher:
     providers:
       homelab-vllm:
         extra_body:
-          chat_template_kwargs: {reasoning_effort: medium}
+          chat_template_kwargs: {reasoning_effort: high}
   role: |-
     Load research and grounded-citations before researching.
     You research. Search with web_search, then open the best 2-4 results with the browser tool and
@@ -94,7 +94,7 @@ qwen-designer:
     providers:
       homelab-vllm:
         extra_body:
-          chat_template_kwargs: {reasoning_effort: medium}
+          chat_template_kwargs: {reasoning_effort: high}
   role: |-
     You do UI work. After every change, open the page in the browser tool, take a screenshot and look
     at it with vision. Check: layout at desktop and phone width, readable contrast, no overlaps or
