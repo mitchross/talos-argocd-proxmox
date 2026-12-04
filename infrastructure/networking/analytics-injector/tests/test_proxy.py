@@ -74,6 +74,10 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("X-Origin-Host", self.headers.get("Host", ""))
         self.send_header("X-Origin-SNI", getattr(self.connection, "sni", ""))
         self.send_header("X-Origin-URI", self.path)
+        if self.path == "/visitor":
+            self.send_header("X-Visitor-Id", "k3f7x2ab")
+        elif self.path == "/visitor-bad":
+            self.send_header("X-Visitor-Id", 'x"><script>alert(1)</script>')
         for cookie in self.send_header_later:
             self.send_header("Set-Cookie", cookie)
         for name in ("Authorization", "CF-Connecting-IP", "X-Forwarded-For", "Accept-Encoding"):
@@ -194,6 +198,29 @@ class ProxyTest(unittest.TestCase):
         self.assertIsNone(r.getheader("Content-Length"))
         self.assertIsNone(r.getheader("ETag"))
         self.assertIsNone(r.getheader("Last-Modified"))
+
+    def test_visitor_id_becomes_distinct_id_and_header_is_hidden(self):
+        r = self.request("/visitor")
+        body = r.read()
+        self.assertEqual(body.count(MARKER), 1)
+        self.assertIn(b'data-do-not-track="true" data-distinct-id="k3f7x2ab"></script>', body)
+        self.assertIsNone(r.getheader("X-Visitor-Id"))
+
+    def test_malformed_or_missing_visitor_id_adds_no_attribute(self):
+        for path in ("/visitor-bad", "/"):
+            with self.subTest(path=path):
+                r = self.request(path)
+                body = r.read()
+                self.assertEqual(body.count(MARKER), 1)
+                self.assertIn(b'data-do-not-track="true"></script>', body)
+                self.assertNotIn(b"data-distinct-id", body)
+                self.assertNotIn(b"alert(1)", body)
+                self.assertIsNone(r.getheader("X-Visitor-Id"))
+
+    def test_visitor_id_header_is_hidden_on_passthrough_responses(self):
+        r = self.request("/visitor", headers={"Accept": "application/json"})
+        r.read()
+        self.assertIsNone(r.getheader("X-Visitor-Id"))
 
     def test_excluded_hosts_preserve_compression_and_validators(self):
         for name in ("libreddit", "ingest-umami", "umami", "otel",
