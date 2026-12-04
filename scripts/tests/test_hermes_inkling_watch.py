@@ -37,7 +37,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         if self.path == '/v1/models':
-            self._json({'data': [{'id': Fake.model, 'root': '/models/Inkling-2-Mini-ed40e7da625f', 'max_model_len': 262144}]})
+            self._json({'data': [{'id': Fake.model, 'root': f'/models/{Fake.model}-ed40e7da625f', 'max_model_len': 262144}]})
         elif self.path == '/version':
             self._json({'version': '0.35.0'})
         elif self.path == '/metrics':
