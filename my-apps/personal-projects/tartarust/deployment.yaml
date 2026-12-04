@@ -73,13 +73,6 @@ spec:
                   name: tartarust-secrets
                   key: TARTARUST_HMAC_KEY
                   optional: false
-            # Enforces Bearer auth on all :8081 /api/* routes regardless of cluster network policy.
-            - name: TARTARUST_WRITE_TOKEN
-              valueFrom:
-                secretKeyRef:
-                  name: tartarust-secrets
-                  key: TARTARUST_WRITE_TOKEN
-                  optional: false
           ports:
             - name: http
               containerPort: 8080

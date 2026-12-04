@@ -20,11 +20,9 @@ The 2,000-event ring buffer, SSE live feed, and per-rule hit counts are local to
 
 ## Authentication and network boundary
 
-Port `8080` serves proxy traffic only and never exposes admin endpoints. Port `8081` serves the Web Console (`/`), Kubernetes health probes (`/healthz`, `/readyz`), Prometheus metrics (`/metrics`), and the JSON/SSE API (`/api/*`).
+Port `8080` serves proxy traffic only and never exposes admin endpoints. Port `8081` serves the LAN-only Web Console (`/`, routed via `gateway-internal-technitium`), Kubernetes health probes (`/healthz`, `/readyz`), Prometheus metrics (`/metrics`), and the JSON/SSE API (`/api/*`).
 
-Every `/api/*` endpoint requires `Authorization: Bearer <token>` checked in constant time against `TARTARUST_WRITE_TOKEN` (synced from 1Password item `tartarust`, field `write_token`, via `ExternalSecret`). The console stores the entered token in JavaScript memory only and clears it on page reload. Hermes receives the same token through `my-apps/development/hermes/externalsecret.yaml`.
-
-App-layer Bearer authentication protects `/api/*`. `my-apps/personal-projects/tartarust/networkpolicy.yaml` documents the intended namespace ingress boundaries.
+Because the console is exposed only on the internal LAN gateway, `TARTARUST_WRITE_TOKEN` is left unset in `deployment.yaml` so the console opens directly without a token prompt. Setting `TARTARUST_WRITE_TOKEN` re-enables constant-time `Authorization: Bearer <token>` checks on all `/api/*` endpoints (the secret value remains available in `tartarust-secrets` and Hermes). `my-apps/personal-projects/tartarust/networkpolicy.yaml` defines the namespace ingress boundaries.
 
 ## Prerequisites
 
@@ -56,9 +54,9 @@ curl -fsSI -H "Host: redlib.vanillax.me" http://127.0.0.1:18080/
 
 Expected result: `HTTP/1.1 200 OK` from the `redlib` backend.
 
-2. Confirm `redlib`'s Anubis forwards the original `Host: redlib.vanillax.me` header to its `TARGET` upstream (required because `hosts.yaml` routes by `Host`). Check `anubis-deployment.yaml` and Anubis logs or a temporary test header before flipping `TARGET`.
+2. Confirm `redlib`'s Anubis forwards the original `Host: redlib.vanillax.me` header to its `TARGET` upstream (required because `hosts.yaml` routes by `Host`). Check `my-apps/media/redlib/anubis-patch.yaml` and Anubis logs before flipping `TARGET`.
 
-3. Verify Bearer auth on port `8081`:
+3. Verify the admin API and health probe on port `8081`:
 
 ```bash
 kubectl -n tartarust port-forward svc/tartarust 18081:8081
@@ -71,20 +69,20 @@ curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:18081/api/rules
 curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:18081/healthz
 ```
 
-Expected result: `401` on `/api/rules` without a token and `200` on `/healthz`.
+Expected result: `200` on both `/api/rules` and `/healthz` (or `401` on `/api/rules` when `TARTARUST_WRITE_TOKEN` is enabled).
 
 ## Cutover and rollback
 
-The Anubis `TARGET` change lives in its own one-line pull request (`my-apps/media/redlib/anubis-deployment.yaml`).
+The Anubis `TARGET` change lives in its own one-line pull request (`my-apps/media/redlib/anubis-patch.yaml`).
 
-To roll back after cutover, revert that single pull request so `TARGET` returns to `http://redlib.redlib.svc.cluster.local:8080`. Argo CD reconciles Anubis back to direct `redlib` routing while leaving TartaRUST and `tartarust-rules` intact for inspection.
+To roll back after cutover, revert that single pull request so `TARGET` returns to `http://redlib:8080`. Argo CD reconciles Anubis back to direct `redlib` routing while leaving TartaRUST and `tartarust-rules` intact for inspection.
 
 ## Source of truth
 
 | Component | Path |
 |---|---|
 | TartaRUST deployment and RBAC | `my-apps/personal-projects/tartarust/` |
-| `redlib-sfw` pit backend | `my-apps/media/redlib/sfw-deployment.yaml` |
-| `redlib` Anubis upstream target | `my-apps/media/redlib/anubis-deployment.yaml` |
+| `redlib-sfw` pit backend | `my-apps/media/redlib/sfw/deployment.yaml` |
+| `redlib` Anubis upstream target | `my-apps/media/redlib/anubis-patch.yaml` |
 | Cluster-wide Cilium policy | `infrastructure/networking/cilium/policies/block-lan-access.yaml` |
 | Hermes secret wiring | `my-apps/development/hermes/externalsecret.yaml` |
