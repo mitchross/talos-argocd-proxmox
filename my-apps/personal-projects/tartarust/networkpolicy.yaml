@@ -1,0 +1,36 @@
+# Namespace ingress policy for TartaRUST; :8081 /api/* also requires TARTARUST_WRITE_TOKEN Bearer auth.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: tartarust-ingress
+  namespace: tartarust
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: tartarust
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: redlib
+            app.kubernetes.io/name: anubis
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+    - fromEntities:
+        - ingress
+        - host
+      toPorts:
+        - ports:
+            - port: "8081"
+              protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: hermes
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: prometheus-stack
+            app.kubernetes.io/name: prometheus
+      toPorts:
+        - ports:
+            - port: "8081"
+              protocol: TCP

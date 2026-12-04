@@ -5,6 +5,9 @@ resources:
 - vpa.yaml
 - deployment.yaml
 - pdb.yaml
+- sfw-deployment.yaml
+- sfw-service.yaml
+- sfw-vpa.yaml
 - anubis-policy-externalsecret.yaml
 - anubis-key-externalsecret.yaml
 - service.yaml
@@ -19,6 +22,9 @@ configMapGenerator:
   - name: redlib-env
     envs:
       - redlib-env.env
+  - name: redlib-sfw-env
+    envs:
+      - redlib-sfw-env.env
   # ESO renders this template into the anubis-policy Secret; the hash suffix rolls Anubis.
   - name: anubis-policy-template
     options:

@@ -43,9 +43,9 @@ prometheus:
       requests:
         cpu: 500m
         memory: 3Gi
-      # Head series fill ~5 GiB; the cap must also leave page cache or queries thrash TSDB reads.
+      # Head series fill ~13-14 GiB today; the cap leaves room for page cache or queries thrash TSDB reads.
       limits:
-        memory: 14Gi
+        memory: 18Gi
     securityContext:
       runAsNonRoot: true
       runAsUser: 65534

@@ -1,0 +1,34 @@
+# Scoped to the single unmanaged rules Secret; create cannot take resourceNames in K8s RBAC.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: tartarust
+  namespace: tartarust
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: tartarust-rules-secret
+  namespace: tartarust
+rules:
+  - apiGroups: [""]
+    resources: ["secrets"]
+    verbs: ["create"]
+  - apiGroups: [""]
+    resources: ["secrets"]
+    resourceNames: ["tartarust-rules"]
+    verbs: ["get", "list", "watch", "patch", "update"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: tartarust-rules-secret
+  namespace: tartarust
+subjects:
+  - kind: ServiceAccount
+    name: tartarust
+    namespace: tartarust
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: tartarust-rules-secret

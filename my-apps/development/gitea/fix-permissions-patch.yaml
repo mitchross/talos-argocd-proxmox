@@ -7,7 +7,7 @@ spec:
     spec:
       initContainers:
       - name: fix-permissions
-        image: alpine:3.24
+        image: alpine:3.25
         command:
         - sh
         - -c

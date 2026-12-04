@@ -1,0 +1,38 @@
+# Shared Anubis proof-of-work gate Component consumed via `components: [../../common/anubis]`.
+# See README.md for required anubis-patch.yaml, botPolicy ConfigMap patch overrides, and optional key removal.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+
+resources:
+  - deployment.yaml
+  - service.yaml
+  - vpa.yaml
+  - podmonitor.yaml
+  - key-externalsecret.yaml
+  - policy-externalsecret.yaml
+
+configMapGenerator:
+  # ESO renders this template into the anubis-policy Secret; the hash suffix rolls Anubis.
+  - name: anubis-policy-template
+    options:
+      annotations:
+        argocd.argoproj.io/sync-wave: "-1"
+    files:
+      - botPolicy.yaml
+
+configurations:
+  - kustomizeconfig.yaml
+
+replacements:
+  - source:
+      kind: ConfigMap
+      name: anubis-policy-template
+      fieldPath: metadata.name
+    targets:
+      - select:
+          kind: Deployment
+          name: anubis
+        fieldPaths:
+          - spec.template.metadata.annotations.anubis-policy-revision
+        options:
+          create: true

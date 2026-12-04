@@ -1,0 +1,261 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1280" role="img" aria-labelledby="t1-title t1-desc">
+  <title id="t1-title">How TartaRUST filters redlib traffic and isolates operator controls</title>
+  <desc id="t1-desc">Four-band architecture diagram of TartaRUST. Band 1 shows external visitors crossing Cloudflare Free Edge into cloudflared, the unchanged Nginx analytics-injector on port 8080, and Cilium gateway-external on port 443. Band 2 shows redlib Anubis forwarding to two HA tartarust pods on port 8080, which evaluate rules in ArcSwap and route to normal redlib, redlib-sfw, future caged honeypots, or a ban response. Band 3 shows the LAN-only operator plane through Umami, Cilium gateway-internal, Bearer-authenticated tartarust port 8081, and an unmanaged Kubernetes Secret updated via resourceVersion PUT and watched via ArcSwap with 1Password secrets. Band 4 shows Cilium eBPF SocketLB, app-layer auth plus intended namespace CiliumNetworkPolicy, Hubble UI, and two-replica HA.</desc>
+  <defs>
+    <filter id="sh" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#17212b" flood-opacity="0.10"/>
+    </filter>
+    <marker id="at" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M1 1 L9 5 L1 9" fill="none" stroke="#087e8b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="ag" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M1 1 L9 5 L1 9" fill="none" stroke="#2d8a5b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="ar" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M1 1 L9 5 L1 9" fill="none" stroke="#dc5f5f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="ay" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M1 1 L9 5 L1 9" fill="none" stroke="#c58a25" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="ad" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M1 1 L9 5 L1 9" fill="none" stroke="#344250" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <style>
+      .t{font:700 34px Inter,ui-sans-serif,system-ui,sans-serif;fill:#17212b}
+      .st{font:400 17px Inter,ui-sans-serif,system-ui,sans-serif;fill:#586775}
+      .h{font:700 18.5px Inter,ui-sans-serif,system-ui,sans-serif;fill:#17212b}
+      .hsm{font:700 15.5px Inter,ui-sans-serif,system-ui,sans-serif;fill:#17212b}
+      .b{font:500 14px Inter,ui-sans-serif,system-ui,sans-serif;fill:#455563}
+      .sm{font:500 13px Inter,ui-sans-serif,system-ui,sans-serif;fill:#586775}
+      .mono{font:600 12.5px ui-monospace,SFMono-Regular,Menlo,monospace;fill:#087e8b}
+      .mono-dark{font:600 12.5px ui-monospace,SFMono-Regular,Menlo,monospace;fill:#344250}
+      .sec{font:700 13px Inter,ui-sans-serif,system-ui,sans-serif;letter-spacing:.05em}
+      .badge-t{font:700 12.5px Inter,ui-sans-serif,system-ui,sans-serif;fill:#fff}
+      .connector{fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+      .packet{stroke:#fff;stroke-width:1.8}
+      @media (prefers-reduced-motion:reduce){.packet{display:none}}
+    </style>
+  </defs>
+
+  <rect width="1600" height="1280" fill="#ffffff"/>
+  <text x="50" y="48" class="t">How TartaRUST filters redlib traffic and isolates operator controls</text>
+  <text x="50" y="78" class="st">Scoped inline behind redlib Anubis with Nginx analytics-injector unchanged, two HA pods, an unmanaged Secret for rules, and a Bearer-gated LAN console.</text>
+
+  <!-- BAND 1: EXTERNAL + CLUSTER INGRESS -->
+  <rect x="50" y="104" width="530" height="206" rx="10" fill="#fffdf7" stroke="#e7b95e" stroke-width="1.8" stroke-dasharray="6 5"/>
+  <text x="70" y="130" class="sec" fill="#a87012">EXTERNAL / CLOUDFLARE FREE EDGE ($0/MO)</text>
+
+  <rect x="70" y="146" width="194" height="146" rx="8" fill="#fff3df" stroke="#e7b95e" filter="url(#sh)"/>
+  <text x="86" y="176" class="h">Visitor / Client</text>
+  <text x="86" y="201" class="mono-dark">2001:db8::/56</text>
+  <text x="86" y="223" class="b">City · Country · UA</text>
+  <text x="86" y="245" class="b">Accept-Language</text>
+  <text x="86" y="269" class="sm">show_nsfw=on cookie</text>
+
+  <rect x="318" y="146" width="242" height="146" rx="8" fill="#fff3df" stroke="#e7b95e" filter="url(#sh)"/>
+  <text x="334" y="176" class="h">Cloudflare Free Edge</text>
+  <text x="334" y="201" class="b">WAF + Rate Limit + Cache</text>
+  <text x="334" y="223" class="sm">Managed Transform enabled:</text>
+  <rect x="334" y="234" width="210" height="24" rx="4" fill="#fff" stroke="#e7b95e"/>
+  <text x="439" y="250" text-anchor="middle" class="mono-dark">CF-Connecting-IP + CF-IPCity</text>
+  <text x="334" y="278" class="sm">Re-compresses HTML at edge</text>
+
+  <rect x="606" y="104" width="944" height="206" rx="10" fill="#f7fbfc" stroke="#9fd3da" stroke-width="1.8" stroke-dasharray="6 5"/>
+  <text x="626" y="130" class="sec" fill="#087e8b">TALOS CLUSTER — INGRESS PIPELINE (HOPS 2 TO 4)</text>
+
+  <rect x="626" y="146" width="234" height="146" rx="8" fill="#ffffff" stroke="#9fd3da" filter="url(#sh)"/>
+  <text x="642" y="176" class="h">cloudflared</text>
+  <text x="642" y="201" class="b">Cloudflare Tunnel pods</text>
+  <text x="642" y="223" class="b">Preserves CF-* headers</text>
+  <text x="642" y="245" class="sm">*.vanillax.me -&gt; injector:8080</text>
+  <text x="642" y="269" class="sm">7 API hosts skip to Gateway</text>
+
+  <rect x="912" y="146" width="274" height="146" rx="8" fill="#dff4f6" stroke="#9fd3da" filter="url(#sh)"/>
+  <text x="928" y="176" class="h">analytics-injector</text>
+  <text x="928" y="201" class="b">Nginx (2 pods, unchanged)</text>
+  <text x="928" y="223" class="b">Tags 2xx HTML + redlib CSP</text>
+  <text x="928" y="245" class="sm">Skips Anubis challenge pages</text>
+  <text x="928" y="269" class="sm">Sends gzip upstream, unzips</text>
+
+  <rect x="1238" y="146" width="292" height="146" rx="8" fill="#ffffff" stroke="#9fd3da" filter="url(#sh)"/>
+  <text x="1254" y="176" class="h">Cilium Gateway (Ext)</text>
+  <text x="1254" y="201" class="b">gateway-external (.49)</text>
+  <text x="1254" y="223" class="b">Cilium Envoy (split xDS) + TLS</text>
+  <text x="1254" y="245" class="sm">redlib -&gt; Anubis (below)</text>
+  <text x="1254" y="269" class="sm" style="fill:#2d8a5b;font-weight:600">Other public apps -&gt; direct pods</text>
+
+  <path id="b1-h1" class="connector" d="M264 219 H306" stroke="#d8ad55" marker-end="url(#ay)"/>
+  <circle class="packet" r="4.5" fill="#c58a25" opacity="0"><set attributeName="opacity" to="1" begin=".01s" fill="freeze"/><animateMotion dur="1.4s" repeatCount="indefinite"><mpath href="#b1-h1"/></animateMotion></circle>
+  <rect x="275" y="191" width="32" height="20" rx="4" fill="#c58a25"/><text x="291" y="205" text-anchor="middle" class="badge-t">H1</text>
+  <text x="291" y="242" text-anchor="middle" class="sm">:443</text>
+
+  <path id="b1-h2" class="connector" d="M560 219 H614" stroke="#70bcc4" marker-end="url(#at)"/>
+  <circle class="packet" r="4.5" fill="#087e8b" opacity="0"><set attributeName="opacity" to="1" begin=".01s" fill="freeze"/><animateMotion dur="1.4s" repeatCount="indefinite" begin="-.3s"><mpath href="#b1-h2"/></animateMotion></circle>
+  <rect x="577" y="191" width="32" height="20" rx="4" fill="#087e8b"/><text x="593" y="205" text-anchor="middle" class="badge-t">H2</text>
+
+  <path id="b1-h3" class="connector" d="M860 219 H900" stroke="#70bcc4" marker-end="url(#at)"/>
+  <circle class="packet" r="4.5" fill="#087e8b" opacity="0"><set attributeName="opacity" to="1" begin=".01s" fill="freeze"/><animateMotion dur="1.2s" repeatCount="indefinite" begin="-.6s"><mpath href="#b1-h3"/></animateMotion></circle>
+  <rect x="870" y="191" width="32" height="20" rx="4" fill="#087e8b"/><text x="886" y="205" text-anchor="middle" class="badge-t">H3</text>
+  <text x="886" y="242" text-anchor="middle" class="sm">:8080</text>
+
+  <path id="b1-h4" class="connector" d="M1186 219 H1226" stroke="#70bcc4" marker-end="url(#at)"/>
+  <circle class="packet" r="4.5" fill="#087e8b" opacity="0"><set attributeName="opacity" to="1" begin=".01s" fill="freeze"/><animateMotion dur="1.2s" repeatCount="indefinite" begin="-.9s"><mpath href="#b1-h4"/></animateMotion></circle>
+  <rect x="1196" y="191" width="32" height="20" rx="4" fill="#087e8b"/><text x="1212" y="205" text-anchor="middle" class="badge-t">H4</text>
+  <text x="1212" y="242" text-anchor="middle" class="sm">:443</text>
+
+  <!-- SNAKE CONNECTOR H5 -->
+  <path id="b1-h5" class="connector" d="M1384 292 V334 H210 V398" stroke="#70bcc4" marker-end="url(#at)"/>
+  <circle class="packet" r="5.5" fill="#087e8b" opacity="0"><set attributeName="opacity" to="1" begin=".01s" fill="freeze"/><animateMotion dur="3.0s" repeatCount="indefinite"><mpath href="#b1-h5"/></animateMotion></circle>
+  <rect x="525" y="321" width="510" height="26" rx="5" fill="#344250"/>
+  <text x="780" y="339" text-anchor="middle" class="badge-t">H5 · redlib HTTP :8923 (eBPF SocketLB)  |  other apps skip tartarust</text>
+
+  <!-- BAND 2: REDLIB GATE, TARTARUST DATA PLANE & PITS -->
+  <rect x="50" y="362" width="1500" height="386" rx="10" fill="#f3f6f8" stroke="#cbd6dd" stroke-width="1.8"/>
+  <text x="70" y="390" class="sec" fill="#344250">TALOS CLUSTER — REDLIB GATE, TARTARUST DATA PLANE &amp; UPSTREAM PITS (HOPS 5 TO 7)</text>
+
+  <rect x="70" y="410" width="282" height="314" rx="8" fill="#ffffff" stroke="#9fd3da" filter="url(#sh)"/>
+  <text x="88" y="442" class="h">Anubis (redlib PoW)</text>
+  <text x="88" y="466" class="mono">redlib namespace · :8923</text>
+  <text x="88" y="498" class="b">• 7d signed PoW pass cookie</text>
+  <text x="88" y="522" class="b">• Drops AI / bot scrapers</text>
+  <text x="88" y="546" class="b">• Reads CF-Connecting-IP</text>
+  <text x="88" y="570" class="b">• Receives gzip from injector</text>
+  <rect x="88" y="598" width="246" height="58" rx="6" fill="#dff4f6" stroke="#9fd3da"/>
+  <text x="100" y="622" class="mono">TARGET=http://tartarust</text>
+  <text x="100" y="642" class="mono">.tartarust.svc:8080</text>
+  <text x="88" y="688" class="sm">Cutover staged in separate PR</text>
+  <text x="88" y="707" class="sm">(other Anubis apps untouched)</text>
+
+  <rect x="424" y="410" width="540" height="314" rx="8" fill="#dff4f6" stroke="#087e8b" stroke-width="2" filter="url(#sh)"/>
+  <text x="444" y="440" class="h" style="fill:#065f69">tartarust — Data Plane (:8080)</text>
+  <text x="444" y="463" class="sm">Rust / Axum + Hyper · 2 HA replicas · lock-free RAM eval · 0 DB hops</text>
+
+  <rect x="444" y="478" width="500" height="70" rx="6" fill="#ffffff" stroke="#9fd3da"/>
+  <text x="458" y="502" class="hsm">1. ArcSwap&lt;CompiledPolicy&gt; (100% RAM)</text>
+  <text x="458" y="523" class="sm">IPv4/v6 CIDR · UTF-8 CF-IPCity · Accept-Lang · UA · Anubis hash</text>
+  <text x="458" y="540" class="sm">HMAC-signed sticky pit cookie (follows rotating /56) · TTL expiry</text>
+
+  <rect x="444" y="558" width="500" height="70" rx="6" fill="#ffffff" stroke="#9fd3da"/>
+  <text x="458" y="582" class="hsm">2. hosts.yaml Streaming Proxy (HTTP/1.1)</text>
+  <text x="458" y="603" class="sm">Fail-closed 503 on missing pit · optional delay_ms · 5s/30s timeouts</text>
+  <text x="458" y="620" class="sm">Zero HTML/gzip rewrite here (Nginx analytics-injector keeps Umami)</text>
+
+  <rect x="444" y="638" width="500" height="70" rx="6" fill="#ffffff" stroke="#9fd3da"/>
+  <text x="458" y="662" class="hsm">3. In-RAM Ring Buffer (2,000 events per pod)</text>
+  <text x="458" y="683" class="sm">Streams live metadata -&gt; LAN SSE Console + Prometheus /metrics</text>
+  <text x="458" y="700" class="sm">Stdout logs omit visitor IP/city/path; :8080 never serves admin routes</text>
+
+  <rect x="1084" y="410" width="446" height="68" rx="8" fill="#e1f3e8" stroke="#87c7a3" filter="url(#sh)"/>
+  <text x="1102" y="438" class="h" style="fill:#1f6440">Normal Backend: redlib (:8080)</text>
+  <text x="1102" y="462" class="b">2 pods + PDB · standard unfiltered experience</text>
+
+  <rect x="1084" y="492" width="446" height="68" rx="8" fill="#fff3df" stroke="#e7b95e" filter="url(#sh)"/>
+  <text x="1102" y="520" class="h" style="fill:#94620d">SFW Pit: redlib-sfw (:8080)</text>
+  <text x="1102" y="544" class="b">REDLIB_SFW_ONLY=on (cookie-lock patch pending in redlib)</text>
+
+  <rect x="1084" y="574" width="446" height="68" rx="8" fill="#fde8e8" stroke="#e4a6a6" filter="url(#sh)"/>
+  <text x="1102" y="602" class="h" style="fill:#a43b3b">Honeypots: iocaine / Decoy Pods</text>
+  <text x="1102" y="626" class="b">Future eBPF-caged pits (Cilium egressDeny, no cluster/NAS)</text>
+
+  <rect x="1084" y="656" width="446" height="68" rx="8" fill="#fde8e8" stroke="#dc5f5f" filter="url(#sh)"/>
+  <text x="1102" y="684" class="h" style="fill:#a43b3b">Ban / Stealth Reject (at tartarust)</text>
+  <text x="1102" y="708" class="b">403 / 418 / 429 / fake 200 · 0 Cloudflare WAF rules used</text>
+
+  <path id="b2-h6" class="connector" d="M352 567 H412" stroke="#087e8b" marker-end="url(#at)"/>
+  <circle class="packet" r="5" fill="#087e8b" opacity="0"><set attributeName="opacity" to="1" begin=".01s" fill="freeze"/><animateMotion dur="1.3s" repeatCount="indefinite"><mpath href="#b2-h6"/></animateMotion></circle>
+  <rect x="364" y="538" width="46" height="20" rx="4" fill="#087e8b"/><text x="387" y="552" text-anchor="middle" class="badge-t">H6</text>
+  <text x="387" y="588" text-anchor="middle" class="sm">:8080</text>
+  <text x="387" y="605" text-anchor="middle" class="sm">eBPF LB</text>
+
+  <path id="b2-7a" class="connector" d="M964 496 C1018 496 1018 444 1072 444" stroke="#68b68e" marker-end="url(#ag)"/>
+  <circle class="packet" r="4.5" fill="#2d8a5b" opacity="0"><set attributeName="opacity" to="1" begin=".01s" fill="freeze"/><animateMotion dur="1.8s" repeatCount="indefinite"><mpath href="#b2-7a"/></animateMotion></circle>
+  <text x="1024" y="438" text-anchor="middle" class="sm" style="fill:#2d8a5b;font-weight:700">H7a default</text>
+
+  <path id="b2-7b" class="connector" d="M964 536 C1018 536 1018 526 1072 526" stroke="#d8ad55" marker-end="url(#ay)"/>
+  <circle class="packet" r="4.5" fill="#c58a25" opacity="0"><set attributeName="opacity" to="1" begin=".01s" fill="freeze"/><animateMotion dur="1.8s" repeatCount="indefinite" begin="-.5s"><mpath href="#b2-7b"/></animateMotion></circle>
+  <text x="1024" y="518" text-anchor="middle" class="sm" style="fill:#a87012;font-weight:700">H7b route:sfw</text>
+
+  <path id="b2-7c" class="connector" d="M964 584 C1018 584 1018 608 1072 608" stroke="#dc8c8c" marker-end="url(#ar)"/>
+  <text x="1024" y="592" text-anchor="middle" class="sm" style="fill:#b54747;font-weight:700">H7c iocaine</text>
+
+  <path id="b2-7d" class="connector" d="M964 624 C1018 624 1018 690 1072 690" stroke="#dc5f5f" marker-end="url(#ar)"/>
+  <text x="1024" y="676" text-anchor="middle" class="sm" style="fill:#b54747;font-weight:700">H7d ban</text>
+
+  <!-- ARCSWAP WATCH BRIDGE -->
+  <path id="b3-arc" class="connector" d="M1360 838 V772 H694 V736" stroke="#087e8b" marker-end="url(#at)"/>
+  <circle class="packet" r="5" fill="#087e8b" opacity="0"><set attributeName="opacity" to="1" begin=".01s" fill="freeze"/><animateMotion dur="2.8s" repeatCount="indefinite"><mpath href="#b3-arc"/></animateMotion></circle>
+  <rect x="835" y="759" width="300" height="26" rx="5" fill="#dff4f6" stroke="#087e8b"/>
+  <text x="985" y="776" text-anchor="middle" class="mono">Secret watch -&gt; ArcSwap (0 restart)</text>
+
+  <!-- BAND 3: PRIVATE OPERATOR PLANE -->
+  <rect x="50" y="796" width="1500" height="220" rx="10" fill="#fdf8f8" stroke="#e4a6a6" stroke-width="1.8" stroke-dasharray="6 5"/>
+  <text x="70" y="822" class="sec" fill="#a43b3b">PRIVATE OPERATOR PLANE — LAN / TAILSCALE ONLY (ZERO LEAKS IN PUBLIC GIT)</text>
+
+  <rect x="70" y="838" width="306" height="156" rx="8" fill="#ffffff" stroke="#cbd6dd" filter="url(#sh)"/>
+  <text x="88" y="868" class="h">1. Umami (Discovery)</text>
+  <text x="88" y="892" class="mono">umami.vanillax.me</text>
+  <text x="88" y="920" class="b">Spot abusive traffic by city,</text>
+  <text x="88" y="942" class="b">OS, browser, and paths</text>
+  <text x="88" y="972" class="sm">2xx HTML tagged; 4xx bans skipped</text>
+
+  <rect x="430" y="838" width="310" height="156" rx="8" fill="#dff4f6" stroke="#9fd3da" filter="url(#sh)"/>
+  <text x="448" y="868" class="h">2. Cilium Gateway (LAN)</text>
+  <text x="448" y="892" class="mono">gateway-internal (.52)</text>
+  <text x="448" y="920" class="b">Cilium Envoy + L2 ARP</text>
+  <text x="448" y="942" class="b">Technitium / Tailscale DNS</text>
+  <text x="448" y="972" class="sm" style="fill:#a43b3b;font-weight:600">Only HTTPRoute for :8081 (https)</text>
+
+  <rect x="796" y="838" width="346" height="156" rx="8" fill="#fde8e8" stroke="#e4a6a6" filter="url(#sh)"/>
+  <text x="814" y="868" class="h" style="fill:#a43b3b">3. Web Console &amp; API (:8081)</text>
+  <text x="814" y="892" class="b">• Per-pod SSE Feed + Pod Label</text>
+  <text x="814" y="914" class="b">• CIDR-first Quick Pit + Simulator</text>
+  <text x="814" y="936" class="b">• Hermes API + Prometheus /metrics</text>
+  <rect x="814" y="952" width="310" height="28" rx="4" fill="#fff" stroke="#e4a6a6"/>
+  <text x="969" y="971" text-anchor="middle" class="sm" style="fill:#a43b3b;font-weight:600">Bearer auth: TARTARUST_WRITE_TOKEN</text>
+
+  <rect x="1192" y="838" width="338" height="156" rx="8" fill="#e9edf0" stroke="#9aa8b4" filter="url(#sh)"/>
+  <text x="1210" y="868" class="h">4. Private State (No PVC / DB)</text>
+  <text x="1210" y="892" class="mono-dark">Secret: tartarust-rules</text>
+  <text x="1210" y="920" class="b">• Unmanaged Secret (CAS PUT + 409 retry)</text>
+  <text x="1210" y="942" class="b">• RBAC scoped to tartarust-rules</text>
+  <text x="1210" y="968" class="sm">• HMAC + Token &lt;- 1Password ESO</text>
+
+  <path id="b3-o1" class="connector" d="M376 916 H418" stroke="#7b8995" marker-end="url(#ad)"/>
+  <rect x="387" y="890" width="30" height="20" rx="4" fill="#344250"/><text x="402" y="904" text-anchor="middle" class="badge-t">O1</text>
+
+  <path id="b3-o2" class="connector" d="M740 916 H784" stroke="#dc8c8c" marker-end="url(#ar)"/>
+  <circle class="packet" r="4.5" fill="#dc5f5f" opacity="0"><set attributeName="opacity" to="1" begin=".01s" fill="freeze"/><animateMotion dur="1.4s" repeatCount="indefinite"><mpath href="#b3-o2"/></animateMotion></circle>
+  <rect x="752" y="890" width="30" height="20" rx="4" fill="#dc5f5f"/><text x="767" y="904" text-anchor="middle" class="badge-t">O2</text>
+  <text x="767" y="938" text-anchor="middle" class="sm">:8081</text>
+
+  <path id="b3-o3" class="connector" d="M1142 916 H1180" stroke="#7b8995" marker-end="url(#ad)"/>
+  <rect x="1152" y="890" width="30" height="20" rx="4" fill="#344250"/><text x="1167" y="904" text-anchor="middle" class="badge-t">O3</text>
+
+  <!-- BAND 4: CILIUM CNI, AUTH & HA FOUNDATION -->
+  <rect x="50" y="1038" width="1500" height="158" rx="10" fill="#f3f6f8" stroke="#cbd6dd" stroke-width="1.8"/>
+  <text x="70" y="1066" class="sec" fill="#344250">CILIUM CNI, APP AUTH &amp; HA GUARANTEES (UNDERNEATH EVERY CLUSTER HOP)</text>
+
+  <rect x="70" y="1082" width="348" height="96" rx="8" fill="#ffffff" stroke="#9fd3da" filter="url(#sh)"/>
+  <text x="88" y="1112" class="hsm">eBPF SocketLB + VXLAN + BBR</text>
+  <text x="88" y="1136" class="sm">kubeProxyReplacement=true (0 iptables)</text>
+  <text x="88" y="1158" class="sm">Carries cluster Hops H3–H7 &amp; O2 in kernel</text>
+
+  <rect x="440" y="1082" width="348" height="96" rx="8" fill="#ffffff" stroke="#e4a6a6" filter="url(#sh)"/>
+  <text x="458" y="1112" class="hsm">App Auth + CiliumNetworkPolicy</text>
+  <text x="458" y="1136" class="sm">Bearer token guards :8081 /api/*</text>
+  <text x="458" y="1158" class="sm">CNP documents intended boundaries</text>
+
+  <rect x="810" y="1082" width="348" height="96" rx="8" fill="#ffffff" stroke="#87c7a3" filter="url(#sh)"/>
+  <text x="828" y="1112" class="hsm">Hubble eBPF Flow &amp; Drop UI</text>
+  <text x="828" y="1136" class="sm">Live in kube-system</text>
+  <text x="828" y="1158" class="sm">Audits flows before policy tightening</text>
+
+  <rect x="1180" y="1082" width="350" height="96" rx="8" fill="#ffffff" stroke="#e7b95e" filter="url(#sh)"/>
+  <text x="1198" y="1112" class="hsm">2-Replica Zero-Downtime HA</text>
+  <text x="1198" y="1136" class="sm">RollingUpdate maxUnavailable: 0 + PDB</text>
+  <text x="1198" y="1158" class="sm">5s preStop + SSE shutdown + fail-open boot</text>
+
+  <!-- BOTTOM INVARIANT BAR -->
+  <rect x="50" y="1214" width="1500" height="48" rx="6" fill="#17212b"/>
+  <text x="800" y="1244" text-anchor="middle" style="font:600 16.5px Inter,ui-sans-serif,system-ui,sans-serif;fill:#ffffff">Only redlib routes through tartarust. Nginx analytics-injector stays unchanged. Rules live in an unmanaged Secret off Git.</text>
+</svg>

@@ -1,0 +1,13 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: tartarust
+  namespace: tartarust
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: tartarust
+  podMetricsEndpoints:
+    - port: admin
+      path: /metrics
+      interval: 30s
