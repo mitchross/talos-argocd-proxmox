@@ -20,6 +20,7 @@ Two active lines fail the build on purpose. A model with a different served name
 | `qwen-qwen3.8-27b-fp8` | [Official FP8](https://huggingface.co/Qwen/Qwen3.8-27B-FP8) | Rollback. 29 GB. |
 | `huihui-qwen3.8-27b-abliterated-fp8` | [Abliterated FP8](https://huggingface.co/munekazu/Huihui-Qwen3.8-27B-abliterated-FP8) | Uncensored. 31 GB. Not booted on this image yet. |
 | `thinkingmachines-inkling-2-mini` | [Inkling 2 Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini) | ON. 20 GB. Serves `inkling-2-mini`. See below. |
+| `tech2wild-qwen4-35b-a3b-w4a16` | [Qwen4-35B-A3B W4A16 + FP8 n-gram](https://huggingface.co/Tech2wild/Qwen4-35B-A3B-W4A16-FP8PLE) | Parked and prestaged. 46 GB. Serves `qwen4-35b-a3b`. See below. |
 
 To add a model, copy a folder. Then pin the new repo revision and file checksums in its `manifest-patch.yaml`.
 
@@ -31,19 +32,8 @@ It swaps the image to `ghcr.io/noonghunna/vllm-inkling-club3090:r2`, a community
 and replaces every flag and env var. Changes from the compose: TP=2 with `--disable-custom-all-reduce` always on (no NVLink),
 our offline env, and its own compile-cache folders so Qwen's stay for a rollback.
 
-Three extra Sync hooks in `prestage-inkling-jobs.yaml` staged it before the swap without touching the GPUs:
-
-| Job | Wave | Does |
-|---|---|---|
-| `vllm-prestage-inkling-download` | -1 | Downloads the 20 GB checkpoint to the NAS and verifies it. |
-| `vllm-prestage-inkling-sync` | 0 | Copies it to the GPU node's NVMe and writes `.verified-manifest`. |
-| `vllm-inkling-preflight` | 0 | Pulls the 10 GB image to the GPU node. With no GPU, it parses our flags with the image's own `vllm serve` parser and renders a chat with one tool from the staged tokenizer. |
-
-They read `vllm-prestage`, not `vllm-scripts`, so the serving pod keeps its spec and does not restart.
-The download and copy hooks run `scripts/prestage_cache.py`, which runs `model_cache.py` but fsyncs and drops the page cache every 256 MiB:
-a single 19.5 GB file streamed to NFS otherwise fills a 1 GiB hook's memory limit with dirty page cache and gets OOMKilled.
-The component's manifest and the `vllm-prestage` copy are the same file, so at the swap the marker already matches and nothing is copied again.
-`tiktoken/tokenizer.model` is left out because `model_cache.py` takes flat names only; the preflight shows whether `tokenizer.json` is enough.
+It was staged before the swap by the same Sync hooks that now stage Qwen4 (see [Qwen4-35B-A3B](#qwen4-35b-a3b-parked)).
+`tiktoken/tokenizer.model` is left out because `model_cache.py` takes flat names only; `tokenizer.json` was enough.
 
 ### Inkling settings for clients
 
@@ -63,6 +53,45 @@ Rollback to Qwen: flip the picker back to the INT4 line, point the LiteLLM `inkl
 `openai/qwen3.8-27b` (or revert the PRs that moved clients), and restore Qwen's classifier settings.
 Qwen's image, weights and compile cache stay on the node.
 To remove the parked hooks, revert the PR that added them; the files on the NAS and NVMe stay until deleted by hand.
+
+## Qwen4-35B-A3B (parked)
+
+The `tech2wild-qwen4-35b-a3b-w4a16` component runs tonyd2wild's
+[2x 3090 recipe](https://github.com/tonyd2wild/Qwen4-35B-A3B-RTX3090) tier 5 (no NVLink, MTP=1, BF16 KV, 262K):
+stock `vllm/vllm-openai:qwen4` (vLLM `f247de72`, the unmerged PR vllm#71659) pinned by digest,
+and [Tech2wild/Qwen4-35B-A3B-W4A16-FP8PLE](https://huggingface.co/Tech2wild/Qwen4-35B-A3B-W4A16-FP8PLE): INT4 experts,
+Qwen's FP8 n-gram table byte for byte, BF16 for the rest. Qwen's own FP8 build is 60 GB and does not fit 2x 24 GB.
+
+Three Sync hooks in `prestage-qwen4-jobs.yaml` stage it while Inkling serves, without touching the GPUs:
+
+| Job | Wave | Does |
+|---|---|---|
+| `vllm-prestage-qwen4-download` | -1 | Downloads the 46 GB checkpoint (45 files) to the NAS and verifies each SHA-256. |
+| `vllm-prestage-qwen4-sync` | 0 | Copies it to the GPU node's NVMe and writes `.verified-manifest`. |
+| `vllm-qwen4-preflight` | 0 | Pulls the 10 GB image to the GPU node. With no GPU, it parses our flags with the image's own `vllm serve` parser and renders a chat with one tool at every OpenAI effort from the staged tokenizer. |
+
+They read `vllm-prestage`, not `vllm-scripts`, so the serving pod keeps its spec and does not restart.
+The download and copy hooks run `scripts/prestage_cache.py`, which runs `model_cache.py` but fsyncs and drops the page cache every 256 MiB:
+a big file streamed to NFS otherwise fills a 1 GiB hook's memory limit with dirty page cache and gets OOMKilled.
+The component's manifest and the `vllm-prestage` copy are the same file, so at the swap the marker already matches and nothing is copied again.
+The `tokenizer-compat/` folder and repo extras (READMEs, LICENSE, quantization log, detector script) are left out: flat names only, and vLLM does not read them.
+
+Flags that differ from Inkling:
+
+| Flag | Why |
+|---|---|
+| `--engram-config.disk_offload true` | The 20.5 GB n-gram table stays in the NVMe files and vLLM reads the rows each step needs, instead of holding it in pod RAM (64 GiB limit). |
+| `--gpu-memory-utilization 0.94` | The recipe value: a 386K-token BF16 KV pool, peak 22.4 of 24 GiB per card with a 250K request. |
+| `--speculative-config` MTP, 1 token | Fastest without NVLink: 151 tok/s at 1 stream vs 147 at MTP=3 and 113 with MTP off. |
+| `--reasoning-effort-map` | Qwen4 knows only `xhigh`, `high`, `low` and `off` and rejects anything else; this maps top-level `minimal`/`medium`/`max`. |
+| `--trust-remote-code` | The tokenizer is `tokenization_qwen4.py` from the checkpoint, pinned by SHA-256. |
+
+Effort set in `chat_template_kwargs` is not mapped: `minimal` or `medium` there returns an error on Qwen4.
+Clients must send `low`, `high`, `xhigh` or `off` there (`low` and `high` work on Inkling too) before the swap.
+
+To swap, flip the picker line and point every LiteLLM route on `vllm-service` (the `inkling-2-mini*` and `qwen3.8-27b*`
+aliases and `pi-classifier`) at `openai/qwen4-35b-a3b` in the same PR; the picker test checks them all.
+Rollback is the reverse; Inkling's image, weights and compile cache stay on the node.
 
 ## How to reach it
 

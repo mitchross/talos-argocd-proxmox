@@ -6,6 +6,7 @@ on:
       - 'scripts/tests/test_vllm_model_cache.py'
       - 'scripts/tests/test_vllm_model_picker.py'
       - 'scripts/tests/test_vllm_model_prestage.py'
+      - 'my-apps/ai/litellm/config.yaml'
       - '.github/workflows/vllm-model-cache-tests.yml'
   push:
     branches: [main]
@@ -14,6 +15,7 @@ on:
       - 'scripts/tests/test_vllm_model_cache.py'
       - 'scripts/tests/test_vllm_model_picker.py'
       - 'scripts/tests/test_vllm_model_prestage.py'
+      - 'my-apps/ai/litellm/config.yaml'
       - '.github/workflows/vllm-model-cache-tests.yml'
 permissions:
   contents: read

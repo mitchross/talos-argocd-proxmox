@@ -1,4 +1,4 @@
-"""Static contract for the vLLM model picker and the parked Inkling prestage hooks."""
+"""Static contract for the vLLM model picker and the parked Qwen4 prestage hooks."""
 import argparse
 import importlib.util
 import io
@@ -14,6 +14,10 @@ import yaml
 
 APP = Path(__file__).resolve().parents[2] / 'my-apps/ai/vllm'
 INKLING = APP / 'models/thinkingmachines-inkling-2-mini'
+QWEN4 = APP / 'models/tech2wild-qwen4-35b-a3b-w4a16'
+PRESTAGE_JSON = '/opt/prestage/qwen4-35b-a3b.json'
+# Qwen4 knows only these efforts (encoding_qwen4.py SUPPORTED_REASONING_EFFORTS).
+QWEN4_EFFORTS = {'xhigh', 'high', 'low', 'off'}
 PLACEHOLDER = '/models/SET-BY-MODEL-COMPONENT'
 
 
@@ -53,19 +57,31 @@ class ModelPickerTests(unittest.TestCase):
         self.assertEqual(self.generators['vllm-scripts']['files'], ['scripts/model_cache.py'])
 
 
-class InklingPrestageTests(unittest.TestCase):
+def active_component():
+    kustomization = yaml.safe_load((APP / 'kustomization.yaml').read_text())
+    return APP / kustomization['components'][0]
+
+
+def replaced(component_dir, path):
+    return next(op['value'] for op in deployment_ops(component_dir) if op['op'] == 'replace' and op['path'] == path)
+
+
+class Qwen4PrestageTests(unittest.TestCase):
     def setUp(self):
-        self.ops = {(op['op'], op['path']): op.get('value') for op in deployment_ops(INKLING)}
-        self.jobs = {j['metadata']['name']: j for j in load_all(APP / 'prestage-inkling-jobs.yaml')}
-        self.manifest = json.loads((INKLING / 'model-manifest.json').read_text())
+        self.ops = {(op['op'], op['path']): op.get('value') for op in deployment_ops(QWEN4)}
+        self.jobs = {j['metadata']['name']: j for j in load_all(APP / 'prestage-qwen4-jobs.yaml')}
+        self.manifest = json.loads((QWEN4 / 'model-manifest.json').read_text())
         kustomization = yaml.safe_load((APP / 'kustomization.yaml').read_text())
         self.prestage = next(g for g in kustomization['configMapGenerator'] if g['name'] == 'vllm-prestage')
 
     def test_prestage_ships_the_component_manifest_byte_for_byte(self):
-        self.assertIn('inkling-2-mini.json=models/thinkingmachines-inkling-2-mini/model-manifest.json',
+        self.assertIn('qwen4-35b-a3b.json=models/tech2wild-qwen4-35b-a3b-w4a16/model-manifest.json',
                       self.prestage['files'])
-        patch = yaml.safe_load((INKLING / 'manifest-patch.yaml').read_text())
-        self.assertEqual(patch['data']['model-manifest.json'], (INKLING / 'model-manifest.json').read_text())
+        for component_dir in (INKLING, QWEN4):
+            with self.subTest(component_dir.name):
+                patch = yaml.safe_load((component_dir / 'manifest-patch.yaml').read_text())
+                self.assertEqual(patch['data']['model-manifest.json'],
+                                 (component_dir / 'model-manifest.json').read_text())
 
     def test_manifest_is_flat_pinned_and_matches_the_served_path(self):
         self.assertRegex(self.manifest['revision'], r'^[0-9a-f]{40}$')
@@ -77,7 +93,7 @@ class InklingPrestageTests(unittest.TestCase):
         self.assertEqual(args[0], '/models/' + self.manifest['directory'])
 
     def test_preflight_runs_the_component_image_and_flags(self):
-        container = self.jobs['vllm-inkling-preflight']['spec']['template']['spec']['containers'][0]
+        container = self.jobs['vllm-qwen4-preflight']['spec']['template']['spec']['containers'][0]
         self.assertEqual(container['image'], self.ops[('replace', '/spec/template/spec/containers/0/image')])
         self.assertEqual(container['args'], self.ops[('replace', '/spec/template/spec/containers/0/args')])
         self.assertIn('@sha256:', container['image'])
@@ -99,7 +115,7 @@ class InklingPrestageTests(unittest.TestCase):
             for c in spec.get('initContainers', []) + spec['containers']:
                 if re.search(r'(model|prestage)_cache\.py', ' '.join(c.get('command', []))):
                     with self.subTest(f'{name}/{c["name"]}'):
-                        self.assertIn('/opt/prestage/inkling-2-mini.json', c['command'])
+                        self.assertIn(PRESTAGE_JSON, c['command'])
 
     def test_hooks_mount_nothing_from_a_later_wave(self):
         # #3948: a wave -1 hook mounting a wave 0 PVC hung the whole sync.
@@ -119,28 +135,45 @@ class InklingPrestageTests(unittest.TestCase):
                 with self.subTest(f'{name}/{key[1]}'):
                     self.assertLessEqual(wave[key], hook_wave)
 
-    def test_litellm_routes_match_the_component_and_local_never_falls_back(self):
+    def test_litellm_routes_match_the_active_component_and_local_never_falls_back(self):
         config = yaml.safe_load((APP.parent / 'litellm/config.yaml').read_text())
-        args = self.ops[('replace', '/spec/template/spec/containers/0/args')]
+        args = replaced(active_component(), '/spec/template/spec/containers/0/args')
         for name in ('inkling-2-mini', 'inkling-2-mini-local', 'inkling-2-mini-auto'):
             route = next(m for m in config['model_list'] if m['model_name'] == name)['litellm_params']
             self.assertEqual(route['model'], 'openai/' + args[args.index('--served-model-name') + 1])
             self.assertEqual(route['api_base'], 'http://vllm-service.vllm.svc.cluster.local:8080/v1')
             self.assertEqual(route['max_parallel_requests'], int(args[args.index('--max-num-seqs') + 1]))
             self.assertNotIn('extra_body', route)  # Qwen's enable_thinking/samplers do not apply
+        # Aliases and helpers (qwen3.8-27b*, pi-classifier) must follow the swap too, or they 404.
+        served = 'openai/' + args[args.index('--served-model-name') + 1]
+        for m in config['model_list']:
+            if m['litellm_params'].get('api_base', '').startswith('http://vllm-service.vllm.'):
+                with self.subTest(m['model_name']):
+                    self.assertEqual(m['litellm_params']['model'], served)
         settings = config['router_settings']
         for rule in settings['fallbacks'] + settings['context_window_fallbacks']:
             self.assertNotIn('inkling-2-mini-local', rule)
 
-    def test_qwen_compile_cache_is_left_alone(self):
-        self.assertEqual(self.ops[('replace', '/spec/template/spec/containers/0/volumeMounts/2/subPath')],
-                         'inkling/torch_compile')
-        self.assertEqual(self.ops[('replace', '/spec/template/spec/containers/0/volumeMounts/3/subPath')],
-                         'inkling/triton')
+    def test_other_models_compile_caches_are_left_alone(self):
+        for component_dir, prefix in ((INKLING, 'inkling'), (QWEN4, 'qwen4')):
+            with self.subTest(component_dir.name):
+                self.assertEqual(replaced(component_dir, '/spec/template/spec/containers/0/volumeMounts/2/subPath'),
+                                 f'{prefix}/torch_compile')
+                self.assertEqual(replaced(component_dir, '/spec/template/spec/containers/0/volumeMounts/3/subPath'),
+                                 f'{prefix}/triton')
+
+    def test_every_openai_effort_reaches_one_qwen4_knows(self):
+        # Top-level efforts go through --reasoning-effort-map; chat_template_kwargs efforts do not, see the README.
+        module, _ = Qwen4PreflightScriptTests().load(None)
+        args = self.ops[('replace', '/spec/template/spec/containers/0/args')]
+        effort_map = json.loads(args[args.index('--reasoning-effort-map') + 1])
+        for requested in module.OPENAI_EFFORTS:
+            with self.subTest(requested):
+                self.assertIn(module.effective_effort(requested, effort_map)[1], QWEN4_EFFORTS)
 
 
-class InklingPreflightScriptTests(unittest.TestCase):
-    """Runs inkling_preflight.py against stub vLLM modules that behave like a GPU-less node."""
+class Qwen4PreflightScriptTests(unittest.TestCase):
+    """Runs qwen4_preflight.py against stub vLLM modules that behave like a GPU-less node."""
 
     def load(self, make_arg_parser):
         platform = types.SimpleNamespace(device_type='')
@@ -156,7 +189,7 @@ class InklingPreflightScriptTests(unittest.TestCase):
             'vllm.utils.argparse_utils': types.SimpleNamespace(FlexibleArgumentParser=lambda **kw: None),
         }
         with patch.dict(sys.modules, stubs):
-            spec = importlib.util.spec_from_file_location('inkling_preflight', APP / 'scripts/inkling_preflight.py')
+            spec = importlib.util.spec_from_file_location('qwen4_preflight', APP / 'scripts/qwen4_preflight.py')
             module = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(module)
         return module, platform

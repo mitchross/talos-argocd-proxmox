@@ -12,7 +12,7 @@ resources:
   - download-pvc.yaml
   - download-model-job.yaml
   - cache-sync-job.yaml
-  - prestage-inkling-jobs.yaml
+  - prestage-qwen4-jobs.yaml
   - deployment.yaml
   - service.yaml
   - httproute.yaml
@@ -22,12 +22,13 @@ replicas:
   - name: vllm-server
     count: 1
 
-# Model picker: exactly ONE line active. Qwen lines serve qwen3.8-27b; Inkling serves inkling-2-mini.
+# Model picker: exactly ONE line active. Qwen3.8 lines serve qwen3.8-27b; Inkling inkling-2-mini; Qwen4 qwen4-35b-a3b.
 components:
   # - models/frozenlock-qwen3.8-27b-int4-autoround    # OFF — INT4 W4A8 (default; revert the Inkling swap PR to restore)
   # - models/qwen-qwen3.8-27b-fp8                    # OFF — official FP8
   # - models/huihui-qwen3.8-27b-abliterated-fp8      # OFF — abliterated FP8
   - models/thinkingmachines-inkling-2-mini           # ON  — Inkling 2 Mini test, club-3090 image (README: swap)
+  # - models/tech2wild-qwen4-35b-a3b-w4a16          # OFF — Qwen4-35B-A3B W4A16, parked and prestaged (README: Qwen4)
 
 configMapGenerator:
   - name: vllm-scripts
@@ -36,11 +37,11 @@ configMapGenerator:
     options:
       annotations:
         argocd.argoproj.io/sync-wave: "-2"
-  # Inkling's weights and image check, staged while parked. Never fold into vllm-scripts: a new hash restarts vLLM.
+  # Qwen4's weights and image check, staged while parked. Never fold into vllm-scripts: a new hash restarts vLLM.
   - name: vllm-prestage
     files:
-      - inkling-2-mini.json=models/thinkingmachines-inkling-2-mini/model-manifest.json
-      - scripts/inkling_preflight.py
+      - qwen4-35b-a3b.json=models/tech2wild-qwen4-35b-a3b-w4a16/model-manifest.json
+      - scripts/qwen4_preflight.py
       - scripts/prestage_cache.py
     options:
       annotations:
