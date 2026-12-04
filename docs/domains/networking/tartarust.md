@@ -22,7 +22,7 @@ The 2,000-event ring buffer, SSE live feed, and per-rule hit counts are local to
 
 From `v0.1.3`, TartaRUST gives every browser a visitor ID so one person can be followed across IP changes.
 
-- Each page load without a valid cookie gets `_v=1.<id>.<mac>` (HttpOnly, signed with the HMAC key). The ID is 8 base32 characters.
+- Each page load without a valid cookie gets `_v=1.<id>.<mac>` (HttpOnly, Secure, 365 days, signed with the HMAC key). The ID is 8 base32 characters.
 - Page responses also carry the ID in an `x-visitor-id` header. The `analytics-injector` copies it into the Umami script tag as `data-distinct-id` and strips the header, so the browser never sees it.
 - Rules can match `visitor_ids`. A match lasts until the visitor clears cookies.
 - The console's **Visitors** tab lists one row per visitor (page views only) with **Pit** and **Release**. `https://tartarust.vanillax.me/?visitor=<id>` opens that visitor ready to pit.
