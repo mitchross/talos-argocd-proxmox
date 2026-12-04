@@ -1,0 +1,6 @@
+# Public-safe host and pit service mappings only. Private rules live in the unmanaged K8s Secret.
+hosts:
+  redlib.vanillax.me:
+    default: http://redlib.redlib.svc.cluster.local:8080
+    pits:
+      sfw: http://redlib-sfw.redlib.svc.cluster.local:8080

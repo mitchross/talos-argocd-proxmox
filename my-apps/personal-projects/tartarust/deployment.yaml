@@ -1,0 +1,123 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tartarust
+  namespace: tartarust
+  labels:
+    app.kubernetes.io/name: tartarust
+spec:
+  replicas: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: tartarust
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: tartarust
+    spec:
+      serviceAccountName: tartarust
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: DoNotSchedule
+          nodeTaintsPolicy: Honor
+          matchLabelKeys: [pod-template-hash]
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: tartarust
+      tolerations:
+        - key: node.vanillax.dev/link
+          operator: Equal
+          value: wifi
+          effect: NoSchedule
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: tartarust
+          image: registry.vanillax.me/tartarust/tartarust:v0.1.2@sha256:b65217f8451fe7108ac552004d401fe1db80d48e185e321405d30377e1f3e377
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: TARTARUST_PROXY_BIND
+              value: "0.0.0.0:8080"
+            - name: TARTARUST_ADMIN_BIND
+              value: "0.0.0.0:8081"
+            - name: TARTARUST_HOSTS_FILE
+              value: "/config/hosts.yaml"
+            - name: TARTARUST_STORE
+              value: "k8s-secret"
+            - name: TARTARUST_K8S_NAMESPACE
+              value: "tartarust"
+            - name: TARTARUST_K8S_SECRET_NAME
+              value: "tartarust-rules"
+            - name: TARTARUST_REAL_IP_HEADER
+              value: "CF-Connecting-IP"
+            - name: RUST_LOG
+              value: "tartarust=info"
+            # Required so sticky cookies validate identically across both replicas.
+            - name: TARTARUST_HMAC_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: tartarust-secrets
+                  key: TARTARUST_HMAC_KEY
+                  optional: false
+            # Enforces Bearer auth on all :8081 /api/* routes regardless of cluster network policy.
+            - name: TARTARUST_WRITE_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: tartarust-secrets
+                  key: TARTARUST_WRITE_TOKEN
+                  optional: false
+          ports:
+            - name: http
+              containerPort: 8080
+            - name: admin
+              containerPort: 8081
+          lifecycle:
+            # Drain in-flight Service traffic while Cilium removes this endpoint before SIGTERM.
+            preStop:
+              exec:
+                command: ["/bin/sleep", "5"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: admin
+            initialDelaySeconds: 2
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: admin
+            initialDelaySeconds: 5
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 25m
+              memory: 32Mi
+            limits:
+              memory: 256Mi
+          volumeMounts:
+            - name: hosts
+              mountPath: /config
+              readOnly: true
+      volumes:
+        - name: hosts
+          configMap:
+            name: tartarust-hosts
