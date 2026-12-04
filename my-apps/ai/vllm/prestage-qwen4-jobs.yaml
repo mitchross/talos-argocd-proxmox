@@ -1,9 +1,9 @@
-# Stage Inkling 2 Mini while Qwen serves: NAS download, NVMe copy and a CPU-only image check.
+# Stage Qwen4-35B-A3B while Inkling serves: NAS download, NVMe copy and a CPU-only image check.
 # None of these Jobs requests a GPU, and each mounts only objects from an earlier or the same wave.
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: vllm-prestage-inkling-download
+  name: vllm-prestage-qwen4-download
   namespace: vllm
   annotations:
     argocd.argoproj.io/hook: Sync
@@ -26,7 +26,7 @@ spec:
             - /opt/prestage/prestage_cache.py
             - download
             - --manifest
-            - /opt/prestage/inkling-2-mini.json
+            - /opt/prestage/qwen4-35b-a3b.json
           resources:
             requests:
               cpu: 250m
@@ -58,7 +58,7 @@ spec:
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: vllm-prestage-inkling-sync
+  name: vllm-prestage-qwen4-sync
   namespace: vllm
   annotations:
     argocd.argoproj.io/hook: Sync
@@ -85,7 +85,7 @@ spec:
             - /opt/prestage/prestage_cache.py
             - sync
             - --manifest
-            - /opt/prestage/inkling-2-mini.json
+            - /opt/prestage/qwen4-35b-a3b.json
             - --target
             - /dst
           resources:
@@ -123,11 +123,11 @@ spec:
           persistentVolumeClaim:
             claimName: ai-model-cache-vllm
 ---
-# Pulls the 10 GB Inkling image onto the GPU node and checks flags and tokenizer with no GPU attached.
+# Pulls the 10 GB vllm-openai:qwen4 image onto the GPU node and checks flags and tokenizer with no GPU attached.
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: vllm-inkling-preflight
+  name: vllm-qwen4-preflight
   namespace: vllm
   annotations:
     argocd.argoproj.io/hook: Sync
@@ -157,7 +157,7 @@ spec:
             - /opt/repo-scripts/model_cache.py
             - wait
             - --manifest
-            - /opt/prestage/inkling-2-mini.json
+            - /opt/prestage/qwen4-35b-a3b.json
           resources:
             requests: { cpu: 10m, memory: 16Mi }
             limits: { memory: 128Mi }
@@ -174,42 +174,48 @@ spec:
               readOnly: true
       containers:
         - name: preflight
-          # Keep equal to the image in models/thinkingmachines-inkling-2-mini (tested).
-          image: ghcr.io/noonghunna/vllm-inkling-club3090:r2@sha256:80afbe992065e8d1e6e91079c23e72e9cd1ffe15a0e005731aac97bc0c9fe275
+          # Keep equal to the image in models/tech2wild-qwen4-35b-a3b-w4a16 (tested).
+          image: vllm/vllm-openai:qwen4@sha256:63a160daa7b2c7eac713d2097c6d84d52d4ccf9a935788acdd610a563d39d286
           imagePullPolicy: IfNotPresent
           command:
             - python3
-            - /opt/prestage/inkling_preflight.py
+            - /opt/prestage/qwen4_preflight.py
           # Keep equal to the component's vLLM args (tested).
           args:
-            - /models/Inkling-2-Mini-ed40e7da625f
+            - /models/Qwen4-35B-A3B-W4A16-FP8PLE-ee8dacf40c7a
             - --served-model-name
-            - inkling-2-mini
+            - qwen4-35b-a3b
             - --host
             - 0.0.0.0
             - --port
             - "8000"
+            - --trust-remote-code
             - --tensor-parallel-size
             - "2"
             - --disable-custom-all-reduce
+            - --engram-config.disk_offload
+            - "true"
             - --max-model-len
             - "262144"
             - --gpu-memory-utilization
-            - "0.90"
-            - --no-enable-extensible-kv-cache
+            - "0.94"
             - --max-num-seqs
             - "8"
             - --kv-cache-dtype
             - auto
+            - --limit-mm-per-prompt
+            - '{"image":4,"video":0}'
             - --enable-auto-tool-choice
             - --tool-call-parser
-            - inkling
+            - qwen4
             - --reasoning-parser
-            - inkling
+            - qwen4
             - --speculative-config
-            - '{"method":"dspark","num_speculative_tokens":7,"draft_sample_method":"probabilistic"}'
-            - --default-chat-template-kwargs
-            - '{"reasoning_effort":"high"}'
+            - '{"method":"mtp","num_speculative_tokens":1,"index_share_for_mtp_iteration":true}'
+            - --reasoning-effort-map
+            - '{"minimal":"low","medium":"high","max":"xhigh"}'
+            - --enable-prompt-tokens-details
+            - --enable-force-include-usage
           env:
             - name: NVIDIA_VISIBLE_DEVICES
               value: void
