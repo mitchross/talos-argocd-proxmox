@@ -41,7 +41,7 @@ stored in the database.
 | Vision | Native encoder |
 
 Inkling always reasons; the server and this client default to **high** effort.
-`reasoning-policy-filter.py` sends `chat_template_kwargs.reasoning_effort` as
+`functions/reasoning-policy-filter.py` sends `chat_template_kwargs.reasoning_effort` as
 minimal, low, medium or high. WebUI's off/none map to minimal (Inkling has no
 off switch), xhigh/max map to high, and unknown efforts fail instead of
 silently changing modes. Qwen's `enable_thinking`/`preserve_thinking` kwargs are

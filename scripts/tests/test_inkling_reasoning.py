@@ -10,7 +10,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 spec = importlib.util.spec_from_file_location(
-    'reasoning_filter', ROOT / 'my-apps/ai/open-webui/reasoning-policy-filter.py')
+    'reasoning_filter', ROOT / 'my-apps/ai/open-webui/functions/reasoning-policy-filter.py')
 module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
 SAMPLER = dict(temperature=1.0, top_p=0.95, top_k=20, min_p=0.0,
