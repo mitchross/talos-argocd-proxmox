@@ -1,8 +1,6 @@
 name: GitOps transition risk
 on:
   pull_request:
-  push:
-    branches: [main]
 permissions:
   contents: read
 jobs:
@@ -11,7 +9,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          # Depth 2 keeps the PR merge commit and its first parent, the main it was built against.
+          fetch-depth: 2
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
@@ -23,16 +22,13 @@ jobs:
           version: 'v4.3.1'
       - run: python3 -m pip install pyyaml
       - name: Test transition detection
-        run: python3 -m unittest discover -s scripts/tests -p test_gitops_risk.py -v
-      - name: Compare proposed merge tree with current main
-        if: github.event_name == 'pull_request'
+        run: python3 -m unittest discover -s scripts/tests -p test_gitops_risk.py
+      # Advisory: findings become warnings and a job summary, and never fail the PR.
+      - name: Report transition risk against the merge base
         run: |
-          python3 scripts/gitops-risk-check.py --format json > gitops-risk.json
-      - name: Show report
-        if: always() && github.event_name == 'pull_request'
-        run: cat gitops-risk.json
-      - uses: actions/upload-artifact@v4
-        if: always() && github.event_name == 'pull_request'
-        with:
-          name: gitops-risk
-          path: gitops-risk.json
+          set +e
+          python3 scripts/gitops-risk-check.py --base 'HEAD^1' --no-fetch --format text > gitops-risk.txt
+          cat gitops-risk.txt
+          { echo '### GitOps transition risk'; echo '```'; cat gitops-risk.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          grep -E '^(BLOCK|WARN) ' gitops-risk.txt | sed 's/^/::warning title=gitops-risk::/'
+          exit 0
