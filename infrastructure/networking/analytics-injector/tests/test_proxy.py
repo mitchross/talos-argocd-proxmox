@@ -75,7 +75,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("X-Origin-SNI", getattr(self.connection, "sni", ""))
         self.send_header("X-Origin-URI", self.path)
         if self.path == "/visitor":
-            self.send_header("X-Visitor-Id", "k3f9x2ab")
+            self.send_header("X-Visitor-Id", "k3f7x2ab")
         elif self.path == "/visitor-bad":
             self.send_header("X-Visitor-Id", 'x"><script>alert(1)</script>')
         for cookie in self.send_header_later:
@@ -203,7 +203,7 @@ class ProxyTest(unittest.TestCase):
         r = self.request("/visitor")
         body = r.read()
         self.assertEqual(body.count(MARKER), 1)
-        self.assertIn(b'data-do-not-track="true" data-distinct-id="k3f9x2ab"></script>', body)
+        self.assertIn(b'data-do-not-track="true" data-distinct-id="k3f7x2ab"></script>', body)
         self.assertIsNone(r.getheader("X-Visitor-Id"))
 
     def test_malformed_or_missing_visitor_id_adds_no_attribute(self):
