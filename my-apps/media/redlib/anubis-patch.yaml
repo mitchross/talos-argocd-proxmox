@@ -1,0 +1,31 @@
+# App-specific overrides for the shared my-apps/common/anubis Component.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: anubis
+spec:
+  template:
+    spec:
+      tolerations:
+        - key: node.vanillax.dev/link
+          operator: Equal
+          value: wifi
+          effect: NoSchedule
+      containers:
+        - name: anubis
+          env:
+            - name: TARGET
+              value: "http://redlib:8080"
+            - name: REDIRECT_DOMAINS
+              value: "redlib.vanillax.me"
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: anubis-key
+spec:
+  data:
+    - secretKey: ED25519_PRIVATE_KEY_HEX
+      remoteRef:
+        key: anubis
+        property: redlib_ed25519_key_hex

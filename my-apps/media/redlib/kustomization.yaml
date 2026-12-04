@@ -1,52 +1,29 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
+namespace: redlib
+
 resources:
-- vpa.yaml
-- deployment.yaml
-- pdb.yaml
-- sfw-deployment.yaml
-- sfw-service.yaml
-- sfw-vpa.yaml
-- anubis-policy-externalsecret.yaml
-- anubis-key-externalsecret.yaml
-- service.yaml
-- httproute.yaml
-- ns.yaml
-- anubis-deployment.yaml
-- anubis-service.yaml
-- anubis-vpa.yaml
-- anubis-podmonitor.yaml
+  - ns.yaml
+  - httproute.yaml
+  - app/deployment.yaml
+  - app/service.yaml
+  - app/pdb.yaml
+  - app/vpa.yaml
+  - sfw/deployment.yaml
+  - sfw/service.yaml
+  - sfw/vpa.yaml
+
+components:
+  - ../../common/anubis
+
+patches:
+  - path: anubis-patch.yaml
 
 configMapGenerator:
   - name: redlib-env
     envs:
-      - redlib-env.env
+      - app/redlib-env.env
   - name: redlib-sfw-env
     envs:
-      - redlib-sfw-env.env
-  # ESO renders this template into the anubis-policy Secret; the hash suffix rolls Anubis.
-  - name: anubis-policy-template
-    options:
-      annotations:
-        argocd.argoproj.io/sync-wave: "-1"
-    files:
-      - botPolicy.yaml=anubis-policy.yaml
-
-configurations:
-  - kustomizeconfig.yaml
-replacements:
-  - source:
-      kind: ConfigMap
-      name: anubis-policy-template
-      fieldPath: metadata.name
-    targets:
-      - select:
-          kind: Deployment
-          name: anubis
-        fieldPaths:
-          - spec.template.metadata.annotations.anubis-policy-revision
-        options:
-          create: true
-
-namespace: redlib
+      - sfw/redlib-sfw-env.env
