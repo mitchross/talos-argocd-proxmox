@@ -155,8 +155,8 @@ moa:
         model: claude-opus-5-5
         reasoning_effort: medium
 
-# Small internal helper calls run on local Inkling (LiteLLM, no cloud fallback) instead of Opus.
-# Inkling reads effort only from chat_template_kwargs and always thinks; low effort leaves room for the answer.
+# Small internal helper calls run on the local model (LiteLLM inkling-2-mini-local, now Qwen4-35B-A3B) instead of Opus.
+# Qwen4 reads xhigh/high/low/off in chat_template_kwargs; titles need no thinking.
 # Compression and the approval classifier stay on the main model on purpose.
 # background_review (the post-turn memory/skill review fork) runs on Codex: it was ~$75/week of Opus.
 auxiliary:
@@ -168,31 +168,31 @@ auxiliary:
     model: inkling-2-mini-local
     extra_body:
       chat_template_kwargs:
-        reasoning_effort: minimal
+        reasoning_effort: "off"
   skills_hub:
     provider: litellm
     model: inkling-2-mini-local
     extra_body:
       chat_template_kwargs:
-        reasoning_effort: low
+        reasoning_effort: "off"
   mcp:
     provider: litellm
     model: inkling-2-mini-local
     extra_body:
       chat_template_kwargs:
-        reasoning_effort: low
+        reasoning_effort: "off"
   triage_specifier:
     provider: litellm
     model: inkling-2-mini-local
     extra_body:
       chat_template_kwargs:
-        reasoning_effort: low
+        reasoning_effort: "off"
   kanban_decomposer:
     provider: litellm
     model: inkling-2-mini-local
     extra_body:
       chat_template_kwargs:
-        reasoning_effort: low
+        reasoning_effort: "off"
 
 # Weekly skill review may also merge overlapping agent-made skills (archived, never deleted).
 curator:

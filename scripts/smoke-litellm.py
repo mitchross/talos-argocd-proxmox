@@ -18,10 +18,10 @@ BASE_URL = os.environ.get('LITELLM_BASE_URL', 'http://127.0.0.1:4000/v1').rstrip
 HEADERS = {'Authorization': 'Bearer ' + os.environ['LITELLM_MASTER_KEY'],
            'Content-Type': 'application/json'}
 BASE = {
-    # Thinking Machines sampler; Inkling reads effort only from chat_template_kwargs.
+    # Qwen4 sampler; chat_template_kwargs efforts are xhigh/high/low/off (no mapping there).
     'model': os.environ.get('LITELLM_SMOKE_MODEL', 'inkling-2-mini'), 'max_tokens': 4096,
-    'temperature': 1.0, 'top_p': 1.0, 'top_k': 0, 'min_p': 0.0,
-    'chat_template_kwargs': {'reasoning_effort': 'medium'},
+    'temperature': 1.0, 'top_p': 0.95, 'top_k': 20, 'min_p': 0.0,
+    'chat_template_kwargs': {'reasoning_effort': 'low'},
     'metadata': {'session_id': MARKER, 'trace_user_id': 'synthetic-smoke',
                  'tags': ['smoke-test']},
 }
@@ -75,9 +75,9 @@ def call(case, **options):
 
 def main():
     print('Langfuse session_id marker: ' + MARKER, flush=True)
-    # Inkling always reasons; minimal is its lowest effort, not off.
+    # Thinking off: the answer must still come back in content.
     minimal = call('minimal', messages=[{'role': 'user', 'content': 'Reply: telemetry-ok'}],
-                   chat_template_kwargs={'reasoning_effort': 'minimal'})
+                   chat_template_kwargs={'reasoning_effort': 'off'})
     check('telemetry-ok' in (minimal.get('content') or ''), 'Minimal-effort response invalid')
     streamed = call('medium-stream', stream=True, stream_options={'include_usage': True},
                     messages=[{'role': 'user', 'content': 'What is 17 plus 25?'}])

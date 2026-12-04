@@ -37,7 +37,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         if self.path == '/v1/models':
-            self._json({'data': [{'id': Fake.model, 'root': '/models/x-ed40e7da625f', 'max_model_len': 262144}]})
+            self._json({'data': [{'id': Fake.model, 'root': f'/models/{Fake.model}-ed40e7da625f', 'max_model_len': 262144}]})
         elif self.path == '/version':
             self._json({'version': '0.35.0'})
         elif self.path == '/metrics':
@@ -365,3 +365,10 @@ def test_is_a_git_cron_job():
     assert 'inkling-watch|every 60m|inkling-watch.py|' in jobs
     files = yaml.safe_load((APP / 'kustomization.yaml').read_text())['configMapGenerator']
     assert any('cron-inkling-watch.py=cron/inkling-watch.py' in g.get('files', []) for g in files)
+
+
+def test_qwen4_behind_the_inkling_alias_is_not_inkling():
+    qwen4 = {'id': 'inkling-2-mini', 'root': '/models/Qwen4-35B-A3B-W4A16-FP8PLE-ee8dacf40c7a', 'max_model_len': 262144}
+    assert not watch.is_inkling(qwen4)
+    assert not watch.t_identity(qwen4, '0.1')['ok']
+    assert watch.is_inkling({'id': 'inkling-2-mini', 'root': '/models/Inkling-2-Mini-ed40e7da625f'})

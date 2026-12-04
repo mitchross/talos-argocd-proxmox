@@ -29,12 +29,12 @@ function newestImageOnly(payload: Record<string, unknown>): Record<string, unkno
     ? { ...payload, messages } : payload;
 }
 
-// The Qwen ids are temporary LiteLLM aliases served by Inkling.
-const LOCAL_MODELS = new Set(["inkling-2-mini", "inkling-2-mini-local", "qwen3.8-27b", "qwen3.8-27b-local"]);
-// Inkling always reasons and reads minimal/low/medium/high; off asks for the least it does.
+// The inkling and qwen3.8 ids are temporary LiteLLM aliases served by Qwen4-35B-A3B.
+const LOCAL_MODELS = new Set(["qwen4-35b-a3b", "inkling-2-mini", "inkling-2-mini-local", "qwen3.8-27b", "qwen3.8-27b-local"]);
+// Qwen4 reads only xhigh/high/low/off and rejects anything else in chat_template_kwargs.
 const EFFORTS: Record<string, string> = {
-  off: "minimal", none: "minimal", minimal: "minimal", low: "low",
-  medium: "medium", high: "high", xhigh: "high", max: "high",
+  off: "off", none: "off", minimal: "off", low: "low",
+  medium: "high", high: "high", xhigh: "xhigh", max: "xhigh",
 };
 
 function inklingKwargs(payload: Record<string, unknown>): Record<string, unknown> | undefined {
@@ -68,13 +68,13 @@ export default function (pi: ExtensionAPI) {
     if (!local) return traced;
     const { chat_template_kwargs: _kwargs, reasoning_effort: _effort, ...rest } = traced;
     const kwargs = inklingKwargs(payload);
-    // Thinking Machines sampler; zero penalties reset any stale Qwen value.
+    // Qwen4's generation_config.json sampler; zero penalties reset any stale client value.
     return {
       ...rest,
       ...(kwargs !== undefined && { chat_template_kwargs: kwargs }),
       temperature: 1.0,
-      top_p: 1.0,
-      top_k: 0,
+      top_p: 0.95,
+      top_k: 20,
       min_p: 0.0,
       presence_penalty: 0.0,
       repetition_penalty: 1.0,

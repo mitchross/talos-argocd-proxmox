@@ -8,11 +8,11 @@ install({ on: (event, callback) => {
   handler = callback;
 } });
 const context = { sessionManager: { getSessionId: () => "session-test" }, model: { provider: "vanillax-vllm", id: "inkling-2-mini" } };
-const SAMPLER = [1, 1, 0, 0, 0, 1];
+const SAMPLER = [1, 0.95, 20, 0, 0, 1];
 const sampler = (r) => [r.temperature, r.top_p, r.top_k, r.min_p, r.presence_penalty, r.repetition_penalty];
 
-for (const [level, effort] of [["minimal", "minimal"], ["low", "low"], ["medium", "medium"], ["high", "high"], ["xhigh", "high"]]) {
-  test(`${level} sends Inkling effort ${effort} and preserves agent history`, () => {
+for (const [level, effort] of [["minimal", "off"], ["low", "low"], ["medium", "high"], ["high", "high"], ["xhigh", "xhigh"], ["max", "xhigh"]]) {
+  test(`${level} sends Qwen4 effort ${effort} and preserves agent history`, () => {
     const payload = {
       chat_template_kwargs: { reasoning_effort: level, enable_thinking: true, preserve_thinking: true },
       messages: [{ role: "assistant", reasoning: "retained", tool_calls: [] }],
@@ -34,9 +34,9 @@ for (const [level, effort] of [["minimal", "minimal"], ["low", "low"], ["medium"
 
 test("off and a top-level effort map onto chat-template kwargs", () => {
   const off = handler({ payload: { chat_template_kwargs: { enable_thinking: false } } }, context);
-  assert.deepEqual(off.chat_template_kwargs, { reasoning_effort: "minimal" });
+  assert.deepEqual(off.chat_template_kwargs, { reasoning_effort: "off" });
   const top = handler({ payload: { reasoning_effort: "medium" } }, context);
-  assert.deepEqual(top.chat_template_kwargs, { reasoning_effort: "medium" });
+  assert.deepEqual(top.chat_template_kwargs, { reasoning_effort: "high" });
   assert.equal("reasoning_effort" in top, false);
 });
 
@@ -50,8 +50,8 @@ test("omitted or unknown effort leaves the server default", () => {
   assert.deepEqual(odd.chat_template_kwargs, { keep: 1 });
 });
 
-test("every local alias gets the Inkling profile", () => {
-  for (const id of ["inkling-2-mini", "inkling-2-mini-local", "qwen3.8-27b", "qwen3.8-27b-local"]) {
+test("every local alias gets the Qwen4 profile", () => {
+  for (const id of ["qwen4-35b-a3b", "inkling-2-mini", "inkling-2-mini-local", "qwen3.8-27b", "qwen3.8-27b-local"]) {
     const result = handler({ payload: { chat_template_kwargs: { reasoning_effort: "low" } } },
       { ...context, model: { provider: "vanillax-vllm", id } });
     assert.deepEqual(sampler(result), SAMPLER);

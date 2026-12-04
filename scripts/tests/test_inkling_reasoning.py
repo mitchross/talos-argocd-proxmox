@@ -1,4 +1,4 @@
-"""Verify the Inkling client policy and deployed defaults without running an LLM."""
+"""Verify the local-model client policy (Qwen4 behind the inkling names) and deployed defaults without an LLM."""
 import copy
 import importlib.util
 import json
@@ -13,18 +13,28 @@ spec = importlib.util.spec_from_file_location(
     'reasoning_filter', ROOT / 'my-apps/ai/open-webui/reasoning-policy-filter.py')
 module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
-SAMPLER = dict(temperature=1.0, top_p=1.0, top_k=0, min_p=0.0,
+SAMPLER = dict(temperature=1.0, top_p=0.95, top_k=20, min_p=0.0,
                presence_penalty=0.0, repetition_penalty=1.0)
+# Qwen4 knows only these; vLLM turns 'none' into 'off'.
+QWEN4_EFFORTS = {'xhigh', 'high', 'low', 'none'}
 
 
-def inkling_args():
+def component_args(folder):
     component = yaml.safe_load(
-        (ROOT / 'my-apps/ai/vllm/models/thinkingmachines-inkling-2-mini/kustomization.yaml').read_text())
+        (ROOT / 'my-apps/ai/vllm/models' / folder / 'kustomization.yaml').read_text())
     ops = next(yaml.safe_load(p['patch']) for p in component['patches'] if 'patch' in p)
     return next(op['value'] for op in ops if op['path'].endswith('/containers/0/args'))
 
 
-class InklingFilterTests(unittest.IsolatedAsyncioTestCase):
+def inkling_args():
+    return component_args('thinkingmachines-inkling-2-mini')
+
+
+def qwen4_args():
+    return component_args('tech2wild-qwen4-35b-a3b-w4a16')
+
+
+class LocalFilterTests(unittest.IsolatedAsyncioTestCase):
     async def request(self, model='inkling-2-mini', **options):
         return await module.Filter().inlet({'model': model, **options})
 
@@ -37,19 +47,19 @@ class InklingFilterTests(unittest.IsolatedAsyncioTestCase):
         for target in (body, body['extra_body']):
             self.assertEqual({key: target[key] for key in SAMPLER}, SAMPLER)
 
-    async def test_default_request_is_explicit_high_with_thinking_machines_sampler(self):
+    async def test_default_request_is_explicit_high_with_qwen4_sampler(self):
         self.assert_mode(await self.request())
-        self.assertEqual(json.loads(inkling_args()[inkling_args().index('--default-chat-template-kwargs') + 1]),
-                         {'reasoning_effort': 'high'})
+        for effort in module.EFFORTS.values():
+            self.assertIn(effort, QWEN4_EFFORTS)
 
     async def test_every_local_name_and_alias_is_covered(self):
         for model in ('inkling-2-mini', 'inkling-2-mini-local', 'inkling-2-mini-auto',
-                      'qwen3.8-27b', 'qwen3.8-27b-local', 'qwen3.8-27b-auto'):
+                      'qwen3.8-27b', 'qwen3.8-27b-local', 'qwen3.8-27b-auto', 'qwen4-35b-a3b'):
             with self.subTest(model=model):
                 self.assert_mode(await self.request(model, reasoning_effort='low'), 'low')
 
     async def test_explicit_efforts_survive_both_forwarding_shapes(self):
-        for effort in ['minimal', 'low', 'medium', 'high']:
+        for effort in ['low', 'high', 'xhigh']:
             for options in [dict(reasoning_effort=effort),
                             dict(chat_template_kwargs={'reasoning_effort': effort}),
                             dict(extra_body={'reasoning_effort': effort}),
@@ -57,23 +67,23 @@ class InklingFilterTests(unittest.IsolatedAsyncioTestCase):
                 with self.subTest(effort=effort, options=options):
                     self.assert_mode(await self.request(**options), effort)
 
-    async def test_qwen_levels_map_onto_inkling_and_invalid_effort_fails(self):
-        for given, expected in (('xhigh', 'high'), ('max', 'high'), ('none', 'minimal'), ('off', 'minimal')):
+    async def test_openai_levels_map_onto_qwen4_and_invalid_effort_fails(self):
+        for given, expected in (('minimal', 'none'), ('medium', 'high'), ('max', 'xhigh'), ('none', 'none'), ('off', 'none')):
             with self.subTest(given=given):
                 self.assert_mode(await self.request(reasoning_effort=given), expected)
         with self.assertRaises(ValueError):
             await self.request(reasoning_effort='invented')
 
-    async def test_qwen_switches_are_removed(self):
+    async def test_thinking_switches_become_an_effort(self):
         body = await self.request(chat_template_kwargs={'enable_thinking': False, 'preserve_thinking': False})
-        self.assert_mode(body, 'minimal')
+        self.assert_mode(body, 'none')
         body = await self.request(chat_template_kwargs={'enable_thinking': True, 'preserve_thinking': True},
                                   reasoning_effort='medium')
-        self.assert_mode(body, 'medium')
+        self.assert_mode(body, 'high')
 
     async def test_stale_samplers_cannot_override_either_forwarding_shape(self):
-        body = await self.request(temperature=0.7, top_p=0.95, top_k=20, repetition_penalty=1.05,
-                                  extra_body={'presence_penalty': 1.5, 'top_k': 20})
+        body = await self.request(temperature=0.7, top_p=1.0, top_k=0, repetition_penalty=1.05,
+                                  extra_body={'presence_penalty': 1.5, 'top_k': 0})
         self.assert_mode(body)
 
     async def test_empty_or_null_effort_uses_explicit_high(self):
@@ -84,7 +94,7 @@ class InklingFilterTests(unittest.IsolatedAsyncioTestCase):
                 self.assert_mode(await self.request(**options))
 
     async def test_explicit_lower_effort_wins_conflicting_nested_default(self):
-        for effort in ('low', 'medium'):
+        for effort in ('low', 'none'):
             body = await self.request(
                 chat_template_kwargs={'reasoning_effort': effort},
                 extra_body={'chat_template_kwargs': {'reasoning_effort': 'high'}})
@@ -106,11 +116,11 @@ class InklingFilterTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(body['tool_choice'], 'auto')
 
     async def test_later_webui_defaults_cannot_restore_stale_effort(self):
-        for selected in ['minimal', 'low', 'medium', 'high']:
+        for selected in ['none', 'low', 'high', 'xhigh']:
             body = await self.request(reasoning_effort=selected)
             for target in [body, body['extra_body']]:
                 # WebUI fills missing model parameters after inlet filters.
-                target.setdefault('reasoning_effort', 'xhigh')
+                target.setdefault('reasoning_effort', 'medium')
             self.assert_mode(body, selected)
 
     async def test_other_models_are_untouched(self):
@@ -121,7 +131,17 @@ class InklingFilterTests(unittest.IsolatedAsyncioTestCase):
 
 
 class DeclaredPolicyTests(unittest.TestCase):
-    def test_inkling_server_defaults_high_effort_on_eight_slots(self):
+    def test_qwen4_server_serves_eight_slots_and_maps_openai_efforts(self):
+        args = qwen4_args()
+        self.assertEqual(args[args.index('--served-model-name') + 1], 'qwen4-35b-a3b')
+        self.assertEqual(args[args.index('--max-num-seqs') + 1], '8')
+        self.assertEqual(args[args.index('--max-model-len') + 1], '262144')
+        self.assertEqual(args[args.index('--reasoning-parser') + 1], 'qwen4')
+        effort_map = json.loads(args[args.index('--reasoning-effort-map') + 1])
+        self.assertEqual(effort_map, {'minimal': 'none', 'medium': 'high', 'max': 'xhigh'})
+        self.assertIn('inkling-2-mini', args)  # qwen-lab calls vLLM directly by this name
+
+    def test_inkling_rollback_defaults_high_effort_on_eight_slots(self):
         args = inkling_args()
         self.assertEqual(args[args.index('--served-model-name') + 1], 'inkling-2-mini')
         self.assertEqual(json.loads(args[args.index('--default-chat-template-kwargs') + 1]),
@@ -169,13 +189,13 @@ class DeclaredPolicyTests(unittest.TestCase):
         self.assertIn('alias pi-inkling-only="pi --model $LOCAL --thinking high --models $LOCAL"', doc)
         self.assertIn('alias pi-withflash="pi --model $AUTO --thinking medium --models $AUTO"', doc)
 
-    def test_classifier_reasons_low_and_hard_tiers_pin_inkling_high(self):
+    def test_classifier_reasons_low_and_hard_tiers_pin_high(self):
         config = yaml.safe_load((ROOT / 'my-apps/ai/litellm/config.yaml').read_text())
         routes = {route['model_name']: route['litellm_params'] for route in config['model_list']}
         classifier = routes['pi-classifier']
-        self.assertEqual(classifier['model'], 'openai/inkling-2-mini')
+        self.assertEqual(classifier['model'], 'openai/qwen4-35b-a3b')
         self.assertEqual(classifier['temperature'], 0)
-        # Inkling always reasons: 64 tokens returned no verdict at all, live.
+        # Reasoning shares max_tokens: on Inkling 64 tokens returned no verdict at all, live.
         self.assertGreaterEqual(classifier['max_tokens'], 1024)
         self.assertEqual(classifier['extra_body']['chat_template_kwargs'], {'reasoning_effort': 'low'})
         for name in ('inkling-2-mini', 'inkling-2-mini-auto', 'qwen3.8-27b-auto'):

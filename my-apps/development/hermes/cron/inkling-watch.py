@@ -229,8 +229,13 @@ def loop_note(finish):
     return " (hit max_tokens: possible reasoning loop)" if finish == "length" else ""
 
 
+def is_inkling(entry):
+    # Qwen4 is also served as inkling-2-mini, so trust the checkpoint path (root) when vLLM reports it.
+    return "inkling" in (entry.get("root") or entry["id"]).lower()
+
+
 def t_identity(entry, ver):
-    ok = "inkling" in entry["id"].lower() and entry.get("max_model_len") == EXPECT_CTX
+    ok = is_inkling(entry) and entry.get("max_model_len") == EXPECT_CTX
     return {"ok": ok, "detail": f"`{entry['id']}`, max_model_len {entry.get('max_model_len')}, vLLM {ver}"}
 
 
@@ -348,7 +353,7 @@ def live(old, now_ts):
         data = json.loads(http(f"{VLLM}/v1/models", timeout=15))["data"]
     except Exception:
         return st, []  # vLLM down or restarting: keep state, say nothing
-    entry = next((m for m in data if "inkling" in m["id"].lower()), None)
+    entry = next((m for m in data if is_inkling(m)), None)
     if not entry:
         lines = []
         if st.get("served"):

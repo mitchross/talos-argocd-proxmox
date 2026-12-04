@@ -185,6 +185,7 @@ spec:
             - /models/Qwen4-35B-A3B-W4A16-FP8PLE-ee8dacf40c7a
             - --served-model-name
             - qwen4-35b-a3b
+            - inkling-2-mini
             - --host
             - 0.0.0.0
             - --port
@@ -204,7 +205,7 @@ spec:
             - --kv-cache-dtype
             - auto
             - --limit-mm-per-prompt
-            - '{"image":4,"video":0}'
+            - '{"image":32,"video":0}'
             - --enable-auto-tool-choice
             - --tool-call-parser
             - qwen4
@@ -213,7 +214,10 @@ spec:
             - --speculative-config
             - '{"method":"mtp","num_speculative_tokens":1,"index_share_for_mtp_iteration":true}'
             - --reasoning-effort-map
-            - '{"minimal":"low","medium":"high","max":"xhigh"}'
+            - '{"minimal":"none","medium":"high","max":"xhigh"}'
+            - --enable-prefix-caching
+            - --default-chat-template-kwargs
+            - '{"preserve_thinking":false}'
             - --enable-prompt-tokens-details
             - --enable-force-include-usage
           env:

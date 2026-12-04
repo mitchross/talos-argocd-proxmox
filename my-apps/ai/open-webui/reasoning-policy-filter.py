@@ -1,14 +1,15 @@
-"""Apply Inkling's reasoning effort and Thinking Machines sampling to WebUI requests."""
+"""Apply the local model's reasoning effort and sampler to WebUI requests (Qwen4-35B-A3B behind the inkling names)."""
 
 from typing import Optional
 
-# The Qwen names are LiteLLM aliases for Inkling until every client is renamed.
+# The inkling and qwen3.8 names are LiteLLM aliases for Qwen4 until every client is renamed.
 MODELS = {"inkling-2-mini", "inkling-2-mini-local", "inkling-2-mini-auto",
-          "qwen3.8-27b", "qwen3.8-27b-local", "qwen3.8-27b-auto"}
-# Inkling cannot switch reasoning off; off/none ask for the least it does.
-EFFORTS = {None: "high", "none": "minimal", "off": "minimal", "minimal": "minimal",
-           "low": "low", "medium": "medium", "high": "high", "xhigh": "high", "max": "high"}
-SAMPLER = dict(temperature=1.0, top_p=1.0, top_k=0, min_p=0.0,
+          "qwen3.8-27b", "qwen3.8-27b-local", "qwen3.8-27b-auto", "qwen4-35b-a3b"}
+# Qwen4 knows xhigh/high/low/off; vLLM turns "none" into off, so it is safe top-level and in kwargs.
+EFFORTS = {None: "high", "none": "none", "off": "none", "minimal": "none",
+           "low": "low", "medium": "high", "high": "high", "xhigh": "xhigh", "max": "xhigh"}
+# Qwen4's generation_config.json sampler; zero penalties reset stale client values.
+SAMPLER = dict(temperature=1.0, top_p=0.95, top_k=20, min_p=0.0,
                presence_penalty=0.0, repetition_penalty=1.0)
 
 
@@ -30,8 +31,8 @@ class Filter:
         if kwargs.get("enable_thinking") is False:
             effort = "off"
         if effort not in EFFORTS:
-            raise ValueError("Inkling reasoning effort must be off, minimal, low, medium or high")
-        # Qwen-only template switches mean nothing to Inkling's template.
+            raise ValueError("Reasoning effort must be off, none, minimal, low, medium, high, xhigh or max")
+        # The effort decides thinking; a stale enable_thinking would conflict with it.
         kwargs.pop("enable_thinking", None)
         kwargs.pop("preserve_thinking", None)
         kwargs["reasoning_effort"] = EFFORTS[effort]

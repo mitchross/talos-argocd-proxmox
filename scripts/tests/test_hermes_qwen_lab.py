@@ -36,7 +36,7 @@ def test_every_model_route_is_local_vllm():
         assert task in base['auxiliary'], task
 
 
-EFFORTS = {'none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'}
+EFFORTS = {'off', 'low', 'high', 'xhigh'}  # Qwen4's chat_template_kwargs efforts
 
 
 def _effort(cfg):
@@ -55,7 +55,7 @@ def test_inkling_effort_rides_in_chat_template_kwargs():
     for task, cfg in base['auxiliary'].items():
         assert _effort(cfg) in EFFORTS | {None}, task
         if cfg.get('reasoning_effort') == 'none':
-            assert _effort(cfg) == 'minimal', task
+            assert _effort(cfg) == 'off', task
 
 
 def test_no_cloud_endpoints_or_keys_in_lab_files():

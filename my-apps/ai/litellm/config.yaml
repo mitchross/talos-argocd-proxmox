@@ -1,15 +1,16 @@
 model_list:
-  # vLLM serves Inkling 2 Mini on both 3090s; each route caps at its 8 sequences per LiteLLM pod.
+  # vLLM serves Qwen4-35B-A3B on both 3090s; each route caps at its 8 sequences per LiteLLM pod.
+  # The inkling-2-mini* names stay as aliases until every client is renamed.
   # No cloud fallback on any route: when vLLM is down or busy, requests fail or queue.
   - model_name: inkling-2-mini
     litellm_params:
-      model: openai/inkling-2-mini
+      model: openai/qwen4-35b-a3b
       api_base: http://vllm-service.vllm.svc.cluster.local:8080/v1
       api_key: "vllm-no-key-required"
       timeout: 1800
       # Equals the component's --max-num-seqs.
       max_parallel_requests: 8
-      # Default only, a client's own max_tokens wins: Inkling always reasons and can loop.
+      # Default only, a client's own max_tokens wins: Qwen4 reasons at high effort by default.
       max_tokens: 16384
     model_info:
       # Self-hosted — pin explicitly rather than rely on LiteLLM's cost map.
@@ -18,10 +19,24 @@ model_list:
       max_input_tokens: 262144
       # Native vision.
       supports_vision: true
+  # Canonical name; new callers use this.
+  - model_name: qwen4-35b-a3b
+    litellm_params:
+      model: openai/qwen4-35b-a3b
+      api_base: http://vllm-service.vllm.svc.cluster.local:8080/v1
+      api_key: "vllm-no-key-required"
+      timeout: 1800
+      max_parallel_requests: 8
+      max_tokens: 16384
+    model_info:
+      input_cost_per_token: 0
+      output_cost_per_token: 0
+      max_input_tokens: 262144
+      supports_vision: true
   # Explicit private route.
   - model_name: inkling-2-mini-local
     litellm_params:
-      model: openai/inkling-2-mini
+      model: openai/qwen4-35b-a3b
       api_base: http://vllm-service.vllm.svc.cluster.local:8080/v1
       api_key: "vllm-no-key-required"
       timeout: 1800
@@ -35,7 +50,7 @@ model_list:
   # Pi's auto tiers; every tier and classifier failure resolve here.
   - model_name: inkling-2-mini-auto
     litellm_params:
-      model: openai/inkling-2-mini
+      model: openai/qwen4-35b-a3b
       api_base: http://vllm-service.vllm.svc.cluster.local:8080/v1
       api_key: "vllm-no-key-required"
       timeout: 1800
@@ -46,10 +61,10 @@ model_list:
       output_cost_per_token: 0
       max_input_tokens: 262144
       supports_vision: true
-  # Temporary Qwen names answer from Inkling until every client is renamed; drop them after.
+  # Older Qwen names answer from Qwen4 until every client is renamed; drop them after.
   - model_name: qwen3.8-27b
     litellm_params:
-      model: openai/inkling-2-mini
+      model: openai/qwen4-35b-a3b
       api_base: http://vllm-service.vllm.svc.cluster.local:8080/v1
       api_key: "vllm-no-key-required"
       timeout: 1800
@@ -62,7 +77,7 @@ model_list:
       supports_vision: true
   - model_name: qwen3.8-27b-local
     litellm_params:
-      model: openai/inkling-2-mini
+      model: openai/qwen4-35b-a3b
       api_base: http://vllm-service.vllm.svc.cluster.local:8080/v1
       api_key: "vllm-no-key-required"
       timeout: 1800
@@ -75,7 +90,7 @@ model_list:
       supports_vision: true
   - model_name: qwen3.8-27b-auto
     litellm_params:
-      model: openai/inkling-2-mini
+      model: openai/qwen4-35b-a3b
       api_base: http://vllm-service.vllm.svc.cluster.local:8080/v1
       api_key: "vllm-no-key-required"
       timeout: 1800
@@ -88,11 +103,11 @@ model_list:
       supports_vision: true
   - model_name: pi-classifier
     litellm_params:
-      model: openai/inkling-2-mini
+      model: openai/qwen4-35b-a3b
       api_base: http://vllm-service.vllm.svc.cluster.local:8080/v1
       api_key: "vllm-no-key-required"
       max_parallel_requests: 8
-      # Inkling always reasons: at 64 tokens every verdict came back empty; low effort fits in 1024.
+      # Reasoning shares max_tokens; low effort fits a verdict in 1024.
       max_tokens: 1024
       # Greedy, so one ask gets the same label on repeat runs (sampled runs flipped 2 of 10).
       temperature: 0
@@ -131,7 +146,7 @@ model_list:
         classifier_context_window_size: 4
         classifier_context_budget_chars: 8000
         classifier_context_include_assistant_turns: true
-        # Local only: every tier is Inkling; hard tiers pin its top effort (the template ignores top-level reasoning_effort).
+        # Local only: every tier is the local model; hard tiers pin high effort in chat_template_kwargs.
         tiers:
           SIMPLE: inkling-2-mini-auto
           MEDIUM: inkling-2-mini-auto

@@ -19,12 +19,12 @@ Two active lines fail the build on purpose. A model with a different served name
 | `frozenlock-qwen3.8-27b-int4-autoround` | [INT4 AutoRound](https://huggingface.co/Frozenlock/Qwen3.8-27B-int4-AutoRound) | Qwen rollback. 19 GB. Serves `qwen3.8-27b`. |
 | `qwen-qwen3.8-27b-fp8` | [Official FP8](https://huggingface.co/Qwen/Qwen3.8-27B-FP8) | Rollback. 29 GB. |
 | `huihui-qwen3.8-27b-abliterated-fp8` | [Abliterated FP8](https://huggingface.co/munekazu/Huihui-Qwen3.8-27B-abliterated-FP8) | Uncensored. 31 GB. Not booted on this image yet. |
-| `thinkingmachines-inkling-2-mini` | [Inkling 2 Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini) | ON. 20 GB. Serves `inkling-2-mini`. See below. |
-| `tech2wild-qwen4-35b-a3b-w4a16` | [Qwen4-35B-A3B W4A16 + FP8 n-gram](https://huggingface.co/Tech2wild/Qwen4-35B-A3B-W4A16-FP8PLE) | Parked and prestaged. 46 GB. Serves `qwen4-35b-a3b`. See below. |
+| `thinkingmachines-inkling-2-mini` | [Inkling 2 Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini) | OFF, rollback (weights, image and compile cache stay). 20 GB. Serves `inkling-2-mini`. |
+| `tech2wild-qwen4-35b-a3b-w4a16` | [Qwen4-35B-A3B W4A16 + FP8 n-gram](https://huggingface.co/Tech2wild/Qwen4-35B-A3B-W4A16-FP8PLE) | ON. 46 GB. Serves `qwen4-35b-a3b`; LiteLLM keeps the `inkling-2-mini*` and `qwen3.8-27b*` names as aliases. See below. |
 
 To add a model, copy a folder. Then pin the new repo revision and file checksums in its `manifest-patch.yaml`.
 
-## Inkling 2 Mini (active)
+## Inkling 2 Mini (rollback)
 
 The `thinkingmachines-inkling-2-mini` component runs club-3090's `vllm/inkling-2-mini-dual-fast` recipe
 ([compose](https://github.com/noonghunna/club-3090/blob/master/models/inkling-2-mini/vllm-inkling/compose/dual/nvfp4-mxfp8/dspark.yml)).
@@ -32,7 +32,7 @@ It swaps the image to `ghcr.io/noonghunna/vllm-inkling-club3090:r2`, a community
 and replaces every flag and env var. Changes from the compose: TP=2 with `--disable-custom-all-reduce` always on (no NVLink),
 our offline env, and its own compile-cache folders so Qwen's stay for a rollback.
 
-It was staged before the swap by the same Sync hooks that now stage Qwen4 (see [Qwen4-35B-A3B](#qwen4-35b-a3b-parked)).
+It was staged before the swap by the same Sync hooks that now stage Qwen4 (see [Qwen4-35B-A3B](#qwen4-35b-a3b-active)).
 `tiktoken/tokenizer.model` is left out because `model_cache.py` takes flat names only; `tokenizer.json` was enough.
 
 ### Inkling settings for clients
@@ -54,7 +54,7 @@ Rollback to Qwen: flip the picker back to the INT4 line, point the LiteLLM `inkl
 Qwen's image, weights and compile cache stay on the node.
 To remove the parked hooks, revert the PR that added them; the files on the NAS and NVMe stay until deleted by hand.
 
-## Qwen4-35B-A3B (parked)
+## Qwen4-35B-A3B (active)
 
 The `tech2wild-qwen4-35b-a3b-w4a16` component runs tonyd2wild's
 [2x 3090 recipe](https://github.com/tonyd2wild/Qwen4-35B-A3B-RTX3090) tier 5 (no NVLink, MTP=1, BF16 KV, 262K):
@@ -83,15 +83,23 @@ Flags that differ from Inkling:
 | `--engram-config.disk_offload true` | The 20.5 GB n-gram table stays in the NVMe files and vLLM reads the rows each step needs, instead of holding it in pod RAM (64 GiB limit). |
 | `--gpu-memory-utilization 0.94` | The recipe value: a 386K-token BF16 KV pool, peak 22.4 of 24 GiB per card with a 250K request. |
 | `--speculative-config` MTP, 1 token | Fastest without NVLink: 151 tok/s at 1 stream vs 147 at MTP=3 and 113 with MTP off. |
-| `--reasoning-effort-map` | Qwen4 knows only `xhigh`, `high`, `low` and `off` and rejects anything else; this maps top-level `minimal`/`medium`/`max`. |
+| `--reasoning-effort-map` | Qwen4 knows only `xhigh`, `high`, `low` and `off` and rejects anything else. Top-level `minimal` becomes `none` (no thinking: titles, routers), `medium` becomes `high`, `max` becomes `xhigh`. |
+| `--served-model-name qwen4-35b-a3b inkling-2-mini` | Qwen Lab calls vLLM directly as `inkling-2-mini`; LiteLLM uses the first name. |
+| `--enable-prefix-caching` | On by default; stated so it stays on. The hybrid layers checkpoint per block, and Hermes resends long system prompts. |
+| `--default-chat-template-kwargs {"preserve_thinking":false}` | Hermes replays `reasoning_content`. This keeps it inside the current tool loop and drops older turns'. No default effort: the checkpoint's `high` applies, and a default effort would clash with `enable_thinking=false`. |
 | `--trust-remote-code` | The tokenizer is `tokenization_qwen4.py` from the checkpoint, pinned by SHA-256. |
+
+Left out on purpose: `VLLM_USE_RUST_FRONTEND=1` (the recipe sets it, but `--enable-force-include-usage`, which LiteLLM and Langfuse need, lives in the Python server;
+A/B it later), `--disable-flashinfer-autotune` (faster boot, slower prefill) and `--kv-cache-dtype nvfp4` (SM89+ only; 3090 is SM86).
+Sampling comes from the checkpoint's `generation_config.json` (temperature 1.0, top_p 0.95, top_k 20), the model card's thinking set.
 
 Effort set in `chat_template_kwargs` is not mapped: `minimal` or `medium` there returns an error on Qwen4.
 Clients must send `low`, `high`, `xhigh` or `off` there (`low` and `high` work on Inkling too) before the swap.
 
 To swap, flip the picker line and point every LiteLLM route on `vllm-service` (the `inkling-2-mini*` and `qwen3.8-27b*`
 aliases and `pi-classifier`) at `openai/qwen4-35b-a3b` in the same PR; the picker test checks them all.
-Rollback is the reverse; Inkling's image, weights and compile cache stay on the node.
+Rollback is reverting that PR, client hooks included; Inkling's image, weights and compile cache stay on the node.
+At cutover, refresh the Pi hook on every workstation and `/reload` Pi: a cached copy still sends Inkling's `minimal`/`medium`.
 
 ## How to reach it
 
@@ -161,7 +169,7 @@ kubectl -n vllm logs deploy/vllm-server --tail=200   # look for the KV token cou
 kubectl -n vllm port-forward svc/vllm-service 18000:8080
 curl -fsS http://127.0.0.1:18000/v1/models
 curl -fsS http://127.0.0.1:18000/v1/chat/completions -H 'Content-Type: application/json' \
-  -d '{"model":"inkling-2-mini","messages":[{"role":"user","content":"What is 19 + 23?"}],"max_tokens":2048,"chat_template_kwargs":{"reasoning_effort":"minimal"}}'
+  -d '{"model":"inkling-2-mini","messages":[{"role":"user","content":"What is 19 + 23?"}],"max_tokens":2048,"reasoning_effort":"minimal"}'
 ```
 
 Expect `42`. Then try one image, one tool call and each reasoning effort.

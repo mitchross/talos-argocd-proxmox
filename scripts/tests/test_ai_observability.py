@@ -26,8 +26,9 @@ def environment(document):
     return {entry['name']: entry.get('value') for entry in container(document)['env']}
 
 
-def inkling_args():
-    component = read('my-apps/ai/vllm/models/thinkingmachines-inkling-2-mini/kustomization.yaml')
+def active_args():
+    active = read('my-apps/ai/vllm/kustomization.yaml')['components'][0]
+    component = read(f'my-apps/ai/vllm/{active}/kustomization.yaml')
     ops = next(yaml.safe_load(p['patch']) for p in component['patches'] if 'patch' in p)
     return next(op['value'] for op in ops if op['path'].endswith('/containers/0/args'))
 
@@ -168,17 +169,17 @@ class AIObservabilityTests(unittest.TestCase):
         config = read('my-apps/ai/litellm/config.yaml')
         routes = {route['model_name']: route for route in config['model_list']}
         deployment = read('my-apps/ai/vllm/deployment.yaml')
-        args = inkling_args()
+        args = active_args()
         slots = int(args[args.index('--max-num-seqs') + 1])
         self.assertEqual(slots, 8)
-        # The qwen3.8-27b* names are temporary aliases served by Inkling.
-        for name in ('inkling-2-mini', 'inkling-2-mini-auto', 'inkling-2-mini-local', 'pi-classifier',
+        # The inkling-2-mini* and qwen3.8-27b* names are temporary aliases for the active model.
+        for name in ('qwen4-35b-a3b', 'inkling-2-mini', 'inkling-2-mini-auto', 'inkling-2-mini-local', 'pi-classifier',
                      'qwen3.8-27b', 'qwen3.8-27b-auto', 'qwen3.8-27b-local'):
             params = routes[name]['litellm_params']
             self.assertEqual(params['api_base'], 'http://vllm-service.vllm.svc.cluster.local:8080/v1')
             self.assertEqual(params['model'], 'openai/' + args[args.index('--served-model-name') + 1])
             self.assertEqual(params['max_parallel_requests'], slots)
-        for name in ('inkling-2-mini', 'inkling-2-mini-auto', 'inkling-2-mini-local',
+        for name in ('qwen4-35b-a3b', 'inkling-2-mini', 'inkling-2-mini-auto', 'inkling-2-mini-local',
                      'qwen3.8-27b', 'qwen3.8-27b-auto', 'qwen3.8-27b-local'):
             self.assertEqual(routes[name]['model_info']['input_cost_per_token'], 0)
             self.assertEqual(routes[name]['model_info']['output_cost_per_token'], 0)
