@@ -186,6 +186,11 @@ jobs:
               fi
             fi
 
+            if ! grep -q '^kind: Component$' "${dir}/kustomization.yaml" && grep -q 'REPLACE_ME' "${rendered}"; then
+              echo "ERROR: ${dir} rendered an unpatched REPLACE_ME placeholder"
+              exit 1
+            fi
+
             cat "${rendered}" >> /tmp/all-manifests.yaml
             echo "---" >> /tmp/all-manifests.yaml
           done

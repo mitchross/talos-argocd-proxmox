@@ -1,5 +1,5 @@
 # Shared Anubis proof-of-work gate Component consumed via `components: [../../common/anubis]`.
-# Each app patches TARGET, REDIRECT_DOMAINS, and anubis-key property (and optionally replaces botPolicy.yaml).
+# See README.md for required anubis-patch.yaml, botPolicy ConfigMap patch overrides, and optional key removal.
 apiVersion: kustomize.config.k8s.io/v1alpha1
 kind: Component
 
