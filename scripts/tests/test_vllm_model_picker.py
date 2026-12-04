@@ -144,6 +144,12 @@ class Qwen4PrestageTests(unittest.TestCase):
             self.assertEqual(route['api_base'], 'http://vllm-service.vllm.svc.cluster.local:8080/v1')
             self.assertEqual(route['max_parallel_requests'], int(args[args.index('--max-num-seqs') + 1]))
             self.assertNotIn('extra_body', route)  # Qwen's enable_thinking/samplers do not apply
+        # Aliases and helpers (qwen3.8-27b*, pi-classifier) must follow the swap too, or they 404.
+        served = 'openai/' + args[args.index('--served-model-name') + 1]
+        for m in config['model_list']:
+            if m['litellm_params'].get('api_base', '').startswith('http://vllm-service.vllm.'):
+                with self.subTest(m['model_name']):
+                    self.assertEqual(m['litellm_params']['model'], served)
         settings = config['router_settings']
         for rule in settings['fallbacks'] + settings['context_window_fallbacks']:
             self.assertNotIn('inkling-2-mini-local', rule)

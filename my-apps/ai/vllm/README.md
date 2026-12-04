@@ -89,7 +89,8 @@ Flags that differ from Inkling:
 Effort set in `chat_template_kwargs` is not mapped: `minimal` or `medium` there returns an error on Qwen4.
 Clients must send `low`, `high`, `xhigh` or `off` there (`low` and `high` work on Inkling too) before the swap.
 
-To swap, flip the picker line and point the LiteLLM `inkling-2-mini*` routes at `openai/qwen4-35b-a3b` in the same PR.
+To swap, flip the picker line and point every LiteLLM route on `vllm-service` (the `inkling-2-mini*` and `qwen3.8-27b*`
+aliases and `pi-classifier`) at `openai/qwen4-35b-a3b` in the same PR; the picker test checks them all.
 Rollback is the reverse; Inkling's image, weights and compile cache stay on the node.
 
 ## How to reach it
