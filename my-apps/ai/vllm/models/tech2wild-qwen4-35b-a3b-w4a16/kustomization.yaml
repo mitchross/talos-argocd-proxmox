@@ -51,8 +51,9 @@ patches:
           # BF16 KV; FP8 KV was 4-9% slower in the recipe and 262K already fits.
           - --kv-cache-dtype
           - auto
+          # Agents resend every screenshot each turn; at 4, the 5th image fails every later request (HF discussion #1).
           - --limit-mm-per-prompt
-          - '{"image":4,"video":0}'
+          - '{"image":32,"video":0}'
           - --enable-auto-tool-choice
           - --tool-call-parser
           - qwen4
