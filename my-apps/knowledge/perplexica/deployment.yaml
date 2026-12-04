@@ -29,7 +29,7 @@ spec:
                   name: perplexica-litellm
                   key: LITELLM_API_KEY
           # ghcr.io/jqlang/jq is distroless (no shell); alpine + apk jq gives us /bin/sh for the merge.
-          image: alpine:3.24
+          image: alpine:3.25
           command:
             - /bin/sh
             - -c

@@ -33,7 +33,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: renovate
-              image: ghcr.io/renovatebot/renovate:45.13.1
+              image: ghcr.io/renovatebot/renovate:45.15.1
               imagePullPolicy: IfNotPresent
               env:
                 - name: LOG_LEVEL
