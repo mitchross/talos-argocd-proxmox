@@ -1,4 +1,4 @@
-# Web UI + JSON API (Rust binary since v0.2.0). Anubis fronts it; see anubis-policy.yaml.
+# Web UI + JSON API (Rust binary since v0.2.0). Anubis fronts it; see anubis-policy-patch.yaml.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
