@@ -13,35 +13,11 @@ resources:
   - postgres-19/vpa.yaml
   - api.yaml
   - ingest.yaml
-  - anubis-deployment.yaml
-  - anubis-policy-externalsecret.yaml
-  - anubis-key-externalsecret.yaml
-  - anubis-service.yaml
-  - anubis-vpa.yaml
-  - anubis-podmonitor.yaml
   - httproute.yaml
 
-configMapGenerator:
-  # ESO renders this template into the anubis-policy Secret; the hash suffix rolls Anubis.
-  - name: anubis-policy-template
-    options:
-      annotations:
-        argocd.argoproj.io/sync-wave: "-1"
-    files:
-      - botPolicy.yaml=anubis-policy.yaml
+components:
+  - ../../common/anubis
 
-configurations:
-  - kustomizeconfig.yaml
-replacements:
-  - source:
-      kind: ConfigMap
-      name: anubis-policy-template
-      fieldPath: metadata.name
-    targets:
-      - select:
-          kind: Deployment
-          name: anubis
-        fieldPaths:
-          - spec.template.metadata.annotations.anubis-policy-revision
-        options:
-          create: true
+patches:
+  - path: anubis-patch.yaml
+  - path: anubis-policy-patch.yaml
