@@ -3,12 +3,12 @@ kind: Kustomization
 
 resources:
 - namespace.yaml
-- deployment.yaml
-- service.yaml
-- http-route.yaml
-- web-deployment.yaml
-- web-service.yaml
-- web-http-route.yaml
+- api/deployment.yaml
+- api/service.yaml
+- api/httproute.yaml
+- web/deployment.yaml
+- web/service.yaml
+- web/httproute.yaml
 - vpa.yaml
 
 namespace: cobalt
