@@ -24,6 +24,15 @@ spec:
         - ports:
             - port: "8081"
               protocol: TCP
+    # Pods call each other on :8081 to merge per-pod visitor data in the console.
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: tartarust
+            app.kubernetes.io/name: tartarust
+      toPorts:
+        - ports:
+            - port: "8081"
+              protocol: TCP
     - fromEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: hermes

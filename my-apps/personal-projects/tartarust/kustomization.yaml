@@ -10,6 +10,7 @@ resources:
   - deployment.yaml
   - pdb.yaml
   - service.yaml
+  - service-peers.yaml
   - httproute.yaml
   - networkpolicy.yaml
   - podmonitor.yaml
