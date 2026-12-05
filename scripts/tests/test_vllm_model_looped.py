@@ -382,11 +382,19 @@ def served_as(*extra, length=131072):
     return [{'id': n, 'root': '/m', 'max_model_len': length} for n in ('qwen4-35b-a3b',) + extra]
 
 
-def pods_json(passes, ready=True):
+def pod(passes, ready=True, terminating=False, name='vllm-server-a'):
     env = [{'name': 'VLLM_LOOPED_NUM_PASSES', 'value': str(passes)}] if passes is not None else []
-    pod = {'metadata': {}, 'spec': {'containers': [{'env': env}]},
-           'status': {'conditions': [{'type': 'Ready', 'status': 'True' if ready else 'False'}]}}
-    return json.dumps({'items': [pod]})
+    meta = {'name': name, **({'deletionTimestamp': '2026-12-05T10:00:00Z'} if terminating else {})}
+    return {'metadata': meta, 'spec': {'containers': [{'env': env}]},
+            'status': {'conditions': [{'type': 'Ready', 'status': 'True' if ready else 'False'}]}}
+
+
+def kubectl(*pods, rc=0, stderr=''):
+    # A fake `kubectl get pods -o json`; an exception class means kubectl could not run at all.
+    if isinstance(rc, type):
+        return {'side_effect': rc('kubectl')}
+    out = json.dumps({'items': list(pods)}) if rc == 0 else ''
+    return {'return_value': subprocess.CompletedProcess([], rc, stdout=out, stderr=stderr)}
 
 
 def prow(id_, effort, content='```python\nx = 1\n```', reasoning='', finish='stop', error=None):
@@ -467,54 +475,86 @@ class QualityGateTests(unittest.TestCase):
                 self.assertEqual(self.gate.main(['compare', str(paths['ok']), str(paths['ok1'])]), 0)
                 self.assertEqual(self.gate.main(['compare', str(paths['ok']), str(paths['bad'])]), 2)
 
-    def args(self, arm, expect_passes=None, namespace=''):
+    def args(self, arm, expect_passes=None):
         return types.SimpleNamespace(base_url='http://x/v1', api_key='k', expect_max_model_len=131072, arm=arm,
-                                     expect_passes=expect_passes, namespace=namespace)
+                                     expect_passes=expect_passes, namespace='vllm')
 
-    def check(self, arm, models, **kw):
-        with patch.object(self.gate, 'served', return_value=models):
-            args = self.args(arm, **kw)
+    def check(self, arm, models, cluster=None, expect_passes=None):
+        # cluster: the fake kubectl result; default is kubectl missing (UNAVAILABLE).
+        cluster = cluster or kubectl(rc=FileNotFoundError)
+        with patch.object(self.gate, 'served', return_value=models), \
+                patch.object(self.gate.subprocess, 'run', **cluster), patch('sys.stderr'):
+            args = self.args(arm, expect_passes)
             return self.gate.check_server(args), args
 
+    def refused(self, *a, **kw):
+        with self.assertRaises(SystemExit) as caught:
+            self.check(*a, **kw)
+        self.assertEqual(caught.exception.code, 2)  # INCOMPLETE
+
     def test_server_at_another_length_is_refused(self):
-        with self.assertRaises(SystemExit):
-            self.check('stock', served_as(length=262144))
+        self.refused('stock', served_as(length=262144))
         identity, _ = self.check('stock', served_as('qwen4-35b-a3b-control'))
         self.assertEqual(self.gate.build(identity), 'control')
 
     def test_recording_refuses_the_wrong_build(self):
-        # Codex re-review: a control server labelled t1, a looped server labelled stock, prod, or a free-form label.
+        # A control server labelled t1, a looped server labelled stock, prod, or a free-form label.
         cases = [('t1', served_as('qwen4-35b-a3b-control')), ('stock', served_as('qwen4-35b-a3b-looped')),
                  ('stock', served_as()), ('t1', served_as()), ('control', served_as('qwen4-35b-a3b-control'))]
         for arm, models in cases:
-            with self.subTest(arm=arm, models=[m['id'] for m in models]), self.assertRaises((SystemExit, ValueError)):
-                self.check(arm, models, expect_passes=1)
+            with self.subTest(arm=arm, models=[m['id'] for m in models]):
+                self.refused(arm, models, expect_passes=1)
 
-    def test_looped_pass_count_must_be_known_and_match(self):
+    def test_kubectl_unavailable_allows_expect_passes(self):
         looped = served_as('qwen4-35b-a3b-looped')
-        with self.assertRaises(SystemExit):
-            self.check('t1', looped)  # no kubectl, no --expect-passes
-        with self.assertRaises(SystemExit):
-            self.check('t3', looped, expect_passes=1)
-        _, args = self.check('t3', looped, expect_passes=3)
-        self.assertEqual((args.passes, args.passes_source), (3, '--expect-passes'))
+        for name, cluster in (('missing', kubectl(rc=FileNotFoundError)),
+                              ('timeout', {'side_effect': subprocess.TimeoutExpired('kubectl', 30)}),
+                              ('auth error', kubectl(rc=1, stderr='error: You must be logged in to the server')),
+                              ('API down', kubectl(rc=1, stderr='Unable to connect to the server'))):
+            with self.subTest(name):
+                self.refused('t1', looped, cluster)  # no --expect-passes
+                self.refused('t3', looped, cluster, expect_passes=1)
+                _, args = self.check('t3', looped, cluster, expect_passes=3)
+                self.assertEqual((args.passes, args.passes_source), (3, '--expect-passes'))
 
-    def test_pass_count_from_the_pod_env(self):
+    def test_one_ready_pod_is_the_source_of_truth(self):
         looped = served_as('qwen4-35b-a3b-looped')
-        ran = lambda out, rc=0: subprocess.CompletedProcess([], rc, stdout=out, stderr='')
-        with patch.object(self.gate.subprocess, 'run', return_value=ran(pods_json(3))) as run:
-            _, args = self.check('t3', looped, namespace='vllm')
-            self.assertEqual((args.passes, args.passes_source), (3, 'kubectl pod env'))
-            self.assertEqual(run.call_args.args[0][:5], ['kubectl', '-n', 'vllm', 'get', 'pods'])
-            with self.assertRaises(SystemExit):
-                self.check('t1', looped, namespace='vllm')  # pod says 3
-            with self.assertRaises(SystemExit):
-                self.check('t3', looped, namespace='vllm', expect_passes=1)  # operator and pod disagree
-        for out in (ran(pods_json(3, ready=False)), ran(pods_json(None)), ran('', rc=1)):
-            with patch.object(self.gate.subprocess, 'run', return_value=out):
-                self.assertIsNone(self.gate.pod_passes('vllm'))
-        with patch.object(self.gate.subprocess, 'run', side_effect=FileNotFoundError):
-            self.assertIsNone(self.gate.pod_passes('vllm'))
+        cluster = kubectl(pod(3))
+        _, args = self.check('t3', looped, cluster)
+        self.assertEqual((args.passes, args.passes_source), (3, 'kubectl pod env'))
+        _, args = self.check('t3', looped, cluster, expect_passes=3)
+        self.assertEqual(args.passes_source, 'kubectl pod env')
+        self.refused('t1', looped, cluster)  # pod says 3
+        self.refused('t3', looped, cluster, expect_passes=1)  # operator and pod disagree
+        with patch.object(self.gate.subprocess, 'run', **cluster) as run:
+            self.gate.pod_passes('vllm')
+        self.assertEqual(run.call_args.args[0][:5], ['kubectl', '-n', 'vllm', 'get', 'pods'])
+
+    def test_ambiguous_or_invalid_live_state_cannot_be_overridden(self):
+        # Codex re-review 2: --expect-passes must never paper over what kubectl can see.
+        looped = served_as('qwen4-35b-a3b-looped')
+        cases = {
+            'two Ready pods, 1 and 3 passes': kubectl(pod(1, name='a'), pod(3, name='b')),
+            'two Ready pods, same count': kubectl(pod(1, name='a'), pod(1, name='b')),
+            'terminating pod plus a Ready one': kubectl(pod(1, terminating=True, name='old'), pod(1, name='new')),
+            'only pod is terminating': kubectl(pod(1, terminating=True)),
+            'pod not Ready': kubectl(pod(1, ready=False)),
+            'no pods': kubectl(),
+            'env missing on a looped arm': kubectl(pod(None)),
+            'env not an integer': kubectl(pod('three')),
+            'env zero': kubectl(pod(0)),
+        }
+        for name, cluster in cases.items():
+            with self.subTest(name):
+                with patch.object(self.gate.subprocess, 'run', **cluster):
+                    self.assertEqual(self.gate.pod_passes('vllm')[0], self.gate.AMBIGUOUS)
+                self.refused('t1', looped, cluster)
+                self.refused('t1', looped, cluster, expect_passes=1)
+                self.refused('t3', looped, cluster, expect_passes=3)
+
+    def test_stock_arm_does_not_need_the_pod(self):
+        _, args = self.check('stock', served_as('qwen4-35b-a3b-control'), kubectl(pod(None), pod(None, name='b')))
+        self.assertEqual((args.passes, args.passes_source), (None, None))
 
     def test_compare_refuses_a_control_labelled_t1(self):
         # The exact Codex case: two control runs, one labelled t1, would otherwise PASS.

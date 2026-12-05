@@ -13,9 +13,10 @@ any other server length unless --expect-max-model-len says otherwise; `compare` 
 
 Each arm label fixes which build must answer, checked against the server before recording and again in compare:
   stock  the -control component, so /v1/models must list qwen4-35b-a3b-control
-  tN     the -looped component (qwen4-35b-a3b-looped) at N passes. The pass count comes from the Ready
-         vllm-server pod's VLLM_LOOPED_NUM_PASSES (read-only `kubectl get pods`); where kubectl can't
-         reach the cluster, pass --expect-passes N instead. Both given must agree.
+  tN     the -looped component (qwen4-35b-a3b-looped) at N passes, read from VLLM_LOOPED_NUM_PASSES of the
+         vllm-server pod (read-only `kubectl get pods`). It must be the only vllm-server pod, Ready and not
+         terminating, with an integer value; anything else refuses the run. Only when kubectl itself can't
+         ask (missing, auth, API down) may --expect-passes N stand in; if both exist they must agree.
 A file with a missing or wrong identity makes compare INCOMPLETE.
 
 Examples (from a pod or a port-forward to vllm-service; no LiteLLM, no fallback):
@@ -70,22 +71,44 @@ def expected(arm):
     return ("control", None) if m.group(1) == "stock" else ("looped", int(m.group(2)))
 
 
+UNAVAILABLE, AMBIGUOUS, LIVE = "unavailable", "ambiguous", "live"
+
+
 def pod_passes(namespace, selector="app=vllm-server"):
-    # VLLM_LOOPED_NUM_PASSES of the one Ready vllm-server pod, or None when kubectl can't tell.
+    """(state, passes, why) for the vllm-server pods. Only UNAVAILABLE (kubectl can't ask) lets --expect-passes stand in."""
     try:
         out = subprocess.run(["kubectl", "-n", namespace, "get", "pods", "-l", selector, "-o", "json"],
                              capture_output=True, text=True, timeout=30)
-    except (OSError, subprocess.TimeoutExpired):
-        return None
+    except (OSError, subprocess.TimeoutExpired) as e:
+        return UNAVAILABLE, None, f"kubectl: {e}"
     if out.returncode != 0:
-        return None
-    ready = [p for p in json.loads(out.stdout)["items"] if not p["metadata"].get("deletionTimestamp")
-             and any(c["type"] == "Ready" and c["status"] == "True" for c in p.get("status", {}).get("conditions", []))]
-    if len(ready) != 1:
-        return None
-    env = {e["name"]: e.get("value") for e in ready[0]["spec"]["containers"][0].get("env", [])}
+        return UNAVAILABLE, None, f"kubectl: {(out.stderr or out.stdout).strip()[-200:]}"
+    try:
+        pods = json.loads(out.stdout)["items"]
+    except (ValueError, KeyError, TypeError) as e:
+        return AMBIGUOUS, None, f"unreadable kubectl output: {e}"
+    # Any second pod, terminating or not, could be the one behind the port-forward.
+    if len(pods) != 1:
+        return AMBIGUOUS, None, f"{len(pods)} vllm-server pods, need exactly one"
+    pod = pods[0]
+    name = pod.get("metadata", {}).get("name", "?")
+    if pod.get("metadata", {}).get("deletionTimestamp"):
+        return AMBIGUOUS, None, f"pod {name} is terminating"
+    if not any(c.get("type") == "Ready" and c.get("status") == "True" for c in pod.get("status", {}).get("conditions", [])):
+        return AMBIGUOUS, None, f"pod {name} is not Ready"
+    env = {e["name"]: e.get("value") for e in pod["spec"]["containers"][0].get("env", [])}
     value = env.get("VLLM_LOOPED_NUM_PASSES")
-    return int(value) if value and value.isdigit() else None
+    if value is None:
+        return AMBIGUOUS, None, f"pod {name} has no VLLM_LOOPED_NUM_PASSES"
+    if not re.fullmatch(r"[1-9][0-9]*", value.strip()):
+        return AMBIGUOUS, None, f"pod {name} has VLLM_LOOPED_NUM_PASSES={value!r}, not a positive integer"
+    return LIVE, int(value), None
+
+
+def refuse(message):
+    # Identity can't be proven: INCOMPLETE, the same exit code as compare.
+    print(f"INCOMPLETE: {message}", file=sys.stderr)
+    raise SystemExit(EXIT[INCOMPLETE])
 
 
 def identity_problem(meta):
@@ -128,23 +151,31 @@ def check_server(args):
     identity = served(args.base_url, args.api_key)
     length = max_len(identity)
     if length != args.expect_max_model_len:
-        raise SystemExit(f"server max_model_len is {length}, expected {args.expect_max_model_len}: "
-                         "for the stock arm serve the -control component, not prod")
-    want_build, want_passes = expected(args.arm)
+        refuse(f"server max_model_len is {length}, expected {args.expect_max_model_len}: "
+               "for the stock arm serve the -control component, not prod")
+    try:
+        want_build, want_passes = expected(args.arm)
+    except ValueError as e:
+        refuse(str(e))
     if build(identity) != want_build:
-        raise SystemExit(f"arm {args.arm} needs the {want_build} build but the server is {build(identity)}: "
-                         f"served {sorted(m['id'] for m in identity)}")
+        refuse(f"arm {args.arm} needs the {want_build} build but the server is {build(identity)}: "
+               f"served {sorted(m['id'] for m in identity)}")
     passes, source = None, None
     if want_passes is not None:
-        live = pod_passes(args.namespace) if args.namespace else None
+        state, live, why = pod_passes(args.namespace)
         given = args.expect_passes
-        if live is not None and given is not None and live != given:
-            raise SystemExit(f"the pod runs {live} passes but --expect-passes says {given}")
-        passes, source = (live, "kubectl pod env") if live is not None else (given, "--expect-passes")
-        if passes is None:
-            raise SystemExit("cannot read the pass count with kubectl; pass --expect-passes N")
+        if state == AMBIGUOUS:
+            refuse(f"{why}; --expect-passes cannot override live state")
+        if state == LIVE:
+            if given is not None and given != live:
+                refuse(f"the pod runs {live} passes but --expect-passes says {given}")
+            passes, source = live, "kubectl pod env"
+        else:
+            if given is None:
+                refuse(f"cannot read the pass count ({why}); pass --expect-passes N")
+            passes, source = given, "--expect-passes"
         if passes != want_passes:
-            raise SystemExit(f"arm {args.arm} needs {want_passes} passes but the server runs {passes} ({source})")
+            refuse(f"arm {args.arm} needs {want_passes} passes but the server runs {passes} ({source})")
     args.passes, args.passes_source = passes, source
     return identity
 
@@ -270,7 +301,7 @@ def main(argv=None):
         p.add_argument("--timeout", type=int, default=1800)
         p.add_argument("--expect-max-model-len", type=int, default=TEST_LENGTH)
         p.add_argument("--expect-passes", type=int, help="looped arms: pass count, if kubectl can't read the pod")
-        p.add_argument("--namespace", default="vllm", help="where to read the pod env; '' to skip kubectl")
+        p.add_argument("--namespace", default="vllm", help="where the vllm-server pod runs")
         p.add_argument("--out", required=True)
     # Thinking-on parity needs room to finish reasoning: an empty answer is INCOMPLETE, never a match.
     sub.choices["parity"].add_argument("--parity-tokens", type=int, default=4096)

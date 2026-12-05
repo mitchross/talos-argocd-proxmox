@@ -169,9 +169,11 @@ The extra served name (`qwen4-35b-a3b-control` or `qwen4-35b-a3b-looped`) tells 
    paired gain, record it and return to stock.
 
    The harness enforces the arm label. `stock` must be answered by the `-control` build, and `tN` by the `-looped` build at N passes.
-   It reads the pass count from the Ready `vllm-server` pod's env with a read-only `kubectl get pods`. Where kubectl can't reach the
-   cluster, give `--expect-passes N`. A result with the wrong build, or a missing or wrong pass count, is refused when recording and
-   is INCOMPLETE in `compare`.
+   It reads the pass count with a read-only `kubectl get pods`, and that must find exactly one `vllm-server` pod, Ready and not
+   terminating, with an integer `VLLM_LOOPED_NUM_PASSES`. Anything else (two pods, a pod being replaced, a missing or bad value)
+   refuses the run, and `--expect-passes` cannot override it: wait for the rollout to finish. Only when kubectl itself can't ask
+   (missing, no auth, API down) may `--expect-passes N` stand in. A result with the wrong build, or a missing or wrong pass count, is
+   refused when recording and is INCOMPLETE in `compare`.
 5. **Rollback.** Put the stock line back. The stock image, weights and compile cache never left the node.
    Turn `looped-prestage` off afterwards: the staged files stay on disk, and the Jobs are pruned.
 
