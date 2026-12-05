@@ -1,0 +1,15 @@
+{
+  "_note": "Format example only. Copy to looped-pi-tasks.json and replace with ~20 coding tasks taken from real Pi sessions; each check must pass on a correct answer and fail on a wrong one.",
+  "tasks": [
+    {
+      "id": "example-slugify",
+      "prompt": "Write a Python function slugify(title: str) -> str that lowercases, turns runs of non-alphanumeric characters into a single '-', and strips leading/trailing '-'. Reply with one python code block.",
+      "check": "assert slugify('Hello, World!') == 'hello-world'\nassert slugify('  --A  b--  ') == 'a-b'\nassert slugify('') == ''"
+    },
+    {
+      "id": "example-merge-intervals",
+      "prompt": "Write a Python function merge(intervals: list[tuple[int, int]]) -> list[tuple[int, int]] that merges overlapping or touching closed intervals and returns them sorted. Reply with one python code block.",
+      "check": "assert merge([(5, 6), (1, 3), (2, 4)]) == [(1, 4), (5, 6)]\nassert merge([(1, 2), (2, 3)]) == [(1, 3)]\nassert merge([]) == []"
+    }
+  ]
+}

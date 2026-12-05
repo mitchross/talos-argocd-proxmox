@@ -101,6 +101,82 @@ aliases and `pi-classifier`) at `openai/qwen4-35b-a3b` in the same PR; the picke
 Rollback is reverting that PR, client hooks included; Inkling's image, weights and compile cache stay on the node.
 At cutover, refresh the Pi hook on every workstation and `/reload` Pi: a cached copy still sends Inkling's `minimal`/`medium`.
 
+## Looped Qwen4 (test only, off)
+
+This is route B′ from #4219. Three picker entries are off by default, and with all three off the app renders exactly as without them:
+
+| Entry | What it is |
+|---|---|
+| `looped-prestage` | Stages the plugin and adapter, then runs a report-only check. Not a model. |
+| `models/tech2wild-qwen4-35b-a3b-w4a16-control` | The stock control: the active Qwen4 component with MTP off and 131072 context. |
+| `models/tech2wild-qwen4-35b-a3b-w4a16-looped` | The control plus the [LoopedQwen-next](https://github.com/jasontitus/loopedqwen-next) vLLM plugin and the [Looped-Qwen4-35B-A3B](https://huggingface.co/sliderforthewin/Looped-Qwen4-35B-A3B) adapter. |
+
+Both the plugin and the adapter are pinned by commit and SHA-256:
+
+- plugin: `jasontitus/loopedqwen-next@4345f541`, the three files of `vllm_looped_qwen4_exp/`
+- adapter: `ckpt_best_alesha_v3` at HF revision `7b08957d`
+
+**Why staging is a separate component of plain Jobs.** The stock Qwen4 hooks are Argo Sync hooks, and a failed hook fails the whole app sync.
+The looped staging must never block a stock sync, so:
+
+- It lives in its own opt-in component, so by default nothing renders.
+- When it is on, its three Jobs are plain resources in wave 10, after `vllm-server` (wave 1).
+  A failed download, OOM or deadline marks the app Degraded. It cannot fail the sync, and it cannot hold back the stock rollout.
+- `Force=true,Replace=true` recreates a Job whose spec changed, because Job templates are immutable.
+- The Jobs have no TTL, so a finished Job is not deleted and then re-run on every sync.
+- The copy Job and the check wait for the download's verified marker themselves.
+
+The looped files sit in their own `vllm-looped` ConfigMap. `vllm-prestage` and the stock hooks are exactly as before.
+
+The pod gets the plugin package from the NVMe through `PYTHONPATH`, with a small dist-info from `vllm-looped` so vLLM finds the entry point.
+Nothing is pip installed and nothing is downloaded at boot. With `VLLM_LOOPED_CKPT` set, the plugin re-registers
+`Qwen4MoeForConditionalGeneration` (this checkpoint's architecture) as its looped subclass of the image's `Qwen4ExpForConditionalGeneration`.
+There is deliberately no `--hf-overrides` rename: vLLM picks the Qwen4 tokenizer mode, engram `ple_layer_ids` and other Qwen4 paths by that exact name.
+The plugin moves vLLM's compile cache to `~/.cache/vllm/loop_T<passes>_ctrl0`, so the looped component persists all of `~/.cache/vllm`
+under `qwen4-looped/` on the compile-cache volume. Every pass count compiles cold once.
+
+**Context and passes.** All three arms (control, T=1 and T=3) serve `--max-model-len 131072`, per #4219.
+T=3 keeps about 1.8x the KV per token (an estimate), so 262144 would not boot, and the comparison is only fair at one length.
+That is why the stock arm is the `-control` component and not prod: prod stays at 262144 with MTP, unchanged.
+The harness reads `max_model_len` from `/v1/models`, refuses to record a server at any other length, and marks a compare across lengths INCOMPLETE.
+The looped component ships at T=1 (`VLLM_LOOPED_NUM_PASSES: "1"`). For the T=3 arm, change only that value to `"3"`.
+
+**Test window.** The test pod needs both GPUs, so for the window it replaces the stock pod:
+
+- Hindsight, Pi, Home Assistant, radar-ng and every other AI call through LiteLLM fails while it boots (cold compile, tens of minutes).
+- There is no DeepSeek or other fallback.
+- Pick a quiet slot, about 5 a.m. Eastern, and tell Mitch first.
+
+LiteLLM routes need no change, because the first served name is still `qwen4-35b-a3b`.
+The extra served name (`qwen4-35b-a3b-control` or `qwen4-35b-a3b-looped`) tells the harness which build answered.
+
+**Order.** Each step is its own PR, and each one is undone by a revert:
+
+1. **Stage, with no window.** Uncomment `looped-prestage`. Wait for `vllm-looped-download`, `vllm-looped-sync` and
+   `vllm-looped-preflight` to complete, and read `kubectl -n vllm logs job/vllm-looped-preflight`.
+   Stock keeps serving the whole time.
+2. **Stock control, in the window.** Swap the stock line for `-control`. Then run
+   `looped_quality_gate.py parity --arm stock` and `run --arm stock`
+   ([tool](../../../benchmarks/ai-realworld-load/tools/looped_quality_gate.py)).
+3. **T=1, all of it before touching the pass count.** Swap `-control` for `-looped`, keeping `looped-prestage` on (the pod mounts `vllm-looped`).
+   Run `parity --arm t1`, then `compare` it with the stock control. Only PASS continues: FAIL is a real difference, and INCOMPLETE
+   means an error, a missing or empty answer, a different length or the wrong build, so rerun that arm. If T=1 does not boot, or does not
+   match, stop. Do not patch the plugin: return to stock and move on to route B or A.
+   Still at T=1, run `run --arm t1 --seeds 1,2,3` over about 20 real Pi coding tasks (`workloads/looped-pi-tasks.json`, in the
+   format of `looped-pi-tasks.example.json`).
+4. **T=3.** Only now set `VLLM_LOOPED_NUM_PASSES: "3"` and wait for the new pod. Run `run --arm t3 --seeds 1,2,3` on the same tasks
+   and weights. Then `compare t1.json t3.json` gives paired wins and losses per seed and the cap-truncation rate. If T=3 shows no
+   paired gain, record it and return to stock.
+
+   The harness enforces the arm label. `stock` must be answered by the `-control` build, and `tN` by the `-looped` build at N passes.
+   It reads the pass count with a read-only `kubectl get pods`, and that must find exactly one `vllm-server` pod, Ready and not
+   terminating, with an integer `VLLM_LOOPED_NUM_PASSES`. Anything else (two pods, a pod being replaced, a missing or bad value)
+   refuses the run, and `--expect-passes` cannot override it: wait for the rollout to finish. Only when kubectl itself can't ask
+   (missing, no auth, API down) may `--expect-passes N` stand in. A result with the wrong build, or a missing or wrong pass count, is
+   refused when recording and is INCOMPLETE in `compare`.
+5. **Rollback.** Put the stock line back. The stock image, weights and compile cache never left the node.
+   Turn `looped-prestage` off afterwards: the staged files stay on disk, and the Jobs are pruned.
+
 ## How to reach it
 
 - Apps: LiteLLM at `http://litellm-service.litellm.svc.cluster.local:4000/v1`. Telemetry needs this path.

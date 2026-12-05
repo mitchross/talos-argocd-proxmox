@@ -29,6 +29,10 @@ components:
   # - models/huihui-qwen3.8-27b-abliterated-fp8      # OFF — abliterated FP8
   # - models/thinkingmachines-inkling-2-mini         # OFF — Inkling 2 Mini, club-3090 image (rollback)
   - models/tech2wild-qwen4-35b-a3b-w4a16            # ON  — Qwen4-35B-A3B W4A16, stock vllm-openai:qwen4 (README: Qwen4)
+  # - models/tech2wild-qwen4-35b-a3b-w4a16-control  # OFF — stock control at 131072, no MTP, test window only (README: Looped Qwen4)
+  # - models/tech2wild-qwen4-35b-a3b-w4a16-looped   # OFF — same Qwen4 + LoopedQwen-next plugin, test window only (README: Looped Qwen4)
+  # Not a model: stages the looped plugin and adapter as plain Jobs. Turn on in its own PR before the looped line (README: Looped Qwen4).
+  # - looped-prestage                               # OFF
 
 configMapGenerator:
   - name: vllm-scripts

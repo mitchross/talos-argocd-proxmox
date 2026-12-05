@@ -1,0 +1,22 @@
+# Opt-in staging for the looped Qwen4 test (#4219 B′). OFF by default; nothing here renders until the picker lists it.
+# Plain Jobs in the last wave, not Sync hooks: a failed download, OOM or deadline shows the app Degraded,
+# but it cannot fail the sync or hold back the stock vllm-server rollout (wave 1).
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+
+resources:
+  - jobs.yaml
+
+configMapGenerator:
+  # Pins, the plugin's dist-info and the two scripts. The looped serving component mounts this too, so keep this on while it serves.
+  - name: vllm-looped
+    files:
+      - plugin.json=plugin-manifest.json
+      - adapter.json=adapter-manifest.json
+      - entry_points.txt
+      - METADATA
+      - looped_stage.py
+      - looped_preflight.py
+    options:
+      annotations:
+        argocd.argoproj.io/sync-wave: "-2"

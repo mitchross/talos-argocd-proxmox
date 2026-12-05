@@ -1,0 +1,23 @@
+{
+  "repo": "jasontitus/loopedqwen-next",
+  "revision": "4345f54100f73733b89874a7d5e58fc77f777e22",
+  "directory": "loopedqwen-next-4345f54100f7",
+  "source_url": "https://raw.githubusercontent.com/jasontitus/loopedqwen-next/4345f54100f73733b89874a7d5e58fc77f777e22/vllm_looped_qwen4_exp",
+  "files": [
+    {
+      "name": "__init__.py",
+      "size": 5331,
+      "sha256": "b958466f338f50a778ad239593bc8fe2690bb51f69bb2a2743d13b8b286662e6"
+    },
+    {
+      "name": "layers.py",
+      "size": 34115,
+      "sha256": "1dde79d18a9018f8eda436bba7e22cc1f7ce61f13f4f5b5d1429ee3c332087bc"
+    },
+    {
+      "name": "modeling_looped_qwen4_exp.py",
+      "size": 54622,
+      "sha256": "cbeba0f771d338b92f3884373731e8693aa2a25290107bb56c309c492217cb7b"
+    }
+  ]
+}

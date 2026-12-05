@@ -1,0 +1,110 @@
+# Stock control for the looped Qwen4 test (#4219 B′): the active Qwen4 component with no MTP and 131072 context,
+# i.e. the looped component minus the plugin. Test window only; prod stock stays at 262144 with MTP.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+
+patches:
+  # Byte-identical to the stock component's, so the staged checkpoint marker stays valid (tested).
+  - path: manifest-patch.yaml
+    target:
+      kind: ConfigMap
+      name: vllm-scripts
+  - target:
+      kind: Deployment
+      name: vllm-server
+    patch: |
+      - op: test
+        path: /spec/template/spec/containers/0/args/0
+        value: /models/SET-BY-MODEL-COMPONENT
+      - op: replace
+        path: /spec/template/spec/containers/0/image
+        value: vllm/vllm-openai:qwen4@sha256:63a160daa7b2c7eac713d2097c6d84d52d4ccf9a935788acdd610a563d39d286
+      - op: replace
+        path: /spec/template/spec/containers/0/args
+        value:
+          - /models/Qwen4-35B-A3B-W4A16-FP8PLE-ee8dacf40c7a
+          # inkling-2-mini is an alias for qwen-lab, which calls vLLM directly; LiteLLM uses the first name.
+          - --served-model-name
+          - qwen4-35b-a3b
+          - inkling-2-mini
+          # Lets the gate harness prove which build answered.
+          - qwen4-35b-a3b-control
+          - --host
+          - 0.0.0.0
+          - --port
+          - "8000"
+          # The tokenizer is checkpoint code (tokenization_qwen4.py), pinned by sha256 in the manifest.
+          - --trust-remote-code
+          - --tensor-parallel-size
+          - "2"
+          # These cards have no NVLink.
+          - --disable-custom-all-reduce
+          # The 20.5 GB FP8 n-gram table stays in the NVMe files; rows are read per step instead of held in host RAM.
+          - --engram-config.disk_offload
+          - "true"
+          - --max-model-len
+          - "131072"
+          # Recipe value: 386K-token BF16 pool, 22.4 of 24 GiB peak per card at 250K.
+          - --gpu-memory-utilization
+          - "0.94"
+          # Same slot count as the LiteLLM routes.
+          - --max-num-seqs
+          - "8"
+          # BF16 KV; FP8 KV was 4-9% slower in the recipe and 262K already fits.
+          - --kv-cache-dtype
+          - auto
+          # Agents resend every screenshot each turn; at 4, the 5th image fails every later request (HF discussion #1).
+          - --limit-mm-per-prompt
+          - '{"image":32,"video":0}'
+          - --enable-auto-tool-choice
+          - --tool-call-parser
+          - qwen4
+          - --reasoning-parser
+          - qwen4
+          # MTP=1 beat MTP=3 and MTP off on 2x3090 without NVLink.
+          # No --speculative-config: the looped arms run without MTP.
+          # Qwen4 knows xhigh/high/low/off; minimal (titles, routers) means no thinking, "none" turns it off.
+          - --reasoning-effort-map
+          - '{"minimal":"none","medium":"high","max":"xhigh"}'
+          # Default on, stated so it stays on: Hermes resends long system prompts; the hybrid layers checkpoint per block.
+          - --enable-prefix-caching
+          # Hermes replays reasoning_content; keep it only after the last user turn (the tool loop).
+          # Default effort stays the checkpoint's high; an effort here would clash with enable_thinking=false.
+          - --default-chat-template-kwargs
+          - '{"preserve_thinking":false}'
+          - --enable-prompt-tokens-details
+          - --enable-force-include-usage
+      - op: replace
+        path: /spec/template/spec/containers/0/env
+        value:
+          - name: NVIDIA_DRIVER_CAPABILITIES
+            value: compute,utility
+          - name: HF_HUB_OFFLINE
+            value: "1"
+          - name: TRANSFORMERS_OFFLINE
+            value: "1"
+          - name: VLLM_NO_USAGE_STATS
+            value: "1"
+          - name: VLLM_WORKER_MULTIPROC_METHOD
+            value: spawn
+          - name: NCCL_P2P_DISABLE
+            value: "1"
+          - name: NCCL_CUMEM_ENABLE
+            value: "0"
+          - name: OMP_NUM_THREADS
+            value: "1"
+          - name: TRITON_CACHE_DIR
+            value: /root/.triton/cache
+      # Separate compile caches, so Inkling's and Qwen3.8's survive for a rollback.
+      - op: test
+        path: /spec/template/spec/containers/0/volumeMounts/2/subPath
+        value: torch_compile
+      - op: replace
+        path: /spec/template/spec/containers/0/volumeMounts/2/subPath
+        value: qwen4/torch_compile
+      - op: test
+        path: /spec/template/spec/containers/0/volumeMounts/3/subPath
+        value: triton
+      - op: replace
+        path: /spec/template/spec/containers/0/volumeMounts/3/subPath
+        value: qwen4/triton

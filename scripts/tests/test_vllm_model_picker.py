@@ -15,6 +15,7 @@ import yaml
 APP = Path(__file__).resolve().parents[2] / 'my-apps/ai/vllm'
 INKLING = APP / 'models/thinkingmachines-inkling-2-mini'
 QWEN4 = APP / 'models/tech2wild-qwen4-35b-a3b-w4a16'
+LOOPED = APP / 'models/tech2wild-qwen4-35b-a3b-w4a16-looped'
 PRESTAGE_JSON = '/opt/prestage/qwen4-35b-a3b.json'
 # Qwen4 knows only these efforts (encoding_qwen4.py SUPPORTED_REASONING_EFFORTS).
 QWEN4_EFFORTS = {'xhigh', 'high', 'low', 'off'}
@@ -39,8 +40,10 @@ class ModelPickerTests(unittest.TestCase):
         self.generators = {g['name']: g for g in self.kustomization['configMapGenerator']}
 
     def test_exactly_one_model_is_active(self):
-        active = self.kustomization['components']
+        # looped-prestage is the only non-model component; it stages files and never picks the served model.
+        active = [c for c in self.kustomization['components'] if c != 'looped-prestage']
         self.assertEqual(len(active), 1, active)
+        self.assertTrue(active[0].startswith('models/'), active)
         listed = re.findall(r'^\s*(?:#\s*)?- models/(\S+)', (APP / 'kustomization.yaml').read_text(), re.M)
         folders = {p.name for p in (APP / 'models').iterdir() if p.is_dir()}
         self.assertEqual(sorted(listed), sorted(folders))
@@ -59,7 +62,7 @@ class ModelPickerTests(unittest.TestCase):
 
 def active_component():
     kustomization = yaml.safe_load((APP / 'kustomization.yaml').read_text())
-    return APP / kustomization['components'][0]
+    return APP / next(c for c in kustomization['components'] if c.startswith('models/'))
 
 
 def replaced(component_dir, path):
@@ -161,6 +164,13 @@ class Qwen4PrestageTests(unittest.TestCase):
                                  f'{prefix}/torch_compile')
                 self.assertEqual(replaced(component_dir, '/spec/template/spec/containers/0/volumeMounts/3/subPath'),
                                  f'{prefix}/triton')
+        # The plugin moves VLLM_CACHE_ROOT under ~/.cache/vllm, so the looped build persists the whole folder.
+        self.assertEqual(replaced(LOOPED, '/spec/template/spec/containers/0/volumeMounts/2/mountPath'),
+                         '/root/.cache/vllm')
+        for index, sub in ((2, 'vllm'), (3, 'triton')):
+            with self.subTest(f'looped/{sub}'):
+                self.assertEqual(replaced(LOOPED, f'/spec/template/spec/containers/0/volumeMounts/{index}/subPath'),
+                                 f'qwen4-looped/{sub}')
 
     def test_every_openai_effort_reaches_one_qwen4_knows(self):
         # Top-level efforts go through --reasoning-effort-map; chat_template_kwargs efforts do not, see the README.
