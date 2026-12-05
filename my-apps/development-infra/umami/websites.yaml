@@ -1,6 +1,6 @@
 # Read by our Umami fork at startup (WEBSITES_CONFIG). Umami finds each website by the page
 # hostname, so most sites need no entry: the first visit to any *.vanillax.me host creates one.
-mode: create  # existing websites keep what the UI set; nothing is ever deleted
+mode: manage  # reconcile listed websites on startup; unlisted sites stay untouched and nothing is deleted
 
 defaults:
   owner: admin
@@ -23,8 +23,13 @@ websites:
   - {domain: kiwix.vanillax.me, name: Kiwix}
   - {domain: maps.vanillax.me, name: Maps}
   - {domain: news.vanillax.me, name: News}
-  - {domain: redlib.vanillax.me, name: Redlib}
-  - {domain: search.vanillax.me, name: Search}
+  # Minimal masking unmasks search/text inputs in replays while keeping password fields masked.
+  - domain: redlib.vanillax.me
+    name: Redlib
+    replay: {enabled: true, sampleRate: 1, maskLevel: minimal, maxDuration: 1800000}
+  - domain: search.vanillax.me
+    name: Search
+    replay: {enabled: true, sampleRate: 1, maskLevel: minimal, maxDuration: 1800000}
   - {domain: vert.vanillax.me, name: Vert}
   - {domain: worldmonitor.vanillax.me, name: World monitor}
   - {domain: vanillax.me, name: vanillax.me}
