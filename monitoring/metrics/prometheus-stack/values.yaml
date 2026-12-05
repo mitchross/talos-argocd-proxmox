@@ -12,6 +12,9 @@ defaultRules:
     # Fires for every kept failed Job, even after the CronJob's next run succeeds.
     # Replaced by CronJobLastRunFailed + StandaloneJobFailed in custom-alerts.yaml.
     KubeJobFailed: true
+    # Stock > 0 trips on intermittent process-wide missed ticks (≤2 per 5m).
+    # Replaced by a > 3 threshold in custom-alerts.yaml (monitoring.stack.health).
+    PrometheusMissingRuleEvaluations: true
 # Prometheus Configuration
 prometheus:
   enabled: true
