@@ -88,6 +88,17 @@ spec:
           annotations:
             summary: "Alertmanager configuration reload failure"
             description: "Alertmanager {{ $labels.instance }} configuration reload has failed."
+        # Replaces the chart-default PrometheusMissingRuleEvaluations (disabled in values.yaml):
+        # the stock "> 0" fires on benign rule-loop jitter; this only alerts on severe, sustained misses.
+        - alert: PrometheusMissingRuleEvaluations
+          expr: increase(prometheus_rule_group_iterations_missed_total{job="kube-prometheus-stack-prometheus",namespace="prometheus-stack"}[5m]) > 5
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Prometheus is missing rule evaluations due to slow rule group evaluation"
+            description: "Prometheus {{ $labels.namespace }}/{{ $labels.pod }} has missed {{ printf \"%.0f\" $value }} rule group evaluations in the last 5m."
+            runbook_url: https://runbooks.prometheus-operator.dev/runbooks/prometheus/prometheusmissingruleevaluations
 ---
 apiVersion: monitoring.coreos.com/v1
 kind: PrometheusRule
