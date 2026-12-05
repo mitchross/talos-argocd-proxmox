@@ -56,8 +56,13 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/anubis":
             self.send_header_later = ["session=abc; Path=/",
                                       "techaro.lol-anubis-cookie-verification=chall-1; Path=/"]
+        elif self.path == "/anubis-suffixed":
+            self.send_header_later = ["session=abc; Path=/",
+                                      "techaro.lol-anubis-cookie-verification-347ddb4a=01a24443-031c; Path=/"]
         elif self.path == "/anubis-cleared":
             self.send_header_later = ["techaro.lol-anubis-cookie-verification=; Path=/; Max-Age=0"]
+        elif self.path == "/anubis-suffixed-cleared":
+            self.send_header_later = ["techaro.lol-anubis-cookie-verification-347ddb4a=; Path=/; Max-Age=0"]
         else:
             self.send_header_later = []
         compressed = compressed and bool(body)
@@ -295,10 +300,14 @@ class ProxyTest(unittest.TestCase):
                 self.assertEqual(r.getheader("X-Origin-Accept-Encoding"), "gzip")
 
     def test_anubis_challenge_page_is_not_tagged(self):
-        r = self.request("/anubis", host="redlib.vanillax.me")
-        self.assertNotIn(MARKER, r.read())
-        r = self.request("/anubis-cleared", host="redlib.vanillax.me")
-        self.assertIn(MARKER, r.read())
+        for path in ("/anubis", "/anubis-suffixed"):
+            with self.subTest(path=path):
+                r = self.request(path, host="redlib.vanillax.me")
+                self.assertNotIn(MARKER, r.read())
+        for path in ("/anubis-cleared", "/anubis-suffixed-cleared"):
+            with self.subTest(path=path):
+                r = self.request(path, host="redlib.vanillax.me")
+                self.assertIn(MARKER, r.read())
 
     def test_apex_and_split_head(self):
         for path, host in [("/", "vanillax.me"), ("/upper", "deals.vanillax.me"),
