@@ -43,7 +43,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: tartarust
-          image: registry.vanillax.me/tartarust/tartarust:v0.1.5@sha256:47c594cded84cf9bac269f571f5b948fdd488e41c5f1e0c733cb4e8bf473c6c0
+          image: registry.vanillax.me/tartarust/tartarust:v0.1.6@sha256:505fe96891c15203c052177f85171114d67a1346184691788b0e1b1b1727606a
           imagePullPolicy: IfNotPresent
           env:
             - name: POD_NAME
