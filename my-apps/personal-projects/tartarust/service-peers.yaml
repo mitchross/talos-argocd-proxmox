@@ -1,0 +1,16 @@
+# Headless Service so each pod can find its peers and merge per-pod visitor data in the console.
+apiVersion: v1
+kind: Service
+metadata:
+  name: tartarust-peers
+  namespace: tartarust
+spec:
+  clusterIP: None
+  publishNotReadyAddresses: false
+  selector:
+    app.kubernetes.io/name: tartarust
+  ports:
+    - name: admin
+      port: 8081
+      targetPort: admin
+      protocol: TCP

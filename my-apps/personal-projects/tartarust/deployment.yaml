@@ -50,6 +50,13 @@ spec:
               valueFrom:
                 fieldRef:
                   fieldPath: metadata.name
+            - name: POD_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+            # Console reads merge every pod's visitors via this headless Service (needs v0.1.5+).
+            - name: TARTARUST_PEERS_DNS
+              value: "tartarust-peers.tartarust.svc.cluster.local:8081"
             - name: TARTARUST_PROXY_BIND
               value: "0.0.0.0:8080"
             - name: TARTARUST_ADMIN_BIND
