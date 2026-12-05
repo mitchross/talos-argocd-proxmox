@@ -16,7 +16,7 @@ spec:
       automountServiceAccountToken: false
       containers:
       - name: init-bucket
-        image: public.ecr.aws/aws-cli/aws-cli:2.43.2
+        image: public.ecr.aws/aws-cli/aws-cli:2.43.3
         command:
         - /bin/bash
         - /scripts/init-bucket.sh
