@@ -47,7 +47,6 @@ jobs:
       - run: python3 -m pip install pytest==9.2.0 hindsight-client==0.10.3 PyYAML==6.0.3
       - run: python3 scripts/test-hermes-recall.py
       - run: python3 -m pytest -q scripts/tests/test_hermes_qwen_lab_doctor.py
-      - run: python3 -m pytest -q scripts/tests/test_hermes_inkling_watch.py
       - run: python3 -m pytest -q scripts/tests/test_hermes_alertmanager_watch.py
 
   analytics-injector-proxy:

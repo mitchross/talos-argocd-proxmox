@@ -3,6 +3,5 @@ upstream-watch|0 9 * * *|upstream-watch.py|Script-only upstream watch for Hermes
 argo-rid-watch|0 9 * * *|argo-rid-watch.py|Argo RespectIgnoreDifferences fix watch (script-only).
 qwen-lab-doctor|every 5m|qwen-lab-doctor.py|Script-only: reclaim dead qwen-lab and default-board cards, start ready qwen-lab cards; report default-board blocks at most once a day per card, and qwen-lab blocks, bad parents, unreviewed main moves, stray worktrees/branches and stray chats.
 radar-ng kanban unlock on merge|every 15m|radar-kanban-unlock.py|Complete blocked radar-ng Kanban cards whose PR merged, then dispatch.
-inkling-watch|every 60m|inkling-watch.py|Script-only Inkling 2 Mini check: hourly upstream watch for a stock vLLM release, daily live smoke of the served model; reports only changes. Remove when Inkling runs on a stock vLLM release.
 alertmanager-watch|every 15m|alertmanager-watch.py|Script-only: open a Kanban triage card for each new actionable Alertmanager alert group, and once a day check the restore-canary drill is a pass under 35 days old.
 restore-canary-drill|0 10 3 * *|restore-canary-drill.py|Script-only monthly kopiur restore drill on namespace restore-canary only: sentinel, forced snapshot, delete PVC and Restore, Argo recreates, verify bytes, record last-drill-* annotations.
