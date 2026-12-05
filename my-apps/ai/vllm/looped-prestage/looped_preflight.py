@@ -14,10 +14,12 @@ import subprocess
 import sys
 import time
 
-PRESTAGE = Path(os.environ.get('LOOPED_PRESTAGE_DIR', '/opt/prestage'))
+LOOPED = Path(os.environ.get('LOOPED_PRESTAGE_DIR', '/opt/looped-prestage'))
+# qwen4_preflight.py (GPU-less vLLM flag parser) ships in the stock vllm-prestage ConfigMap.
+QWEN4_PRESTAGE = Path(os.environ.get('QWEN4_PRESTAGE_DIR', '/opt/prestage'))
 MODELS = Path(os.environ.get('LOOPED_MODELS_DIR', '/models'))
 PLUGIN_DIR = Path(os.environ.get('LOOPED_PLUGIN_DIR', '/opt/looped/pkg/vllm_looped_qwen4_exp'))
-WAIT_S = int(os.environ.get('LOOPED_WAIT_S', '900'))
+WAIT_S = int(os.environ.get('LOOPED_WAIT_S', '3600'))
 CHECK_TIMEOUT_S = int(os.environ.get('LOOPED_CHECK_TIMEOUT_S', '1500'))
 ENTRY_POINT = ('vllm.general_plugins', 'looped_qwen4_exp', 'vllm_looped_qwen4_exp:register')
 LOOPED_MODULE = 'vllm_looped_qwen4_exp.modeling_looped_qwen4_exp'
@@ -38,12 +40,12 @@ class Report:
 
 
 def manifest(name):
-    return json.loads((PRESTAGE / name).read_text())
+    return json.loads((LOOPED / name).read_text())
 
 
 def marker_ready(name):
     # Same rule as model_cache.ready: the marker holds the sha256 of the exact manifest bytes.
-    spec, raw = manifest(name), (PRESTAGE / name).read_bytes()
+    spec, raw = manifest(name), (LOOPED / name).read_bytes()
     marker = MODELS / spec['directory'] / '.verified-manifest'
     return marker.is_file() and marker.read_text().strip() == hashlib.sha256(raw).hexdigest()
 
@@ -61,9 +63,9 @@ def check_files(report, name, root):
 
 
 def check_adapter(report):
-    spec = manifest('looped-adapter.json')
+    spec = manifest('adapter.json')
     root = MODELS / spec['directory']
-    check_files(report, 'looped-adapter.json', root)
+    check_files(report, 'adapter.json', root)
     ckpt = next(root / f['name'] for f in spec['files'] if f['name'].endswith('.safetensors'))
     report.check('VLLM_LOOPED_CKPT points at the staged adapter', os.environ.get('VLLM_LOOPED_CKPT') == str(ckpt),
                  os.environ.get('VLLM_LOOPED_CKPT', 'unset'))
@@ -85,7 +87,7 @@ def check_entry_point(report):
 
 def check_vllm(report, argv):
     # Same GPU-less shim and flag parser as the stock preflight.
-    sys.path.insert(0, str(PRESTAGE))
+    sys.path.insert(0, str(QWEN4_PRESTAGE))
     import qwen4_preflight
     qwen4_preflight.check_flags(argv)
     report.check('looped flags parse', True)
@@ -110,7 +112,7 @@ def check_vllm(report, argv):
 
 def run_checks(argv):
     report = Report()
-    for name, step in (('plugin files', lambda: check_files(report, 'looped-plugin.json', PLUGIN_DIR)),
+    for name, step in (('plugin files', lambda: check_files(report, 'plugin.json', PLUGIN_DIR)),
                        ('adapter', lambda: check_adapter(report)),
                        ('entry point', lambda: check_entry_point(report)),
                        ('vllm', lambda: check_vllm(report, argv))):
@@ -124,7 +126,7 @@ def run_checks(argv):
 def main(argv):
     try:
         deadline = time.monotonic() + WAIT_S
-        while not all(marker_ready(n) for n in ('looped-plugin.json', 'looped-adapter.json')):
+        while not all(marker_ready(n) for n in ('plugin.json', 'adapter.json')):
             if time.monotonic() >= deadline:
                 print(f'NOT STAGED after {WAIT_S}s: plugin or adapter marker missing, checking what is there', flush=True)
                 break

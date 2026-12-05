@@ -1,4 +1,4 @@
-"""Static contract for the opt-in looped Qwen4 component (#4219 B′) and its report-only preflight."""
+"""Contract for the looped Qwen4 test (#4219 B′): opt-in staging, the looped and control components, preflight and gate."""
 import hashlib
 import importlib.util
 import json
@@ -13,11 +13,16 @@ from unittest.mock import patch
 
 import yaml
 
-APP = Path(__file__).resolve().parents[2] / 'my-apps/ai/vllm'
+ROOT = Path(__file__).resolve().parents[2]
+APP = ROOT / 'my-apps/ai/vllm'
 STOCK = APP / 'models/tech2wild-qwen4-35b-a3b-w4a16'
 LOOPED = APP / 'models/tech2wild-qwen4-35b-a3b-w4a16-looped'
-PREFLIGHT = APP / 'scripts/looped_preflight.py'
+CONTROL = APP / 'models/tech2wild-qwen4-35b-a3b-w4a16-control'
+STAGING = APP / 'looped-prestage'
+PREFLIGHT = STAGING / 'looped_preflight.py'
+GATE = ROOT / 'benchmarks/ai-realworld-load/tools/looped_quality_gate.py'
 CONTAINER = '/spec/template/spec/containers/0'
+TEST_LENGTH = '131072'
 # Upstream pins verified against GitHub and the Hugging Face API; change only with a re-verified pin.
 PLUGIN_REVISION = '4345f54100f73733b89874a7d5e58fc77f777e22'
 ADAPTER_REVISION = '7b08957d6bf36562a825e3c248285c37f6c361b6'
@@ -51,28 +56,111 @@ def env(items):
 
 
 def jobs():
-    return {j['metadata']['name']: j for j in yaml.safe_load_all((APP / 'prestage-qwen4-jobs.yaml').read_text()) if j}
+    return {j['metadata']['name']: j for j in yaml.safe_load_all((STAGING / 'jobs.yaml').read_text()) if j}
+
+
+def stock_at_test_length():
+    # Stock args with MTP removed and the #4219 test length: the shared base of the control and looped arms.
+    args = list(replaced(STOCK, CONTAINER + '/args'))
+    spec = args.index('--speculative-config')
+    del args[spec:spec + 2]
+    args[args.index('--max-model-len') + 1] = TEST_LENGTH
+    return args
+
+
+def with_extra_name(args, name):
+    args = list(args)
+    args.insert(args.index('--served-model-name') + 3, name)
+    return args
+
+
+class OptInStagingTests(unittest.TestCase):
+    """Codex P1: the looped staging must never be able to fail or hold back the stock sync."""
+
+    def setUp(self):
+        self.kustomization = yaml.safe_load((APP / 'kustomization.yaml').read_text())
+        self.text = (APP / 'kustomization.yaml').read_text()
+
+    def test_staging_is_an_opt_in_component_in_the_picker(self):
+        self.assertRegex(self.text, r'(?m)^  (# )?- looped-prestage ')
+        self.assertEqual(yaml.safe_load((STAGING / 'kustomization.yaml').read_text())['kind'], 'Component')
+
+    def test_looped_model_needs_the_staging_component(self):
+        # The looped pod mounts vllm-looped, which only looped-prestage generates.
+        if 'models/' + LOOPED.name in self.kustomization['components']:
+            self.assertIn('looped-prestage', self.kustomization['components'])
+        self.assertEqual(self.kustomization['components'][0][:7], 'models/')  # test_ai_observability reads [0]
+
+    def test_stock_prestage_and_hooks_carry_nothing_looped(self):
+        stock = next(g for g in self.kustomization['configMapGenerator'] if g['name'] == 'vllm-prestage')
+        self.assertFalse([f for f in stock['files'] if 'looped' in f])
+        self.assertNotIn('looped', (APP / 'prestage-qwen4-jobs.yaml').read_text())
+
+    def test_staging_jobs_are_plain_jobs_after_the_server(self):
+        server_wave = int(yaml.safe_load((APP / 'deployment.yaml').read_text())['metadata']['annotations']
+                          ['argocd.argoproj.io/sync-wave'])
+        all_jobs = jobs()
+        self.assertEqual(set(all_jobs), {'vllm-looped-download', 'vllm-looped-sync', 'vllm-looped-preflight'})
+        for name, job in all_jobs.items():
+            with self.subTest(name):
+                notes = job['metadata']['annotations']
+                self.assertFalse([k for k in notes if k.startswith('argocd.argoproj.io/hook')])
+                self.assertGreater(int(notes['argocd.argoproj.io/sync-wave']), server_wave)
+                # Job templates are immutable: recreate on change instead of failing the apply.
+                self.assertEqual(notes['argocd.argoproj.io/sync-options'], 'Force=true,Replace=true')
+                # A TTL would delete the finished Job and Argo would recreate (re-run) it on every self-heal.
+                self.assertNotIn('ttlSecondsAfterFinished', job['spec'])
+                self.assertIn('activeDeadlineSeconds', job['spec'])
+
+    def test_copy_waits_for_the_download_marker(self):
+        spec = jobs()['vllm-looped-sync']['spec']['template']['spec']
+        waits = [c['command'] for c in spec['initContainers'] if c['name'].startswith('wait-')]
+        self.assertEqual(sorted(w[w.index('--manifest') + 1] for w in waits),
+                         ['/opt/looped-prestage/adapter.json', '/opt/looped-prestage/plugin.json'])
+        for w in waits:
+            self.assertEqual(w[2], 'wait')
+            self.assertEqual(w[w.index('--target') + 1], '/src')
+
+    def test_staging_never_touches_a_gpu(self):
+        for name, job in jobs().items():
+            spec = job['spec']['template']['spec']
+            with self.subTest(name):
+                self.assertNotIn('runtimeClassName', spec)
+                for c in spec.get('initContainers', []) + spec['containers']:
+                    self.assertNotIn('nvidia.com/gpu', json.dumps(c.get('resources', {})))
 
 
 class LoopedComponentTests(unittest.TestCase):
     def setUp(self):
-        self.plugin = json.loads((LOOPED / 'plugin-manifest.json').read_text())
-        self.adapter = json.loads((LOOPED / 'adapter-manifest.json').read_text())
+        self.plugin = json.loads((STAGING / 'plugin-manifest.json').read_text())
+        self.adapter = json.loads((STAGING / 'adapter-manifest.json').read_text())
 
     def test_same_checkpoint_and_image_as_stock(self):
-        self.assertEqual((LOOPED / 'manifest-patch.yaml').read_bytes(), (STOCK / 'manifest-patch.yaml').read_bytes())
-        self.assertEqual(replaced(LOOPED, CONTAINER + '/image'), replaced(STOCK, CONTAINER + '/image'))
+        for component in (LOOPED, CONTROL):
+            with self.subTest(component.name):
+                self.assertEqual((component / 'manifest-patch.yaml').read_bytes(),
+                                 (STOCK / 'manifest-patch.yaml').read_bytes())
+                self.assertEqual(replaced(component, CONTAINER + '/image'), replaced(STOCK, CONTAINER + '/image'))
 
-    def test_args_differ_from_stock_only_where_intended(self):
-        stock, looped = replaced(STOCK, CONTAINER + '/args'), replaced(LOOPED, CONTAINER + '/args')
-        spec = stock.index('--speculative-config')
-        expected = stock[:spec] + stock[spec + 2:]
-        names = expected.index('--served-model-name')
-        expected.insert(names + 3, 'qwen4-35b-a3b-looped')
-        self.assertEqual(looped, expected)
-        # LiteLLM routes on the first name and the slot count (test_vllm_model_picker).
-        self.assertEqual(looped[looped.index('--served-model-name') + 1], 'qwen4-35b-a3b')
-        self.assertNotIn('--hf-overrides', looped)
+    def test_prod_stays_at_262144_with_mtp(self):
+        args = replaced(STOCK, CONTAINER + '/args')
+        self.assertEqual(args[args.index('--max-model-len') + 1], '262144')
+        self.assertIn('--speculative-config', args)
+
+    def test_looped_and_control_differ_from_stock_only_where_intended(self):
+        # Codex P2: both arms and the stock control run at 131072 with no MTP; prod is untouched.
+        base = stock_at_test_length()
+        self.assertEqual(replaced(LOOPED, CONTAINER + '/args'), with_extra_name(base, 'qwen4-35b-a3b-looped'))
+        self.assertEqual(replaced(CONTROL, CONTAINER + '/args'), with_extra_name(base, 'qwen4-35b-a3b-control'))
+        for component in (LOOPED, CONTROL):
+            args = replaced(component, CONTAINER + '/args')
+            # LiteLLM routes on the first name and the slot count (test_vllm_model_picker).
+            self.assertEqual(args[args.index('--served-model-name') + 1], 'qwen4-35b-a3b')
+            self.assertNotIn('--hf-overrides', args)
+
+    def test_control_is_stock_minus_mtp(self):
+        self.assertEqual(replaced(CONTROL, CONTAINER + '/env'), replaced(STOCK, CONTAINER + '/env'))
+        self.assertFalse(added(CONTROL, CONTAINER + '/volumeMounts/-'))
 
     def test_env_is_stock_plus_the_plugin(self):
         stock, looped = env(replaced(STOCK, CONTAINER + '/env')), env(replaced(LOOPED, CONTAINER + '/env'))
@@ -103,22 +191,22 @@ class LoopedComponentTests(unittest.TestCase):
         self.assertEqual(package['subPath'], 'vllm/' + self.plugin['directory'])
         self.assertTrue(package['readOnly'])
         self.assertIn('/opt/looped/meta/loopedqwen_next-0.1.0.dist-info', [m['mountPath'] for m in mounts])
-        self.assertEqual((LOOPED / 'plugin-entry_points.txt').read_text(),
+        self.assertEqual((STAGING / 'entry_points.txt').read_text(),
                          '[vllm.general_plugins]\nlooped_qwen4_exp = vllm_looped_qwen4_exp:register\n')
 
     def test_serving_pod_waits_for_plugin_and_adapter(self):
         waits = {c['name']: c['command'] for c in added(LOOPED, '/spec/template/spec/initContainers/-')}
         self.assertEqual({w[-1] for w in waits.values()},
-                         {'/opt/prestage/looped-plugin.json', '/opt/prestage/looped-adapter.json'})
+                         {'/opt/looped-prestage/plugin.json', '/opt/looped-prestage/adapter.json'})
+        volumes = added(LOOPED, '/spec/template/spec/volumes/-')
+        self.assertEqual({v['configMap']['name'] for v in volumes}, {'vllm-looped'})
 
-    def test_prestage_ships_the_component_files(self):
-        kustomization = yaml.safe_load((APP / 'kustomization.yaml').read_text())
-        files = next(g for g in kustomization['configMapGenerator'] if g['name'] == 'vllm-prestage')['files']
-        rel = LOOPED.relative_to(APP)
-        for entry in ('looped-plugin.json=%s/plugin-manifest.json', 'looped-adapter.json=%s/adapter-manifest.json',
-                      'looped-entry_points.txt=%s/plugin-entry_points.txt', 'looped-METADATA=%s/plugin-METADATA'):
-            self.assertIn(entry % rel, files)
-        self.assertIn('scripts/looped_preflight.py', files)
+    def test_staging_configmap_ships_the_files(self):
+        generator = yaml.safe_load((STAGING / 'kustomization.yaml').read_text())['configMapGenerator'][0]
+        self.assertEqual(generator['name'], 'vllm-looped')
+        self.assertEqual(sorted(generator['files']), sorted([
+            'plugin.json=plugin-manifest.json', 'adapter.json=adapter-manifest.json', 'entry_points.txt',
+            'METADATA', 'looped_stage.py', 'looped_preflight.py']))
 
     def test_preflight_job_matches_the_component(self):
         container = jobs()['vllm-looped-preflight']['spec']['template']['spec']['containers'][0]
@@ -131,11 +219,54 @@ class LoopedComponentTests(unittest.TestCase):
         self.assertEqual(job_env['NVIDIA_VISIBLE_DEVICES'], 'void')
 
 
-def load_preflight():
-    spec = importlib.util.spec_from_file_location('looped_preflight', PREFLIGHT)
+def load(path, name):
+    spec = importlib.util.spec_from_file_location(name, path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
+
+
+class StageScriptTests(unittest.TestCase):
+    def setUp(self):
+        with patch.dict(os.environ, {'MODEL_CACHE_DIR': str(APP / 'scripts')}):
+            self.stage = load(STAGING / 'looped_stage.py', 'looped_stage')
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.manifest = Path(self.tmp.name) / 'm.json'
+        argv = patch.object(sys, 'argv', ['looped_stage.py'])
+        argv.start()
+        self.addCleanup(argv.stop)
+
+    def write(self, **extra):
+        self.manifest.write_text(json.dumps({'repo': 'o/r', 'revision': 'a' * 40, 'directory': 'r-aaa', 'files': [],
+                                             **extra}))
+        return str(self.manifest)
+
+    def test_hugging_face_manifests_use_model_cache(self):
+        with patch.object(self.stage.model_cache, 'main') as main:
+            self.stage.main(['download', '--manifest', self.write(), '--target', '/x'])
+        main.assert_called_once()
+
+    def test_a_pinned_source_url_is_passed_to_download(self):
+        url = 'https://raw.githubusercontent.com/o/r/' + 'a' * 40 + '/pkg'
+        with patch.object(self.stage.model_cache.ModelCache, 'download') as download:
+            self.stage.main(['download', '--manifest', self.write(source_url=url), '--target', '/x'])
+        download.assert_called_once_with('/x', url)
+
+    def test_an_unpinned_source_url_is_refused(self):
+        for url in ('https://raw.githubusercontent.com/o/r/main/pkg', 'http://example/' + 'a' * 40):
+            with self.subTest(url), self.assertRaises(ValueError):
+                self.stage.main(['download', '--manifest', self.write(source_url=url)])
+
+    def test_sync_and_wait_go_to_model_cache(self):
+        for action in ('sync', 'wait'):
+            with self.subTest(action), patch.object(self.stage.model_cache, 'main') as main:
+                self.stage.main([action, '--manifest', self.write(source_url='https://x/' + 'a' * 40)])
+            main.assert_called_once()
+
+
+def load_preflight():
+    return load(PREFLIGHT, 'looped_preflight')
 
 
 class LoopedPreflightTests(unittest.TestCase):
@@ -153,13 +284,13 @@ class LoopedPreflightTests(unittest.TestCase):
         adapter_bytes = b'not really safetensors'
         adapter_json = json.dumps({'sha256': hashlib.sha256(adapter_bytes).hexdigest(), 'loop_config': {
             'core_start': 12, 'core_end': 28, 'delta_rms_match': True}}).encode()
-        self.ckpt = self.stage('looped-adapter.json', 'adapter-abc', {'a.safetensors': adapter_bytes, 'a.json': adapter_json})
-        self.stage('looped-plugin.json', 'plugin-abc', plugin_files, package=self.pkg)
+        self.ckpt = self.stage('adapter.json', 'adapter-abc', {'a.safetensors': adapter_bytes, 'a.json': adapter_json})
+        self.stage('plugin.json', 'plugin-abc', plugin_files, package=self.pkg)
         patcher = patch.dict(os.environ, {'VLLM_LOOPED_CKPT': str(self.ckpt), 'VLLM_LOOPED_NUM_PASSES': '1'})
         patcher.start()
         self.addCleanup(patcher.stop)
         self.module = load_preflight()
-        for name, value in (('PRESTAGE', self.prestage), ('MODELS', self.models), ('PLUGIN_DIR', self.pkg),
+        for name, value in (('LOOPED', self.prestage), ('MODELS', self.models), ('PLUGIN_DIR', self.pkg),
                             ('WAIT_S', 0)):
             setattr(self.module, name, value)
 
@@ -214,7 +345,7 @@ class LoopedPreflightTests(unittest.TestCase):
                 patch('sys.stdout') as out:
             self.assertEqual(self.module.run_checks(['/models/x']), 1)
         printed = ''.join(c.args[0] for c in out.write.call_args_list)
-        self.assertIn('FAIL looped-plugin.json __init__.py', printed)
+        self.assertIn('FAIL plugin.json __init__.py', printed)
         self.assertIn('FAIL Qwen4MoeForConditionalGeneration maps to the looped class', printed)
 
     def test_main_exits_zero_when_the_check_fails_crashes_or_hangs(self):
@@ -232,6 +363,98 @@ class LoopedPreflightTests(unittest.TestCase):
                 patch('sys.stdout'):
             self.assertEqual(self.module.main(['/models/x']), 0)
         self.assertEqual(run.call_args.args[0][2], '--check')
+
+
+def gate_file(kind, arm, rows, length=131072, build='looped'):
+    return {'meta': {'kind': kind, 'arm': arm, 'build': build, 'max_model_len': length}, 'rows': rows}
+
+
+def prow(id_, effort, content='```python\nx = 1\n```', reasoning='', finish='stop', error=None):
+    return {'id': id_, 'effort': effort, 'content': content, 'reasoning': reasoning, 'finish_reason': finish,
+            'error': error}
+
+
+def rrow(id_, seed, ok, finish='stop', error=None):
+    return {'id': id_, 'seed': seed, 'pass': ok, 'finish_reason': finish, 'error': error, 'content': 'x'}
+
+
+class QualityGateTests(unittest.TestCase):
+    """Codex P2: errors, gaps, empty answers and unfinished streams are INCOMPLETE, never a pass."""
+
+    def setUp(self):
+        self.gate = load(GATE, 'looped_quality_gate')
+        self.good = [prow('a', 'none'), prow('a', 'high', reasoning='think')]
+
+    def verdict(self, left, right, kind='parity'):
+        return self.gate.compare(gate_file(kind, 'stock', left, build='control'), gate_file(kind, 't1', right))[0]
+
+    def test_identical_finished_answers_pass(self):
+        self.assertEqual(self.verdict(self.good, [dict(r) for r in self.good]), 'PASS')
+
+    def test_a_different_answer_fails(self):
+        other = [prow('a', 'none', content='```python\nx = 2\n```'), self.good[1]]
+        self.assertEqual(self.verdict(self.good, other), 'FAIL')
+
+    def test_broken_rows_are_incomplete_even_when_both_sides_match(self):
+        cases = {
+            'both HTTP 500': prow('a', 'none', content='', finish=None, error='HTTPError: HTTP Error 500'),
+            'error with text': prow('a', 'none', error='URLError: reset'),
+            'empty content': prow('a', 'none', content='  '),
+            'no finish': prow('a', 'none', finish=None),
+            'abort': prow('a', 'none', finish='abort'),
+        }
+        for name, bad in cases.items():
+            with self.subTest(name):
+                rows = [bad, self.good[1]]
+                self.assertEqual(self.verdict(rows, [dict(r) for r in rows]), 'INCOMPLETE')
+
+    def test_missing_results_are_incomplete(self):
+        self.assertEqual(self.verdict(self.good, self.good[:1]), 'INCOMPLETE')
+        self.assertEqual(self.verdict(self.good[:1], self.good), 'INCOMPLETE')
+        self.assertEqual(self.verdict([], []), 'INCOMPLETE')
+
+    def test_cap_truncated_answers_still_compare(self):
+        rows = [prow('a', 'none', finish='length'), self.good[1]]
+        self.assertEqual(self.verdict(rows, [dict(r) for r in rows]), 'PASS')
+
+    def test_unequal_context_length_is_incomplete(self):
+        result = self.gate.compare(gate_file('parity', 'stock', self.good, length=262144, build='prod'),
+                                   gate_file('parity', 't1', self.good))
+        self.assertEqual(result[0], 'INCOMPLETE')
+        self.assertIn('max-model-len', result[1])
+
+    def test_run_needs_every_pair_finished(self):
+        left = [rrow('a', s, True) for s in (1, 2, 3)]
+        gain = [rrow('a', 1, True), rrow('a', 2, True), rrow('a', 3, True)]
+        left_fail = [rrow('a', 1, False), rrow('a', 2, True), rrow('a', 3, True)]
+        self.assertEqual(self.verdict(left_fail, gain, 'run'), 'PASS')
+        self.assertEqual(self.verdict(left, gain, 'run'), 'FAIL')
+        self.assertEqual(self.verdict(left, gain[:2], 'run'), 'INCOMPLETE')
+        errored = gain[:2] + [rrow('a', 3, False, finish=None, error='HTTPError 500')]
+        self.assertEqual(self.verdict(left_fail, errored, 'run'), 'INCOMPLETE')
+        # A cap-truncated answer is a real, failed result: it counts, it is not INCOMPLETE.
+        capped = gain[:2] + [rrow('a', 3, False, finish='length')]
+        self.assertEqual(self.verdict(left, capped, 'run'), 'FAIL')
+
+    def test_compare_exit_codes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            paths = {}
+            for name, data in (('ok', gate_file('parity', 'x', self.good)),
+                               ('bad', gate_file('parity', 'y', [prow('a', 'none', error='500'), self.good[1]]))):
+                paths[name] = Path(tmp) / f'{name}.json'
+                paths[name].write_text(json.dumps(data))
+            with patch('sys.stdout'):
+                self.assertEqual(self.gate.main(['compare', str(paths['ok']), str(paths['ok'])]), 0)
+                self.assertEqual(self.gate.main(['compare', str(paths['ok']), str(paths['bad'])]), 2)
+
+    def test_server_at_another_length_is_refused(self):
+        args = types.SimpleNamespace(base_url='http://x/v1', api_key='k', expect_max_model_len=131072)
+        prod = [{'id': 'qwen4-35b-a3b', 'root': '/m', 'max_model_len': 262144}]
+        with patch.object(self.gate, 'served', return_value=prod), self.assertRaises(SystemExit):
+            self.gate.check_server(args)
+        control = [{'id': n, 'root': '/m', 'max_model_len': 131072} for n in ('qwen4-35b-a3b', 'qwen4-35b-a3b-control')]
+        with patch.object(self.gate, 'served', return_value=control):
+            self.assertEqual(self.gate.build(self.gate.check_server(args)), 'control')
 
 
 if __name__ == '__main__':

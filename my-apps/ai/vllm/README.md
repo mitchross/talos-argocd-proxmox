@@ -103,50 +103,70 @@ At cutover, refresh the Pi hook on every workstation and `/reload` Pi: a cached 
 
 ## Looped Qwen4 (test only, off)
 
-`tech2wild-qwen4-35b-a3b-w4a16-looped` is route B′ from #4219. It uses the same image, checkpoint and flags as the active Qwen4 component,
-adds the [LoopedQwen-next](https://github.com/jasontitus/loopedqwen-next) vLLM plugin and the
-[Looped-Qwen4-35B-A3B](https://huggingface.co/sliderforthewin/Looped-Qwen4-35B-A3B) adapter, and turns MTP off.
+This is route B′ from #4219. Three picker entries are off by default, and with all three off the app renders exactly as without them:
+
+| Entry | What it is |
+|---|---|
+| `looped-prestage` | Stages the plugin and adapter, then runs a report-only check. Not a model. |
+| `models/tech2wild-qwen4-35b-a3b-w4a16-control` | The stock control: the active Qwen4 component with MTP off and 131072 context. |
+| `models/tech2wild-qwen4-35b-a3b-w4a16-looped` | The control plus the [LoopedQwen-next](https://github.com/jasontitus/loopedqwen-next) vLLM plugin and the [Looped-Qwen4-35B-A3B](https://huggingface.co/sliderforthewin/Looped-Qwen4-35B-A3B) adapter. |
+
 Both the plugin and the adapter are pinned by commit and SHA-256:
 
 - plugin: `jasontitus/loopedqwen-next@4345f541`, the three files of `vllm_looped_qwen4_exp/`
 - adapter: `ckpt_best_alesha_v3` at HF revision `7b08957d`
 
-The prestage hooks put them on the NVMe next to the checkpoint. The pod gets the package through `PYTHONPATH`, with a small dist-info
-from `vllm-prestage` so vLLM finds the plugin's entry point. Nothing is pip installed and nothing is downloaded at boot.
+**Why staging is a separate component of plain Jobs.** The stock Qwen4 hooks are Argo Sync hooks, and a failed hook fails the whole app sync.
+The looped staging must never block a stock sync, so:
 
-With `VLLM_LOOPED_CKPT` set, the plugin re-registers `Qwen4MoeForConditionalGeneration` (this checkpoint's architecture) as its looped
-subclass of the image's `Qwen4ExpForConditionalGeneration`. There is deliberately no `--hf-overrides` architecture rename:
-vLLM picks the Qwen4 tokenizer mode, engram `ple_layer_ids` and other Qwen4 paths by that exact architecture name.
-`vllm-looped-preflight` checks the hashes, the entry point, the flags and that registration on CPU. It only reports and never blocks a sync:
-`kubectl -n vllm logs job/vllm-looped-preflight`.
+- It lives in its own opt-in component, so by default nothing renders.
+- When it is on, its three Jobs are plain resources in wave 10, after `vllm-server` (wave 1).
+  A failed download, OOM or deadline marks the app Degraded. It cannot fail the sync, and it cannot hold back the stock rollout.
+- `Force=true,Replace=true` recreates a Job whose spec changed, because Job templates are immutable.
+- The Jobs have no TTL, so a finished Job is not deleted and then re-run on every sync.
+- The copy Job and the check wait for the download's verified marker themselves.
 
-The plugin moves vLLM's compile cache to `~/.cache/vllm/loop_T<passes>_ctrl0`, so this component persists all of `~/.cache/vllm`
+The looped files sit in their own `vllm-looped` ConfigMap. `vllm-prestage` and the stock hooks are exactly as before.
+
+The pod gets the plugin package from the NVMe through `PYTHONPATH`, with a small dist-info from `vllm-looped` so vLLM finds the entry point.
+Nothing is pip installed and nothing is downloaded at boot. With `VLLM_LOOPED_CKPT` set, the plugin re-registers
+`Qwen4MoeForConditionalGeneration` (this checkpoint's architecture) as its looped subclass of the image's `Qwen4ExpForConditionalGeneration`.
+There is deliberately no `--hf-overrides` rename: vLLM picks the Qwen4 tokenizer mode, engram `ple_layer_ids` and other Qwen4 paths by that exact name.
+The plugin moves vLLM's compile cache to `~/.cache/vllm/loop_T<passes>_ctrl0`, so the looped component persists all of `~/.cache/vllm`
 under `qwen4-looped/` on the compile-cache volume. Every pass count compiles cold once.
 
-**Passes.** The component ships at T=1 (`VLLM_LOOPED_NUM_PASSES: "1"`): no extra layers, and it should answer like stock.
-For the T=3 arm, change only that value to `"3"`. Whether 262144 context still fits at T=3 is unverified;
-if boot reports too little KV cache, lower `--max-model-len` for both arms rather than raising memory use.
+**Context and passes.** All three arms (control, T=1 and T=3) serve `--max-model-len 131072`, per #4219.
+T=3 keeps about 1.8x the KV per token (an estimate), so 262144 would not boot, and the comparison is only fair at one length.
+That is why the stock arm is the `-control` component and not prod: prod stays at 262144 with MTP, unchanged.
+The harness reads `max_model_len` from `/v1/models`, refuses to record a server at any other length, and marks a compare across lengths INCOMPLETE.
+The looped component ships at T=1 (`VLLM_LOOPED_NUM_PASSES: "1"`). For the T=3 arm, change only that value to `"3"`.
 
-**Test window.** The looped pod needs both GPUs, so for the window it replaces the stock pod:
+**Test window.** The test pod needs both GPUs, so for the window it replaces the stock pod:
 
 - Hindsight, Pi, Home Assistant, radar-ng and every other AI call through LiteLLM fails while it boots (cold compile, tens of minutes).
 - There is no DeepSeek or other fallback.
 - Pick a quiet slot, about 5 a.m. Eastern, and tell Mitch first.
 
-To flip, comment out the stock picker line and uncomment the looped one in one PR. LiteLLM routes need no change:
-the first served name is still `qwen4-35b-a3b`, and `/v1/models` also lists `qwen4-35b-a3b-looped`, which tells a benchmark which build answered.
-To roll back, revert that PR. The stock image, weights and compile cache stay on the node.
+LiteLLM routes need no change, because the first served name is still `qwen4-35b-a3b`.
+The extra served name (`qwen4-35b-a3b-control` or `qwen4-35b-a3b-looped`) tells the harness which build answered.
 
-**Order and stop rules.**
+**Order.** Each step is its own PR, and each one is undone by a revert:
 
-1. Before the flip, record stock with `looped_quality_gate.py parity --arm stock`
-   ([benchmarks/ai-realworld-load/tools](../../../benchmarks/ai-realworld-load/tools/looped_quality_gate.py)).
-2. At T=1, run `parity --arm t1` and `compare` the two. If T=1 does not boot, or its greedy output differs from stock, stop.
-   Do not patch the plugin: return to stock and move on to route B or A.
-3. Run `run --arm t1` and `run --arm t3` over about 20 real Pi coding tasks
+1. **Stage, with no window.** Uncomment `looped-prestage`. Wait for `vllm-looped-download`, `vllm-looped-sync` and
+   `vllm-looped-preflight` to complete, and read `kubectl -n vllm logs job/vllm-looped-preflight`.
+   Stock keeps serving the whole time.
+2. **Stock control, in the window.** Swap the stock line for `-control`. Then run
+   `looped_quality_gate.py parity --arm stock` and `run --arm stock`
+   ([tool](../../../benchmarks/ai-realworld-load/tools/looped_quality_gate.py)).
+3. **T=1.** Swap `-control` for `-looped`, keeping `looped-prestage` on (the pod mounts `vllm-looped`). Run `parity --arm t1`, then
+   `compare` it with the stock control. Only PASS continues: FAIL is a real difference, and INCOMPLETE means an error, a missing or empty answer,
+   or a different length, so rerun that arm. If T=1 does not boot, or does not match, stop. Do not patch the plugin: return to stock and
+   move on to route B or A.
+4. **T=3.** Set `VLLM_LOOPED_NUM_PASSES: "3"`. Run `run --arm t1` and `run --arm t3` over about 20 real Pi coding tasks
    (`workloads/looped-pi-tasks.json`, in the format of `looped-pi-tasks.example.json`), with seeds 1, 2 and 3 on the same weights.
-   Then `compare t1 t3` gives paired wins and losses per seed, plus the cap-truncation rate.
-4. If T=3 shows no paired gain over T=1, record that and return to stock.
+   Then `compare t1 t3` gives paired wins and losses per seed and the cap-truncation rate. If T=3 shows no paired gain, record it and return to stock.
+5. **Rollback.** Put the stock line back. The stock image, weights and compile cache never left the node.
+   Turn `looped-prestage` off afterwards: the staged files stay on disk, and the Jobs are pruned.
 
 ## How to reach it
 

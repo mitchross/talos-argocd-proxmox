@@ -1,6 +1,6 @@
 # B′ test (#4219): the active Qwen4 component plus the LoopedQwen-next vLLM plugin and the A3B loop adapter.
-# Same image, checkpoint and flags as tech2wild-qwen4-35b-a3b-w4a16, except: no MTP and a third served name.
-# Opt-in only; it needs both GPUs, so turning it on replaces the stock pod (README: Looped Qwen4).
+# Same image, checkpoint and flags as tech2wild-qwen4-35b-a3b-w4a16, except: no MTP, 131072 context, a third served name.
+# Opt-in only; needs looped-prestage on (it mounts vllm-looped) and both GPUs, so it replaces the stock pod (README: Looped Qwen4).
 apiVersion: kustomize.config.k8s.io/v1alpha1
 kind: Component
 
@@ -39,8 +39,9 @@ patches:
           - --disable-custom-all-reduce
           - --engram-config.disk_offload
           - "true"
+          # #4219: T=3 keeps ~1.8x KV per token (estimate), so 262144 would not boot. Both arms and the stock control use 131072.
           - --max-model-len
-          - "262144"
+          - "131072"
           - --gpu-memory-utilization
           - "0.94"
           - --max-num-seqs
@@ -130,39 +131,39 @@ patches:
         value:
           name: wait-for-looped-plugin
           image: python:3.15-alpine@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd
-          command: [python3, /opt/repo-scripts/model_cache.py, wait, --manifest, /opt/prestage/looped-plugin.json]
+          command: [python3, /opt/repo-scripts/model_cache.py, wait, --manifest, /opt/looped-prestage/plugin.json]
           resources:
             requests: { cpu: 10m, memory: 16Mi }
             limits: { memory: 128Mi }
           volumeMounts:
             - { name: repo-scripts, mountPath: /opt/repo-scripts, readOnly: true }
-            - { name: looped-prestage, mountPath: /opt/prestage, readOnly: true }
+            - { name: looped-prestage, mountPath: /opt/looped-prestage, readOnly: true }
             - { name: models, mountPath: /models, subPath: vllm, readOnly: true }
       - op: add
         path: /spec/template/spec/initContainers/-
         value:
           name: wait-for-looped-adapter
           image: python:3.15-alpine@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd
-          command: [python3, /opt/repo-scripts/model_cache.py, wait, --manifest, /opt/prestage/looped-adapter.json]
+          command: [python3, /opt/repo-scripts/model_cache.py, wait, --manifest, /opt/looped-prestage/adapter.json]
           resources:
             requests: { cpu: 10m, memory: 16Mi }
             limits: { memory: 128Mi }
           volumeMounts:
             - { name: repo-scripts, mountPath: /opt/repo-scripts, readOnly: true }
-            - { name: looped-prestage, mountPath: /opt/prestage, readOnly: true }
+            - { name: looped-prestage, mountPath: /opt/looped-prestage, readOnly: true }
             - { name: models, mountPath: /models, subPath: vllm, readOnly: true }
       - op: add
         path: /spec/template/spec/volumes/-
         value:
           name: looped-prestage
           configMap:
-            name: vllm-prestage
+            name: vllm-looped
       - op: add
         path: /spec/template/spec/volumes/-
         value:
           name: looped-dist-info
           configMap:
-            name: vllm-prestage
+            name: vllm-looped
             items:
-              - { key: looped-entry_points.txt, path: entry_points.txt }
-              - { key: looped-METADATA, path: METADATA }
+              - { key: entry_points.txt, path: entry_points.txt }
+              - { key: METADATA, path: METADATA }

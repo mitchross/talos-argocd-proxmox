@@ -85,43 +85,6 @@ class WrapperTests(unittest.TestCase):
         self.assertEqual(len(self.counter.drops), 4 + 8)  # 8 MiB reads of 20 MiB: three flushes plus the final one
 
 
-class SourceUrlTests(unittest.TestCase):
-    def setUp(self):
-        self.wrapper = load_wrapper()
-        self.tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(self.tmp.cleanup)
-        self.manifest = Path(self.tmp.name) / 'm.json'
-        argv = patch.object(sys, 'argv', ['prestage_cache.py'])
-        argv.start()
-        self.addCleanup(argv.stop)
-
-    def write(self, **extra):
-        self.manifest.write_text(json.dumps({'repo': 'o/r', 'revision': 'a' * 40, 'directory': 'r-aaa', 'files': [],
-                                             **extra}))
-        return str(self.manifest)
-
-    def test_hugging_face_manifests_keep_the_default_url(self):
-        with patch.object(self.wrapper.model_cache, 'main') as main:
-            self.wrapper.main(['download', '--manifest', self.write(), '--target', '/x'])
-        main.assert_called_once()
-
-    def test_a_pinned_source_url_is_passed_to_download(self):
-        url = 'https://raw.githubusercontent.com/o/r/' + 'a' * 40 + '/pkg'
-        with patch.object(self.wrapper.model_cache.ModelCache, 'download') as download:
-            self.wrapper.main(['download', '--manifest', self.write(source_url=url), '--target', '/x'])
-        download.assert_called_once_with('/x', url)
-
-    def test_an_unpinned_source_url_is_refused(self):
-        for url in ('https://raw.githubusercontent.com/o/r/main/pkg', 'http://example/' + 'a' * 40):
-            with self.subTest(url), self.assertRaises(ValueError):
-                self.wrapper.main(['download', '--manifest', self.write(source_url=url)])
-
-    def test_sync_ignores_source_url(self):
-        with patch.object(self.wrapper.model_cache, 'main') as main:
-            self.wrapper.main(['sync', '--manifest', self.write(source_url='https://x/' + 'a' * 40)])
-        main.assert_called_once()
-
-
 class ServingPodUntouchedTests(unittest.TestCase):
     def test_vllm_scripts_content_is_pinned(self):
         kustomization = yaml.safe_load((APP / 'kustomization.yaml').read_text())
@@ -133,12 +96,10 @@ class ServingPodUntouchedTests(unittest.TestCase):
 
     def test_big_copy_hooks_run_the_wrapper(self):
         jobs = {j['metadata']['name']: j for j in yaml.safe_load_all((APP / 'prestage-qwen4-jobs.yaml').read_text())}
-        for name, action in (('vllm-prestage-qwen4-download', 'download'), ('vllm-prestage-qwen4-sync', 'sync'),
-                             ('vllm-prestage-looped-download', 'download'), ('vllm-prestage-looped-sync', 'sync')):
-            spec = jobs[name]['spec']['template']['spec']
-            for container in spec.get('initContainers', []) + spec['containers']:
-                with self.subTest(f'{name}/{container["name"]}'):
-                    self.assertEqual(container['command'][:3], ['python3', '/opt/prestage/prestage_cache.py', action])
+        for name, action in (('vllm-prestage-qwen4-download', 'download'), ('vllm-prestage-qwen4-sync', 'sync')):
+            with self.subTest(name):
+                command = jobs[name]['spec']['template']['spec']['containers'][0]['command']
+                self.assertEqual(command[:3], ['python3', '/opt/prestage/prestage_cache.py', action])
 
 
 if __name__ == '__main__':

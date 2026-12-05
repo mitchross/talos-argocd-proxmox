@@ -3,13 +3,17 @@
 
 One pod serves at a time, so each arm is a separate run saved to its own file, then compared offline:
 
-  parity   greedy answers (temperature 0) for every task prompt, thinking off and on; stock vs T=1 must match
+  parity   greedy answers (temperature 0) for every task prompt, thinking off and on; stock control vs T=1 must match
   run      each coding task x each seed, graded by the task's own Python check; records cap truncation
-  compare  two saved files: exact-match report for parity, paired wins/losses per seed for run
+  compare  two saved files; prints PASS, FAIL or INCOMPLETE and exits 0, 1 or 2
+
+Every arm must serve at the same --max-model-len, 131072 (#4219). So the stock arm is the
+tech2wild-qwen4-35b-a3b-w4a16-control component, not prod (262144, MTP on). `parity` and `run` refuse
+any other server length unless --expect-max-model-len says otherwise; `compare` marks unequal lengths INCOMPLETE.
 
 Examples (from a pod or a port-forward to vllm-service; no LiteLLM, no fallback):
-  looped_quality_gate.py parity --arm stock --out runs/looped/parity-stock.json
-  looped_quality_gate.py parity --arm t1 --out runs/looped/parity-t1.json
+  looped_quality_gate.py parity --arm stock --out runs/looped/parity-stock.json   # control component on
+  looped_quality_gate.py parity --arm t1 --out runs/looped/parity-t1.json         # looped component, T=1
   looped_quality_gate.py compare runs/looped/parity-stock.json runs/looped/parity-t1.json
   looped_quality_gate.py run --arm t1 --seeds 1,2,3 --out runs/looped/t1.json
   looped_quality_gate.py run --arm t3 --seeds 1,2,3 --out runs/looped/t3.json
@@ -25,14 +29,28 @@ from openai_probe import stream_chat  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_TASKS = HERE.parent / "workloads" / "looped-pi-tasks.json"
-LOOPED_NAME = "qwen4-35b-a3b-looped"  # third served name, present only on the looped build
+TEST_LENGTH = 131072  # #4219: one context length for the control, T=1 and T=3
+MARKERS = {"qwen4-35b-a3b-looped": "looped", "qwen4-35b-a3b-control": "control"}  # extra served name per test build
+DONE = {"stop", "length"}
 CODE = re.compile(r"```(?:python|py)?\s*\n(.*?)```", re.S)
+PASS, FAIL, INCOMPLETE = "PASS", "FAIL", "INCOMPLETE"
+EXIT = {PASS: 0, FAIL: 1, INCOMPLETE: 2}
 
 
 def served(base_url, api_key):
     req = urllib.request.Request(base_url.rstrip("/") + "/models", headers={"Authorization": f"Bearer {api_key}"})
     with urllib.request.urlopen(req, timeout=30) as resp:
-        return [{"id": m["id"], "root": m.get("root")} for m in json.load(resp)["data"]]
+        return [{"id": m["id"], "root": m.get("root"), "max_model_len": m.get("max_model_len")} for m in json.load(resp)["data"]]
+
+
+def build(identity):
+    names = {m["id"] for m in identity}
+    return next((label for name, label in MARKERS.items() if name in names), "prod")
+
+
+def max_len(identity):
+    lengths = {m["max_model_len"] for m in identity}
+    return lengths.pop() if len(lengths) == 1 else None
 
 
 def body(model, prompt, effort, max_tokens, seed, greedy):
@@ -58,16 +76,26 @@ def grade(content, check, timeout=30):
     return done.returncode == 0, (done.stderr or done.stdout)[-300:]
 
 
+def check_server(args):
+    identity = served(args.base_url, args.api_key)
+    length = max_len(identity)
+    if length != args.expect_max_model_len:
+        raise SystemExit(f"server max_model_len is {length}, expected {args.expect_max_model_len}: "
+                         "for the stock arm serve the -control component, not prod")
+    return identity
+
+
 def save(args, kind, rows, identity):
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     meta = {"kind": kind, "arm": args.arm, "base_url": args.base_url, "model": args.model, "served": identity,
-            "looped": any(m["id"] == LOOPED_NAME for m in identity), "utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+            "build": build(identity), "max_model_len": max_len(identity),
+            "utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
     Path(args.out).write_text(json.dumps({"meta": meta, "rows": rows}, indent=2))
-    print(f"saved {len(rows)} rows to {args.out} (looped build: {meta['looped']})")
+    print(f"saved {len(rows)} rows to {args.out} (build: {meta['build']}, max_model_len {meta['max_model_len']})")
 
 
 def cmd_parity(args, tasks):
-    identity, rows = served(args.base_url, args.api_key), []
+    identity, rows = check_server(args), []
     for task in tasks:
         for effort in ("none", "high"):
             r = stream_chat(args.base_url, body(args.model, task["prompt"], effort, args.parity_tokens, 0, True),
@@ -79,55 +107,86 @@ def cmd_parity(args, tasks):
 
 
 def cmd_run(args, tasks):
-    identity, rows = served(args.base_url, args.api_key), []
+    identity, rows = check_server(args), []
     for seed in [int(s) for s in args.seeds.split(",")]:
         for task in tasks:
             r = stream_chat(args.base_url, body(args.model, task["prompt"], args.effort, args.max_tokens, seed, False),
                             args.api_key, args.timeout)
             ok, why = grade(r.get("content"), task["check"]) if not r["error"] else (False, r["error"])
             rows.append({"id": task["id"], "seed": seed, "pass": ok, "why": why, "finish_reason": r["finish_reason"],
-                         "usage": r["usage"], "content": r.get("content")})
+                         "error": r["error"], "usage": r["usage"], "content": r.get("content")})
             print(f"seed {seed} {task['id']:<28} {'PASS' if ok else 'fail'} {r['finish_reason']}")
     save(args, "run", rows, identity)
 
 
+def broken(row, need_content):
+    # Why a row cannot be judged, or None.
+    if row is None:
+        return "missing"
+    if row.get("error"):
+        return f"error: {row['error']}"
+    if row.get("finish_reason") not in DONE:
+        return f"finish_reason {row.get('finish_reason')!r}"
+    if need_content and not (row.get("content") or "").strip():
+        return "empty content"
+    return None
+
+
 def compare(a, b):
+    """Return (verdict, report). Any missing, errored, unfinished or (parity) empty row makes it INCOMPLETE."""
     if a["meta"]["kind"] != b["meta"]["kind"]:
         raise SystemExit("compare two parity files or two run files")
-    lines = [f"{a['meta']['arm']} (looped={a['meta']['looped']}) vs {b['meta']['arm']} (looped={b['meta']['looped']})"]
-    if a["meta"]["kind"] == "parity":
-        right = {(r["id"], r["effort"]): r for r in b["rows"]}
+    ma, mb = a["meta"], b["meta"]
+    lines = [f"{ma['arm']} ({ma.get('build')}, {ma.get('max_model_len')}) vs {mb['arm']} ({mb.get('build')}, {mb.get('max_model_len')})"]
+    parity = ma["kind"] == "parity"
+    key = (lambda r: (r["id"], r["effort"])) if parity else (lambda r: (r["id"], r["seed"]))
+    left, right = {key(r): r for r in a["rows"]}, {key(r): r for r in b["rows"]}
+    keys = sorted(set(left) | set(right), key=str)
+    problems = []
+    if ma.get("max_model_len") is None or ma.get("max_model_len") != mb.get("max_model_len"):
+        problems.append("arms served different or unknown --max-model-len")
+    if not keys:
+        problems.append("no rows")
+    for k in keys:
+        for arm, side in ((ma["arm"], left), (mb["arm"], right)):
+            why = broken(side.get(k), need_content=parity)
+            if why:
+                problems.append(f"{arm} {k}: {why}")
+    if problems:
+        lines += [f"INCOMPLETE {p}" for p in problems]
+        lines.append(f"INCOMPLETE: {len(problems)} problem(s); rerun the broken arm before judging")
+        return INCOMPLETE, "\n".join(lines)
+    if parity:
         same = 0
-        for r in a["rows"]:
-            other = right.get((r["id"], r["effort"]), {})
-            text, other_text = (r["reasoning"] or "") + (r["content"] or ""), (other.get("reasoning") or "") + (other.get("content") or "")
-            if text == other_text:
+        for k in keys:
+            x, y = left[k], right[k]
+            text, other = (x["reasoning"] or "") + (x["content"] or ""), (y["reasoning"] or "") + (y["content"] or "")
+            if text == other:
                 same += 1
             else:
-                at = next((i for i, (x, y) in enumerate(zip(text, other_text)) if x != y), min(len(text), len(other_text)))
-                lines.append(f"DIFF {r['id']} {r['effort']}: first difference at char {at}")
-        lines.append(f"parity: {same}/{len(a['rows'])} identical greedy outputs")
-        return "\n".join(lines)
-    right = {(r["id"], r["seed"]): r for r in b["rows"]}
-    totals = {"wins": 0, "losses": 0}
-    for seed in sorted({r["seed"] for r in a["rows"]}):
-        pairs = [(r, right[(r["id"], r["seed"])]) for r in a["rows"] if r["seed"] == seed and (r["id"], r["seed"]) in right]
-        wins = sum(1 for x, y in pairs if y["pass"] and not x["pass"])
-        losses = sum(1 for x, y in pairs if x["pass"] and not y["pass"])
-        totals["wins"] += wins
-        totals["losses"] += losses
-        lines.append(f"seed {seed}: {b['meta']['arm']} +{wins} -{losses} of {len(pairs)} paired tasks")
+                at = next((i for i, (p, q) in enumerate(zip(text, other)) if p != q), min(len(text), len(other)))
+                lines.append(f"DIFF {k[0]} {k[1]}: first difference at char {at}")
+        verdict = PASS if same == len(keys) else FAIL
+        lines.append(f"{verdict}: {same}/{len(keys)} identical greedy outputs")
+        return verdict, "\n".join(lines)
+    wins = losses = 0
+    for seed in sorted({k[1] for k in keys}):
+        pairs = [(left[k], right[k]) for k in keys if k[1] == seed]
+        w = sum(1 for x, y in pairs if y["pass"] and not x["pass"])
+        l = sum(1 for x, y in pairs if x["pass"] and not y["pass"])
+        wins, losses = wins + w, losses + l
+        lines.append(f"seed {seed}: {mb['arm']} +{w} -{l} of {len(pairs)} paired tasks")
     for f in (a, b):
-        n = len(f["rows"]) or 1
+        n = len(f["rows"])
         cap = sum(1 for r in f["rows"] if r["finish_reason"] == "length")
         lines.append(f"{f['meta']['arm']}: pass {sum(r['pass'] for r in f['rows'])}/{n}, cap-truncated {cap}/{n}")
-    gain = totals["wins"] > totals["losses"]
-    lines.append(f"net {b['meta']['arm']} vs {a['meta']['arm']}: +{totals['wins']} -{totals['losses']} -> "
-                 + ("paired gain" if gain else "NO paired gain: record it and return to stock"))
-    return "\n".join(lines)
+    verdict = PASS if wins > losses else FAIL
+    lines.append(f"{verdict}: {mb['arm']} vs {ma['arm']} +{wins} -{losses} -> "
+                 + ("paired gain" if verdict == PASS else "no paired gain: record it and return to stock"))
+    return verdict, "\n".join(lines)
 
 
-def main():
+def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     for name in ("parity", "run"):
@@ -135,24 +194,28 @@ def main():
         p.add_argument("--arm", required=True, help="label saved with the results, e.g. stock, t1, t3")
         p.add_argument("--base-url", default=os.environ.get("VLLM_BASE_URL", "http://vllm-service.vllm.svc.cluster.local:8080/v1"))
         p.add_argument("--api-key", default=os.environ.get("VLLM_API_KEY", "none"))
-        p.add_argument("--model", default="qwen4-35b-a3b", help="the first served name exists on both builds")
+        p.add_argument("--model", default="qwen4-35b-a3b", help="the first served name exists on every build")
         p.add_argument("--tasks", default=str(DEFAULT_TASKS))
         p.add_argument("--timeout", type=int, default=1800)
+        p.add_argument("--expect-max-model-len", type=int, default=TEST_LENGTH)
         p.add_argument("--out", required=True)
-    sub.choices["parity"].add_argument("--parity-tokens", type=int, default=256)
+    # Thinking-on parity needs room to finish reasoning: an empty answer is INCOMPLETE, never a match.
+    sub.choices["parity"].add_argument("--parity-tokens", type=int, default=4096)
     sub.choices["run"].add_argument("--seeds", default="1,2,3")
     sub.choices["run"].add_argument("--effort", default="high", choices=["none", "low", "high", "xhigh"])
     sub.choices["run"].add_argument("--max-tokens", type=int, default=16384)
     c = sub.add_parser("compare")
     c.add_argument("first")
     c.add_argument("second")
-    args = ap.parse_args()
+    args = ap.parse_args(argv)
     if args.cmd == "compare":
-        print(compare(json.loads(Path(args.first).read_text()), json.loads(Path(args.second).read_text())))
-        return
+        verdict, report = compare(json.loads(Path(args.first).read_text()), json.loads(Path(args.second).read_text()))
+        print(report)
+        return EXIT[verdict]
     tasks = json.loads(Path(args.tasks).read_text())["tasks"]
     (cmd_parity if args.cmd == "parity" else cmd_run)(args, tasks)
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

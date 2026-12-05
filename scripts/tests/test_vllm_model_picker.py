@@ -40,8 +40,10 @@ class ModelPickerTests(unittest.TestCase):
         self.generators = {g['name']: g for g in self.kustomization['configMapGenerator']}
 
     def test_exactly_one_model_is_active(self):
-        active = self.kustomization['components']
+        # looped-prestage is the only non-model component; it stages files and never picks the served model.
+        active = [c for c in self.kustomization['components'] if c != 'looped-prestage']
         self.assertEqual(len(active), 1, active)
+        self.assertTrue(active[0].startswith('models/'), active)
         listed = re.findall(r'^\s*(?:#\s*)?- models/(\S+)', (APP / 'kustomization.yaml').read_text(), re.M)
         folders = {p.name for p in (APP / 'models').iterdir() if p.is_dir()}
         self.assertEqual(sorted(listed), sorted(folders))
@@ -60,7 +62,7 @@ class ModelPickerTests(unittest.TestCase):
 
 def active_component():
     kustomization = yaml.safe_load((APP / 'kustomization.yaml').read_text())
-    return APP / kustomization['components'][0]
+    return APP / next(c for c in kustomization['components'] if c.startswith('models/'))
 
 
 def replaced(component_dir, path):
@@ -111,17 +113,12 @@ class Qwen4PrestageTests(unittest.TestCase):
                     self.assertNotIn('nvidia.com/gpu', json.dumps(c.get('resources', {})))
 
     def test_hooks_read_the_prestage_manifest(self):
-        shipped = {'/opt/prestage/' + f.split('=')[0] for f in self.prestage['files'] if f.endswith('.json')}
-        self.assertIn(PRESTAGE_JSON, shipped)
         for name, job in self.jobs.items():
             spec = job['spec']['template']['spec']
             for c in spec.get('initContainers', []) + spec['containers']:
                 if re.search(r'(model|prestage)_cache\.py', ' '.join(c.get('command', []))):
                     with self.subTest(f'{name}/{c["name"]}'):
-                        command = c['command']
-                        self.assertIn(command[command.index('--manifest') + 1], shipped)
-                        if name.startswith('vllm-prestage-qwen4') or name == 'vllm-qwen4-preflight':
-                            self.assertIn(PRESTAGE_JSON, command)
+                        self.assertIn(PRESTAGE_JSON, c['command'])
 
     def test_hooks_mount_nothing_from_a_later_wave(self):
         # #3948: a wave -1 hook mounting a wave 0 PVC hung the whole sync.
