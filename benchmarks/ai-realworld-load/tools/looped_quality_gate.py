@@ -11,11 +11,19 @@ Every arm must serve at the same --max-model-len, 131072 (#4219). So the stock a
 tech2wild-qwen4-35b-a3b-w4a16-control component, not prod (262144, MTP on). `parity` and `run` refuse
 any other server length unless --expect-max-model-len says otherwise; `compare` marks unequal lengths INCOMPLETE.
 
+Each arm label fixes which build must answer, checked against the server before recording and again in compare:
+  stock  the -control component, so /v1/models must list qwen4-35b-a3b-control
+  tN     the -looped component (qwen4-35b-a3b-looped) at N passes. The pass count comes from the Ready
+         vllm-server pod's VLLM_LOOPED_NUM_PASSES (read-only `kubectl get pods`); where kubectl can't
+         reach the cluster, pass --expect-passes N instead. Both given must agree.
+A file with a missing or wrong identity makes compare INCOMPLETE.
+
 Examples (from a pod or a port-forward to vllm-service; no LiteLLM, no fallback):
   looped_quality_gate.py parity --arm stock --out runs/looped/parity-stock.json   # control component on
   looped_quality_gate.py parity --arm t1 --out runs/looped/parity-t1.json         # looped component, T=1
   looped_quality_gate.py compare runs/looped/parity-stock.json runs/looped/parity-t1.json
-  looped_quality_gate.py run --arm t1 --seeds 1,2,3 --out runs/looped/t1.json
+  looped_quality_gate.py run --arm t1 --seeds 1,2,3 --out runs/looped/t1.json     # still T=1
+  # only now set VLLM_LOOPED_NUM_PASSES "3" and wait for the new pod
   looped_quality_gate.py run --arm t3 --seeds 1,2,3 --out runs/looped/t3.json
   looped_quality_gate.py compare runs/looped/t1.json runs/looped/t3.json
 
@@ -35,6 +43,7 @@ DONE = {"stop", "length"}
 CODE = re.compile(r"```(?:python|py)?\s*\n(.*?)```", re.S)
 PASS, FAIL, INCOMPLETE = "PASS", "FAIL", "INCOMPLETE"
 EXIT = {PASS: 0, FAIL: 1, INCOMPLETE: 2}
+ARM = re.compile(r"^(stock|t([1-9][0-9]*))$")
 
 
 def served(base_url, api_key):
@@ -51,6 +60,45 @@ def build(identity):
 def max_len(identity):
     lengths = {m["max_model_len"] for m in identity}
     return lengths.pop() if len(lengths) == 1 else None
+
+
+def expected(arm):
+    # (build, passes) the arm label requires; ValueError for a label that names no build.
+    m = ARM.match(arm or "")
+    if not m:
+        raise ValueError(f"arm {arm!r} must be 'stock' or 'tN' (looped at N passes)")
+    return ("control", None) if m.group(1) == "stock" else ("looped", int(m.group(2)))
+
+
+def pod_passes(namespace, selector="app=vllm-server"):
+    # VLLM_LOOPED_NUM_PASSES of the one Ready vllm-server pod, or None when kubectl can't tell.
+    try:
+        out = subprocess.run(["kubectl", "-n", namespace, "get", "pods", "-l", selector, "-o", "json"],
+                             capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if out.returncode != 0:
+        return None
+    ready = [p for p in json.loads(out.stdout)["items"] if not p["metadata"].get("deletionTimestamp")
+             and any(c["type"] == "Ready" and c["status"] == "True" for c in p.get("status", {}).get("conditions", []))]
+    if len(ready) != 1:
+        return None
+    env = {e["name"]: e.get("value") for e in ready[0]["spec"]["containers"][0].get("env", [])}
+    value = env.get("VLLM_LOOPED_NUM_PASSES")
+    return int(value) if value and value.isdigit() else None
+
+
+def identity_problem(meta):
+    # Why a saved file does not prove its arm label, or None.
+    try:
+        want_build, want_passes = expected(meta.get("arm"))
+    except ValueError as e:
+        return str(e)
+    if meta.get("build") != want_build:
+        return f"arm {meta.get('arm')} needs the {want_build} build, server was {meta.get('build')!r}"
+    if want_passes is not None and meta.get("passes") != want_passes:
+        return f"arm {meta['arm']} needs {want_passes} passes, recorded {meta.get('passes')!r}"
+    return None
 
 
 def body(model, prompt, effort, max_tokens, seed, greedy):
@@ -82,6 +130,22 @@ def check_server(args):
     if length != args.expect_max_model_len:
         raise SystemExit(f"server max_model_len is {length}, expected {args.expect_max_model_len}: "
                          "for the stock arm serve the -control component, not prod")
+    want_build, want_passes = expected(args.arm)
+    if build(identity) != want_build:
+        raise SystemExit(f"arm {args.arm} needs the {want_build} build but the server is {build(identity)}: "
+                         f"served {sorted(m['id'] for m in identity)}")
+    passes, source = None, None
+    if want_passes is not None:
+        live = pod_passes(args.namespace) if args.namespace else None
+        given = args.expect_passes
+        if live is not None and given is not None and live != given:
+            raise SystemExit(f"the pod runs {live} passes but --expect-passes says {given}")
+        passes, source = (live, "kubectl pod env") if live is not None else (given, "--expect-passes")
+        if passes is None:
+            raise SystemExit("cannot read the pass count with kubectl; pass --expect-passes N")
+        if passes != want_passes:
+            raise SystemExit(f"arm {args.arm} needs {want_passes} passes but the server runs {passes} ({source})")
+    args.passes, args.passes_source = passes, source
     return identity
 
 
@@ -89,6 +153,7 @@ def save(args, kind, rows, identity):
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     meta = {"kind": kind, "arm": args.arm, "base_url": args.base_url, "model": args.model, "served": identity,
             "build": build(identity), "max_model_len": max_len(identity),
+            "passes": getattr(args, "passes", None), "passes_source": getattr(args, "passes_source", None),
             "utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
     Path(args.out).write_text(json.dumps({"meta": meta, "rows": rows}, indent=2))
     print(f"saved {len(rows)} rows to {args.out} (build: {meta['build']}, max_model_len {meta['max_model_len']})")
@@ -137,7 +202,7 @@ def compare(a, b):
     if a["meta"]["kind"] != b["meta"]["kind"]:
         raise SystemExit("compare two parity files or two run files")
     ma, mb = a["meta"], b["meta"]
-    lines = [f"{ma['arm']} ({ma.get('build')}, {ma.get('max_model_len')}) vs {mb['arm']} ({mb.get('build')}, {mb.get('max_model_len')})"]
+    lines = [f"{m['arm']} ({m.get('build')}, passes {m.get('passes')}, {m.get('max_model_len')})" for m in (ma, mb)]
     parity = ma["kind"] == "parity"
     key = (lambda r: (r["id"], r["effort"])) if parity else (lambda r: (r["id"], r["seed"]))
     left, right = {key(r): r for r in a["rows"]}, {key(r): r for r in b["rows"]}
@@ -145,6 +210,12 @@ def compare(a, b):
     problems = []
     if ma.get("max_model_len") is None or ma.get("max_model_len") != mb.get("max_model_len"):
         problems.append("arms served different or unknown --max-model-len")
+    for m in (ma, mb):
+        why = identity_problem(m)
+        if why:
+            problems.append(f"identity: {why}")
+    if ma.get("arm") == mb.get("arm"):
+        problems.append(f"both files are arm {ma.get('arm')}")
     if not keys:
         problems.append("no rows")
     for k in keys:
@@ -198,6 +269,8 @@ def main(argv=None):
         p.add_argument("--tasks", default=str(DEFAULT_TASKS))
         p.add_argument("--timeout", type=int, default=1800)
         p.add_argument("--expect-max-model-len", type=int, default=TEST_LENGTH)
+        p.add_argument("--expect-passes", type=int, help="looped arms: pass count, if kubectl can't read the pod")
+        p.add_argument("--namespace", default="vllm", help="where to read the pod env; '' to skip kubectl")
         p.add_argument("--out", required=True)
     # Thinking-on parity needs room to finish reasoning: an empty answer is INCOMPLETE, never a match.
     sub.choices["parity"].add_argument("--parity-tokens", type=int, default=4096)

@@ -365,8 +365,28 @@ class LoopedPreflightTests(unittest.TestCase):
         self.assertEqual(run.call_args.args[0][2], '--check')
 
 
-def gate_file(kind, arm, rows, length=131072, build='looped'):
-    return {'meta': {'kind': kind, 'arm': arm, 'build': build, 'max_model_len': length}, 'rows': rows}
+FROM_ARM = object()
+
+
+def gate_file(kind, arm, rows, length=131072, build=None, passes=FROM_ARM):
+    # Defaults to the identity the arm label requires: stock is the control build, tN is looped at N passes.
+    if build is None:
+        build = 'control' if arm == 'stock' else 'looped'
+    if passes is FROM_ARM:
+        passes = int(arm[1:]) if arm.startswith('t') else None
+    return {'meta': {'kind': kind, 'arm': arm, 'build': build, 'max_model_len': length, 'passes': passes},
+            'rows': rows}
+
+
+def served_as(*extra, length=131072):
+    return [{'id': n, 'root': '/m', 'max_model_len': length} for n in ('qwen4-35b-a3b',) + extra]
+
+
+def pods_json(passes, ready=True):
+    env = [{'name': 'VLLM_LOOPED_NUM_PASSES', 'value': str(passes)}] if passes is not None else []
+    pod = {'metadata': {}, 'spec': {'containers': [{'env': env}]},
+           'status': {'conditions': [{'type': 'Ready', 'status': 'True' if ready else 'False'}]}}
+    return json.dumps({'items': [pod]})
 
 
 def prow(id_, effort, content='```python\nx = 1\n```', reasoning='', finish='stop', error=None):
@@ -418,7 +438,7 @@ class QualityGateTests(unittest.TestCase):
         self.assertEqual(self.verdict(rows, [dict(r) for r in rows]), 'PASS')
 
     def test_unequal_context_length_is_incomplete(self):
-        result = self.gate.compare(gate_file('parity', 'stock', self.good, length=262144, build='prod'),
+        result = self.gate.compare(gate_file('parity', 'stock', self.good, length=262144),
                                    gate_file('parity', 't1', self.good))
         self.assertEqual(result[0], 'INCOMPLETE')
         self.assertIn('max-model-len', result[1])
@@ -439,22 +459,85 @@ class QualityGateTests(unittest.TestCase):
     def test_compare_exit_codes(self):
         with tempfile.TemporaryDirectory() as tmp:
             paths = {}
-            for name, data in (('ok', gate_file('parity', 'x', self.good)),
-                               ('bad', gate_file('parity', 'y', [prow('a', 'none', error='500'), self.good[1]]))):
+            for name, data in (('ok', gate_file('parity', 'stock', self.good)), ('ok1', gate_file('parity', 't1', self.good)),
+                               ('bad', gate_file('parity', 't1', [prow('a', 'none', error='500'), self.good[1]]))):
                 paths[name] = Path(tmp) / f'{name}.json'
                 paths[name].write_text(json.dumps(data))
             with patch('sys.stdout'):
-                self.assertEqual(self.gate.main(['compare', str(paths['ok']), str(paths['ok'])]), 0)
+                self.assertEqual(self.gate.main(['compare', str(paths['ok']), str(paths['ok1'])]), 0)
                 self.assertEqual(self.gate.main(['compare', str(paths['ok']), str(paths['bad'])]), 2)
 
+    def args(self, arm, expect_passes=None, namespace=''):
+        return types.SimpleNamespace(base_url='http://x/v1', api_key='k', expect_max_model_len=131072, arm=arm,
+                                     expect_passes=expect_passes, namespace=namespace)
+
+    def check(self, arm, models, **kw):
+        with patch.object(self.gate, 'served', return_value=models):
+            args = self.args(arm, **kw)
+            return self.gate.check_server(args), args
+
     def test_server_at_another_length_is_refused(self):
-        args = types.SimpleNamespace(base_url='http://x/v1', api_key='k', expect_max_model_len=131072)
-        prod = [{'id': 'qwen4-35b-a3b', 'root': '/m', 'max_model_len': 262144}]
-        with patch.object(self.gate, 'served', return_value=prod), self.assertRaises(SystemExit):
-            self.gate.check_server(args)
-        control = [{'id': n, 'root': '/m', 'max_model_len': 131072} for n in ('qwen4-35b-a3b', 'qwen4-35b-a3b-control')]
-        with patch.object(self.gate, 'served', return_value=control):
-            self.assertEqual(self.gate.build(self.gate.check_server(args)), 'control')
+        with self.assertRaises(SystemExit):
+            self.check('stock', served_as(length=262144))
+        identity, _ = self.check('stock', served_as('qwen4-35b-a3b-control'))
+        self.assertEqual(self.gate.build(identity), 'control')
+
+    def test_recording_refuses_the_wrong_build(self):
+        # Codex re-review: a control server labelled t1, a looped server labelled stock, prod, or a free-form label.
+        cases = [('t1', served_as('qwen4-35b-a3b-control')), ('stock', served_as('qwen4-35b-a3b-looped')),
+                 ('stock', served_as()), ('t1', served_as()), ('control', served_as('qwen4-35b-a3b-control'))]
+        for arm, models in cases:
+            with self.subTest(arm=arm, models=[m['id'] for m in models]), self.assertRaises((SystemExit, ValueError)):
+                self.check(arm, models, expect_passes=1)
+
+    def test_looped_pass_count_must_be_known_and_match(self):
+        looped = served_as('qwen4-35b-a3b-looped')
+        with self.assertRaises(SystemExit):
+            self.check('t1', looped)  # no kubectl, no --expect-passes
+        with self.assertRaises(SystemExit):
+            self.check('t3', looped, expect_passes=1)
+        _, args = self.check('t3', looped, expect_passes=3)
+        self.assertEqual((args.passes, args.passes_source), (3, '--expect-passes'))
+
+    def test_pass_count_from_the_pod_env(self):
+        looped = served_as('qwen4-35b-a3b-looped')
+        ran = lambda out, rc=0: subprocess.CompletedProcess([], rc, stdout=out, stderr='')
+        with patch.object(self.gate.subprocess, 'run', return_value=ran(pods_json(3))) as run:
+            _, args = self.check('t3', looped, namespace='vllm')
+            self.assertEqual((args.passes, args.passes_source), (3, 'kubectl pod env'))
+            self.assertEqual(run.call_args.args[0][:5], ['kubectl', '-n', 'vllm', 'get', 'pods'])
+            with self.assertRaises(SystemExit):
+                self.check('t1', looped, namespace='vllm')  # pod says 3
+            with self.assertRaises(SystemExit):
+                self.check('t3', looped, namespace='vllm', expect_passes=1)  # operator and pod disagree
+        for out in (ran(pods_json(3, ready=False)), ran(pods_json(None)), ran('', rc=1)):
+            with patch.object(self.gate.subprocess, 'run', return_value=out):
+                self.assertIsNone(self.gate.pod_passes('vllm'))
+        with patch.object(self.gate.subprocess, 'run', side_effect=FileNotFoundError):
+            self.assertIsNone(self.gate.pod_passes('vllm'))
+
+    def test_compare_refuses_a_control_labelled_t1(self):
+        # The exact Codex case: two control runs, one labelled t1, would otherwise PASS.
+        fake = gate_file('parity', 't1', self.good, build='control', passes=None)
+        verdict, report = self.gate.compare(gate_file('parity', 'stock', self.good), fake)
+        self.assertEqual(verdict, 'INCOMPLETE')
+        self.assertIn('needs the looped build', report)
+
+    def test_compare_refuses_missing_or_wrong_identity(self):
+        rows = [rrow('a', s, True) for s in (1, 2, 3)]
+        t1, t3 = gate_file('run', 't1', rows), gate_file('run', 't3', rows)
+        self.assertEqual(self.gate.compare(t1, t3)[0], 'FAIL')
+        bad = {
+            'no passes': gate_file('run', 't3', rows, passes=None),
+            'old file without passes': {'meta': {k: v for k, v in t3['meta'].items() if k != 'passes'}, 'rows': rows},
+            't3 recorded at 1 pass': gate_file('run', 't3', rows, passes=1),
+            'no build': gate_file('run', 't3', rows, build=''),
+            'unknown arm': gate_file('run', 'x', rows),
+            'same arm twice': gate_file('run', 't1', rows),
+        }
+        for name, other in bad.items():
+            with self.subTest(name):
+                self.assertEqual(self.gate.compare(t1, other)[0], 'INCOMPLETE')
 
 
 if __name__ == '__main__':

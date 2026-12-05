@@ -158,13 +158,20 @@ The extra served name (`qwen4-35b-a3b-control` or `qwen4-35b-a3b-looped`) tells 
 2. **Stock control, in the window.** Swap the stock line for `-control`. Then run
    `looped_quality_gate.py parity --arm stock` and `run --arm stock`
    ([tool](../../../benchmarks/ai-realworld-load/tools/looped_quality_gate.py)).
-3. **T=1.** Swap `-control` for `-looped`, keeping `looped-prestage` on (the pod mounts `vllm-looped`). Run `parity --arm t1`, then
-   `compare` it with the stock control. Only PASS continues: FAIL is a real difference, and INCOMPLETE means an error, a missing or empty answer,
-   or a different length, so rerun that arm. If T=1 does not boot, or does not match, stop. Do not patch the plugin: return to stock and
-   move on to route B or A.
-4. **T=3.** Set `VLLM_LOOPED_NUM_PASSES: "3"`. Run `run --arm t1` and `run --arm t3` over about 20 real Pi coding tasks
-   (`workloads/looped-pi-tasks.json`, in the format of `looped-pi-tasks.example.json`), with seeds 1, 2 and 3 on the same weights.
-   Then `compare t1 t3` gives paired wins and losses per seed and the cap-truncation rate. If T=3 shows no paired gain, record it and return to stock.
+3. **T=1, all of it before touching the pass count.** Swap `-control` for `-looped`, keeping `looped-prestage` on (the pod mounts `vllm-looped`).
+   Run `parity --arm t1`, then `compare` it with the stock control. Only PASS continues: FAIL is a real difference, and INCOMPLETE
+   means an error, a missing or empty answer, a different length or the wrong build, so rerun that arm. If T=1 does not boot, or does not
+   match, stop. Do not patch the plugin: return to stock and move on to route B or A.
+   Still at T=1, run `run --arm t1 --seeds 1,2,3` over about 20 real Pi coding tasks (`workloads/looped-pi-tasks.json`, in the
+   format of `looped-pi-tasks.example.json`).
+4. **T=3.** Only now set `VLLM_LOOPED_NUM_PASSES: "3"` and wait for the new pod. Run `run --arm t3 --seeds 1,2,3` on the same tasks
+   and weights. Then `compare t1.json t3.json` gives paired wins and losses per seed and the cap-truncation rate. If T=3 shows no
+   paired gain, record it and return to stock.
+
+   The harness enforces the arm label. `stock` must be answered by the `-control` build, and `tN` by the `-looped` build at N passes.
+   It reads the pass count from the Ready `vllm-server` pod's env with a read-only `kubectl get pods`. Where kubectl can't reach the
+   cluster, give `--expect-passes N`. A result with the wrong build, or a missing or wrong pass count, is refused when recording and
+   is INCOMPLETE in `compare`.
 5. **Rollback.** Put the stock line back. The stock image, weights and compile cache never left the node.
    Turn `looped-prestage` off afterwards: the staged files stay on disk, and the Jobs are pruned.
 
