@@ -15,7 +15,7 @@ resources:
 helmCharts:
   - name: redis
     repo: oci://registry-1.docker.io/bitnamicharts
-    version: 28.3.17
+    version: 28.3.18
     releaseName: redis
     namespace: redis-instance
     includeCRDs: true
