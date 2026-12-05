@@ -12,6 +12,9 @@ defaultRules:
     # Fires for every kept failed Job, even after the CronJob's next run succeeds.
     # Replaced by CronJobLastRunFailed + StandaloneJobFailed in custom-alerts.yaml.
     KubeJobFailed: true
+    # Stock "> 0" trips on benign rule-loop scheduling jitter on this healthy stack.
+    # Replaced by a tuned > 5 threshold in custom-alerts.yaml.
+    PrometheusMissingRuleEvaluations: true
 # Prometheus Configuration
 prometheus:
   enabled: true
