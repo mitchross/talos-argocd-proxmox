@@ -1,0 +1,17 @@
+{
+  "repo": "sliderforthewin/Looped-Qwen4-35B-A3B",
+  "revision": "7b08957d6bf36562a825e3c248285c37f6c361b6",
+  "directory": "Looped-Qwen4-35B-A3B-7b08957d6bf3",
+  "files": [
+    {
+      "name": "ckpt_best_alesha_v3.json",
+      "size": 1240,
+      "sha256": "c5c8f6f8e7a11d5189907bad32c18eab99f6aa59c918f5f86c9235837a5f1d1f"
+    },
+    {
+      "name": "ckpt_best_alesha_v3.safetensors",
+      "size": 104617112,
+      "sha256": "cd1328a223cf9e8b30da5f44c8b051d909de5a1e7e6abf6f1cc3fb963c968494"
+    }
+  ]
+}

@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Run model_cache.py, flushing written files to disk and dropping their page cache every 256 MiB."""
+import argparse
+import json
 import os
+from pathlib import Path
 import sys
 import types
 
@@ -39,5 +42,30 @@ def copyfile(src, dst):
 # model_cache uses only these two shutil calls; NFS dirty pages otherwise fill a 1 GiB cgroup (OOMKilled).
 model_cache.shutil = types.SimpleNamespace(copyfileobj=copyfileobj, copyfile=copyfile)
 
+
+def source_url(manifest):
+    # Non-Hugging Face artifacts (the looped plugin) name a raw base that must contain the pinned commit.
+    spec = json.loads(Path(manifest).read_text())
+    url = spec.get('source_url')
+    if url and (not url.startswith('https://') or spec['revision'] not in url.split('/')):
+        raise ValueError(f'source_url is not pinned to revision {spec["revision"]}: {url}')
+    return url
+
+
+def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    parser = argparse.ArgumentParser(add_help=False)
+    parser.add_argument('action')
+    parser.add_argument('--manifest', default='/opt/repo-scripts/model-manifest.json')
+    parser.add_argument('--target', default='/models')
+    known, _ = parser.parse_known_args(argv)
+    url = source_url(known.manifest) if known.action == 'download' else None
+    if url:
+        model_cache.ModelCache(known.manifest).download(known.target, url)
+    else:
+        sys.argv[1:] = argv
+        model_cache.main()
+
+
 if __name__ == '__main__':
-    model_cache.main()
+    main()

@@ -101,6 +101,53 @@ aliases and `pi-classifier`) at `openai/qwen4-35b-a3b` in the same PR; the picke
 Rollback is reverting that PR, client hooks included; Inkling's image, weights and compile cache stay on the node.
 At cutover, refresh the Pi hook on every workstation and `/reload` Pi: a cached copy still sends Inkling's `minimal`/`medium`.
 
+## Looped Qwen4 (test only, off)
+
+`tech2wild-qwen4-35b-a3b-w4a16-looped` is route B′ from #4219. It uses the same image, checkpoint and flags as the active Qwen4 component,
+adds the [LoopedQwen-next](https://github.com/jasontitus/loopedqwen-next) vLLM plugin and the
+[Looped-Qwen4-35B-A3B](https://huggingface.co/sliderforthewin/Looped-Qwen4-35B-A3B) adapter, and turns MTP off.
+Both the plugin and the adapter are pinned by commit and SHA-256:
+
+- plugin: `jasontitus/loopedqwen-next@4345f541`, the three files of `vllm_looped_qwen4_exp/`
+- adapter: `ckpt_best_alesha_v3` at HF revision `7b08957d`
+
+The prestage hooks put them on the NVMe next to the checkpoint. The pod gets the package through `PYTHONPATH`, with a small dist-info
+from `vllm-prestage` so vLLM finds the plugin's entry point. Nothing is pip installed and nothing is downloaded at boot.
+
+With `VLLM_LOOPED_CKPT` set, the plugin re-registers `Qwen4MoeForConditionalGeneration` (this checkpoint's architecture) as its looped
+subclass of the image's `Qwen4ExpForConditionalGeneration`. There is deliberately no `--hf-overrides` architecture rename:
+vLLM picks the Qwen4 tokenizer mode, engram `ple_layer_ids` and other Qwen4 paths by that exact architecture name.
+`vllm-looped-preflight` checks the hashes, the entry point, the flags and that registration on CPU. It only reports and never blocks a sync:
+`kubectl -n vllm logs job/vllm-looped-preflight`.
+
+The plugin moves vLLM's compile cache to `~/.cache/vllm/loop_T<passes>_ctrl0`, so this component persists all of `~/.cache/vllm`
+under `qwen4-looped/` on the compile-cache volume. Every pass count compiles cold once.
+
+**Passes.** The component ships at T=1 (`VLLM_LOOPED_NUM_PASSES: "1"`): no extra layers, and it should answer like stock.
+For the T=3 arm, change only that value to `"3"`. Whether 262144 context still fits at T=3 is unverified;
+if boot reports too little KV cache, lower `--max-model-len` for both arms rather than raising memory use.
+
+**Test window.** The looped pod needs both GPUs, so for the window it replaces the stock pod:
+
+- Hindsight, Pi, Home Assistant, radar-ng and every other AI call through LiteLLM fails while it boots (cold compile, tens of minutes).
+- There is no DeepSeek or other fallback.
+- Pick a quiet slot, about 5 a.m. Eastern, and tell Mitch first.
+
+To flip, comment out the stock picker line and uncomment the looped one in one PR. LiteLLM routes need no change:
+the first served name is still `qwen4-35b-a3b`, and `/v1/models` also lists `qwen4-35b-a3b-looped`, which tells a benchmark which build answered.
+To roll back, revert that PR. The stock image, weights and compile cache stay on the node.
+
+**Order and stop rules.**
+
+1. Before the flip, record stock with `looped_quality_gate.py parity --arm stock`
+   ([benchmarks/ai-realworld-load/tools](../../../benchmarks/ai-realworld-load/tools/looped_quality_gate.py)).
+2. At T=1, run `parity --arm t1` and `compare` the two. If T=1 does not boot, or its greedy output differs from stock, stop.
+   Do not patch the plugin: return to stock and move on to route B or A.
+3. Run `run --arm t1` and `run --arm t3` over about 20 real Pi coding tasks
+   (`workloads/looped-pi-tasks.json`, in the format of `looped-pi-tasks.example.json`), with seeds 1, 2 and 3 on the same weights.
+   Then `compare t1 t3` gives paired wins and losses per seed, plus the cap-truncation rate.
+4. If T=3 shows no paired gain over T=1, record that and return to stock.
+
 ## How to reach it
 
 - Apps: LiteLLM at `http://litellm-service.litellm.svc.cluster.local:4000/v1`. Telemetry needs this path.

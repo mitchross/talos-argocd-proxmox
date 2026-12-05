@@ -29,6 +29,7 @@ components:
   # - models/huihui-qwen3.8-27b-abliterated-fp8      # OFF — abliterated FP8
   # - models/thinkingmachines-inkling-2-mini         # OFF — Inkling 2 Mini, club-3090 image (rollback)
   - models/tech2wild-qwen4-35b-a3b-w4a16            # ON  — Qwen4-35B-A3B W4A16, stock vllm-openai:qwen4 (README: Qwen4)
+  # - models/tech2wild-qwen4-35b-a3b-w4a16-looped   # OFF — same Qwen4 + LoopedQwen-next plugin, test window only (README: Looped Qwen4)
 
 configMapGenerator:
   - name: vllm-scripts
@@ -43,6 +44,12 @@ configMapGenerator:
       - qwen4-35b-a3b.json=models/tech2wild-qwen4-35b-a3b-w4a16/model-manifest.json
       - scripts/qwen4_preflight.py
       - scripts/prestage_cache.py
+      # Looped Qwen4 (B′): plugin and adapter pins, the plugin's dist-info and its report-only check.
+      - looped-plugin.json=models/tech2wild-qwen4-35b-a3b-w4a16-looped/plugin-manifest.json
+      - looped-adapter.json=models/tech2wild-qwen4-35b-a3b-w4a16-looped/adapter-manifest.json
+      - looped-entry_points.txt=models/tech2wild-qwen4-35b-a3b-w4a16-looped/plugin-entry_points.txt
+      - looped-METADATA=models/tech2wild-qwen4-35b-a3b-w4a16-looped/plugin-METADATA
+      - scripts/looped_preflight.py
     options:
       annotations:
         argocd.argoproj.io/sync-wave: "-2"

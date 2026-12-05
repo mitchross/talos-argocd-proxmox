@@ -15,6 +15,7 @@ import yaml
 APP = Path(__file__).resolve().parents[2] / 'my-apps/ai/vllm'
 INKLING = APP / 'models/thinkingmachines-inkling-2-mini'
 QWEN4 = APP / 'models/tech2wild-qwen4-35b-a3b-w4a16'
+LOOPED = APP / 'models/tech2wild-qwen4-35b-a3b-w4a16-looped'
 PRESTAGE_JSON = '/opt/prestage/qwen4-35b-a3b.json'
 # Qwen4 knows only these efforts (encoding_qwen4.py SUPPORTED_REASONING_EFFORTS).
 QWEN4_EFFORTS = {'xhigh', 'high', 'low', 'off'}
@@ -110,12 +111,17 @@ class Qwen4PrestageTests(unittest.TestCase):
                     self.assertNotIn('nvidia.com/gpu', json.dumps(c.get('resources', {})))
 
     def test_hooks_read_the_prestage_manifest(self):
+        shipped = {'/opt/prestage/' + f.split('=')[0] for f in self.prestage['files'] if f.endswith('.json')}
+        self.assertIn(PRESTAGE_JSON, shipped)
         for name, job in self.jobs.items():
             spec = job['spec']['template']['spec']
             for c in spec.get('initContainers', []) + spec['containers']:
                 if re.search(r'(model|prestage)_cache\.py', ' '.join(c.get('command', []))):
                     with self.subTest(f'{name}/{c["name"]}'):
-                        self.assertIn(PRESTAGE_JSON, c['command'])
+                        command = c['command']
+                        self.assertIn(command[command.index('--manifest') + 1], shipped)
+                        if name.startswith('vllm-prestage-qwen4') or name == 'vllm-qwen4-preflight':
+                            self.assertIn(PRESTAGE_JSON, command)
 
     def test_hooks_mount_nothing_from_a_later_wave(self):
         # #3948: a wave -1 hook mounting a wave 0 PVC hung the whole sync.
@@ -161,6 +167,13 @@ class Qwen4PrestageTests(unittest.TestCase):
                                  f'{prefix}/torch_compile')
                 self.assertEqual(replaced(component_dir, '/spec/template/spec/containers/0/volumeMounts/3/subPath'),
                                  f'{prefix}/triton')
+        # The plugin moves VLLM_CACHE_ROOT under ~/.cache/vllm, so the looped build persists the whole folder.
+        self.assertEqual(replaced(LOOPED, '/spec/template/spec/containers/0/volumeMounts/2/mountPath'),
+                         '/root/.cache/vllm')
+        for index, sub in ((2, 'vllm'), (3, 'triton')):
+            with self.subTest(f'looped/{sub}'):
+                self.assertEqual(replaced(LOOPED, f'/spec/template/spec/containers/0/volumeMounts/{index}/subPath'),
+                                 f'qwen4-looped/{sub}')
 
     def test_every_openai_effort_reaches_one_qwen4_knows(self):
         # Top-level efforts go through --reasoning-effort-map; chat_template_kwargs efforts do not, see the README.
