@@ -2,7 +2,8 @@
 """Weekly memory and trim audit (no LLM).
 
 Hindsight bank: re-queues failed consolidations, retries failed saves whose document got no newer
-memories, and refreshes pages whose last refresh failed, that are stale, or that are too old.
+memories, refreshes pages whose last refresh failed or that are stale, and rebuilds a page from scratch
+when its last full rebuild is too old (a normal refresh only adds facts and keeps outdated text).
 Longhorn: sets unmapMarkSnapChainRemoved=enabled on the hermes-data volume when a rebuild lost it, and
 lists volumes that hold far more than their files. Backups: reports when hermes-data has no good one for a day.
 Last, it copies the pages to $HERMES_HOME/state/memory-audit/ and opens one Kanban card per ISO week that
@@ -70,9 +71,9 @@ def token():
         return ""
 
 
-def api(path, method="GET"):
+def api(path, method="GET", body=None):
     req = urllib.request.Request(
-        f"{API}/v1/default/banks/{BANK}{path}", method=method, data=b"{}" if method == "POST" else None,
+        f"{API}/v1/default/banks/{BANK}{path}", method=method, data=json.dumps(body or {}).encode() if method == "POST" else None,
         headers={"Authorization": "Bearer " + token(), "Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=60) as resp:
         return json.loads(resp.read() or b"{}")
@@ -83,14 +84,15 @@ def kc(*args):
 
 
 def refresh_reason(model, now):
-    """Why a page needs a refresh, or None."""
+    """(why, mode) for a page that needs a refresh, else None; mode "full" rebuilds the text from scratch."""
+    full = ts(model.get("last_full_refreshed_at"))
+    if full and (now - full).days >= PAGE_MAX_AGE_DAYS:
+        return f"last rebuilt {(now - full).days} days ago", "full"
     done, failed = ts(model.get("last_refreshed_at")), ts(model.get("last_refresh_failed_at"))
     if failed and (not done or failed > done):
-        return "the last refresh failed"
+        return "the last refresh failed", None
     if model.get("is_stale"):
-        return "stale"
-    if done and (now - done).days >= PAGE_MAX_AGE_DAYS:
-        return f"{(now - done).days} days old"
+        return "stale", None
     return None
 
 
@@ -135,11 +137,12 @@ def hindsight(now, dry, out):
     listing = api("/mental-models")
     pages = [m for m in listing.get("items") or [] if m.get("is_page") or m.get("is_knowledge_page")]
     for page in pages:
-        why = refresh_reason(page, now)
-        if why:
+        need = refresh_reason(page, now)
+        if need:
+            why, mode = need
             if not dry:
-                api(f"/mental-models/{page['id']}/refresh", "POST")
-            out.append(f"- Hindsight: started a refresh of page \"{page['name']}\" ({why}).")
+                api(f"/mental-models/{page['id']}/refresh", "POST", {"mode": mode} if mode else None)
+            out.append(f"- Hindsight: started a {'rebuild' if mode else 'refresh'} of page \"{page['name']}\" ({why}).")
     return pages
 
 
