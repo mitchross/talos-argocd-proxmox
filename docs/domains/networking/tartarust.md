@@ -55,16 +55,20 @@ After a cluster rebuild or app reinstall, follow these steps in order:
 
 1. Argo CD recreates the namespace and TartaRUST starts with no rules. `TartarustNoRulesLoaded` fires. TartaRUST creates the Secret only on its first rule write, so the PushSecret reports `Errored` (source Secret not found; Argo CD shows it `Degraded`) and pushes nothing. The 1Password copy stays intact.
 2. Do not add or edit rules in the console yet. A console write creates the Secret, and the next push replaces the 1Password copy with it.
-3. From a workstation signed in to `op`, restore the Secret:
+3. From a workstation signed in to `op`, with `jq` installed, restore the Secret. The chain stops before `kubectl` if the read fails or the document has no rules, so a failed read never creates an empty Secret that the next push would copy over the backup. The rules stay in a shell variable and never touch disk:
 
 ```bash
-kubectl -n tartarust create secret generic tartarust-rules \
-  --from-file=rules.json=<(op read --no-newline "op://homelab-prod/tartarust-rules/rules_json")
-kubectl -n tartarust label secret tartarust-rules \
-  app.kubernetes.io/name=tartarust app.kubernetes.io/component=rules-state
+set -o pipefail
+rules="$(op read --no-newline "op://homelab-prod/tartarust-rules/rules_json")" &&
+  printf '%s' "$rules" | jq -e '.rules | length > 0' >/dev/null &&
+  printf '%s' "$rules" | kubectl -n tartarust create secret generic tartarust-rules \
+    --from-file=rules.json=/dev/stdin &&
+  kubectl -n tartarust label secret tartarust-rules \
+    app.kubernetes.io/name=tartarust app.kubernetes.io/component=rules-state
+unset rules
 ```
 
-Expected result: `secret/tartarust-rules created`. Both pods pick the Secret up through their watch, and `TartarustNoRulesLoaded` resolves within 5 minutes. If `create` returns `AlreadyExists`, someone has already written rules from the console. Stop and compare the two copies before you replace anything; the 1Password app may still have the older version in the item's history.
+Expected result: `secret/tartarust-rules created` and `secret/tartarust-rules labeled`. Both pods pick the Secret up through their watch, and `TartarustNoRulesLoaded` resolves within 5 minutes. No output after the `op` line means the read or the JSON check failed; fix that before retrying. If `create` returns `AlreadyExists`, someone has already written rules from the console. Stop and compare the two copies before you replace anything; the 1Password app may still have the older version in the item's history.
 
 4. Check that the backup runs again:
 
@@ -77,11 +81,13 @@ Expected result: `Status` is `Synced`. A failed push only retries; it never dele
 To compare the two copies without printing either one:
 
 ```bash
-kubectl -n tartarust get secret tartarust-rules -o jsonpath='{.data.rules\.json}' | base64 -d | sha256sum
-op read --no-newline "op://homelab-prod/tartarust-rules/rules_json" | sha256sum
+set -o pipefail
+a="$(kubectl -n tartarust get secret tartarust-rules -o jsonpath='{.data.rules\.json}' | base64 -d | shasum -a 256)" &&
+  b="$(op read --no-newline "op://homelab-prod/tartarust-rules/rules_json" | shasum -a 256)" &&
+  [ "$a" = "$b" ] && echo match || echo "mismatch or read failed"
 ```
 
-Expected result: the same hash, once the PushSecret has synced after the last rule edit.
+Expected result: `match`, once the PushSecret has synced after the last rule edit.
 
 ## Prerequisites
 
