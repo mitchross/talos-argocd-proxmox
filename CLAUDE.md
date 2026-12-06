@@ -11,10 +11,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 This is a production-grade GitOps Kubernetes cluster running on **Talos OS** with **self-managing ArgoCD**. The key differentiator is that ArgoCD manages its own configuration and automatically discovers applications through directory structure - no manual Application manifests needed.
 
 **AI/LLM Backend**: **vLLM** is the GPU inference backend; never Ollama.
-**Active backend:** vLLM (club-3090 Inkling image) serves Thinking Machines Inkling 2 Mini on both 3090s (TP=2, 8 sequences).
-Qwen3.8-27B stays in Git as the rollback component. Strata is parked at 0; LiteLLM routes have no cloud fallback (vLLM only); `deepseek-flash` stays defined but unused.
+**Active backend:** vLLM (stock `vllm-openai:qwen4` image) serves Qwen4-35B-A3B (W4A16) on both 3090s (TP=2, 8 sequences).
+Inkling 2 Mini and Qwen3.8-27B stay in Git as rollback components. Strata is parked at 0; LiteLLM routes have no cloud fallback (vLLM only); `deepseek-flash` stays defined but unused.
 
-- Stable API model: `inkling-2-mini` (the `qwen3.8-27b*` names are temporary LiteLLM aliases to it). Apps use authenticated LiteLLM at
+- Stable API model: `inkling-2-mini` (a LiteLLM alias for `qwen4-35b-a3b`, as are the `qwen3.8-27b*` names). Apps use authenticated LiteLLM at
   `http://litellm-service.litellm.svc.cluster.local:4000/v1` for Langfuse telemetry. Direct diagnostic / gateway upstream service:
   `http://vllm-service.vllm.svc.cluster.local:8080/v1`. Both
   `llama.vanillax.me` and `vllm.vanillax.me` route to vLLM directly.

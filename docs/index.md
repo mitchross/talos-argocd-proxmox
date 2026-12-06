@@ -69,7 +69,7 @@ The sidebar has eight sections. Read them top to bottom the first time.
 | Databases | Plain Postgres Deployments, backed up by kopiur |
 | Secrets | 1Password Connect and External Secrets Operator |
 | Observability | kube-prometheus-stack, Loki, Tempo, and OpenTelemetry |
-| Local AI | vLLM serves `inkling-2-mini` on two RTX 3090s. LiteLLM is the gateway for apps. |
+| Local AI | vLLM serves Qwen4-35B-A3B on two RTX 3090s. LiteLLM is the gateway for apps; `inkling-2-mini` is the stable model name. |
 | Hosts | Ansible configures the Proxmox hosts and the Pi. Argo CD does not manage them. |
 
 The [fleet inventory](inventory/2026-11-03-fleet-inventory.md) lists the machines.
