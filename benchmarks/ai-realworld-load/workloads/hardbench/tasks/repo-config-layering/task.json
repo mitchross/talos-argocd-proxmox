@@ -1,0 +1,4 @@
+{"id": "repo-config-layering", "version": 1, "category": "repo", "kind": "files",
+ "context": ["cfgkit/__init__.py", "cfgkit/defaults.py", "cfgkit/schema.py", "cfgkit/sources.py", "cfgkit/loader.py",
+             "cfgkit/cli.py", "test_visible.py"],
+ "writable": ["cfgkit/*.py"], "tests": 17, "timeout_s": 60}

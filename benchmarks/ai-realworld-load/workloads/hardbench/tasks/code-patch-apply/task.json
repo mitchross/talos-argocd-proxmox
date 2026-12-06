@@ -1,0 +1,2 @@
+{"id": "code-patch-apply", "version": 1, "category": "code", "kind": "files",
+ "context": ["patchit.py", "test_patch_visible.py"], "writable": ["patchit.py"], "tests": 21, "timeout_s": 60}
