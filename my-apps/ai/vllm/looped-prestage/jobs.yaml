@@ -222,7 +222,7 @@ spec:
             - name: VLLM_LOOPED_CKPT
               value: /models/Looped-Qwen4-35B-A3B-7b08957d6bf3/ckpt_best_alesha_v3.safetensors
             - name: VLLM_LOOPED_NUM_PASSES
-              value: "1"
+              value: "3"
             - name: VLLM_LOOPED_CD_OMEGA
               value: "0.0"
             - name: VLLM_LOOPED_OVERRIDE_DEFAULT_ARCH
