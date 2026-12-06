@@ -51,6 +51,7 @@ configMapGenerator:
       - cron-qwen-lab-doctor.py=cron/qwen-lab-doctor.py
       - cron-alertmanager-watch.py=cron/alertmanager-watch.py
       - cron-restore-canary-drill.py=cron/restore-canary-drill.py
+      - cron-memory-audit.py=cron/memory-audit.py
   - name: hermes-skills
     files:
       - SKILL.md=skills/homelab-ops/SKILL.md
