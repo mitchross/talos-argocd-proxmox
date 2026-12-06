@@ -1,0 +1,3 @@
+{"id": "repo-migration-atomic", "version": 1, "category": "repo", "kind": "files",
+ "context": ["migrate/__init__.py", "migrate/migrations.py", "migrate/runner.py", "test_visible.py"],
+ "writable": ["migrate/*.py"], "tests": 13, "timeout_s": 60}
