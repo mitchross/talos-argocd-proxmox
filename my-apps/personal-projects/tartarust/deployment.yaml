@@ -73,9 +73,10 @@ spec:
               value: "CF-Connecting-IP"
             - name: TARTARUST_UMAMI_URL
               value: "https://umami.vanillax.me/websites/2b694815-404c-527c-9623-ecab4266eed0/sessions?distinctId=eq.{id}"
-            # Console via the gateway only from home LAN and Tailscale; direct calls stay network-policy guarded.
+            # Console via the gateway from LAN ranges and Tailscale; pods arrive with pod IPs and stay blocked.
+            # Ranges only, never one host: 192.168.10.0/24 is the wired LAN (docs/domains/networking/topology.md).
             - name: TARTARUST_ADMIN_ALLOW_CIDRS
-              value: "192.168.100.0/24,100.64.0.0/10"
+              value: "192.168.10.0/24,192.168.100.0/24,100.64.0.0/10"
             - name: RUST_LOG
               value: "tartarust=info"
             # Required so sticky cookies validate identically across both replicas.

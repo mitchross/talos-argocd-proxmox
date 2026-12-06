@@ -45,6 +45,10 @@ Port `8080` serves proxy traffic only and never exposes admin endpoints. Port `8
 
 Because the console is exposed only on the internal LAN gateway, `TARTARUST_WRITE_TOKEN` is left unset in `deployment.yaml` so the console opens directly without a token prompt. Setting `TARTARUST_WRITE_TOKEN` re-enables constant-time `Authorization: Bearer <token>` checks on all `/api/*` endpoints (the secret value remains available in `tartarust-secrets` and Hermes). `my-apps/personal-projects/tartarust/networkpolicy.yaml` defines the namespace ingress boundaries.
 
+From `v0.1.8`, console requests that come through the gateway are also checked against `TARTARUST_ADMIN_ALLOW_CIDRS`. TartaRUST reads the last `X-Forwarded-For` entry, which the gateway writes, and answers `Forbidden` (403) to an address outside the list. The list holds network ranges only: the wired LAN `192.168.10.0/24` ([topology](topology.md)), `192.168.100.0/24` and Tailscale's `100.64.0.0/10`. Pods arrive with pod addresses, so they are refused. Do not add one machine's address: a machine that gets `Forbidden` is on a range the list lacks.
+
+Requests without that header skip the check. `networkpolicy-deny.yaml` limits which pods can make them, but its selectors do not match host-network traffic from a node. `TARTARUST_WRITE_TOKEN` is the control that does not depend on the caller's address.
+
 ## Rules backup and restore
 
 The PushSecret `tartarust-rules-backup` (`my-apps/personal-projects/tartarust/pushsecret.yaml`) copies the Secret key `rules.json` to the 1Password item `tartarust-rules`, field `rules_json`, in vault `homelab-prod`. It runs every hour, because External Secrets does not watch the source Secret, so a rule edit reaches 1Password within an hour. It reads the Secret and never writes it. With `deletionPolicy: None`, deleting the Secret, the PushSecret, or the namespace leaves the 1Password item in place.
