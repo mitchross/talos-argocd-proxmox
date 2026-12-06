@@ -125,3 +125,20 @@ spec:
           annotations:
             summary: "Container {{ $labels.container }} in {{ $labels.namespace }}/{{ $labels.pod }} has high memory usage"
             description: "Container {{ $labels.container }} memory usage is above 90% of its limit (current value: {{ printf \"%.2f\" $value }}%)"
+
+    # Home Assistant power meters
+    - name: home-assistant.power
+      interval: 60s
+      rules:
+        # A plug swap or entity rename can leave group totals unavailable and stop their meters counting.
+        - alert: PowerMeterUnavailable
+          expr: |
+            max by (entity) (
+              homeassistant_entity_available{entity=~"sensor.(homelab|combined|office)_(total_power|total_energy|cost)|sensor.[a-z0-9_]+_(energy|cost)"}
+            ) == 0
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Home Assistant power sensor {{ $labels.entity }} is unavailable"
+            description: "{{ $labels.entity }} has been unavailable for 30 minutes, so the energy and cost meters it feeds are not counting. Check the entity registry for a renamed or orphaned entity and the template that feeds it, then backfill the gap."
