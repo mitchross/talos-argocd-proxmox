@@ -13,12 +13,18 @@ resources:
   - sfw/deployment.yaml
   - sfw/service.yaml
   - sfw/vpa.yaml
+  - anubis-pdb.yaml
+  - anubis-valkey/deployment.yaml
+  - anubis-valkey/service.yaml
+  - anubis-valkey/vpa.yaml
+  - anubis-valkey/networkpolicy-deny.yaml
 
 components:
   - ../../common/anubis
 
 patches:
   - path: anubis-patch.yaml
+  - path: anubis-policy-patch.yaml
 
 configMapGenerator:
   - name: redlib-env

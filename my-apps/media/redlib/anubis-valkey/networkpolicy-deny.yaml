@@ -1,0 +1,31 @@
+# Deny wins over every allow, including the cluster-wide ingress allow in block-lan-access.yaml (#4225).
+apiVersion: cilium.io/v2
+kind: CiliumClusterwideNetworkPolicy
+metadata:
+  name: redlib-anubis-valkey-deny-other-pods
+spec:
+  description: Only redlib's Anubis pods may reach its unauthenticated Valkey challenge store.
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: anubis-valkey
+      k8s:io.kubernetes.pod.namespace: redlib
+  ingressDeny:
+    # Exists keeps reserved identities (kubelet, host) out of these selectors.
+    - fromEndpoints:
+        - matchExpressions:
+            - key: k8s:io.kubernetes.pod.namespace
+              operator: Exists
+            - key: k8s:io.kubernetes.pod.namespace
+              operator: NotIn
+              values: [redlib]
+        - matchExpressions:
+            - key: k8s:io.kubernetes.pod.namespace
+              operator: In
+              values: [redlib]
+            - key: app.kubernetes.io/name
+              operator: NotIn
+              values: [anubis]
+      toPorts:
+        - ports:
+            - port: "6379"
+              protocol: TCP
