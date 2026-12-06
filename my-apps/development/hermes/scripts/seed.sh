@@ -138,9 +138,9 @@ fi
 # Drop only the localhost stub old omnictl runs left as root; rmdir keeps anything else.
 rm -f "$HERMES_HOME/.talos/omni/config"; rmdir "$HERMES_HOME/.talos/omni" "$HERMES_HOME/.talos" 2>/dev/null || true
 step chown agent state
-# Only what this script writes as root; a recursive chown of $TERM_HOME walked ~900k worktree and cache files.
-chown 10000:10000 "$TERM_HOME" "$TERM_HOME/.profile"
-chown -R 10000:10000 "$TERM_HOME/.config" "$TERM_HOME/.talos" "$HERMES_HOME/.ssh" "$HERMES_HOME/.config" "$HERMES_HOME/.codex" "$HERMES_HOME/.claude" "$HERMES_HOME/.claude.json" "$HERMES_HOME/.gitconfig"
+# Only what this script writes as root. Never -R on $TERM_HOME, .claude or .codex: thousands of files, minutes on a busy disk.
+chown 10000:10000 "$TERM_HOME" "$TERM_HOME/.profile" "$HERMES_HOME/.codex" "$HERMES_HOME/.claude" "$HERMES_HOME/.claude.json" "$HERMES_HOME/.gitconfig"
+chown -R 10000:10000 "$TERM_HOME/.config" "$TERM_HOME/.talos" "$HERMES_HOME/.ssh" "$HERMES_HOME/.config"
 
 step git config and repo fetch
 # Coding agents: repo checkout, git identity, shared-memory hooks. gh and codex logins are done once by hand (docs).
