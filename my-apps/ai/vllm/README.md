@@ -1,9 +1,10 @@
-# vLLM: Inkling 2 Mini on two RTX 3090s
+# vLLM: Qwen4-35B-A3B on two RTX 3090s
 
-vLLM runs one model on both 3090s: Thinking Machines Inkling 2 Mini. Every app reaches it as `inkling-2-mini`
-through LiteLLM. LiteLLM also answers the old names `qwen3.8-27b`, `-local` and `-auto` from Inkling for now.
+vLLM runs one model on both 3090s: Qwen4-35B-A3B (W4A16). Every app reaches it as `inkling-2-mini`
+through LiteLLM. LiteLLM also answers the old names `qwen3.8-27b`, `-local` and `-auto` from the same model.
 
-Qwen3.8-27B is the rollback: its components stay in `models/`, and the section [Qwen (rollback)](#qwen-rollback) keeps its settings.
+Inkling 2 Mini and Qwen3.8-27B are rollbacks: their components stay in `models/`.
+The sections [Inkling 2 Mini (rollback)](#inkling-2-mini-rollback) and [Qwen (rollback)](#qwen-rollback) keep their settings.
 
 ## Switch models
 
