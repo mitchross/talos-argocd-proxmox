@@ -1,0 +1,56 @@
+# Deny wins over every allow, including the cluster-wide ingress allow in block-lan-access.yaml.
+apiVersion: cilium.io/v2
+kind: CiliumClusterwideNetworkPolicy
+metadata:
+  name: tartarust-deny-other-pods
+spec:
+  description: Only Anubis may reach the TartaRUST data plane; only the gateway, peers, Hermes and Prometheus may reach the admin plane.
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: tartarust
+      k8s:io.kubernetes.pod.namespace: tartarust
+  ingressDeny:
+    # Exists keeps reserved identities (gateway, kubelet) out of these selectors.
+    - fromEndpoints:
+        - matchExpressions:
+            - key: k8s:io.kubernetes.pod.namespace
+              operator: Exists
+            - key: k8s:io.kubernetes.pod.namespace
+              operator: NotIn
+              values: [redlib]
+        - matchExpressions:
+            - key: k8s:io.kubernetes.pod.namespace
+              operator: In
+              values: [redlib]
+            - key: app.kubernetes.io/name
+              operator: NotIn
+              values: [anubis]
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+    - fromEndpoints:
+        - matchExpressions:
+            - key: k8s:io.kubernetes.pod.namespace
+              operator: Exists
+            - key: k8s:io.kubernetes.pod.namespace
+              operator: NotIn
+              values: [tartarust, hermes, prometheus-stack]
+        - matchExpressions:
+            - key: k8s:io.kubernetes.pod.namespace
+              operator: In
+              values: [tartarust]
+            - key: app.kubernetes.io/name
+              operator: NotIn
+              values: [tartarust]
+        - matchExpressions:
+            - key: k8s:io.kubernetes.pod.namespace
+              operator: In
+              values: [prometheus-stack]
+            - key: app.kubernetes.io/name
+              operator: NotIn
+              values: [prometheus]
+      toPorts:
+        - ports:
+            - port: "8081"
+              protocol: TCP
