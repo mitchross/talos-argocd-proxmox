@@ -13,6 +13,17 @@ spec:
     keepHourly: 8
     keepDaily: 14
     keepWeekly: 8
+  # Exclude transient agent scratch: venvs and extracted rootfs (anubis-fs,
+  # valkey-fs) whose mode-000 /etc/shadow makes kopia's snapshot fail.
+  files:
+    ignoreRules:
+      - /lost+found
+      - System Volume Information
+      - $RECYCLE.BIN
+      - "@eaDir"
+      - .snapshot
+      - cache/scratch
+      - cache/scratch/**
   # The image's hermes user is uid 10000; the mover must match the data owner.
   mover:
     securityContext:
