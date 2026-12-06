@@ -14,7 +14,7 @@ spec:
   storageClassName: longhorn
   resources:
     requests:
-      storage: 5Gi
+      storage: 20Gi # Hindsight memories grow ~80MiB/day; 5Gi reached 87% used in 16 days.
   # kopiur restore-before-bind: Pending until the Restore populator hydrates it; CRs in kopiur/hindsight-db-19.yaml.
   dataSourceRef:
     apiGroup: kopiur.home-operations.com
