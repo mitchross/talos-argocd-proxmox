@@ -1,0 +1,2 @@
+{"id": "code-cron-next", "version": 1, "category": "code", "kind": "files",
+ "context": ["cronnext.py", "test_cron_visible.py"], "writable": ["cronnext.py"], "tests": 15, "timeout_s": 60}

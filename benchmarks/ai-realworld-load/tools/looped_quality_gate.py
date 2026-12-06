@@ -76,6 +76,19 @@ UNAVAILABLE, AMBIGUOUS, LIVE = "unavailable", "ambiguous", "live"
 
 def pod_passes(namespace, selector="app=vllm-server"):
     """(state, passes, why) for the vllm-server pods. Only UNAVAILABLE (kubectl can't ask) lets --expect-passes stand in."""
+    state, info, why = pod_env(namespace, selector)
+    if state != LIVE:
+        return state, None, why
+    name, value = info["pod"], info["env"].get("VLLM_LOOPED_NUM_PASSES")
+    if value is None:
+        return AMBIGUOUS, None, f"pod {name} has no VLLM_LOOPED_NUM_PASSES"
+    if not re.fullmatch(r"[1-9][0-9]*", value.strip()):
+        return AMBIGUOUS, None, f"pod {name} has VLLM_LOOPED_NUM_PASSES={value!r}, not a positive integer"
+    return LIVE, int(value), None
+
+
+def pod_env(namespace, selector="app=vllm-server"):
+    """(state, info, why); info is {pod, image, imageID, env} of the only Ready, non-terminating pod."""
     try:
         out = subprocess.run(["kubectl", "-n", namespace, "get", "pods", "-l", selector, "-o", "json"],
                              capture_output=True, text=True, timeout=30)
@@ -96,13 +109,10 @@ def pod_passes(namespace, selector="app=vllm-server"):
         return AMBIGUOUS, None, f"pod {name} is terminating"
     if not any(c.get("type") == "Ready" and c.get("status") == "True" for c in pod.get("status", {}).get("conditions", [])):
         return AMBIGUOUS, None, f"pod {name} is not Ready"
-    env = {e["name"]: e.get("value") for e in pod["spec"]["containers"][0].get("env", [])}
-    value = env.get("VLLM_LOOPED_NUM_PASSES")
-    if value is None:
-        return AMBIGUOUS, None, f"pod {name} has no VLLM_LOOPED_NUM_PASSES"
-    if not re.fullmatch(r"[1-9][0-9]*", value.strip()):
-        return AMBIGUOUS, None, f"pod {name} has VLLM_LOOPED_NUM_PASSES={value!r}, not a positive integer"
-    return LIVE, int(value), None
+    container = pod["spec"]["containers"][0]
+    env = {e["name"]: e.get("value") for e in container.get("env", [])}
+    status = next((s for s in pod.get("status", {}).get("containerStatuses", []) if s.get("name") == container.get("name")), {})
+    return LIVE, {"pod": name, "image": container.get("image"), "imageID": status.get("imageID"), "env": env}, None
 
 
 def refuse(message):

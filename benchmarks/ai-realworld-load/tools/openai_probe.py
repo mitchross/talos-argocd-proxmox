@@ -64,8 +64,9 @@ def stream_chat(base_url: str, body: dict, api_key: str = "benchmark", timeout: 
            "finish_reason": None, "tool_calls": [], "reasoning_chars": 0,
            "content_chars": 0, "text_head": "", "needle_found": None, "error": None}
 
+    out.update(ttfa_s=None, t_first_s=None, t_last_s=None, reasoning_tokens=None, cached_tokens=None, timings=None)
     t0 = time.monotonic()
-    t_first = t_last = None
+    t_first = t_last = t_answer = None
     text_out, reasoning_out = [], []
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
@@ -81,6 +82,8 @@ def stream_chat(base_url: str, body: dict, api_key: str = "benchmark", timeout: 
                     obj = json.loads(payload)
                 except json.JSONDecodeError:
                     continue
+                if obj.get("timings"):
+                    out["timings"] = obj["timings"]  # llama.cpp server-side timings on the final chunk
                 if obj.get("usage") and not obj.get("choices"):
                     out["usage"] = obj["usage"]
                     continue
@@ -92,6 +95,8 @@ def stream_chat(base_url: str, body: dict, api_key: str = "benchmark", timeout: 
                         reasoning_out.append(reasoning); got = True
                     if d.get("content"):
                         text_out.append(d["content"]); got = True
+                        if t_answer is None:
+                            t_answer = time.monotonic()
                     if d.get("tool_calls"):
                         out["tool_calls"].append(d["tool_calls"]); got = True
                     if got:
@@ -116,6 +121,12 @@ def stream_chat(base_url: str, body: dict, api_key: str = "benchmark", timeout: 
     out["text_head"] = full[:200]
     out["content"] = full
     out["reasoning"] = "".join(reasoning_out)
+    out["ttfa_s"] = round(t_answer - t0, 3) if t_answer else None
+    out["t_first_s"] = round(t_first - t0, 3) if t_first else None
+    out["t_last_s"] = round(t_last - t0, 3) if t_last else None
+    usage = out["usage"] or {}
+    out["reasoning_tokens"] = (usage.get("completion_tokens_details") or {}).get("reasoning_tokens")
+    out["cached_tokens"] = (usage.get("prompt_tokens_details") or {}).get("cached_tokens")
     comp = (out["usage"] or {}).get("completion_tokens")
     if comp and t_first and t_last and t_last > t_first:
         out["decode_tps"] = round(comp / (t_last - t_first), 2)
