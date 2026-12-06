@@ -59,3 +59,13 @@ metadata:
   name: anubis-key
 $patch: delete
 ```
+
+## Running more than one replica
+
+The Component defaults to one replica with the per-pod `memory` store. More replicas need both:
+
+1. A fixed signing key (the `anubis-key` ExternalSecret above), so every replica accepts every pass cookie.
+2. A shared store, so a challenge issued by one replica can be solved on another. `redlib` is the reference: a memory-only Valkey in `my-apps/media/redlib/anubis-valkey/`, `store.backend: valkey` in its policy patch, a PDB and a zone spread.
+
+Anubis pings the store at startup and exits if it is unreachable, so keep the Valkey on an earlier sync wave.
+An app without a fixed key (such as `kiwix`) must stay at one replica.
