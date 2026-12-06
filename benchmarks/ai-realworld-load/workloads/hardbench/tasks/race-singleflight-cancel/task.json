@@ -1,0 +1,2 @@
+{"id": "race-singleflight-cancel", "version": 1, "category": "race", "kind": "files",
+ "context": ["singleflight.py", "test_visible.py"], "writable": ["singleflight.py"], "tests": 11, "timeout_s": 60}
