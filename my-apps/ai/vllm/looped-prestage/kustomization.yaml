@@ -1,6 +1,5 @@
 # Opt-in staging for the looped Qwen4 test (#4219 B′). OFF by default; nothing here renders until the picker lists it.
-# Plain Jobs in the last wave, not Sync hooks: a failed download, OOM or deadline shows the app Degraded,
-# but it cannot fail the sync or hold back the stock vllm-server rollout (wave 1).
+# Sync hooks in wave 10, after the stock vllm-server (wave 1); the scripts exit 0 on failure, only an OOM or mount failure fails the hook.
 apiVersion: kustomize.config.k8s.io/v1alpha1
 kind: Component
 

@@ -116,15 +116,11 @@ Both the plugin and the adapter are pinned by commit and SHA-256:
 - plugin: `jasontitus/loopedqwen-next@4345f541`, the three files of `vllm_looped_qwen4_exp/`
 - adapter: `ckpt_best_alesha_v3` at HF revision `7b08957d`
 
-**Why staging is a separate component of plain Jobs.** The stock Qwen4 hooks are Argo Sync hooks, and a failed hook fails the whole app sync.
-The looped staging must never block a stock sync, so:
-
-- It lives in its own opt-in component, so by default nothing renders.
-- When it is on, its three Jobs are plain resources in wave 10, after `vllm-server` (wave 1).
-  A failed download, OOM or deadline marks the app Degraded. It cannot fail the sync, and it cannot hold back the stock rollout.
-- `Force=true,Replace=true` recreates a Job whose spec changed, because Job templates are immutable.
-- The Jobs have no TTL, so a finished Job is not deleted and then re-run on every sync.
-- The copy Job and the check wait for the download's verified marker themselves.
+**Staging is a separate opt-in component of Sync hooks.** By default nothing renders. When it is on, its three Jobs are
+`Sync` hooks with `BeforeHookCreation` in wave 10, after the stock hooks and `vllm-server` (wave 1), as the root `CLAUDE.md` requires for every Job.
+The scripts report a failed download or verify and exit 0; the looped pod's init containers wait on the verified markers anyway.
+An OOM, mount failure or deadline can still fail the hook and so the sync; that is accepted because `looped-prestage` is only on for the test window.
+The copy Job and the check wait for the download's verified marker themselves.
 
 The looped files sit in their own `vllm-looped` ConfigMap. `vllm-prestage` and the stock hooks are exactly as before.
 
@@ -134,6 +130,7 @@ Nothing is pip installed and nothing is downloaded at boot. With `VLLM_LOOPED_CK
 There is deliberately no `--hf-overrides` rename: vLLM picks the Qwen4 tokenizer mode, engram `ple_layer_ids` and other Qwen4 paths by that exact name.
 The plugin moves vLLM's compile cache to `~/.cache/vllm/loop_T<passes>_ctrl0`, so the looped component persists all of `~/.cache/vllm`
 under `qwen4-looped/` on the compile-cache volume. Every pass count compiles cold once.
+The looped arm alone runs `--compilation-config '{"mode": 0, "cudagraph_mode": "FULL_DECODE_ONLY"}'`, as the [plugin README](https://github.com/jasontitus/loopedqwen-next/blob/4345f54100f73733b89874a7d5e58fc77f777e22/README.md) recommends: no Dynamo trace of the unrolled layers (72 at T=3), one whole-model decode CUDA graph.
 
 **Context and passes.** All three arms (control, T=1 and T=3) serve `--max-model-len 131072`, per #4219.
 T=3 keeps about 1.8x the KV per token (an estimate), so 262144 would not boot, and the comparison is only fair at one length.
@@ -175,7 +172,7 @@ The extra served name (`qwen4-35b-a3b-control` or `qwen4-35b-a3b-looped`) tells 
    (missing, no auth, API down) may `--expect-passes N` stand in. A result with the wrong build, or a missing or wrong pass count, is
    refused when recording and is INCOMPLETE in `compare`.
 5. **Rollback.** Put the stock line back. The stock image, weights and compile cache never left the node.
-   Turn `looped-prestage` off afterwards: the staged files stay on disk, and the Jobs are pruned.
+   Turn `looped-prestage` off afterwards: the staged files stay on disk; the finished hook Jobs stay until deleted.
 
 ## How to reach it
 

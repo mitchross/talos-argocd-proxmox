@@ -1,5 +1,5 @@
 # B′ test (#4219): the active Qwen4 component plus the LoopedQwen-next vLLM plugin and the A3B loop adapter.
-# Same image, checkpoint and flags as tech2wild-qwen4-35b-a3b-w4a16, except: no MTP, 131072 context, a third served name.
+# Same image, checkpoint and flags as tech2wild-qwen4-35b-a3b-w4a16, except: no MTP, 131072 context, a third served name, compile mode 0.
 # Opt-in only; needs looped-prestage on (it mounts vllm-looped) and both GPUs, so it replaces the stock pod (README: Looped Qwen4).
 apiVersion: kustomize.config.k8s.io/v1alpha1
 kind: Component
@@ -63,6 +63,9 @@ patches:
           - '{"preserve_thinking":false}'
           - --enable-prompt-tokens-details
           - --enable-force-include-usage
+          # Plugin README: no Dynamo trace (T=3 is 72 layers) and one whole-model decode CUDA graph.
+          - --compilation-config
+          - '{"mode": 0, "cudagraph_mode": "FULL_DECODE_ONLY"}'
       - op: replace
         path: /spec/template/spec/containers/0/env
         value:

@@ -24,6 +24,8 @@ CHECK_TIMEOUT_S = int(os.environ.get('LOOPED_CHECK_TIMEOUT_S', '1500'))
 ENTRY_POINT = ('vllm.general_plugins', 'looped_qwen4_exp', 'vllm_looped_qwen4_exp:register')
 LOOPED_MODULE = 'vllm_looped_qwen4_exp.modeling_looped_qwen4_exp'
 ARCH = 'Qwen4MoeForConditionalGeneration'
+# The image's stock registry entry for ARCH, read from vllm/model_executor/models/registry.py at f247de72.
+STOCK_MODULE, STOCK_CLASS = 'vllm.models.qwen4_exp', 'Qwen4ExpForConditionalGeneration'
 # The adapter's loop range; without its .json the plugin silently falls back to Flash-Next's 16..32.
 ADAPTER_LOOP = {'core_start': 12, 'core_end': 28, 'delta_rms_match': True}
 
@@ -85,7 +87,19 @@ def check_entry_point(report):
     report.check('plugin entry point visible', found.get(name) == value, json.dumps(found))
 
 
+def stock_entry():
+    # Must run before qwen4_preflight.check_flags: building the arg parser calls load_general_plugins().
+    from vllm import ModelRegistry, plugins
+    entry = ModelRegistry.models.get(ARCH)
+    return getattr(plugins, 'plugins_loaded', False), getattr(entry, 'module_name', ''), getattr(entry, 'class_name', '')
+
+
 def check_vllm(report, argv):
+    loaded, stock_module, stock_class = stock_entry()
+    report.check(f'stock {ARCH} read before plugins load', not loaded)
+    report.check(f'stock {ARCH} maps to {STOCK_MODULE}:{STOCK_CLASS}', (stock_module, stock_class) == (STOCK_MODULE, STOCK_CLASS),
+                 f'{stock_module}:{stock_class}')
+
     # Same GPU-less shim and flag parser as the stock preflight.
     sys.path.insert(0, str(QWEN4_PRESTAGE))
     import qwen4_preflight
@@ -105,9 +119,10 @@ def check_vllm(report, argv):
     # The plugin swallows import errors and leaves None, which vLLM would only hit at model load.
     if not report.check('looped class defined', cls is not None):
         return
-    base = module._import_vllm_qwen4_exp_module().Qwen4ExpForConditionalGeneration
-    report.check('looped class subclasses the image Qwen4Exp class', issubclass(cls, base),
-                 f'{cls.__module__}.{cls.__qualname__} <- {base.__module__}')
+    # The plugin subclasses the image's Qwen4ExpForConditionalGeneration (its CausalLM fallback only applies when that is missing).
+    base = getattr(importlib.import_module(stock_module or STOCK_MODULE), stock_class or STOCK_CLASS)
+    report.check('looped class subclasses the stock class', issubclass(cls, base),
+                 f'{cls.__module__}.{cls.__qualname__} <- {base.__module__}.{base.__qualname__}')
 
 
 def run_checks(argv):
