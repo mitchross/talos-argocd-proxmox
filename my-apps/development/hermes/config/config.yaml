@@ -86,7 +86,7 @@ fallback:
   min_switch_reset_seconds: 120
 
 # delegate_task uses the advanced-delegation plugin: the agent picks a route per subagent.
-# Untagged tasks use `codex` (ChatGPT plan) so routine subagent work stays off Claude quota.
+# Untagged tasks use `opus` (model_map default below); pick `codex` to keep work off Claude quota.
 # provider/model above are kept for when backend goes back to default.
 delegation:
   provider: anthropic

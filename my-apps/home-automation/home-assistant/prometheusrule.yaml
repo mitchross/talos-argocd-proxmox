@@ -1,0 +1,29 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: home-assistant-power
+  namespace: home-assistant
+  labels:
+    app: home-assistant
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: home-assistant.power
+      rules:
+        # The Prometheus filter exports only metered plugs, so every exported plug or group total should be available.
+        - alert: HomeAssistantPowerSensorUnavailable
+          expr: homeassistant_entity_available{entity=~"sensor\\..+_(current_consumption|total_power)"} == 0
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Power sensor {{ $labels.entity }} is unavailable"
+            description: "{{ $labels.entity }} has been unavailable for 30 minutes, so its cost and energy meters stop counting. A group total goes unavailable when one member entity is missing, for example after a skipped registry rename. See docs/domains/power/metering.md."
+        - alert: HomeAssistantHomelabPowerMissing
+          expr: absent(homeassistant_entity_available{entity="sensor.homelab_total_power"}) == 1
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Home Assistant does not export sensor.homelab_total_power"
+            description: "Prometheus has no series for sensor.homelab_total_power. Home Assistant is down, the scrape fails, or the entity was renamed or removed."
