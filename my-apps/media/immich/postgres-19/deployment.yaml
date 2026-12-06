@@ -29,7 +29,7 @@ spec:
       containers:
         - name: postgres
           # Built in homelab-images: upstream ghcr.io/immich-app/postgres has no Postgres 19 tag (issue #3924).
-          image: ghcr.io/mitchross/immich-postgres:sha-0bcadcf7a1d31bb3982fb9dec3bedbb1f6c80bcb-44771347706-1@sha256:ecf4a48961b7c644ab38bebc26c96e5d3fea2cbf1fb1d570b3a3ef7579b753e7
+          image: ghcr.io/mitchross/immich-postgres:19.0-trixie@sha256:03d0ed10ae9e42d48b4bb719ce15dc32773817e5b6d2b45e7d18c14e6d6f8807
           # Keep shared_preload_libraries: without it CREATE EXTENSION vchord fails. The rest is Immich's SSD tuning.
           args: ["postgres", "-c", "shared_preload_libraries=vchord.so", "-c", "shared_buffers=512MB", "-c", "max_wal_size=5GB", "-c", "effective_io_concurrency=200", "-c", "random_page_cost=1.2", "-c", "wal_compression=on", "-c", "work_mem=16MB"]
           securityContext:
