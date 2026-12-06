@@ -66,6 +66,9 @@ spec:
               value: "600"
             - name: HINDSIGHT_API_LLM_MAX_RETRIES
               value: "1"
+            # Also caps a page refresh. The 300 s default cut refreshes off on the local model and pages went stale.
+            - name: HINDSIGHT_API_REFLECT_WALL_TIMEOUT
+              value: "900"
             # 2 of vLLM's 8 slots, leaving the rest for Hermes helpers, Pi and the local route.
             - name: HINDSIGHT_API_LLM_MAX_CONCURRENT
               value: "2"
