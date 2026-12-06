@@ -75,7 +75,7 @@ spec:
               value: "https://umami.vanillax.me/websites/2b694815-404c-527c-9623-ecab4266eed0/sessions?distinctId=eq.{id}"
             # Console via the gateway only from home LAN and Tailscale; direct calls stay network-policy guarded.
             - name: TARTARUST_ADMIN_ALLOW_CIDRS
-              # 192.168.10.186/32 = Mitch's wired desktop; never the whole node network.
+              # 192.168.10.186/32 = wired admin desktop; never the whole node network.
               value: "192.168.100.0/24,100.64.0.0/10,192.168.10.186/32"
             - name: RUST_LOG
               value: "tartarust=info"
