@@ -454,6 +454,9 @@ Record all four checks with evidence from the live cluster.
       describe compatible data.
     - Compare the restored credentials with 1Password before you treat an
       authentication failure as data corruption.
+    - Restore the TartaRUST rules Secret from 1Password before anyone edits
+      rules in its console. See
+      [rules backup and restore](domains/networking/tartarust.md#rules-backup-and-restore).
 4. **Second replicas.** Restored `longhorn` and `longhorn-wired-ha` volumes get
    two replicas from their StorageClass. Confirm that they reach `2 healthy`. See
    [two copies for data that can't be re-created](storage-architecture.md#two-copies-for-data-that-cant-be-re-created).

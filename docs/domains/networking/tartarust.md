@@ -16,6 +16,8 @@ TartaRUST runs two replicas with `RollingUpdate` (`maxUnavailable: 0`), a `PodDi
 
 Rules live in an unmanaged Kubernetes Secret (`tartarust/tartarust-rules`) that Argo CD does not own. No visitor IPs, cities, or notes enter Git. Each write performs a serialized `GET`, applies the mutation, validates pit names against `hosts.yaml`, and sends a `PUT` with `metadata.resourceVersion` (retrying on `409 Conflict`). Both replicas watch that Secret and swap the compiled policy in memory. If the Secret contains an invalid rule at startup, TartaRUST logs an error and skips only that rule while keeping valid rules active. If the Secret JSON itself cannot be parsed, it boots with an empty policy instead of crash-looping.
 
+The namespace is Argo CD-owned, so a cluster rebuild or removing the app folder deletes `tartarust-rules`. A backup copy lives in 1Password; see [Rules backup and restore](#rules-backup-and-restore).
+
 The 2,000-event ring buffer, SSE live feed, and per-rule hit counts are local to each replica. Because the `tartarust` Service load-balances across two pods, the console displays the serving pod name in the header so operators know which replica's buffer they are viewing.
 
 ## Visitor IDs and Umami
@@ -42,6 +44,50 @@ Visitor rows, like the live feed, are per pod.
 Port `8080` serves proxy traffic only and never exposes admin endpoints. Port `8081` serves the LAN-only Web Console (`/`, routed via `gateway-internal-technitium`), Kubernetes health probes (`/healthz`, `/readyz`), Prometheus metrics (`/metrics`), and the JSON/SSE API (`/api/*`).
 
 Because the console is exposed only on the internal LAN gateway, `TARTARUST_WRITE_TOKEN` is left unset in `deployment.yaml` so the console opens directly without a token prompt. Setting `TARTARUST_WRITE_TOKEN` re-enables constant-time `Authorization: Bearer <token>` checks on all `/api/*` endpoints (the secret value remains available in `tartarust-secrets` and Hermes). `my-apps/personal-projects/tartarust/networkpolicy.yaml` defines the namespace ingress boundaries.
+
+## Rules backup and restore
+
+The PushSecret `tartarust-rules-backup` (`my-apps/personal-projects/tartarust/pushsecret.yaml`) copies the Secret key `rules.json` to the 1Password item `tartarust-rules`, field `rules_json`, in vault `homelab-prod`. It runs every hour, because External Secrets does not watch the source Secret, so a rule edit reaches 1Password within an hour. It reads the Secret and never writes it. With `deletionPolicy: None`, deleting the Secret, the PushSecret, or the namespace leaves the 1Password item in place.
+
+Restoring is a manual step. An ExternalSecret writing `tartarust-rules` would fight TartaRUST: its first sync replaces the live rules with the 1Password copy (up to an hour old), and it does that again whenever Argo CD recreates the ExternalSecret. `kubectl create` refuses to overwrite a Secret that already exists.
+
+After a cluster rebuild or app reinstall, follow these steps in order:
+
+1. Argo CD recreates the namespace and TartaRUST starts with no rules. `TartarustNoRulesLoaded` fires. TartaRUST creates the Secret only on its first rule write, so the PushSecret reports `Errored` (source Secret not found; Argo CD shows it `Degraded`) and pushes nothing. The 1Password copy stays intact.
+2. Do not add or edit rules in the console yet. A console write creates the Secret, and the next push replaces the 1Password copy with it.
+3. From a workstation signed in to `op`, with `jq` installed, restore the Secret. The chain stops before `kubectl` if the read fails or the document has no rules, so a failed read never creates an empty Secret that the next push would copy over the backup. The rules stay in a shell variable and never touch disk:
+
+```bash
+set -o pipefail
+rules="$(op read --no-newline "op://homelab-prod/tartarust-rules/rules_json")" &&
+  printf '%s' "$rules" | jq -e '.rules | length > 0' >/dev/null &&
+  printf '%s' "$rules" | kubectl -n tartarust create secret generic tartarust-rules \
+    --from-file=rules.json=/dev/stdin &&
+  kubectl -n tartarust label secret tartarust-rules \
+    app.kubernetes.io/name=tartarust app.kubernetes.io/component=rules-state
+unset rules
+```
+
+Expected result: `secret/tartarust-rules created` and `secret/tartarust-rules labeled`. Both pods pick the Secret up through their watch, and `TartarustNoRulesLoaded` resolves within 5 minutes. No output after the `op` line means the read or the JSON check failed; fix that before retrying. If `create` returns `AlreadyExists`, someone has already written rules from the console. Stop and compare the two copies before you replace anything; the 1Password app may still have the older version in the item's history.
+
+4. Check that the backup runs again:
+
+```bash
+kubectl -n tartarust get pushsecret tartarust-rules-backup
+```
+
+Expected result: `Status` is `Synced`. A failed push only retries; it never deletes or blanks the 1Password item. `Forbidden` or `403` in `kubectl -n tartarust describe pushsecret tartarust-rules-backup` means the Connect token in the 1Password item `external-secrets` cannot write to `homelab-prod`. Issue a token with read and write access to that vault, then update the item.
+
+To compare the two copies without printing either one:
+
+```bash
+set -o pipefail
+a="$(kubectl -n tartarust get secret tartarust-rules -o jsonpath='{.data.rules\.json}' | base64 -d | shasum -a 256)" &&
+  b="$(op read --no-newline "op://homelab-prod/tartarust-rules/rules_json" | shasum -a 256)" &&
+  [ "$a" = "$b" ] && echo match || echo "mismatch or read failed"
+```
+
+Expected result: `match`, once the PushSecret has synced after the last rule edit.
 
 ## Prerequisites
 
@@ -101,6 +147,7 @@ To roll back after cutover, revert that single pull request so `TARGET` returns 
 | Component | Path |
 |---|---|
 | TartaRUST deployment and RBAC | `my-apps/personal-projects/tartarust/` |
+| Rules backup to 1Password | `my-apps/personal-projects/tartarust/pushsecret.yaml` |
 | `redlib-sfw` pit backend | `my-apps/media/redlib/sfw/deployment.yaml` |
 | `redlib` Anubis upstream target | `my-apps/media/redlib/anubis-patch.yaml` |
 | Cluster-wide Cilium policy | `infrastructure/networking/cilium/policies/block-lan-access.yaml` |
