@@ -10,6 +10,9 @@ metadata:
     argocd.argoproj.io/sync-wave: "-1"
 spec:
   replicas: 1
+  # Never two Valkeys behind the Service at once: each would hold half the in-flight challenges.
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app.kubernetes.io/name: anubis-valkey

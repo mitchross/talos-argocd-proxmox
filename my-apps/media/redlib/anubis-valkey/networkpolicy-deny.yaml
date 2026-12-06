@@ -3,6 +3,9 @@ apiVersion: cilium.io/v2
 kind: CiliumClusterwideNetworkPolicy
 metadata:
   name: redlib-anubis-valkey-deny-other-pods
+  annotations:
+    # Before the Valkey (wave -1), so the store is never reachable unrestricted.
+    argocd.argoproj.io/sync-wave: "-2"
 spec:
   description: Only redlib's Anubis pods may reach its unauthenticated Valkey challenge store.
   endpointSelector:
@@ -25,6 +28,12 @@ spec:
             - key: app.kubernetes.io/name
               operator: NotIn
               values: [anubis]
+      toPorts:
+        - ports:
+            - port: "6379"
+              protocol: TCP
+    # Probes are exec, so no node, host-network or outside source needs the port.
+    - fromEntities: [world, host, remote-node]
       toPorts:
         - ports:
             - port: "6379"
