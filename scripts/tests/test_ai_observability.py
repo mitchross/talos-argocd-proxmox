@@ -191,10 +191,7 @@ class AIObservabilityTests(unittest.TestCase):
         self.assertEqual(deployment['spec']['replicas'], 1)
         self.assertEqual(read('my-apps/ai/strata/deployment.yaml')['spec']['replicas'], 0)
         self.assertNotIn('--rope-scaling', args)
-        # Looped test-window arms run at 131072 (README: Looped Qwen4); stock stays 262144.
-        active = read('my-apps/ai/vllm/kustomization.yaml')['components'][0]
-        window = active.endswith(('-looped', '-control'))
-        self.assertEqual(args[args.index('--max-model-len') + 1], '131072' if window else '262144')
+        self.assertEqual(args[args.index('--max-model-len') + 1], '262144')
         hermes = read('my-apps/development/hermes/config/config.yaml')['providers']['litellm']['models']
         local = next(m for m in ('inkling-2-mini-local', 'qwen3.8-27b-local') if m in hermes)
         self.assertTrue(hermes[local]['supports_vision'])

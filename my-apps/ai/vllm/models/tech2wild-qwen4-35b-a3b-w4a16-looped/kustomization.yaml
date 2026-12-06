@@ -94,7 +94,7 @@ patches:
             value: /models/Looped-Qwen4-35B-A3B-7b08957d6bf3/ckpt_best_alesha_v3.safetensors
           # T=1 builds no extra layers (parity run); the T=3 arm changes only this value to "3".
           - name: VLLM_LOOPED_NUM_PASSES
-            value: "3"
+            value: "1"
           - name: VLLM_LOOPED_CD_OMEGA
             value: "0.0"
           # Re-registers Qwen4MoeForConditionalGeneration as the looped class; no --hf-overrides, vLLM keys Qwen4 paths on that name.

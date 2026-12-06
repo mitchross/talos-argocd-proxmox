@@ -172,7 +172,7 @@ class LoopedComponentTests(unittest.TestCase):
         self.assertEqual({k: v for k, v in looped.items() if k not in stock}, {
             'PYTHONPATH': '/opt/looped/pkg:/opt/looped/meta',
             'VLLM_LOOPED_CKPT': f'/models/{self.adapter["directory"]}/{ckpt}',
-            'VLLM_LOOPED_NUM_PASSES': '3',
+            'VLLM_LOOPED_NUM_PASSES': '1',
             'VLLM_LOOPED_CD_OMEGA': '0.0',
             'VLLM_LOOPED_OVERRIDE_DEFAULT_ARCH': '1',
         })
