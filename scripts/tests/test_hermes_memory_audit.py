@@ -1,0 +1,86 @@
+"""Guard the weekly memory audit: which pages refresh, which volumes count as bloated, when a backup is late."""
+import datetime as dt
+import importlib.util
+import io
+import json
+from pathlib import Path
+
+CRON = Path(__file__).resolve().parents[2] / 'my-apps/development/hermes/cron'
+spec = importlib.util.spec_from_file_location('memory_audit', CRON / 'memory-audit.py')
+audit = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(audit)
+
+NOW = dt.datetime(2026, 12, 7, 4, 30, tzinfo=dt.timezone.utc)
+GI = audit.GI
+
+
+def volume(ns, pvc, actual_gib, setting='ignored'):
+    return {'metadata': {'name': f'pvc-{pvc}'}, 'spec': {'unmapMarkSnapChainRemoved': setting},
+            'status': {'actualSize': str(int(actual_gib * GI)), 'kubernetesStatus': {'namespace': ns, 'pvcName': pvc}}}
+
+
+def snapshot(created, phase, policy='hermes-data'):
+    return {'metadata': {'creationTimestamp': created}, 'spec': {'policyRef': {'name': policy}}, 'status': {'phase': phase}}
+
+
+def test_fresh_page_is_left_alone():
+    assert audit.refresh_reason({'last_refreshed_at': '2026-12-06T21:05:39+00:00', 'is_stale': False}, NOW) is None
+
+
+def test_page_refreshes_after_a_failed_refresh():
+    page = {'last_refreshed_at': '2026-12-03T18:58:59+00:00', 'last_refresh_failed_at': '2026-12-03T19:28:02+00:00'}
+    assert audit.refresh_reason(page, NOW) == 'the last refresh failed'
+
+
+def test_failure_older_than_the_last_refresh_does_not_count():
+    page = {'last_refreshed_at': '2026-12-06T21:05:39+00:00', 'last_refresh_failed_at': '2026-12-06T19:50:00+00:00'}
+    assert audit.refresh_reason(page, NOW) is None
+
+
+def test_old_or_stale_page_refreshes():
+    assert audit.refresh_reason({'last_refreshed_at': '2026-11-15T23:25:05+00:00'}, NOW) == '21 days old'
+    assert audit.refresh_reason({'last_refreshed_at': '2026-12-06T21:05:39+00:00', 'is_stale': True}, NOW) == 'stale'
+
+
+def test_bloated_needs_both_a_large_gap_and_a_large_ratio():
+    volumes = [volume('hermes', 'hermes-data', 200), volume('geocoder', 'pg', 38), volume('big', 'media', 300),
+               volume('detached', 'x', 90)]
+    used = {('hermes', 'hermes-data'): 49 * GI, ('geocoder', 'pg'): 35.7 * GI, ('big', 'media'): 270 * GI}
+    rows = audit.bloated(volumes, used)
+    assert len(rows) == 1 and 'hermes/hermes-data holds 200 GiB for 49 GiB' in rows[0]
+
+
+def test_backup_line_only_when_the_last_good_backup_is_late():
+    failed_today = [snapshot('2026-12-06T18:28:00Z', 'Failed'), snapshot('2026-12-06T12:28:00Z', 'Failed')]
+    assert audit.backup_line(failed_today + [snapshot('2026-12-07T00:28:00Z', 'Succeeded')], NOW) is None
+    assert '28 hours old' in audit.backup_line(failed_today + [snapshot('2026-12-06T00:28:00Z', 'Succeeded')], NOW)
+    assert 'no good backup' in audit.backup_line(failed_today + [snapshot('2026-12-07T00:28:00Z', 'Succeeded', 'other')], NOW)
+
+
+def test_trim_sets_the_field_again_only_on_hermes_data(monkeypatch):
+    volumes = [volume('hermes', 'hermes-data', 50), volume('radar-ng', 'openmeteo-data', 48)]
+    calls = []
+
+    def kc(*args):
+        calls.append(args)
+        return json.dumps({'items': volumes}) if 'get' in args else ''
+
+    monkeypatch.setattr(audit, 'kc', kc)
+    monkeypatch.setattr(audit.urllib.request, 'urlopen', lambda *a, **k: io.BytesIO(b'{"data":{"result":[]}}'))
+    for dry, patched in ((True, 0), (False, 1)):
+        calls.clear()
+        out = []
+        audit.trim(dry=dry, out=out)
+        patches = [c for c in calls if 'patch' in c]
+        assert len(patches) == patched and len(out) == 1 and 'hermes-data again' in out[0]
+    assert 'pvc-hermes-data' in patches[0] and audit.TRIM_PATCH in patches[0]
+
+
+def test_trim_leaves_a_volume_that_has_the_field(monkeypatch):
+    volumes = [volume('hermes', 'hermes-data', 50, setting='enabled')]
+    calls = []
+    monkeypatch.setattr(audit, 'kc', lambda *a: (calls.append(a), json.dumps({'items': volumes}))[1])
+    monkeypatch.setattr(audit.urllib.request, 'urlopen', lambda *a, **k: io.BytesIO(b'{"data":{"result":[]}}'))
+    out = []
+    audit.trim(dry=False, out=out)
+    assert out == [] and not [c for c in calls if 'patch' in c]
