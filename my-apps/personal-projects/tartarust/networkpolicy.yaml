@@ -1,4 +1,4 @@
-# Namespace ingress policy for TartaRUST; :8081 /api/* also requires TARTARUST_WRITE_TOKEN Bearer auth.
+# Allow list for TartaRUST; networkpolicy-deny.yaml blocks other pods, because a cluster-wide allow voids this one.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:

@@ -13,6 +13,7 @@ resources:
   - service-peers.yaml
   - httproute.yaml
   - networkpolicy.yaml
+  - networkpolicy-deny.yaml
   - podmonitor.yaml
   - prometheusrule.yaml
   - vpa.yaml
