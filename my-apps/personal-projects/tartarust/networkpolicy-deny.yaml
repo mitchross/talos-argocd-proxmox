@@ -10,6 +10,7 @@ spec:
       app.kubernetes.io/name: tartarust
       k8s:io.kubernetes.pod.namespace: tartarust
   ingressDeny:
+    # Exists keeps reserved identities (gateway, kubelet) out of these selectors.
     - fromEndpoints:
         - matchExpressions:
             - key: k8s:io.kubernetes.pod.namespace
@@ -17,6 +18,13 @@ spec:
             - key: k8s:io.kubernetes.pod.namespace
               operator: NotIn
               values: [redlib]
+        - matchExpressions:
+            - key: k8s:io.kubernetes.pod.namespace
+              operator: In
+              values: [redlib]
+            - key: app.kubernetes.io/name
+              operator: NotIn
+              values: [anubis]
       toPorts:
         - ports:
             - port: "8080"
@@ -28,6 +36,20 @@ spec:
             - key: k8s:io.kubernetes.pod.namespace
               operator: NotIn
               values: [tartarust, hermes, prometheus-stack]
+        - matchExpressions:
+            - key: k8s:io.kubernetes.pod.namespace
+              operator: In
+              values: [tartarust]
+            - key: app.kubernetes.io/name
+              operator: NotIn
+              values: [tartarust]
+        - matchExpressions:
+            - key: k8s:io.kubernetes.pod.namespace
+              operator: In
+              values: [prometheus-stack]
+            - key: app.kubernetes.io/name
+              operator: NotIn
+              values: [prometheus]
       toPorts:
         - ports:
             - port: "8081"
