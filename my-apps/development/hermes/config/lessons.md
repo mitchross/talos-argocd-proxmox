@@ -32,3 +32,4 @@ Git owns it: `my-apps/development/hermes/config/lessons.md` in talos-argocd-prox
 - To backfill a gap in Home Assistant meters, `utility_meter.calibrate` sets current totals. To set `last_period`, save the current total, calibrate to the previous-period total, `reset`, then calibrate back. For history graphs, `recorder/import_statistics` writes the gap rows and `recorder/adjust_sum_statistics` lifts later rows so the series does not drop.
 - A Hermes pod shown as `Pending` with an `ephemeral volume controller` warning runs the `seed` init container; the warning is stale. Read `kubectl -n hermes logs <pod> -c seed --timestamps` to find the slow step.
 - Restart Hermes outside the `hermes-data` backup clone, which runs about 45 minutes from :28 past 00, 06, 12 and 18 UTC. The clone slowed the seed from 22 s to 240 s.
+- Put network ranges in an allow list, not one machine's address. A `/32` breaks when that machine's address changes (#4238, replaced by #4240).
