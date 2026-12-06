@@ -15,17 +15,20 @@ The Gateway answers every path on the public host with 404, except `/script.js`,
 ## How a site gets tracked
 
 The analytics injector adds the same tag to every public page: `data-website-id="auto"`. Umami finds the
-website whose domain matches the page hostname. If none exists and the host is under
-`auto.domains` in `websites.yaml`, Umami creates it with the `defaults` on the first visit.
+website whose domain matches the page hostname. If none exists, Umami answers `400 Website not
+found.` and stores nothing. Websites are never created from visits: with `auto.domains`, anyone
+could invent `*.vanillax.me` names until the cap blocked real sites.
 
-- **New site:** nothing to do. Add a `websites.yaml` entry only for a nicer name or other settings.
+- **New public site:** add one line to `websites.yaml`, e.g. `- {domain: foo.vanillax.me, name: Foo}`.
+  Until that merges, the site's visits are dropped.
 - **Fresh install:** the same file rebuilds every website; IDs come from the domain (UUIDv5).
 - **Never tracked:** hosts with `0` in the `$umami_host` map in `infrastructure/networking/analytics-injector/default.conf`.
 - **Radar** loads Umami from its own code with a fixed ID, listed in `websites.yaml`.
 
-Umami reads `websites.yaml` (`WEBSITES_CONFIG`) at startup. `mode: create` creates missing
-websites and leaves existing ones as the UI set them; nothing is ever deleted. A change to the
-file rolls the pod, because the ConfigMap name carries a content hash.
+Umami reads `websites.yaml` (`WEBSITES_CONFIG`) at startup. `mode: manage` creates missing
+websites and resets the name, domain and replay settings of listed ones; unlisted websites are
+left alone and nothing is ever deleted. A change to the file rolls the pod, because the ConfigMap
+name carries a content hash.
 
 ## Exclude your own visits
 

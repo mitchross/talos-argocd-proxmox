@@ -1,16 +1,12 @@
-# Read by our Umami fork at startup (WEBSITES_CONFIG). Umami finds each website by the page
-# hostname, so most sites need no entry: the first visit to any *.vanillax.me host creates one.
+# Read by our Umami fork at startup (WEBSITES_CONFIG). Umami finds each website by the page hostname.
+# No auto.domains: an `auto` hit created a website for any invented *.vanillax.me name, so junk filled the cap.
 mode: manage  # reconcile listed websites on startup; unlisted sites stay untouched and nothing is deleted
 
 defaults:
   owner: admin
   replay: {enabled: true, sampleRate: 1, maskLevel: moderate, maxDuration: 1800000}
 
-auto:
-  domains: [vanillax.me]
-  max: 100
-
-# Entries only for a nicer name or settings that differ from the defaults.
+# Every tracked public host must be listed; Umami drops events for any other hostname.
 websites:
   - {domain: apps.vanillax.me, name: Apps}
   - {domain: bench.vanillax.me, name: Product bench}
