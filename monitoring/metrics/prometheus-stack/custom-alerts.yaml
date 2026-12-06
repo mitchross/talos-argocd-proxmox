@@ -134,7 +134,7 @@ spec:
         - alert: PowerMeterUnavailable
           expr: |
             max by (entity) (
-              homeassistant_entity_available{entity=~"sensor.(homelab|combined|office)_(total_power|total_energy|cost)|sensor.[a-z0-9_]+_(energy|cost)"}
+              homeassistant_entity_available{entity=~"sensor.[a-z0-9_]+_(current_consumption|total_power|total_energy|energy|cost)"}
             ) == 0
           for: 30m
           labels:
@@ -142,3 +142,11 @@ spec:
           annotations:
             summary: "Home Assistant power sensor {{ $labels.entity }} is unavailable"
             description: "{{ $labels.entity }} has been unavailable for 30 minutes, so the energy and cost meters it feeds are not counting. Check the entity registry for a renamed or orphaned entity and the template that feeds it, then backfill the gap."
+        - alert: HomelabTotalPowerMissing
+          expr: absent(homeassistant_entity_available{entity="sensor.homelab_total_power"})
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Home Assistant does not export sensor.homelab_total_power"
+            description: "Prometheus has no series for sensor.homelab_total_power. Home Assistant is down, the scrape fails, or the entity was renamed or removed."
