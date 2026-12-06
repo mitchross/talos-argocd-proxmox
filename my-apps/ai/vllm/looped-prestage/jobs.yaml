@@ -1,14 +1,14 @@
 # Looped Qwen4 (B′, #4219) staging: the pinned plugin files and loop adapter (~105 MB, no GPU), then a report-only check.
-# Plain Jobs in one last wave, after vllm-server (wave 1): nothing waits on them, and a failure only marks the app Degraded.
+# Sync hooks in wave 10, after the stock hooks and vllm-server (wave 1); the scripts report failures and exit 0.
 # Same wave, so the copy and the check wait for the download's verified marker themselves.
-# Force/Replace recreates a Job whose spec changed (Job templates are immutable), instead of failing the sync.
 apiVersion: batch/v1
 kind: Job
 metadata:
   name: vllm-looped-download
   namespace: vllm
   annotations:
-    argocd.argoproj.io/sync-options: Force=true,Replace=true
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
     argocd.argoproj.io/sync-wave: "10"
 spec:
   backoffLimit: 4
@@ -59,7 +59,8 @@ metadata:
   name: vllm-looped-sync
   namespace: vllm
   annotations:
-    argocd.argoproj.io/sync-options: Force=true,Replace=true
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
     argocd.argoproj.io/sync-wave: "10"
 spec:
   backoffLimit: 4
@@ -139,7 +140,8 @@ metadata:
   name: vllm-looped-preflight
   namespace: vllm
   annotations:
-    argocd.argoproj.io/sync-options: Force=true,Replace=true
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
     argocd.argoproj.io/sync-wave: "10"
 spec:
   backoffLimit: 2
@@ -203,6 +205,8 @@ spec:
             - '{"preserve_thinking":false}'
             - --enable-prompt-tokens-details
             - --enable-force-include-usage
+            - --compilation-config
+            - '{"mode": 0, "cudagraph_mode": "FULL_DECODE_ONLY"}'
           env:
             - name: NVIDIA_VISIBLE_DEVICES
               value: void

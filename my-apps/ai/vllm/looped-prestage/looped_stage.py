@@ -33,5 +33,14 @@ def main(argv=None):
     model_cache.main()
 
 
+def run(argv=None):
+    # Report-only for the Sync hook: the looped pod's init containers wait on the verified markers.
+    try:
+        main(argv)
+    except Exception as e:  # noqa: BLE001
+        print(f'FAIL looped staging: {type(e).__name__}: {e}; exiting 0, the looped pod waits on the verified marker', flush=True)
+    return 0
+
+
 if __name__ == '__main__':
-    main()
+    sys.exit(run())

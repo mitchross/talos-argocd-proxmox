@@ -23,6 +23,8 @@ PREFLIGHT = STAGING / 'looped_preflight.py'
 GATE = ROOT / 'benchmarks/ai-realworld-load/tools/looped_quality_gate.py'
 CONTAINER = '/spec/template/spec/containers/0'
 TEST_LENGTH = '131072'
+# Plugin README at the pinned commit: compile mode 0 with whole-model decode CUDA graphs; looped arm only.
+MODE_0 = ['--compilation-config', '{"mode": 0, "cudagraph_mode": "FULL_DECODE_ONLY"}']
 # Upstream pins verified against GitHub and the Hugging Face API; change only with a re-verified pin.
 PLUGIN_REVISION = '4345f54100f73733b89874a7d5e58fc77f777e22'
 ADAPTER_REVISION = '7b08957d6bf36562a825e3c248285c37f6c361b6'
@@ -96,7 +98,8 @@ class OptInStagingTests(unittest.TestCase):
         self.assertFalse([f for f in stock['files'] if 'looped' in f])
         self.assertNotIn('looped', (APP / 'prestage-qwen4-jobs.yaml').read_text())
 
-    def test_staging_jobs_are_plain_jobs_after_the_server(self):
+    def test_staging_jobs_are_sync_hooks_after_the_server(self):
+        # Root CLAUDE.md: every Job is a Sync hook with BeforeHookCreation; never Replace/Force (argo-cd #24005).
         server_wave = int(yaml.safe_load((APP / 'deployment.yaml').read_text())['metadata']['annotations']
                           ['argocd.argoproj.io/sync-wave'])
         all_jobs = jobs()
@@ -104,12 +107,12 @@ class OptInStagingTests(unittest.TestCase):
         for name, job in all_jobs.items():
             with self.subTest(name):
                 notes = job['metadata']['annotations']
-                self.assertFalse([k for k in notes if k.startswith('argocd.argoproj.io/hook')])
-                self.assertGreater(int(notes['argocd.argoproj.io/sync-wave']), server_wave)
-                # Job templates are immutable: recreate on change instead of failing the apply.
-                self.assertEqual(notes['argocd.argoproj.io/sync-options'], 'Force=true,Replace=true')
-                # A TTL would delete the finished Job and Argo would recreate (re-run) it on every self-heal.
-                self.assertNotIn('ttlSecondsAfterFinished', job['spec'])
+                self.assertEqual(notes['argocd.argoproj.io/hook'], 'Sync')
+                self.assertEqual(notes['argocd.argoproj.io/hook-delete-policy'], 'BeforeHookCreation')
+                self.assertEqual(int(notes['argocd.argoproj.io/sync-wave']), 10)
+                self.assertGreater(10, server_wave)
+                self.assertNotIn('argocd.argoproj.io/sync-options', notes)
+                self.assertNotRegex(json.dumps(job), r'Force=true|Replace=true')
                 self.assertIn('activeDeadlineSeconds', job['spec'])
 
     def test_copy_waits_for_the_download_marker(self):
@@ -150,7 +153,7 @@ class LoopedComponentTests(unittest.TestCase):
     def test_looped_and_control_differ_from_stock_only_where_intended(self):
         # Codex P2: both arms and the stock control run at 131072 with no MTP; prod is untouched.
         base = stock_at_test_length()
-        self.assertEqual(replaced(LOOPED, CONTAINER + '/args'), with_extra_name(base, 'qwen4-35b-a3b-looped'))
+        self.assertEqual(replaced(LOOPED, CONTAINER + '/args'), with_extra_name(base, 'qwen4-35b-a3b-looped') + MODE_0)
         self.assertEqual(replaced(CONTROL, CONTAINER + '/args'), with_extra_name(base, 'qwen4-35b-a3b-control'))
         for component in (LOOPED, CONTROL):
             args = replaced(component, CONTAINER + '/args')
@@ -264,6 +267,14 @@ class StageScriptTests(unittest.TestCase):
                 self.stage.main([action, '--manifest', self.write(source_url='https://x/' + 'a' * 40)])
             main.assert_called_once()
 
+    def test_run_reports_failures_and_exits_zero(self):
+        # A Sync hook: a failed download or verify must not fail the sync.
+        for error in (ValueError('checksum mismatch'), TimeoutError('not staged'), OSError('network')):
+            with self.subTest(repr(error)), patch.object(self.stage, 'main', side_effect=error), \
+                    patch('sys.stdout') as out:
+                self.assertEqual(self.stage.run(['download', '--manifest', self.write()]), 0)
+            self.assertIn('FAIL looped staging', ''.join(c.args[0] for c in out.write.call_args_list))
+
 
 def load_preflight():
     return load(PREFLIGHT, 'looped_preflight')
@@ -308,43 +319,68 @@ class LoopedPreflightTests(unittest.TestCase):
         (target / '.verified-manifest').write_text(hashlib.sha256(raw).hexdigest() + '\n')
         return target / next(n for n in files if n.endswith('.safetensors')) if not package else None
 
-    def vllm_stubs(self, registered_module):
-        registry = types.SimpleNamespace(models={'Qwen4MoeForConditionalGeneration': types.SimpleNamespace(
-            module_name=registered_module)})
+    def vllm_stubs(self, registered_module, stock=('vllm.models.qwen4_exp', 'Qwen4ExpForConditionalGeneration'),
+                   looped_base=None):
+        arch = 'Qwen4MoeForConditionalGeneration'
+        registry = types.SimpleNamespace(models={arch: types.SimpleNamespace(module_name=stock[0], class_name=stock[1])})
+        plugins = types.SimpleNamespace(plugins_loaded=False)
+
+        def load_general_plugins():
+            # Like the real plugin: take over the arch name and move the compile cache.
+            plugins.plugins_loaded = True
+            registry.models[arch] = types.SimpleNamespace(module_name=registered_module, class_name='Looped')
+            os.environ['VLLM_CACHE_ROOT'] = '/root/.cache/vllm/loop_T1_ctrl0'
+        plugins.load_general_plugins = load_general_plugins
 
         class Base:
             pass
 
-        class Looped(Base):
+        class Looped(looped_base or Base):
             pass
 
-        looped = types.SimpleNamespace(LoopedQwen4ExpForConditionalGeneration=Looped,
-                                       _import_vllm_qwen4_exp_module=lambda: types.SimpleNamespace(
-                                           Qwen4ExpForConditionalGeneration=Base))
         return {
-            'vllm': types.SimpleNamespace(ModelRegistry=registry),
-            'vllm.plugins': types.SimpleNamespace(load_general_plugins=lambda: os.environ.__setitem__(
-                'VLLM_CACHE_ROOT', '/root/.cache/vllm/loop_T1_ctrl0')),
-            'qwen4_preflight': types.SimpleNamespace(check_flags=lambda argv: None),
-            self.module.LOOPED_MODULE: looped,
+            'vllm': types.SimpleNamespace(ModelRegistry=registry, plugins=plugins),
+            'vllm.plugins': plugins,
+            'vllm.models.qwen4_exp': types.SimpleNamespace(Qwen4ExpForConditionalGeneration=Base),
+            'qwen4_preflight': types.SimpleNamespace(check_flags=lambda argv: load_general_plugins()),
+            self.module.LOOPED_MODULE: types.SimpleNamespace(LoopedQwen4ExpForConditionalGeneration=Looped),
         }
 
     def entry_points(self, group):
         return [types.SimpleNamespace(name='looped_qwen4_exp', value='vllm_looped_qwen4_exp:register')]
 
-    def test_all_checks_pass_on_a_good_stage(self):
-        with patch.dict(sys.modules, self.vllm_stubs(self.module.LOOPED_MODULE)), \
+    def checks(self, stubs):
+        with patch.dict(sys.modules, stubs), \
                 patch.object(self.module.importlib.metadata, 'entry_points', self.entry_points), \
-                patch('sys.stdout'):
-            self.assertEqual(self.module.run_checks(['/models/x']), 0)
+                patch('sys.stdout') as out:
+            code = self.module.run_checks(['/models/x'])
+        return code, ''.join(c.args[0] for c in out.write.call_args_list)
+
+    def test_all_checks_pass_on_a_good_stage(self):
+        code, printed = self.checks(self.vllm_stubs(self.module.LOOPED_MODULE))
+        self.assertEqual(code, 0, printed)
+        self.assertIn('PASS stock Qwen4MoeForConditionalGeneration maps to vllm.models.qwen4_exp', printed)
+        self.assertIn('PASS looped class subclasses the stock class', printed)
+
+    def test_stock_mapping_is_read_before_plugins_load(self):
+        # check_flags loads plugins, so reading the registry after it would only ever see the looped class.
+        _, printed = self.checks(self.vllm_stubs(self.module.LOOPED_MODULE))
+        self.assertNotIn('FAIL stock', printed)
+        self.assertIn('PASS stock Qwen4MoeForConditionalGeneration read before plugins load', printed)
+
+    def test_wrong_stock_mapping_or_base_is_a_fail_line(self):
+        code, printed = self.checks(self.vllm_stubs(self.module.LOOPED_MODULE,
+                                                    stock=('vllm.model_executor.models.other', 'Other')))
+        self.assertEqual(code, 1)
+        self.assertIn('FAIL stock Qwen4MoeForConditionalGeneration maps to vllm.models.qwen4_exp', printed)
+        code, printed = self.checks(self.vllm_stubs(self.module.LOOPED_MODULE, looped_base=type('Unrelated', (), {})))
+        self.assertEqual(code, 1)
+        self.assertIn('FAIL looped class subclasses the stock class', printed)
 
     def test_stock_registration_and_bad_hash_are_reported_not_raised(self):
         (self.pkg / '__init__.py').write_bytes(b'tampered')
-        with patch.dict(sys.modules, self.vllm_stubs('vllm.models.qwen4_exp.nvidia.model')), \
-                patch.object(self.module.importlib.metadata, 'entry_points', self.entry_points), \
-                patch('sys.stdout') as out:
-            self.assertEqual(self.module.run_checks(['/models/x']), 1)
-        printed = ''.join(c.args[0] for c in out.write.call_args_list)
+        code, printed = self.checks(self.vllm_stubs('vllm.models.qwen4_exp'))
+        self.assertEqual(code, 1)
         self.assertIn('FAIL plugin.json __init__.py', printed)
         self.assertIn('FAIL Qwen4MoeForConditionalGeneration maps to the looped class', printed)
 
