@@ -76,6 +76,6 @@ so `CLIENT_IP_HEADER` stays unset.
 
 ## Storage and backup
 
-Postgres data is 4Gi on `longhorn` (two copies), backed up daily by kopiur with
+Postgres data is 50Gi on `longhorn` (two copies), backed up daily by kopiur with
 restore-before-bind. Replays are the largest table (`session_replay`). Check the volume
 with `kubectl -n umami exec deploy/umami-postgres-19 -- df -h /var/lib/postgresql`.
