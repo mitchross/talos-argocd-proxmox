@@ -145,7 +145,9 @@ def energy_counter(power, start, end):
     if not query:
         return None
     try:
-        res = prom_get(power["url"], "/api/v1/query", {"query": query.replace("{range}", f"{max(1, int(end - start))}s"),
+        # increase() needs two scrapes in the window, so short runs widen it to 4 steps (coarse).
+        window = max(int(end - start), 4 * int(power.get("step_s", 15)))
+        res = prom_get(power["url"], "/api/v1/query", {"query": query.replace("{range}", f"{window}s"),
                                                       "time": f"{end:.3f}"})
         values = [float(r["value"][1]) for r in res["data"]["result"]]
         return sum(values) * power.get("energy_scale", 1.0) if values else None
