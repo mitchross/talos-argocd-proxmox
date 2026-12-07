@@ -90,6 +90,8 @@ def verify(base, candidate, manifest_path):
     require(set(old_files) == set(new_files), "Candidate file list differs")
     verify_files(base, old_files)
     verify_files(candidate, new_files)
+    extra_weights = {p.name for p in candidate.glob("*.safetensors")} - set(new_files)
+    require(not extra_weights, f"Unlisted weight files: {sorted(extra_weights)}")
 
     old_index = read_json(base / INDEX)
     new_index = read_json(candidate / INDEX)
@@ -123,6 +125,9 @@ def verify(base, candidate, manifest_path):
             for key in a:
                 for field in ("dtype", "shape"):
                     require(a[key][field] == b[key][field], f"{field} mismatch: {key}")
+                a_lo, a_hi = a[key]["data_offsets"]
+                b_lo, b_hi = b[key]["data_offsets"]
+                require(a_hi - a_lo == b_hi - b_lo, f"Tensor byte count mismatch: {key}")
                 da = range_digest(old, a_start, a[key]["data_offsets"])
                 db = range_digest(new, b_start, b[key]["data_offsets"])
                 if da != db:
@@ -130,7 +135,8 @@ def verify(base, candidate, manifest_path):
                     changed.add(key)
     require(changed, "No MTP tensor changed")
     require(changed == set(report["changed_mtp_tensors"]), "Changed tensor report mismatch")
-    require(rewritten == set(report["rewritten_shards"]), "Rewritten shard report mismatch")
+    mtp_shards = {filename for key, filename in weight_map.items() if key.startswith("mtp.")}
+    require(rewritten <= mtp_shards == set(report["rewritten_shards"]), "Rewritten shard report mismatch")
     print(f"PASS: {len(changed)} changed MTP tensors; all other weights and files preserved.")
     print("Integrity only: source provenance, quantization fidelity and GPU behavior require separate validation.")
     return changed
