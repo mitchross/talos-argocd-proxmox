@@ -11,7 +11,9 @@ helmCharts:
 resources:
 - namespace.yaml
 - externalsecret.yaml
-- postgres-19/postgres-19.yaml
+- postgres-19/deployment.yaml
+- postgres-19/pvc.yaml
+- postgres-19/service.yaml
 - clickhouse/clickhouse.yaml
 - redis/redis.yaml
 - httproute.yaml
