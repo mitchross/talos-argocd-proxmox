@@ -171,6 +171,21 @@ The report is not a serving manifest; review it before publishing an immutable
 checkpoint revision and generating a separate pinned model manifest. Do not
 overwrite the baseline or reuse its cache directory.
 
+Before publishing the candidate, run the independent integrity check from the
+repository root. It uses only the Python standard library and streams weight
+bytes in bounded chunks; no GPU or model import is required.
+
+```bash
+python my-apps/ai/vllm/scripts/verify_qwen4_mtp_candidate.py \
+  --base /scratch/original-qwen4 \
+  --candidate /scratch/qwen4-mtp-1207 \
+  --manifest my-apps/ai/vllm/models/tech2wild-qwen4-35b-a3b-w4a16/model-manifest.json
+```
+
+Require PASS before staging. This independently checks the pinned baseline,
+candidate file hashes, tensor schema, unchanged backbone bytes, and changed
+MTP tensor inventory. It does not prove quantization accuracy or GPU performance.
+
 Qualification, in an owner-approved GPU window:
 
 1. Capture the stock MTP=1 baseline on the existing image and checkpoint.
