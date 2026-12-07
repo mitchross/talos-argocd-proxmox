@@ -21,7 +21,7 @@ spec:
         fsGroup: 999  # redis group - ensures PVC is writable
       containers:
         - name: redis
-          image: ghcr.io/valkey-io/valkey:9.2-alpine
+          image: ghcr.io/valkey-io/valkey:9.2.1-alpine@sha256:89a978dab433c98ba6dfcd06cb94a8adb57ccc465306d35e4e03bd3ce5083b66
           command: ["valkey-server", "--save", "60", "1", "--loglevel", "warning"]
           ports:
             - containerPort: 6379
