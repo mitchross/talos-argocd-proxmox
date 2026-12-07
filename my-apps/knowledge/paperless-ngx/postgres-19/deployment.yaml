@@ -88,7 +88,7 @@ spec:
         # Metrics sidecar — same pattern as gitea-postgres (reference:
         # docs/domains/postgres/run-postgres-plain-english.md § Metrics).
         - name: postgres-exporter
-          image: quay.io/prometheuscommunity/postgres-exporter:v0.21.1
+          image: quay.io/prometheuscommunity/postgres-exporter:v0.21.1@sha256:a88794758ad461c75f3825b51cde4bde730bdff04b3b24d00efe14217e41f615
           securityContext:
             runAsUser: 65534
             runAsGroup: 65534
