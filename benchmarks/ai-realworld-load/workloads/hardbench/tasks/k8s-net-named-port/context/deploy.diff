@@ -1,0 +1,50 @@
+$ git show --stat HEAD && git show HEAD -- apps/storefront/deployment.yaml
+commit 9e1c4b7 (HEAD -> main)
+    storefront v42: new image, tidy ports, bump memory, probe on the port number
+
+ apps/storefront/deployment.yaml | 14 +++++++-------
+--- a/apps/storefront/deployment.yaml
++++ b/apps/storefront/deployment.yaml
+@@ -1,38 +1,38 @@
+ apiVersion: apps/v1
+ kind: Deployment
+ metadata:
+   name: storefront
+   namespace: shop
+ spec:
+   replicas: 3
+   selector:
+     matchLabels:
+       app: storefront
+   template:
+     metadata:
+       labels:
+         app: storefront
+-        version: v41
++        version: v42
+     spec:
+       containers:
+         - name: storefront
+-          image: registry.local/shop/storefront:41.3.0
++          image: registry.local/shop/storefront:42.0.1
+           ports:
+-            - name: http
++            - name: web
+               containerPort: 8080
+               protocol: TCP
+             - name: metrics
+               containerPort: 9100
+           readinessProbe:
+             httpGet:
+               path: /healthz
+-              port: http
++              port: 8080
+             periodSeconds: 5
+           resources:
+             requests:
+               cpu: 200m
+-              memory: 256Mi
++              memory: 384Mi
+             limits:
+-              memory: 512Mi
++              memory: 768Mi

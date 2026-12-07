@@ -1,0 +1,28 @@
+$ kubectl -n shop get pods -l app=storefront -o wide
+NAME                          READY   STATUS    RESTARTS   AGE   IP            NODE
+storefront-6b8d7f9c5d-7tq2x   1/1     Running   0          22m   10.244.1.61   worker-1
+storefront-6b8d7f9c5d-c4m8n   1/1     Running   0          22m   10.244.2.97   worker-2
+storefront-6b8d7f9c5d-pz9lk   1/1     Running   0          21m   10.244.3.12   worker-3
+
+$ kubectl -n shop get svc,endpointslices -l kubernetes.io/service-name=storefront
+NAME                 TYPE        CLUSTER-IP     EXTERNAL-IP   PORT(S)           AGE
+service/storefront   ClusterIP   10.96.41.207   <none>        80/TCP,9100/TCP   211d
+
+NAME                                              ADDRESSTYPE   PORTS     ENDPOINTS                             AGE
+endpointslice.discovery.k8s.io/storefront-8xk2p   IPv4          9100      10.244.1.61,10.244.2.97,10.244.3.12   211d
+endpointslice.discovery.k8s.io/storefront-q7d4w   IPv4          <unset>   <unset>                               22m
+
+$ kubectl -n shop get httproute storefront -o jsonpath='{.status.parents[0].conditions}' | jq -c '.[]'
+{"type":"Accepted","status":"True","reason":"Accepted"}
+{"type":"ResolvedRefs","status":"True","reason":"ResolvedRefs"}
+
+$ kubectl -n gateway logs deploy/envoy-public --since=5m | tail -6
+[2026-12-05T16:02:11.402Z] "GET / HTTP/1.1" 503 UH 0 19 0 - "203.0.113.20" "storefront" "shop/storefront/rule/0"
+[2026-12-05T16:02:11.877Z] "GET /cart HTTP/1.1" 503 UH 0 19 0 - "198.51.100.71" "storefront" "shop/storefront/rule/0"
+[2026-12-05T16:02:12.004Z] "GET /healthz HTTP/1.1" 503 UH 0 19 0 - "10.0.0.5" "storefront" "shop/storefront/rule/0"
+[2026-12-05T16:02:12.310Z] "GET /products/77 HTTP/1.1" 503 UH 0 19 0 - "203.0.113.20" "storefront" "shop/storefront/rule/0"
+[2026-12-05T16:02:13.551Z] "GET / HTTP/1.1" 503 UH 0 19 0 - "192.0.2.14" "storefront" "shop/storefront/rule/0"
+[2026-12-05T16:02:13.902Z] "GET /cart HTTP/1.1" 503 UH 0 19 0 - "203.0.113.20" "storefront" "shop/storefront/rule/0"
+
+$ kubectl -n shop exec storefront-6b8d7f9c5d-7tq2x -- wget -qO- localhost:8080/healthz
+ok
