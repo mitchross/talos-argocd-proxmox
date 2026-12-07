@@ -76,7 +76,6 @@ deletes for both.
 | `httproute.yaml` | External HTTPRoute for `comfyui.vanillax.me` |
 | `externalsecret.yaml` | Pulls `HF_TOKEN` from 1Password for the Job and the deployment |
 | `app/config.ini`, `scripts/pre-start.sh`, `image_to_llamacpp_base64.py` | ConfigMap sources, generated in `kustomization.yaml` |
-| `custom-nodes/` | Older copy of `image_to_llamacpp_base64.py`; not deployed |
 | `workflows/` | Sample ComfyUI workflows (not auto-loaded, drop into the UI) |
 | `download/job.yaml` | One-shot HuggingFace downloader (idempotent) |
 | `kustomization.yaml` | Ties the files together |
