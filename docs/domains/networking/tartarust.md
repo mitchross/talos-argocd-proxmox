@@ -4,6 +4,8 @@ This page explains how TartaRUST filters public `redlib` traffic, how operators 
 
 ![How TartaRUST filters redlib traffic and isolates operator controls](../../assets/tartarust-architecture.svg)
 
+The diagram is older than the gate and the SFW default. It shows `default` going to normal `redlib`; `default` now goes to `redlib-sfw`.
+
 ## Request path and blast radius
 
 TartaRUST sits behind `redlib`'s Anubis pod on port `8080`. Anubis sends each request to the gate (`tartarust-gate`), and the gate sends it to a `tartarust` pod. The `tartarust` pod reads `CF-Connecting-IP`, `CF-IPCity`, `CF-IPCountry`, `Accept-Language`, `User-Agent`, the Anubis cookie hash, and an optional HMAC-signed sticky cookie. It evaluates rules in memory using `ArcSwap` and proxies matching visitors to a configured pit (`redlib-sfw` or future honeypots) or returns a local ban response.
@@ -15,6 +17,8 @@ Only `redlib` routes through TartaRUST. The Nginx `analytics-injector` stays unc
 `hosts.yaml` sets `default` to `redlib-sfw`, so every public visitor gets the SFW redlib. Normal `redlib` has no public route.
 
 LAN and Tailscale clients reach normal `redlib` through the `redlib-internal` route on `gateway-internal-technitium` (`my-apps/media/redlib/httproute.yaml`). Technitium answers `redlib.vanillax.me` with the internal gateway for those clients, pods included. That path skips Cloudflare, the Umami injector, Anubis and TartaRUST.
+
+Technitium overrides only the `A` record. A client with IPv6 internet access, for example a phone on a mobile network with Tailscale, can use Cloudflare's `AAAA` answer. That client gets the public SFW site.
 
 The `fail_safe` pit, which `hosts.yaml` sets to `sfw` (`redlib-sfw`), keeps the result the same when no rule is active or no `tartarust` pod answers. Needs TartaRUST `v0.1.10` or later.
 
@@ -49,12 +53,12 @@ Check which redlib each side gets. On the LAN the name resolves to the internal 
 
 ```bash
 # LAN and Tailscale: normal redlib. The settings page offers the NSFW switch.
-curl -s https://redlib.vanillax.me/settings | grep -c 'name="show_nsfw"'
+curl -s https://redlib.vanillax.me/settings | grep -c -e '<title>Redlib Settings' -e 'name="show_nsfw"'
 # Public path: Cloudflare, Anubis, TartaRUST, then redlib-sfw.
-curl -s --doh-url https://1.1.1.1/dns-query https://redlib.vanillax.me/settings | grep -c 'name="show_nsfw"'
+curl -s --doh-url https://1.1.1.1/dns-query https://redlib.vanillax.me/settings | grep -c -e '<title>Redlib Settings' -e 'name="show_nsfw"'
 ```
 
-Expected result: `2` for the first command and `0` for the second.
+Expected result: `3` for the first command and `1` for the second. `0` means no redlib settings page answered, for example an Anubis challenge or an error page.
 
 ## State, high availability, and per-pod visibility
 
