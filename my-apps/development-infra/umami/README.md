@@ -19,11 +19,11 @@ website whose domain matches the page hostname. If none exists, Umami answers `4
 found.` and stores nothing. Websites are never created from visits: with `auto.domains`, anyone
 could invent `*.vanillax.me` names until the cap blocked real sites.
 
-- **New public site:** add one line to `websites.yaml`, e.g. `- {domain: foo.vanillax.me, name: Foo}`.
+- **New public site:** add one line to `app/websites.yaml`, e.g. `- {domain: foo.vanillax.me, name: Foo}`.
   Until that merges, the site's visits are dropped.
 - **Fresh install:** the same file rebuilds every website; IDs come from the domain (UUIDv5).
 - **Never tracked:** hosts with `0` in the `$umami_host` map in `infrastructure/networking/analytics-injector/default.conf`.
-- **Radar** loads Umami from its own code with a fixed ID, listed in `websites.yaml`.
+- **Radar** loads Umami from its own code with a fixed ID, listed in `app/websites.yaml`.
 
 Umami reads `websites.yaml` (`WEBSITES_CONFIG`) at startup. `mode: manage` creates missing
 websites and resets the name, domain and replay settings of listed ones; unlisted websites are
@@ -59,7 +59,7 @@ immediately after `kubectl -n external-secrets rollout restart deploy/external-s
    (the app pod runs `prisma migrate deploy` on start).
 2. Open `https://umami.vanillax.me`, log in as `admin` / `umami`.
 3. Set a real password immediately, then enable 2FA in Settings → Security.
-4. Leave heatmaps **off**. Replay settings come from `websites.yaml`.
+4. Leave heatmaps **off**. Replay settings come from `app/websites.yaml`.
 
 Visitor IPs: Umami reads `cf-connecting-ip` before `x-real-ip` and `x-forwarded-for`,
 so `CLIENT_IP_HEADER` stays unset.

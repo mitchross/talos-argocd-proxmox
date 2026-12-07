@@ -57,7 +57,7 @@ From `v0.1.3`, TartaRUST gives every browser a visitor ID so one person can be f
 - Page responses also carry the ID in an `x-visitor-id` header. The `analytics-injector` copies it into the Umami script tag as `data-distinct-id` and strips the header, so the browser never sees it.
 - Rules can match `visitor_ids`. A match lasts until the visitor clears cookies.
 - The console's **Visitors** tab lists one row per visitor (page views only) with **Pit** and **Release**. `https://tartarust.vanillax.me/?visitor=<id>` opens that visitor ready to pit.
-- Umami shows a **Pit** link beside each session's Distinct ID (`DISTINCT_ID_LINK_URL` and `DISTINCT_ID_LINK_LABEL` in `my-apps/development-infra/umami/deployment.yaml`).
+- Umami shows a **Pit** link beside each session's Distinct ID (`DISTINCT_ID_LINK_URL` and `DISTINCT_ID_LINK_LABEL` in `my-apps/development-infra/umami/app/deployment.yaml`).
 
 | Variable | Default | Meaning |
 |---|---|---|

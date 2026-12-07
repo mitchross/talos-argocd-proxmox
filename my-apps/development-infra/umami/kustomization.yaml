@@ -1,4 +1,4 @@
-# Umami analytics: private dashboard, public ingest-only route, websites created from websites.yaml at startup.
+# Umami analytics: private dashboard, public ingest-only route, websites created from app/websites.yaml at startup.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: umami
@@ -6,8 +6,8 @@ namespace: umami
 resources:
 - namespace.yaml
 - externalsecret.yaml
-- deployment.yaml
-- service.yaml
+- app/deployment.yaml
+- app/service.yaml
 - httproute.yaml
 - httproute-ingest.yaml
 - vpa.yaml
@@ -24,4 +24,4 @@ components:
 configMapGenerator:
 - name: umami-websites
   files:
-  - websites.yaml
+  - app/websites.yaml
