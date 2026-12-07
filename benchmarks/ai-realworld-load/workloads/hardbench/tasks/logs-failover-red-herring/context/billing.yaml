@@ -1,0 +1,27 @@
+# billing service config (rendered from the Helm values of release billing-7.4.0)
+service:
+  name: billing
+  replicas: 3
+http:
+  listen: 0.0.0.0:8080
+  read_timeout_ms: 5000
+database:
+  hosts: pg-0.pg.data.svc:5432,pg-1.pg.data.svc:5432
+  dbname: billing
+  user: billing_app
+  sslmode: verify-full
+  target_session_attrs: any
+  connect_timeout_s: 3
+  statement_timeout_ms: 8000
+  pool_size: 12
+  max_conn_lifetime_s: 1800
+  reconnect:
+    on_error: true
+    retry_backof: exponential
+    max_retries: 5
+cache:
+  url: redis://redis.data.svc:6379/2
+  required: false
+invoices:
+  pdf_renderer: http://renderer.billing.svc:8090
+  retention_days: 400

@@ -1,0 +1,3 @@
+{"id": "logs-failover-red-herring", "version": 1, "category": "logs", "kind": "answer",
+ "context": ["billing.yaml", "incident.log"], "tests": 0, "timeout_s": 10,
+ "answer": ["database.target_session_attrs:ln-3192"]}
