@@ -15,7 +15,7 @@ This is a production-grade GitOps Kubernetes cluster running on **Talos OS** wit
 Inkling 2 Mini and Qwen3.8-27B stay in Git as rollback components. Strata is parked at 0; LiteLLM routes have no cloud fallback (vLLM only); `deepseek-flash` stays defined but unused.
 
 - API model: `qwen4-35b-a3b` (`-local` and `-auto` variants exist; the `inkling-2-mini*` and `qwen3.8-27b*` names are LiteLLM aliases for it). Apps use authenticated LiteLLM at
-  `http://litellm-service.litellm.svc.cluster.local:4000/v1` for Langfuse telemetry. Direct diagnostic / gateway upstream service:
+  `http://litellm-service.litellm.svc.cluster.local:4000/v1` for Langfuse telemetry, except Open WebUI and Qwen Lab, which connect directly to vLLM. Direct service:
   `http://vllm-service.vllm.svc.cluster.local:8080/v1`. Both
   `llama.vanillax.me` and `vllm.vanillax.me` route to vLLM directly.
 
