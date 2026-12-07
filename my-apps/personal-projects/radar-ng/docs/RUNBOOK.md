@@ -5,7 +5,7 @@ rules and gotchas: radar-ng `docs/rust-migration/HANDOFF.md`. Releases are forwa
 image with a new image PR, never by reverting to an older one.
 
 For worker releases, configuration retention, functional gates and stateful
-handoff, use the [Temporal safe deployment runbook](../../../docs/domains/temporal/safe-deployments.md).
+handoff, use the [Temporal safe deployment runbook](../../../../docs/domains/temporal/safe-deployments.md).
 
 ## Temporal controller ownership after a namespace rebuild
 
@@ -65,7 +65,7 @@ kubectl -n temporal exec deploy/temporal-admintools -- \
 
 A missing poller is a recovery signal, not permission to discard the execution.
 First restore the retained version's workers and release dependencies through
-GitOps. If that is impossible, follow the [pinned-run recovery procedure](../../../docs/domains/temporal/safe-deployments.md#fix-a-bad-release-forward-only),
+GitOps. If that is impossible, follow the [pinned-run recovery procedure](../../../../docs/domains/temporal/safe-deployments.md#fix-a-bad-release-forward-only),
 including replay and explicit approval of the execution and destination.
 
 For a replaceable scheduled ingestion job, termination and a fresh trigger may
@@ -119,7 +119,7 @@ so it is mitigation, not repair.
 The application observer does not trigger, update, delete,
 recreate, terminate, or purge anything. Treat its critical overdue event as a
 Temporal control-plane incident. Inventory the timer DLQ and affected workflow
-histories using the [Temporal timer DLQ runbook](../temporal/README.md#timer-dlq-alert-runbook).
+histories using the [Temporal timer DLQ runbook](../../../development-infra/temporal/README.md#timer-dlq-alert-runbook).
 Coordinate every affected application owner before approving a DLQ prefix
 merge; prefix semantics may include another application's messages.
 
