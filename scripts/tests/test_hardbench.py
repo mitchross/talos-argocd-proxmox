@@ -299,6 +299,28 @@ class Run(Base):
                 self.assertEqual((m['ttft_s'], m['prefill_tps']), (None, None))
         self.assertEqual(hardbench.row_metrics({'usage': usage, 'ttft_s': 0.5})['prefill_tps'], 120.0)
 
+    def test_stream_submillisecond_and_missing_ttft(self):
+        import io
+        import openai_probe as probe
+        from unittest.mock import patch
+        class Response(io.BytesIO):
+            status = 200
+        for delta in (0.0002, None):
+            events = [] if delta is None else [{'choices': [{'delta': {'content': 'a'}}]}]
+            events += [{'choices': [], 'usage': {'prompt_tokens': 3000, 'completion_tokens': 1}}]
+            data = b''.join(b'data: ' + json.dumps(e).encode() + b'\n\n' for e in events) + b'data: [DONE]\n\n'
+            clock = [100, 100 + delta, 100 + delta, 100.1] if delta is not None else [100, 100.1]
+            with self.subTest(delta=delta), patch.object(probe.urllib.request, 'urlopen', return_value=Response(data)), \
+                    patch.object(probe.time, 'monotonic', side_effect=clock):
+                result = probe.stream_chat('http://fixture.invalid/v1', {'model': 'm'})
+            metrics = hardbench.row_metrics(result)
+            if delta is None:
+                self.assertIsNone(metrics['ttft_s'])
+                self.assertIsNone(metrics['prefill_tps'])
+            else:
+                self.assertAlmostEqual(metrics['ttft_s'], delta)
+                self.assertEqual(metrics['prefill_tps'], 15000000.0)
+
     def test_summary_energy_uses_covered_rows_and_unmeasured_is_null(self):
         def row(passed, out, joules):
             return {'metrics': hardbench.row_metrics({'usage': {'completion_tokens': out}}),
