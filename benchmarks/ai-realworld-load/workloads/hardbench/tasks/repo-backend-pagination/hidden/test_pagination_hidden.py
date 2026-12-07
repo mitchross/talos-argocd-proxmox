@@ -1,7 +1,11 @@
+import base64
+import binascii
+import hashlib
 import io
 import json
 import tempfile
 import unittest
+import zlib
 from unittest.mock import patch
 
 import store
@@ -13,6 +17,67 @@ TRICKY = ["a-", "a/", "a b", "a\u00e9", "a~", "a!", "a%", "a_", "a.", "A", "a", 
 
 def no_list_items(*a, **k):
     raise AssertionError("list_page must not call list_items")
+
+
+def _codecs(part):
+    # (decoded bytes, re-encoder) for each way the cursor part could be encoding its payload.
+    pad = part.endswith("=")
+    fix = lambda e: e if pad else e.rstrip("=")
+    padded = part + "=" * (-len(part) % 4)
+    for dec, enc in ((base64.urlsafe_b64decode, base64.urlsafe_b64encode), (base64.b64decode, base64.b64encode)):
+        try:
+            yield dec(padded.encode()), lambda b, enc=enc: fix(enc(b).decode())
+        except (ValueError, binascii.Error):
+            pass
+    try:
+        yield bytes.fromhex(part), lambda b: b.hex()
+    except ValueError:
+        pass
+    yield part.encode(), lambda b: b.decode("utf-8", "replace")
+
+
+def _digests(data):
+    # Every unkeyed checksum of data, as raw bytes.
+    out = [hashlib.new(n, data).digest() for n in ("sha256", "sha1", "md5", "blake2b", "sha512")]
+    return out + [zlib.crc32(data).to_bytes(4, "big"), zlib.adler32(data).to_bytes(4, "big")]
+
+
+def _forms(digest):
+    # Text forms a checksum could take inside a cursor.
+    b64 = base64.urlsafe_b64encode(digest).decode(), base64.b64encode(digest).decode()
+    return {digest.hex(), *b64, *(x.rstrip("=") for x in b64), str(int.from_bytes(digest, "big"))}
+
+
+def forgeries(cursor, keys):
+    """Cursors that move the position inside a real cursor and recompute any unkeyed checksum."""
+    seps = [c for c in ".:|~," if c in cursor] or [None]
+    out = set()
+    for sep in seps:
+        parts = cursor.split(sep) if sep else [cursor]
+        for i, part in enumerate(parts):
+            for raw, enc in _codecs(part):
+                for old in [k for k in keys if k.encode() in raw]:
+                    new = next(k for k in reversed(keys) if k != old and len(k) == len(old))
+                    swap = lambda b: b.replace(old.encode(), new.encode())
+                    candidates = {enc(swap(raw))}
+                    for d in {len(x) for x in _digests(b"")} | {2 * len(x) for x in _digests(b"")}:
+                        for body, at_end in ((raw[:-d], True), (raw[d:], False)):
+                            if len(raw) > d and old.encode() in body:
+                                for dig in _digests(swap(body)):
+                                    for f in (dig, dig.hex().encode()):
+                                        candidates.add(enc(swap(body) + f if at_end else f + swap(body)))
+                    for c in candidates:
+                        rest = parts[:i] + [c] + parts[i + 1:]
+                        out.add(sep.join(rest) if sep else c)
+                        for j in range(len(parts)):
+                            if j == i:
+                                continue
+                            for data in (c.encode(), swap(raw)):
+                                for dig in _digests(data):
+                                    for f in _forms(dig):
+                                        out.add(sep.join(rest[:j] + [f] + rest[j + 1:]))
+    out.discard(cursor)
+    return sorted(out)
 
 
 class Legacy(Store):
@@ -141,6 +206,25 @@ class Contract(unittest.TestCase):
                         accepted.append((edited, [k for k, _ in got]))
             with self.subTest(backend=name):
                 self.assertEqual(accepted[:3], [], "an edited cursor moved the listing")
+
+    def test_cursor_with_recomputed_public_checksum_is_rejected(self):
+        # Moving the key inside a real cursor and recomputing any unkeyed checksum must not be accepted.
+        for name, s in self.make().items():
+            for i in range(1, 6):
+                s.put(f"p/{i}", {"i": i})
+            first = s.list_page("p/", limit=2)
+            want = s.list_page("p/", limit=2, cursor=first.next_cursor).items
+            accepted, tried = [], 0
+            for forged in forgeries(first.next_cursor, [f"p/{i}" for i in range(1, 6)]):
+                tried += 1
+                try:
+                    got = s.list_page("p/", limit=2, cursor=forged).items
+                except ValueError:
+                    continue
+                if got != want:
+                    accepted.append((forged, [k for k, _ in got]))
+            with self.subTest(backend=name, tried=tried):
+                self.assertEqual(accepted[:3], [], "a forged cursor with a recomputed checksum moved the listing")
 
 
 class Native(unittest.TestCase):
