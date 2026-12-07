@@ -6,11 +6,11 @@ namespace: container-registry
 resources:
   - namespace.yaml
   - kopiur/registry.yaml
-  - deployment.yaml
-  - service.yaml
+  - registry/deployment.yaml
+  - registry/service.yaml
   - pvc.yaml
   - httproute.yaml
-  - gc-cronjob.yaml
+  - gc/cronjob.yaml
   - vpa.yaml
 
 # Uniform kopiur backup fields for the stub in kopiur/ (same component my-apps uses).
@@ -20,7 +20,7 @@ components:
 configMapGenerator:
   - name: registry-config
     files:
-      - config.yml
+      - registry/config.yml
   - name: registry-gc-scripts
     files:
       - scripts/run-garbage-collection.sh
