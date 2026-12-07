@@ -20,6 +20,18 @@ from openai_probe import stream_chat  # noqa: E402
 
 ARMS = ROOT / 'benchmarks/ai-realworld-load/workloads/hardbench/arms'
 TASKS = ['code-cron-next', 'logs-pool-exhaustion']  # one files task and one answer task keep the runs fast
+NO_SANDBOX = not hg.sandbox_prefix()  # where unshare is unavailable, tests grade with --allow-unsandboxed
+
+
+def cli(*argv):
+    out, err = io.StringIO(), io.StringIO()
+    argv = [str(a) for a in argv] + (['--allow-unsandboxed'] if NO_SANDBOX and argv[0] in ('run', 'grade', 'selftest') else [])
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        try:
+            code = hardbench.main(argv)
+        except SystemExit as e:
+            code = e.code
+    return code, out.getvalue(), err.getvalue()
 
 
 class Fake:
@@ -118,15 +130,6 @@ class Fake:
         self.server.shutdown()
         self.server.server_close()
 
-
-def cli(*argv):
-    out, err = io.StringIO(), io.StringIO()
-    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-        try:
-            code = hardbench.main([str(a) for a in argv])
-        except SystemExit as e:
-            code = e.code
-    return code, out.getvalue(), err.getvalue()
 
 
 class Base(unittest.TestCase):
@@ -425,6 +428,10 @@ class Compare(Base):
 
 
 class Grader(unittest.TestCase):
+    def setUp(self):
+        self.addCleanup(setattr, hg, 'ALLOW_UNSANDBOXED', hg.ALLOW_UNSANDBOXED)
+        hg.ALLOW_UNSANDBOXED = NO_SANDBOX
+
     def test_every_task_is_declared(self):
         ids = sorted(t['id'] for t in hg.all_tasks())
         self.assertEqual(len(ids), 12, ids)
@@ -441,6 +448,56 @@ class Grader(unittest.TestCase):
         self.assertTrue(hg.grade(task, right)['pass'])
         self.assertEqual(hg.grade(task, 'ANSWER: networkpolicy/storefront-allow-gateway:spec.ingress[0]')['why'], 'answer')
         self.assertEqual(hg.grade(task, 'I think it is the port name.')['why'], 'format')
+        wrong = 'networkpolicy/storefront-allow-gateway:spec.ingress[0]'
+        self.assertEqual(hg.grade(task, f'ANSWER: {wrong}\n{right}')['why'], 'format')
+        self.assertEqual(hg.grade(task, f'{right}\nmore text')['why'], 'format')
+        self.assertEqual(hg.grade(task, f'Not {wrong}.\n**{right}**')['why'], 'ok')
+
+    def test_forged_unittest_output_fails(self):
+        # Codex's counterfeit: print unittest's success text and exit 0 without running anything.
+        task = hg.all_tasks(['code-cron-next'])[0]
+        forged = 'import os\nos.write(1, b"Ran %d tests in 0.001s\\n\\nOK\\n")\nos._exit(0)\n' % task['tests']
+        r = hg.grade(task, hg.reply_from_files({'cronnext.py': forged}))
+        self.assertEqual((r['pass'], r['why']), (False, 'tests'), r)
+        self.assertIn('no result', r['output'])
+
+    def test_result_needs_every_hidden_test(self):
+        task = hg.all_tasks(['code-cron-next'])[0]
+        want = sorted(hg.hidden_test_ids(task))
+        good = {'ran': task['tests'], 'passed': want + [f'v.T.test_{i}' for i in range(task['tests'] - len(want))],
+                'failed': [], 'errors': [], 'skipped': 0}
+        self.assertIsNone(hg.verdict(good, task))
+        short = dict(good, passed=good['passed'][1:] + ['v.T.test_x'])
+        self.assertIn('did not pass', hg.verdict(short, task))
+        self.assertIn('no result', hg.verdict(None, task))
+
+    def test_no_sandbox_fails_closed(self):
+        task = hg.all_tasks(['code-cron-next'])[0]
+        saved = hg._SANDBOX
+        self.addCleanup(setattr, hg, '_SANDBOX', saved)
+        hg._SANDBOX, hg.ALLOW_UNSANDBOXED = [], False
+        reference = (task['_dir'] / 'reference.md').read_text()
+        self.assertEqual(hg.grade(task, reference)['why'], 'sandbox')
+        with self.assertRaises(SystemExit) as stop, contextlib.redirect_stderr(io.StringIO()):
+            hardbench.main(['run', '--arm', str(ARMS / 'stock-control.json'), '--out', '/nonexistent/x.json'])
+        self.assertIn('--allow-unsandboxed', str(stop.exception.code))
+
+    @unittest.skipIf(NO_SANDBOX, 'unshare -rn is unavailable here')
+    def test_sandbox_blocks_loopback_network(self):
+        import socket
+        server = socket.socket()
+        server.bind(('127.0.0.1', 0))
+        server.listen()
+        server.settimeout(0.5)
+        self.addCleanup(server.close)
+        port = server.getsockname()[1]
+        task = hg.all_tasks(['code-cron-next'])[0]
+        ref = hg.extract_files((task['_dir'] / 'reference.md').read_text())
+        probe = f'import socket\nsocket.create_connection(("127.0.0.1", {port}), timeout=2).sendall(b"leak")\n'
+        r = hg.grade(task, hg.reply_from_files({'cronnext.py': probe + ref['cronnext.py']}))
+        self.assertFalse(r['pass'])
+        with self.assertRaises(socket.timeout):
+            server.accept()
 
     def test_prompts_do_not_leak(self):
         for t in hg.all_tasks():

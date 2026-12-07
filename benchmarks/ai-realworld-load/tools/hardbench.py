@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """hardbench: an engine-agnostic hard-task suite for OpenAI-compatible servers. Stdlib only.
 
-  hardbench.py selftest [--task ID]                       offline: every grader against its reference and wrong answers
+  hardbench.py selftest [--task ID] [--allow-unsandboxed] offline: every grader against its reference and wrong answers
   hardbench.py list                                       tasks, rough prompt size, suite hash
   hardbench.py run --arm arms/stock-control.json --out runs/hardbench/stock-control.json [--seeds 1,2,3] ...
   hardbench.py grade RESULT.json | --task ID --response FILE
@@ -214,6 +214,10 @@ def summarise(result):
 def cmd_run(args):
     cfg = merged_config(args)
     tasks = {t["id"]: t for t in hg.all_tasks(cfg["tasks"])}
+    if not args.no_grade and not hg.ALLOW_UNSANDBOXED and not hg.sandbox_prefix() \
+            and any(t["kind"] == "files" for t in tasks.values()):
+        raise SystemExit("`unshare -rn` is unavailable here, so model code cannot be graded without network access: "
+                         "use --no-grade and `grade` in a throwaway container, or pass --allow-unsandboxed")
     api_key = os.environ.get(cfg.get("api_key_env") or "", "") or "none"
     assert_env = dict(kv.split("=", 1) for kv in args.assert_env)
     identity = check_identity(cfg, api_key, assert_env)
@@ -361,6 +365,8 @@ def file_problems(f, task_ids, seeds):
             out.append(f"{f['arm']} {key}: error {r['error']}")
         elif not r.get("grade"):
             out.append(f"{f['arm']} {key}: ungraded")
+        elif r["grade"].get("why") == "sandbox":
+            out.append(f"{f['arm']} {key}: not graded (no sandbox)")
     for t in task_ids:
         for s in seeds:
             if (t, s) not in seen:
@@ -435,10 +441,13 @@ def cmd_compare(args):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    s = sub.add_parser("selftest")
+    sand = argparse.ArgumentParser(add_help=False)
+    sand.add_argument("--allow-unsandboxed", action="store_true",
+                      help="grade model code even where `unshare -rn` (no network) is unavailable")
+    s = sub.add_parser("selftest", parents=[sand])
     s.add_argument("--task")
     sub.add_parser("list")
-    r = sub.add_parser("run")
+    r = sub.add_parser("run", parents=[sand])
     r.add_argument("--arm", required=True, help="arm JSON; flags override it")
     r.add_argument("--out", required=True)
     r.add_argument("--seeds")
@@ -457,7 +466,7 @@ def main(argv=None):
     r.add_argument("--no-grade", action="store_true")
     r.add_argument("--resume", action="store_true")
     r.add_argument("--timeout", type=int, default=1800)
-    g = sub.add_parser("grade")
+    g = sub.add_parser("grade", parents=[sand])
     g.add_argument("result", nargs="?")
     g.add_argument("--task")
     g.add_argument("--response")
@@ -468,6 +477,8 @@ def main(argv=None):
     args = ap.parse_args(argv)
     if args.cmd == "compare" and len(args.files) < 2:
         ap.error("compare needs at least two result files")
+    if hasattr(args, "allow_unsandboxed"):
+        hg.ALLOW_UNSANDBOXED = args.allow_unsandboxed
     return {"selftest": cmd_selftest, "list": cmd_list, "run": cmd_run, "grade": cmd_grade, "compare": cmd_compare}[args.cmd](args)
 
 

@@ -146,4 +146,9 @@ How `compare` reports:
 - **Statistics.** It prints a sign test over tasks and an optimistic McNemar test over the 36 pairs.
 - **Verdict.** The outcome is only `better`, `worse` or `inconclusive`.
 
-Model-written code runs where `run` grades it, and that is not a sandbox. On a shared pod, use `--no-grade`.
+Grading runs model-written code. Each task runs under `unshare -rn`, so it has no network, and inside a temp dir with
+a timeout and a process-group kill. Pass or fail comes from a result file written by `hardbench_runner.py`, never from
+the code's own output. If `unshare` cannot create a user namespace (the Hermes pod cannot), grading refuses to run.
+Pass `--allow-unsandboxed` to grade anyway, with network access. None of this stops code that sets out to escape:
+it can still write outside its temp dir. Grade untrusted models with `run --no-grade`, then run `grade` in a
+throwaway container.

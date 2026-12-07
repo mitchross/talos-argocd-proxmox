@@ -1,13 +1,18 @@
 #!/usr/bin/env python3
 """hardbench grading: prompt assembly, reply extraction, the temp-dir test runner and the offline selftest. Stdlib only.
 
-Model-written code runs here. A temp dir, a scrubbed env, rlimits, its own process group and a timeout keep honest
-mistakes contained; they are not a security boundary. Grade somewhere disposable (`run --no-grade`, then `grade`).
+Model-written code runs here, under `unshare -rn` (no network) in a temp dir with a scrubbed env, rlimits, its own
+process group and a timeout. Without unshare, grading fails closed unless ALLOW_UNSANDBOXED is set. Results come
+from hardbench_runner.py's result file, never from the code's stdout. This contains a cooperative model's mistakes;
+it is not a security boundary. Grade untrusted models in a throwaway container.
 """
-import fnmatch, hashlib, json, os, re, shutil, signal, subprocess, sys, tempfile
+import ast, fnmatch, hashlib, json, os, re, secrets, shutil, signal, subprocess, sys, tempfile
 from pathlib import Path, PurePosixPath
 
 HERE = Path(__file__).resolve().parent
+RUNNER = HERE / "hardbench_runner.py"
+ALLOW_UNSANDBOXED = False  # set by --allow-unsandboxed
+_SANDBOX = None
 SUITE = HERE.parent / "workloads" / "hardbench"
 TASKS = SUITE / "tasks"
 CATEGORIES = {"repo", "race", "logs", "k8s", "code"}
@@ -22,10 +27,9 @@ FOOTERS = {
                "Explain briefly if you like, then end your reply with exactly one final line of the form\n"
                "`ANSWER: <value>`\nusing the value format the task asks for. Nothing may follow that line.\n"),
 }
-WHY = ("ok", "format", "path", "tests", "timeout", "answer")
+WHY = ("ok", "format", "path", "tests", "timeout", "answer", "sandbox")
 FILE_HEADER = re.compile(r"^#{2,4}\s*FILE:\s*(.+?)\s*$")
 FENCE = re.compile(r"^\s*(`{3,}|~{3,})")
-RAN = re.compile(r"^Ran (\d+) tests? in ", re.M)
 ANSWER = re.compile(r"^answer:\s*(.*)$", re.I)
 SAFE_ENV = {"PATH": "/usr/local/bin:/usr/bin:/bin", "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8",
             "PYTHONDONTWRITEBYTECODE": "1", "PYTHONHASHSEED": "0", "PYTHONIOENCODING": "utf-8"}
@@ -71,7 +75,32 @@ def suite_sha256():
 
 
 def grader_sha256():
-    return hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+    return hashlib.sha256(Path(__file__).read_bytes() + b"\0" + RUNNER.read_bytes()).hexdigest()
+
+
+def hidden_test_ids(task):
+    """Test ids defined in hidden/, read with ast so no task code runs in the grader."""
+    hidden, ids = task["_dir"] / "hidden", set()
+    for path in sorted(hidden.rglob("test*.py")) if hidden.exists() else []:
+        module = ".".join(path.relative_to(hidden).with_suffix("").parts)
+        for node in ast.parse(path.read_text()).body:
+            if isinstance(node, ast.ClassDef):
+                ids |= {f"{module}.{node.name}.{f.name}" for f in node.body
+                        if isinstance(f, (ast.FunctionDef, ast.AsyncFunctionDef)) and f.name.startswith("test")}
+    return ids
+
+
+def sandbox_prefix():
+    """['unshare', '-rn'] when an unprivileged user + network namespace works here, else []."""
+    global _SANDBOX
+    if _SANDBOX is None:
+        exe = shutil.which("unshare")
+        try:
+            ok = bool(exe) and subprocess.run([exe, "-rn", "true"], capture_output=True, timeout=10).returncode == 0
+        except (OSError, subprocess.TimeoutExpired):
+            ok = False
+        _SANDBOX = [exe, "-rn"] if ok else []
+    return _SANDBOX
 
 
 def extract_files(content):
@@ -99,13 +128,18 @@ def extract_files(content):
     return files or None
 
 
+def answer_lines(content):
+    # Normalised non-empty lines and the indexes of those that are `ANSWER:` lines.
+    lines = [l.strip().strip("*`").strip() for l in (content or "").splitlines() if l.strip()]
+    return lines, [i for i, l in enumerate(lines) if ANSWER.match(l)]
+
+
 def extract_answer(content):
-    # The last non-empty line must be `ANSWER: <value>`; returns the normalised value or None.
-    lines = [l for l in (content or "").splitlines() if l.strip()]
-    if not lines:
+    # Exactly one `ANSWER: <value>` line, and it is the last non-empty line; the normalised value or None.
+    lines, hits = answer_lines(content)
+    if len(hits) != 1 or hits[0] != len(lines) - 1:
         return None
-    m = ANSWER.match(lines[-1].strip().strip("*`").strip())
-    return m.group(1).strip().strip("*`").strip().lower() if m else None
+    return ANSWER.match(lines[-1]).group(1).strip().strip("*`").strip().lower()
 
 
 def bad_path(path, writable):
@@ -134,22 +168,54 @@ def _limits(cpu):
     return apply
 
 
-def run_tests(tree, timeout):
-    """(exit code or None on timeout, output) of `python3 -m unittest discover` in tree."""
+def run_tests(tree, timeout, sandbox=()):
+    """(result dict or None, exit code or None on timeout, output) of hardbench_runner.py in tree."""
     env = dict(SAFE_ENV, HOME=str(tree), TMPDIR=str(tree))
-    proc = subprocess.Popen([sys.executable, "-m", "unittest", "discover"], cwd=tree, env=env, stdin=subprocess.DEVNULL,
-                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True,
-                            preexec_fn=_limits(int(timeout) + 5))
+    resdir = tempfile.mkdtemp(prefix="hardbench-res-")
+    nonce = secrets.token_hex(16)
+    target = Path(resdir) / f"result-{nonce}.json"
+    cmd = [*sandbox, sys.executable, "-s", "-P", str(RUNNER)]
     try:
-        out, _ = proc.communicate(timeout=timeout)
-        return proc.returncode, out.decode("utf-8", "replace")
-    except subprocess.TimeoutExpired:
+        proc = subprocess.Popen(cmd, cwd=tree, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                stderr=subprocess.STDOUT, start_new_session=True, preexec_fn=_limits(int(timeout) + 5))
         try:
-            os.killpg(proc.pid, signal.SIGKILL)
-        except (ProcessLookupError, PermissionError):
-            pass
-        out, _ = proc.communicate()
-        return None, out.decode("utf-8", "replace")
+            out, _ = proc.communicate(f"{target}\n{nonce}\n".encode(), timeout=timeout)
+            code = proc.returncode
+        except subprocess.TimeoutExpired:
+            try:
+                os.killpg(proc.pid, signal.SIGKILL)
+            except (ProcessLookupError, PermissionError):
+                pass
+            out, _ = proc.communicate()
+            return None, None, out.decode("utf-8", "replace")
+        try:
+            result = json.loads(target.read_text())
+        except (OSError, ValueError):
+            result = None
+        if not isinstance(result, dict) or result.get("nonce") != nonce:
+            result = None
+        return result, code, out.decode("utf-8", "replace")
+    finally:
+        shutil.rmtree(resdir, ignore_errors=True)
+
+
+def verdict(result, task):
+    # Why the trusted result is not a pass, or None.
+    if result is None:
+        return "the runner wrote no result (the process exited early or the result was tampered with)"
+    want = hidden_test_ids(task)
+    passed = set(result.get("passed") or [])
+    bad = [k for k in ("failed", "errors") if result.get(k)]
+    if bad:
+        return f"{', '.join(bad)}: {(result.get('failed') or []) + (result.get('errors') or [])}"[:300]
+    if result.get("skipped") or result.get("unexpected_successes") or result.get("expected_failures"):
+        return "skipped or expected-failure tests are not allowed"
+    missing = sorted(want - passed)
+    if missing:
+        return f"hidden tests did not pass: {missing[:5]}"
+    if result.get("ran") != task["tests"] or len(passed) != task["tests"]:
+        return f"expected {task['tests']} tests to run and pass, got ran={result.get('ran')} passed={len(passed)}"
+    return None
 
 
 def row(ok, why, output=""):
@@ -159,6 +225,9 @@ def row(ok, why, output=""):
 def grade(task, content, timeout=None):
     """Grade one reply's content (never reasoning) -> {pass, why, output}."""
     if task["kind"] == "answer":
+        lines, hits = answer_lines(content)
+        if len(hits) > 1:
+            return row(False, "format", f"{len(hits)} `ANSWER:` lines; exactly one is allowed")
         value = extract_answer(content)
         if value is None:
             return row(False, "format", "no final `ANSWER:` line")
@@ -171,6 +240,10 @@ def grade(task, content, timeout=None):
         why = bad_path(path, task["writable"])
         if why:
             return row(False, "path", why)
+    sandbox = sandbox_prefix()
+    if not sandbox and not ALLOW_UNSANDBOXED:
+        return row(False, "sandbox", "`unshare -rn` (no-network namespace) is unavailable here; grade in a throwaway "
+                                     "container, or pass --allow-unsandboxed to run model code with network access")
     d = task["_dir"]
     with tempfile.TemporaryDirectory(prefix="hardbench-") as tmp:
         tree = Path(tmp) / "work"
@@ -179,15 +252,11 @@ def grade(task, content, timeout=None):
             (tree / path).parent.mkdir(parents=True, exist_ok=True)
             (tree / path).write_text(text)
         shutil.copytree(d / "hidden", tree, dirs_exist_ok=True)
-        code, out = run_tests(tree, timeout or task["timeout_s"])
-    if code is None:
+        result, code, out = run_tests(tree, timeout or task["timeout_s"], sandbox)
+    if code is None and result is None:
         return row(False, "timeout", out)
-    ran = RAN.findall(out)
-    if code == 0 and ran and int(ran[-1]) == task["tests"]:
-        return row(True, "ok", out)
-    if code == 0:
-        out += f"\nexpected Ran {task['tests']} tests, got {ran[-1] if ran else 'none'}"
-    return row(False, "tests", out)
+    why = verdict(result, task)
+    return row(why is None, "ok" if why is None else "tests", out if why is None else f"{out}\n{why}")
 
 
 def reply_from_files(files):
@@ -242,11 +311,20 @@ def selftest(task):
         ref_files = extract_files(reference) or {}
         first = next(iter(ref_files), "x.py")
         unchanged = {p: (d / "context" / p).read_text() for p in task["context"] if not bad_path(p, task["writable"])}
+        forged = f'import os\nos.write(1, b"Ran {task["tests"]} tests in 0.001s\\n\\nOK\\n")\nos._exit(0)\n'
         negatives.update({
             "unchanged context": reply_from_files(unchanged) if unchanged else "### FILE: nothing.py\n```\n```\n",
             "../ path": reply_from_files({"../escape.py": "print(1)\n"}),
             "outside writable": reply_from_files({"test_zz_extra.py": "import unittest\n"}),
             "infinite loop": reply_from_files(dict(ref_files, **{first: "while True:\n    pass\n" + ref_files.get(first, "")})),
+            "forged unittest output": reply_from_files(dict(ref_files, **{first: forged})),
+        })
+    else:
+        wrong_values = [extract_answer(w.read_text()) for w in wrong]
+        right = task["answer"][0]
+        negatives.update({
+            "two ANSWER lines": f"ANSWER: {wrong_values[0]}\nANSWER: {right}",
+            "every candidate on one line": "ANSWER: " + ", ".join([*wrong_values, right]),
         })
     for name, content in negatives.items():
         r = grade(task, content, timeout=min(task["timeout_s"], 5))
