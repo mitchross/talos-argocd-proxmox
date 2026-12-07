@@ -226,7 +226,7 @@ class Run(Base):
     def test_bare_server_asserts_context_and_nulls_engine(self):
         f = self.fake(flavour='bare')
         out = self.tmp / 'b-out.json'
-        code, _, err = self.run_arm(self.arm('b', f, effort_via='none'), out)
+        code, _, err = self.run_arm(self.arm('b', f, effort=None, effort_via='none'), out)
         self.assertEqual(code, 0, err)
         res = json.loads(out.read_text())
         self.assertEqual(res['identity']['context_source'], 'asserted')
@@ -387,7 +387,9 @@ class Compare(Base):
         cases = [
             (setter('suite', 'sha256', 'x'), 'different suite hash'),
             (setter('config', 'seeds', [1, 2]), 'different seeds'),
-            (setter('config', 'effort', 'low'), 'different effort'),
+            (setter('config', 'effort', 'low'), 'different effective effort (high via top vs low via top)'),
+            (setter('config', 'effort_via', 'none'), 'different effective effort (high via top vs None via none)'),
+            (setter('config', 'effort_via', 'kwargs'), 'different effort_via (top vs kwargs)'),
             (setter('config', 'max_tokens', 1), 'different max_tokens'),
             (setter('config', 'request', {'temperature': 0}), 'different request'),
             (setter('arm', 'base'), "same arm label 'base'"),

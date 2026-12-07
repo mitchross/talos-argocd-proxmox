@@ -82,6 +82,11 @@ def merged_config(args):
         raise SystemExit("arm, endpoint and model are required (arm file or flags)")
     if cfg["effort_via"] not in ("top", "kwargs", "none"):
         raise SystemExit("effort_via must be top, kwargs or none")
+    if cfg["effort"] is not None and cfg["effort_via"] == "none":
+        raise SystemExit(f"effort {cfg['effort']!r} with effort_via none would send no effort; set effort_via or drop effort")
+    clash = sorted(set(cfg.get("request") or {}) & set(request_body(dict(cfg, request={}), "", 0)))
+    if clash:
+        raise SystemExit(f"request may not override {', '.join(clash)}; use the arm's own fields or flags")
     cfg["cold_tag"], cfg["tasks"] = bool(args.cold_tag), [t["id"] for t in hg.all_tasks(args.tasks)]
     return cfg
 
@@ -182,6 +187,12 @@ def add_energy(result):
     result["energy_crosscheck_j"] = round(counter, 1) if counter is not None else None
 
 
+def total(values):
+    # Sum of the values that were measured; None when none were (unavailable is not zero).
+    values = [v for v in values if v is not None]
+    return sum(values) if values else None
+
+
 def summarise(result):
     rows = result["rows"]
     graded = [r for r in rows if r.get("grade")]
@@ -189,10 +200,12 @@ def summarise(result):
     m = [r["metrics"] for r in rows if r.get("metrics")]
     quiet = [r["metrics"] for r in rows if r.get("metrics") and (r.get("engine") or {}).get("running_at_send") == 0]
     pool = quiet or m
-    joules = [r["energy"]["energy_j"] for r in rows if (r.get("energy") or {}).get("energy_j") is not None]
-    seconds = sum(r["t_end"] - r["t_start"] for r in rows if (r.get("energy") or {}).get("energy_j") is not None)
-    out_tokens = sum(x.get("completion_tokens") or 0 for x in m)
-    total_j = round(sum(joules), 1) if joules else None
+    # Energy ratios use only rows with an energy figure, so a partial power series cannot inflate them.
+    covered = [r for r in rows if (r.get("energy") or {}).get("energy_j") is not None]
+    seconds = sum(r["t_end"] - r["t_start"] for r in covered)
+    out_tokens = sum((r.get("metrics") or {}).get("completion_tokens") or 0 for r in covered)
+    covered_passes = sum(1 for r in covered if (r.get("grade") or {}).get("pass"))
+    total_j = round(sum(r["energy"]["energy_j"] for r in covered), 1) if covered else None
     return {"rows": len(rows), "errors": sum(1 for r in rows if r.get("error")), "graded": len(graded),
             "passed": len(passed), "pass_rate": round(len(passed) / len(graded), 3) if graded else None,
             "why": {w: sum(1 for r in graded if r["grade"]["why"] == w) for w in hg.WHY},
@@ -201,11 +214,12 @@ def summarise(result):
             "ttft_s": median(x["ttft_s"] for x in pool), "ttfa_s": median(x["ttfa_s"] for x in pool),
             "total_s": median(x["total_s"] for x in pool), "prefill_tps": median(x["prefill_tps"] for x in pool),
             "decode_tps": median(x["decode_tps"] for x in pool if (x.get("completion_tokens") or 0) >= SHORT_TOKENS),
-            "cached_tokens": sum(x.get("cached_tokens") or 0 for x in m),
-            "prefix_cache_hits": sum((r.get("engine") or {}).get("prefix_cache_hits") or 0 for r in rows),
-            "prefix_cache_queries": sum((r.get("engine") or {}).get("prefix_cache_queries") or 0 for r in rows),
-            "energy_j": total_j, "energy_crosscheck_j": result.get("energy_crosscheck_j"),
-            "j_per_pass": round(total_j / len(passed), 1) if total_j and passed else None,
+            "cached_tokens": total(x.get("cached_tokens") for x in m),
+            "prefix_cache_hits": total((r.get("engine") or {}).get("prefix_cache_hits") for r in rows),
+            "prefix_cache_queries": total((r.get("engine") or {}).get("prefix_cache_queries") for r in rows),
+            "energy_j": total_j, "energy_coverage": f"{len(covered)}/{len(rows)}",
+            "energy_crosscheck_j": result.get("energy_crosscheck_j"),
+            "j_per_pass": round(total_j / covered_passes, 1) if total_j and covered_passes else None,
             "j_per_1k_out": round(total_j / out_tokens * 1000, 1) if total_j and out_tokens else None,
             "mean_w": round(total_j / seconds, 1) if total_j and seconds else None,
             "power_note": "gross GPU power, shared with every other request on the cards" if total_j else None}
@@ -332,6 +346,13 @@ def binom_p(a, b):
     return min(1.0, 2 * tail)
 
 
+def effective_effort(cfg):
+    # (effort actually sent, how it is routed); effort_via none sends nothing whatever effort says.
+    if cfg.get("effort") is None or cfg.get("effort_via", "none") == "none":
+        return None, "none"
+    return cfg["effort"], cfg["effort_via"]
+
+
 def problems_between(base, other, allow):
     """(blocking problems, unmatched-but-allowed fields)."""
     problems, unmatched = [], []
@@ -339,14 +360,18 @@ def problems_between(base, other, allow):
         problems.append("different suite hash")
     if sorted(base["config"]["seeds"]) != sorted(other["config"]["seeds"]):
         problems.append("different seeds")
-    for key in ("effort", "max_tokens", "request"):
+    for key in ("max_tokens", "request"):
         if base["config"].get(key) != other["config"].get(key):
             problems.append(f"different {key}")
+    (e_a, via_a), (e_b, via_b) = effective_effort(base["config"]), effective_effort(other["config"])
+    if e_a != e_b:
+        problems.append(f"different effective effort ({e_a} via {via_a} vs {e_b} via {via_b})")
     if base["arm"] == other["arm"]:
         problems.append(f"same arm label {base['arm']!r}")
     for field, a, b in (("context", base["identity"].get("context"), other["identity"].get("context")),
                         ("engine", base["config"].get("engine"), other["config"].get("engine")),
-                        ("quant", base["config"].get("quant"), other["config"].get("quant"))):
+                        ("quant", base["config"].get("quant"), other["config"].get("quant")),
+                        *((("effort_via", via_a, via_b),) if e_a == e_b else ())):
         if a != b:
             (unmatched if field in allow else problems).append(field if field in allow else f"different {field} ({a} vs {b})")
     return problems, unmatched
@@ -413,7 +438,7 @@ def compare(files, allow):
         lines.append(f"{f['arm']}: truncated {s['truncated']}, reasoning-exhausted {s['reasoning_exhausted']}, "
                      f"format {s['why']['format']}, path {s['why']['path']}, timeout {s['why']['timeout']}; "
                      f"median ttft {s['ttft_s']}s ttfa {s['ttfa_s']}s decode {s['decode_tps']} tok/s total {s['total_s']}s; "
-                     f"energy {s['energy_j']} J ({s['j_per_pass']} J/pass, {s['mean_w']} W mean, gross and shared)")
+                     f"energy {s['energy_j']} J over {s['energy_coverage']} rows ({s['j_per_pass']} J/pass, {s['mean_w']} W mean, gross and shared)")
     for i in range(1, len(files)):
         wins = sum(1 for t in task_ids if count[i][t] > count[0][t])
         losses = sum(1 for t in task_ids if count[i][t] < count[0][t])
