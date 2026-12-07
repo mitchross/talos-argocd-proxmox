@@ -31,7 +31,7 @@ def read_map(directory):
 
 def tensor_digest(tensor):
     import torch
-    return hashlib.sha256(tensor.contiguous().view(torch.uint8).numpy()).hexdigest()
+    return hashlib.sha256(tensor.contiguous().reshape(-1).view(torch.uint8).numpy()).hexdigest()
 
 
 def load_quantizer(path):
@@ -68,6 +68,7 @@ def build(args):
     quant = load_quantizer(args.quantizer)
     dev = torch.device(args.device)
     quant.self_test(dev)
+    check(not (base / 'mtp-candidate-report.json').exists(), 'Expected original baseline, not a candidate')
     source_index = Path(hf_hub_download(SOURCE_REPO, INDEX, revision=SOURCE_REV))
     source_map = json.loads(source_index.read_text())["weight_map"]
     mtp = {k: v for k, v in source_map.items() if k.startswith("mtp.")}
