@@ -8,7 +8,6 @@ resources:
   - services.yaml
   - httproute.yaml
   - tile-server/deployment.yaml
-  - externalsecret-llm.yaml
   - externalsecret-telemetry.yaml
   - tile-server/pdb.yaml
   - basemap/pdb.yaml

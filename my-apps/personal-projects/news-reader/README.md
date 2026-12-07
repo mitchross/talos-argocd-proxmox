@@ -1,9 +1,10 @@
 # News Reader LLM routing
 
 The `news-digest` Temporal worker sends both article summaries and digest titles
-to LiteLLM using `LLM_URL`. Its namespace-local ExternalSecret supplies the
-`litellm` item's `master_key` as `LITELLM_API_KEY`. The web UI and RSS/Reddit fetches
-do not need this credential.
+to vLLM directly using `LLM_URL`. vLLM has no auth; the image still reads
+`LITELLM_API_KEY`, so it gets the placeholder `no-key`. The ExternalSecret and
+the auth script stay until old worker versions drain. The web UI and RSS/Reddit
+fetches do not call the LLM.
 
 The pinned worker image has no authentication for its two LLM POSTs.
 `scripts/prepare-litellm-auth.py` checks that image's source hash and adds a
@@ -22,7 +23,7 @@ changes therefore create a new worker version without changing the application i
 
 After ArgoCD sync, verify three things. The controller-created Deployment contains the
 authenticated overlay and updated URL. Its init container succeeds. An
-article-summary or digest-title workflow completes with a LiteLLM and Langfuse trace.
+article-summary or digest-title workflow completes with LLM output.
 Do not infer success from the `WorkerDeployment` manifest alone. Roll back the
 overlay and endpoint together through Git. Remove this compatibility overlay
 when the owning application adds native API-key configuration.

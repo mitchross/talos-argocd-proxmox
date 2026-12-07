@@ -294,43 +294,64 @@ class AIObservabilityTests(unittest.TestCase):
 
 
 class AllLLMClientsTests(unittest.TestCase):
-    APPS = [
-        'my-apps/knowledge/hindsight',
-        'my-apps/knowledge/perplexica', 'my-apps/ai/presenton', 'my-apps/ai/comfyui',
-        'my-apps/knowledge/karakeep', 'my-apps/personal-projects/worldmonitor',
+    VLLM = 'http://vllm-service.vllm.svc.cluster.local:8080'
+    # Still on LiteLLM until the Hermes and Hindsight move.
+    GATEWAY_APPS = ['my-apps/knowledge/hindsight']
+    DIRECT_APPS = [
+        'my-apps/ai/open-webui', 'my-apps/knowledge/perplexica', 'my-apps/ai/presenton',
+        'my-apps/ai/comfyui', 'my-apps/knowledge/karakeep', 'my-apps/personal-projects/worldmonitor',
         'my-apps/personal-projects/deal-scout', 'my-apps/personal-projects/news-reader',
+        'my-apps/personal-projects/radar-ng', 'my-apps/home-automation/home-assistant',
     ]
 
-    def test_no_unexpected_client_bypasses_gateway_including_tracked_env_files(self):
-        subprocess.run(['python3', str(ROOT / 'scripts/validate-llm-gateway.py')], check=True)
+    @staticmethod
+    def render(app):
+        rendered = subprocess.check_output(['kustomize', 'build', str(ROOT / app), '--enable-helm'], text=True)
+        return rendered, [d for d in yaml.safe_load_all(rendered) if d]
 
-    def test_deal_scout_authenticates_without_a_source_overlay(self):
-        # The image reads the key itself; an init-container app.py overlay would fail its
-        # pinned source-hash check and never start the pod.
+    def test_no_client_calls_litellm_or_langfuse_outside_the_allow_list(self):
+        subprocess.run(['python3', str(ROOT / 'scripts/validate-llm-direct.py')], check=True)
+
+    def test_deal_scout_calls_vllm_without_a_source_overlay(self):
+        # An init-container app.py overlay would fail the image's pinned source-hash check.
         pod = read('my-apps/personal-projects/deal-scout/deployment.yaml')['spec']['template']['spec']
         app = next(c for c in pod['containers'] if c['name'] == 'deal-scout')
         self.assertEqual(pod.get('initContainers', []), [])
         self.assertFalse(any(m['mountPath'].startswith('/app') for m in app['volumeMounts']))
-        key = next(e for e in app['env'] if e['name'] == 'LITELLM_API_KEY')
-        self.assertEqual(key['valueFrom']['secretKeyRef']['key'], 'LITELLM_API_KEY')
+        env = {e['name']: e for e in app['env']}
+        # The image skips the LLM when this is empty, so vLLM gets a non-secret placeholder.
+        self.assertEqual(env['LITELLM_API_KEY'], {'name': 'LITELLM_API_KEY', 'value': 'no-key'})
+        self.assertEqual(env['DIGEST_LLM_URL']['value'], self.VLLM + '/v1/chat/completions')
 
-    def test_every_client_renders_a_consumed_gateway_credential(self):
-        for app in self.APPS:
+    def test_migrated_clients_render_vllm_and_no_gateway_credential(self):
+        for app in self.DIRECT_APPS:
             with self.subTest(app=app):
-                rendered = subprocess.check_output(
-                    ['kustomize', 'build', str(ROOT / app), '--enable-helm'], text=True)
-                documents = [d for d in yaml.safe_load_all(rendered) if d]
+                rendered, documents = self.render(app)
+                for document in documents:
+                    if document['kind'] != 'ExternalSecret' or app.endswith('news-reader'):
+                        continue
+                    keys = [entry.get('remoteRef', {}).get('key') for entry in document['spec'].get('data', [])]
+                    self.assertNotIn('litellm', keys, document['metadata']['name'])
+                self.assertIn(self.VLLM, rendered)
+
+    def test_news_reader_keeps_the_legacy_secret_until_old_workers_drain(self):
+        _, documents = self.render('my-apps/personal-projects/news-reader')
+        secrets = [d for d in documents if d['kind'] == 'ExternalSecret']
+        self.assertTrue(any(entry.get('remoteRef', {}).get('key') == 'litellm'
+                            for d in secrets for entry in d['spec'].get('data', [])))
+
+    def test_gateway_clients_render_a_consumed_gateway_credential(self):
+        for app in self.GATEWAY_APPS:
+            with self.subTest(app=app):
+                rendered, documents = self.render(app)
                 credentials = []
                 for document in documents:
                     if document['kind'] != 'ExternalSecret':
                         continue
-                    if any(entry.get('remoteRef', {}).get('key') == 'litellm' and
-                           entry['remoteRef'].get('property') == 'master_key'
-                           for entry in document['spec'].get('data', [])):
-                        target = document['spec'].get('target', {}).get('name', document['metadata']['name'])
-                        for entry in document['spec']['data']:
-                            if entry.get('remoteRef', {}).get('key') == 'litellm':
-                                credentials.append((target, entry['secretKey']))
+                    target = document['spec'].get('target', {}).get('name', document['metadata']['name'])
+                    for entry in document['spec'].get('data', []):
+                        if entry.get('remoteRef', {}) == {'key': 'litellm', 'property': 'master_key'}:
+                            credentials.append((target, entry['secretKey']))
                 self.assertTrue(credentials, 'App has no ExternalSecret for the gateway key')
                 consumers = [d for d in documents if d['kind'] in
                              ['Deployment', 'StatefulSet', 'Job', 'WorkerDeployment']]

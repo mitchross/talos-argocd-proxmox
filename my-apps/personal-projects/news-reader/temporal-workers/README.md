@@ -11,7 +11,7 @@ The [Temporal server](../../temporal/README.md) is a separate application.
 
 ## Release flow
 
-1. Build and test the application image, which includes LiteLLM authentication
+1. Build and test the application image, which reads `LLM_URL` and `LITELLM_API_KEY`
    and registers `NewsDeploymentSmokeWorkflow`. Record its source revision.
 2. Publish a unique `vMAJOR.MINOR.PATCH` image and open a GitOps PR updating it in
    [the worker manifest](temporal-worker-deployment.yaml). The controller derives

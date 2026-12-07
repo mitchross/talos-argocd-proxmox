@@ -19,9 +19,6 @@ spec:
       - name: reconcile-llm
         image: ghcr.io/presenton/presenton:v0.9.12-beta@sha256:dd444e4384df0caeb7cb96a26bfa7543a12d2be19c83d661446b2087d09aed54
         command: ["/opt/venv/bin/python", "/opt/repo-scripts/reconcile-llm.py"]
-        env:
-        - name: LITELLM_API_KEY
-          valueFrom: {secretKeyRef: {name: presenton-litellm, key: LITELLM_API_KEY}}
         resources:
           requests: {cpu: 10m, memory: 32Mi}
           limits: {memory: 128Mi}
@@ -46,10 +43,11 @@ spec:
           limits:
             memory: 4000Mi
         env:
+        # vLLM has no auth; the OpenAI client still wants a non-empty key.
         - name: CUSTOM_LLM_API_KEY
-          valueFrom: {secretKeyRef: {name: presenton-litellm, key: LITELLM_API_KEY}}
+          value: no-key
         - name: MEM0_LLM_API_KEY
-          valueFrom: {secretKeyRef: {name: presenton-litellm, key: LITELLM_API_KEY}}
+          value: no-key
         envFrom:
         - configMapRef:
             name: presenton-config

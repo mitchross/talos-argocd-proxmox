@@ -32,11 +32,9 @@ spec:
           image: ghcr.io/mitchross/deal-scout:v0.35.57@sha256:625f40b5fb271a4baca55054c8066f9baa81cc037a90999e857ea2a595d3dc55
           imagePullPolicy: IfNotPresent
           env:
+            # vLLM has no auth; the code skips the LLM when this is empty, so it gets a placeholder.
             - name: LITELLM_API_KEY
-              valueFrom:
-                secretKeyRef:
-                  name: deal-scout-secrets
-                  key: LITELLM_API_KEY
+              value: no-key
             - name: DATA_DIR
               value: /data
             # All-in $/kWh from the Consumers Energy bill (non-summer); drives every power-cost figure.
@@ -51,7 +49,7 @@ spec:
             # Pin both values: the digest call is best-effort and silently falls
             # back to facts-only prose when a backend or model id is stale.
             - name: DIGEST_LLM_URL
-              value: http://litellm-service.litellm.svc.cluster.local:4000/v1/chat/completions
+              value: http://vllm-service.vllm.svc.cluster.local:8080/v1/chat/completions
             # deal-scout's local_model() accepts only inkling* and qwen* names.
             - name: DIGEST_LLM_MODEL
               value: qwen4-35b-a3b
