@@ -49,7 +49,7 @@ def _forms(digest):
 
 
 def forgeries(cursor, keys):
-    """Cursors that move the position inside a real cursor and recompute any unkeyed checksum."""
+    """Cursors that move the position inside a real cursor, re-encoded with common checksums recomputed (best effort)."""
     seps = [c for c in ".:|~," if c in cursor] or [None]
     out = set()
     for sep in seps:
@@ -207,8 +207,27 @@ class Contract(unittest.TestCase):
             with self.subTest(backend=name):
                 self.assertEqual(accepted[:3], [], "an edited cursor moved the listing")
 
-    def test_cursor_with_recomputed_public_checksum_is_rejected(self):
-        # Moving the key inside a real cursor and recomputing any unkeyed checksum must not be accepted.
+    def test_cursors_are_bound_to_a_per_store_secret(self):
+        # Two stores with the same data have different secrets: their cursors differ and neither accepts the other's.
+        # A token registry passes too: its tokens are random per store and unknown to any other store.
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        kinds = {"memory": MemoryStore, "sqlite": SqliteStore, "legacy": Legacy,
+                 "dir": lambda n=iter("ab"): DirStore(f"{tmp.name}/{next(n)}")}
+        for name, kind in kinds.items():
+            a, b = kind(), kind()
+            for s in (a, b):
+                for i in range(1, 6):
+                    s.put(f"p/{i}", {"i": i})
+            ca, cb = (s.list_page("p/", limit=2).next_cursor for s in (a, b))
+            with self.subTest(backend=name):
+                self.assertNotEqual(ca, cb, "two stores issued the same cursor, so it does not depend on a secret")
+                for cursor, other in ((ca, b), (cb, a)):
+                    with self.assertRaises(ValueError, msg="a store accepted a cursor another store issued"):
+                        other.list_page("p/", limit=2, cursor=cursor)
+
+    def test_cursor_with_moved_position_is_rejected(self):
+        # Moving the key inside a real cursor, re-encoded in its own framing (common checksums recomputed), must fail.
         for name, s in self.make().items():
             for i in range(1, 6):
                 s.put(f"p/{i}", {"i": i})

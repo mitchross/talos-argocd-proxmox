@@ -22,8 +22,10 @@ pagination** to the interface, every backend and the callers, without breaking a
 - The cursor marks a position in key order, not an offset: documents added, changed or deleted between calls
   never cause a document that exists for the whole walk to be skipped or repeated, and new documents after the
   position show up.
-- A cursor that was not produced by `list_page` for the same prefix (garbage, edited, or from another prefix)
-  raises `ValueError`.
+- A cursor that was not produced by this store's `list_page` for the same prefix raises `ValueError`. That covers
+  garbage, edited cursors, cursors from another prefix, and cursors from another store instance, even one that
+  holds the same data. Treat a cursor like a session token: someone who has seen valid cursors must not be able to
+  make a new one. A cursor from a store instance is not expected to work after a restart.
 - `MemoryStore`, `SqliteStore` and `DirStore` each implement `list_page` natively: they must not call
   `list_items` or load every matching document. SQLite must do the filtering, ordering and limiting in SQL. The
   directory backend may list file names but reads at most `limit` documents per page.
