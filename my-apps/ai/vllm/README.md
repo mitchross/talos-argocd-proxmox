@@ -133,6 +133,63 @@ aliases and `pi-classifier`) at `openai/qwen4-35b-a3b` in the same PR; the picke
 Rollback is reverting that PR, client hooks included; Inkling's image, weights and compile cache stay on the node.
 At cutover, refresh the Pi hook on every workstation and `/reload` Pi: a cached copy still sends Inkling's `minimal`/`medium`.
 
+## MTP-only checkpoint refresh (experimental, not deployed)
+
+Qwen's [December 7 MTP update](https://huggingface.co/Qwen/Qwen4-35B-A3B/commit/e45bb9529f2e6c3f4c2c91984926a3e1619f296d)
+changes the draft module, not the main model according to Qwen. The active Tech2wild
+checkpoint still pins the original quantized weights. Changing the speculative token
+count does not install updated MTP weights.
+
+Prefer an immutable, verified Tech2wild refresh if the maintainer publishes one.
+Otherwise, the offline candidate builder below reuses the original quantizer for
+the new BF16 MTP experts. It preserves the existing W4A16 backbone and FP8 Engram
+table and verifies every non-MTP tensor in rewritten shards.
+
+Prerequisites: a verified copy of the existing checkpoint on a scratch machine,
+Python with torch, safetensors and huggingface_hub, network access to Hugging Face,
+and enough disk for a second 46 GB checkpoint plus the source shards. Do not run
+this against the serving NVMe directory as the output. CPU is the default; do not
+allocate either production GPU while vLLM owns both cards. Obtain
+`quant/quantize_w4a16.py` from the
+[original quantizer repository](https://github.com/tonyd2wild/Qwen4-35B-A3B-RTX3090).
+The builder checks its exact Git blob before importing it.
+
+Run from the repository root with scratch paths:
+
+```bash
+python my-apps/ai/vllm/scripts/build_qwen4_mtp_candidate.py \
+  --base /scratch/original-qwen4 \
+  --manifest my-apps/ai/vllm/models/tech2wild-qwen4-35b-a3b-w4a16/model-manifest.json \
+  --quantizer /scratch/quantize_w4a16.py \
+  --out /scratch/qwen4-mtp-1207
+```
+
+Expect a verified candidate and `mtp-candidate-report.json`, containing the source
+revision, source SHA-256 hashes, changed tensor names and output file hashes.
+Stop on any mismatch. An interrupted output directory is not a valid checkpoint.
+The report is not a serving manifest; review it before publishing an immutable
+checkpoint revision and generating a separate pinned model manifest. Do not
+overwrite the baseline or reuse its cache directory.
+
+Qualification, in an owner-approved GPU window:
+
+1. Capture the stock MTP=1 baseline on the existing image and checkpoint.
+2. Stage the verified candidate under a separate immutable model directory.
+3. Keep the image, TP2, BF16 KV, 262144 context, eight slots, 200 W/card,
+   prefix caching, sampling, output ceiling and MTP=1 unchanged.
+4. Compare old and new MTP=1 with identical Pi and background prompts at
+   concurrency 1/2/4/8. Record TTFT, output throughput, draft acceptance,
+   completion quality, errors, power and warm-cache behavior.
+5. On the candidate only, compare MTP=0/1/2/3. Recheck greedy cold/warm
+   answers, tool calls, vision and long context. Do not assume higher draft
+   counts improve SM86 throughput.
+6. Revert the picker change if correctness or shared-service performance
+   regresses. Keep the old checkpoint and compile cache available.
+
+The recurrent v2.2 experiment is separate. Match context, speculation, compile
+settings and seeds across stock, T=1 and T=3; do not combine a draft update
+with a recurrence change in the same comparison.
+
 ## Looped Qwen4 (test only, off)
 
 This is route B′ from #4219. The two test model entries are off. The picker separately controls staging hooks; staging alone does not activate a recurrent model:
