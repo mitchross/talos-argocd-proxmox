@@ -48,8 +48,6 @@ def substitute(expr, rate):
 def engine_of(uid, expr):
     if uid in ("vllm-inference", "strata-inference"):
         return uid.split("-")[0]
-    if "litellm_" in expr:
-        return "gateway"
     pinned = [ns for ns in gen.ENGINES if f'namespace="{ns}"' in expr]
     return pinned[0] if len(pinned) == 1 else "both"
 

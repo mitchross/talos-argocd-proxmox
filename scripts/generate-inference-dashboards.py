@@ -27,7 +27,6 @@ STATUS_PARKED, STATUS_DOWN, STATUS_SERVING, STATUS_WAIT, STATUS_ABSENT = 0, 1, 2
 LINKS = [
     ("vLLM Inference", "/d/vllm-inference"),
     ("GPU Overview", "/d/gpu-overview"),
-    ("AI Gateway and Analytics", "/d/ai-gateway-analytics"),
 ]
 
 
@@ -469,7 +468,7 @@ def strata_board():
               no_value="Engine not running"), 3, 4),
         (stat("Requests waiting", [target(f"sum by ({by}) (vllm:num_requests_waiting{s()})", expect="live")],
               no_value="Engine not running", steps=(("green", None), ("orange", 1)),
-              desc="Queued for the engine or a batch slot. LiteLLM caps the gateway at the slot count."), 3, 4),
+              desc="Queued for the engine or a batch slot."), 3, 4),
         (stat("Live decode speed", [target(f"max by ({by}) (strata:live_tok_s{s()}) and on ({by}) ({generating})",
                                            expect="optional")],
               unit="tok/s", decimals=1, no_value="Not generating",
@@ -627,10 +626,8 @@ def overview_board():
         "Engine details: **vLLM Inference**, **Strata Inference**.\n\n"
         "**Comparisons are history, not a benchmark:** each row is whatever that engine served in the range, "
         "with a different model, quantization, prompts and load. Strata's TTFT starts after its queue; vLLM's "
-        "includes it. Controlled runs: `benchmarks/ai-realworld-load/`.\n\n"
-        "**The gateway is separate.** Apps call LiteLLM; when the local engine is full or fails, LiteLLM can "
-        "send the request to a paid cloud model, which never reaches these engines. The last row counts only "
-        "what LiteLLM itself reports; details on **AI Gateway and Analytics**.")
+        "includes it. Controlled runs: `benchmarks/ai-realworld-load/`. GPU cards and the pods holding them: "
+        "**GPU Overview** (`/d/gpu-overview`).")
     hist_cols = {}
     hist_targets = [
         target(f"sum by ({BY}) (increase(vllm:request_success_total{o()}[$__range]))"),
@@ -737,28 +734,11 @@ def overview_board():
         (timeseries("GPU memory used, both cards", [target(
             'sum by (exported_namespace) (DCGM_FI_DEV_FB_USED{exported_namespace=~"vllm|strata"}) * 1024 * 1024',
             "{{exported_namespace}}", expect="live")], "bytes", no_value="No engine holds a GPU"), 8, 8),
-        row("Gateway context (LiteLLM, not the engines)"),
-        (table("LiteLLM fallbacks to another model (range)", [target(
-            "sum by (requested_model, fallback_model, exception_status) "
-            "(increase(litellm_deployment_successful_fallbacks_total[$__range])) > 0", expect="optional")],
-            {"A": ("Fallbacks", "short", 0)}, no_value="No fallbacks in range",
-            desc="LiteLLM's successful fallbacks: the first model failed (status shown; 429 = its parallel limit) "
-                 "and another model answered. Those requests did not run on a local engine."), 12, 6),
-        (text("**Where the other traffic went:** spend and which backend answered are on **AI Gateway and "
-              "Analytics** (`/d/ai-gateway-analytics`); per-request traces in Langfuse. GPU cards and the pods "
-              "holding them: **GPU Overview** (`/d/gpu-overview`)."), 12, 6),
     ]
-    # the fallback table keys on its own labels, not namespace/model
-    fallback = panels[-2][0]
-    fallback["transformations"][1]["options"]["indexByName"] = {
-        "requested_model": 0, "fallback_model": 1, "exception_status": 2, "Value #A": 3}
-    fallback["transformations"][1]["options"]["renameByName"] = {
-        "requested_model": "Requested", "fallback_model": "Answered by", "exception_status": "First error",
-        "Value #A": "Fallbacks"}
     return dashboard(
         OVERVIEW_UID, "Local LLM Engines",
         "vLLM and Strata side by side, always split by engine and model: state, speed, latency, caches, GPUs, "
-        "range history, and LiteLLM fallbacks as gateway context.",
+        "and range history.",
         ["ai", "vllm", "strata", "llm"], layout(panels), "now-7d", refresh="1m")
 
 

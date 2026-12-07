@@ -185,31 +185,7 @@ class DeclaredPolicyTests(unittest.TestCase):
         self.assertEqual(settings['defaultModel'], 'inkling-2-mini')
         self.assertEqual(settings['defaultThinkingLevel'], 'high')
         self.assertEqual(settings['modelThinkingLevels']['vanillax-vllm/inkling-2-mini'], 'high')
-        self.assertEqual(settings['modelThinkingLevels']['vanillax-openrouter/deepseek-flash'], 'high')
         self.assertIn('alias pi-inkling-only="pi --model $LOCAL --thinking high --models $LOCAL"', doc)
-        self.assertIn('alias pi-withflash="pi --model $AUTO --thinking medium --models $AUTO"', doc)
-
-    def test_classifier_reasons_low_and_hard_tiers_pin_high(self):
-        config = yaml.safe_load((ROOT / 'my-apps/ai/litellm/config.yaml').read_text())
-        routes = {route['model_name']: route['litellm_params'] for route in config['model_list']}
-        classifier = routes['pi-classifier']
-        self.assertEqual(classifier['model'], 'openai/qwen4-35b-a3b')
-        self.assertEqual(classifier['temperature'], 0)
-        # Reasoning shares max_tokens: on Inkling 64 tokens returned no verdict at all, live.
-        self.assertGreaterEqual(classifier['max_tokens'], 1024)
-        self.assertEqual(classifier['extra_body']['chat_template_kwargs'], {'reasoning_effort': 'low'})
-        for name in ('qwen4-35b-a3b', 'qwen4-35b-a3b-auto', 'inkling-2-mini', 'inkling-2-mini-auto', 'qwen3.8-27b-auto'):
-            local = routes[name]
-            self.assertNotIn('reasoning_effort', local)
-            self.assertNotIn('extra_body', local)
-            for qwen_only in ('top_k', 'presence_penalty', 'repetition_penalty', 'enable_thinking'):
-                self.assertNotIn(qwen_only, local)
-        tiers = routes['pi-auto']['complexity_router_config']['tier_model_configs']
-        # The template ignores top-level reasoning_effort; only chat_template_kwargs reaches it.
-        for tier in ('COMPLEX', 'REASONING'):
-            params = tiers[tier][0]['litellm_params']
-            self.assertNotIn('reasoning_effort', params)
-            self.assertEqual(params['extra_body'], {'chat_template_kwargs': {'reasoning_effort': 'high'}})
 
 
 if __name__ == '__main__':

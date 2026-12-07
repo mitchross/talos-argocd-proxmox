@@ -24,17 +24,6 @@
   },
   "links": [
     {
-      "title": "AI Gateway and Analytics",
-      "type": "link",
-      "url": "/d/ai-gateway-analytics",
-      "icon": "dashboard",
-      "targetBlank": false,
-      "keepTime": true,
-      "includeVars": false,
-      "asDropdown": false,
-      "tags": []
-    },
-    {
       "title": "GPU Overview",
       "type": "link",
       "url": "/d/gpu-overview",

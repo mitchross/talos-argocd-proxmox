@@ -75,7 +75,7 @@ def served_names(args):
     return args[start:end]
 
 
-# The old LiteLLM route names; vLLM serves them so clients can call it directly.
+# Old client model names; vLLM serves them all so clients keep working.
 SERVED_NAMES = {'qwen4-35b-a3b', 'qwen4-35b-a3b-local', 'qwen4-35b-a3b-auto',
                 'inkling-2-mini', 'inkling-2-mini-local', 'inkling-2-mini-auto',
                 'qwen3.8-27b', 'qwen3.8-27b-local', 'qwen3.8-27b-auto'}
@@ -177,26 +177,10 @@ class Qwen4PrestageTests(unittest.TestCase):
                 with self.subTest(f'{name}/{key[1]}'):
                     self.assertLessEqual(wave[key], hook_wave)
 
-    def test_litellm_routes_match_the_active_component_and_local_never_falls_back(self):
-        config = yaml.safe_load((APP.parent / 'litellm/config.yaml').read_text())
+    def test_active_component_keeps_eight_slots_and_the_full_context(self):
         args = replaced(active_component(), '/spec/template/spec/containers/0/args')
-        for name in ('qwen4-35b-a3b', 'qwen4-35b-a3b-local', 'qwen4-35b-a3b-auto',
-                     'inkling-2-mini', 'inkling-2-mini-local', 'inkling-2-mini-auto'):
-            route = next(m for m in config['model_list'] if m['model_name'] == name)['litellm_params']
-            self.assertEqual(route['model'], 'openai/' + args[args.index('--served-model-name') + 1])
-            self.assertEqual(route['api_base'], 'http://vllm-service.vllm.svc.cluster.local:8080/v1')
-            self.assertEqual(route['max_parallel_requests'], int(args[args.index('--max-num-seqs') + 1]))
-            self.assertNotIn('extra_body', route)  # Qwen's enable_thinking/samplers do not apply
-        # Aliases and helpers (qwen3.8-27b*, pi-classifier) must follow the swap too, or they 404.
-        served = 'openai/' + args[args.index('--served-model-name') + 1]
-        for m in config['model_list']:
-            if m['litellm_params'].get('api_base', '').startswith('http://vllm-service.vllm.'):
-                with self.subTest(m['model_name']):
-                    self.assertEqual(m['litellm_params']['model'], served)
-        settings = config['router_settings']
-        for rule in settings['fallbacks'] + settings['context_window_fallbacks']:
-            self.assertNotIn('qwen4-35b-a3b-local', rule)
-            self.assertNotIn('inkling-2-mini-local', rule)
+        self.assertEqual(args[args.index('--max-num-seqs') + 1], '8')
+        self.assertEqual(args[args.index('--max-model-len') + 1], '262144')
 
     def test_other_models_compile_caches_are_left_alone(self):
         for component_dir, prefix in ((INKLING, 'inkling'), (QWEN4, 'qwen4')):

@@ -58,17 +58,6 @@
   },
   "links": [
     {
-      "title": "AI Gateway and Analytics",
-      "type": "link",
-      "url": "/d/ai-gateway-analytics",
-      "icon": "dashboard",
-      "targetBlank": false,
-      "keepTime": true,
-      "includeVars": false,
-      "asDropdown": false,
-      "tags": []
-    },
-    {
       "title": "vLLM Inference",
       "type": "link",
       "url": "/d/vllm-inference",
@@ -671,7 +660,7 @@
       "id": 12,
       "type": "piechart",
       "title": "Calls by provider",
-      "description": "anthropic and openai-codex are direct; litellm is the in-cluster gateway; custom is vLLM called directly.",
+      "description": "anthropic and openai-codex are direct; custom, homelab-vllm and litellm (a legacy name) are vLLM called directly.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"

@@ -37,7 +37,7 @@ def _chat_completion(server_url, model, messages, temperature, max_tokens):
         "chat_template_kwargs": {"reasoning_effort": "low"},
     }
 
-    # Saved workflows may still carry a retired backend or the LiteLLM gateway URL.
+    # Saved workflows may still carry a retired backend URL.
     legacy = {"http://llama-cpp-service.llama-cpp.svc.cluster.local:8080", "http://litellm-service.litellm.svc.cluster.local:4000"}
     server_url = server_url.rstrip("/")
     if server_url in legacy:

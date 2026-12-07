@@ -104,7 +104,7 @@ class EngineIsolation(unittest.TestCase):
                         # label-less only for single-namespace state codes
                         self.assertNotIn("=~\"vllm|strata\"", expr, where)
                         self.assertTrue(re.search(r'namespace="(vllm|strata)"', expr), where)
-                if "litellm_" not in expr and spans_both:
+                if spans_both:
                     self.assertTrue(re.search(r"by \([^)]*namespace", expr), name + panel["title"])
 
     def test_model_variable_is_engine_scoped(self):
@@ -245,7 +245,7 @@ class Navigation(unittest.TestCase):
                 self.assertIn(uid, uids, f"{path.name} links /d/{uid}")
 
     def test_neighbouring_ai_boards_reach_vllm_inference(self):
-        for name in ("gpu-overview.json", "ai-gateway-analytics.json", "hermes-ai-split.json"):
+        for name in ("gpu-overview.json", "hermes-ai-split.json"):
             links = {l["url"] for l in json.loads((AI / name).read_text())["links"]}
             self.assertIn("/d/vllm-inference", links, name)
 

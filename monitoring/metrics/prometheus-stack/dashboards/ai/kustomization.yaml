@@ -7,9 +7,6 @@ generatorOptions:
   annotations:
     grafana_folder: "AI"
 configMapGenerator:
-  - name: ai-gateway-analytics-dashboard
-    files:
-      - ai-gateway-analytics.json
   - name: gpu-overview-dashboard
     files:
       - gpu-overview.json

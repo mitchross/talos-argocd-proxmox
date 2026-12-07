@@ -110,7 +110,7 @@ Track your progress:
 - [ ] 4. That message shows in Grafana and Langfuse
 - [ ] 5. One easy and one hard request go to different models
 - [ ] 6. Pi answers, and Hermes's Status page shows the gateway running
-- [ ] 7. You check `/d/ai-gateway-analytics` (Pi Auto-Routing row) once a week
+- [ ] 7. You check `/d/vllm-inference` once a week
 
 ### 1. Run the model
 
@@ -160,13 +160,13 @@ Grafana dashboards. Do this before step 5, so the first paid request is visible.
 
 | Question | Tool |
 |---|---|
-| How many requests? How fast? Any errors? | Grafana `/d/ai-gateway-analytics` |
+| How many requests? How fast? Any errors? | Grafana `/d/vllm-inference` |
 | Is the model server busy? | Grafana `/d/vllm-inference` |
 | Are the cards hot or at full power? | Grafana `/d/gpu-overview` |
 | What did one request say, and why did it go where it did? | Langfuse |
 
 The step is done when the step 3 chat message appears in Grafana and as a trace
-in Langfuse. For details, see [AI gateway and analytics](ai-observability.md).
+in Langfuse. For details, see [AI observability](ai-observability.md).
 
 ### 5. Add the cloud model and the router
 
@@ -177,8 +177,7 @@ pinned to high effort. The cloud model stays defined but unused; to use it, poin
 the hard tiers or the fallbacks at it. For how it decides, see
 [model catalog § The router](model-catalog.md#the-router).
 
-The step is done when the [two-request check](ai-observability.md#check-pi-auto-routing)
-shows two local answers, and the Pi Auto-Routing row on Grafana `/d/ai-gateway-analytics` shows the turns.
+The step is done when one easy and one hard request both answer from the local model.
 
 !!! warning "Cloud prompts leave the lab"
     If a tier or fallback points at the cloud model, one conversation can move
@@ -206,7 +205,7 @@ Setup guides: [Pi](pi-agent-local-dev.md#pi-in-five-minutes), [Hermes in the clu
 
 | Task | Where |
 |---|---|
-| Check the local/paid split and spend weekly | Grafana `/d/ai-gateway-analytics` (Pi Auto-Routing row) |
+| Check traffic, speed and queue weekly | Grafana `/d/vllm-inference` |
 | Find why a request went to the cloud | Langfuse, `routing_decision.cause` |
 | Change models, router tiers or limits | PR to `litellm/config.yaml` |
 | Tune context and speed | [Context and speed on RTX 3090s](3090-llm-optimization.md) |
