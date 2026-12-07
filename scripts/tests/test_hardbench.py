@@ -104,6 +104,7 @@ class Fake:
                     self.wfile.write(b'data: ' + json.dumps(obj).encode() + b'\n\n')
                     self.wfile.flush()
 
+                time.sleep(0.01)  # a measurable prefill, so ttft never rounds to 0 and nulls prefill_tps
                 chunk({'choices': [{'delta': {'reasoning_content': 'thinking about it'}}]})
                 time.sleep(0.02)
                 parts = [reply[i:i + 200] for i in range(0, len(reply), 200)]
