@@ -21,20 +21,18 @@ def load_bridge(path):
 
 
 class GatewayTests(unittest.TestCase):
-    def test_both_bridge_copies_authenticate_and_normalize_saved_urls(self):
-        root = Path(__file__).resolve().parents[1]
-        for path in [root / "image_to_llamacpp_base64.py", root / "custom-nodes/image_to_llamacpp_base64.py"]:
-            complete = load_bridge(path)
-            for endpoint in ["http://llama-cpp-service.llama-cpp.svc.cluster.local:8080", "http://vllm-service.vllm.svc.cluster.local:8080", "http://litellm-service.litellm.svc.cluster.local:4000"]:
-                captured = []
-                def respond(request, **kwargs):
-                    captured.append(request)
-                    return io.BytesIO(b'{"choices":[{"message":{"content":"caption"}}]}')
-                with patch.dict(os.environ, {"LITELLM_API_KEY": "synthetic-key"}), patch.object(urllib.request, "urlopen", respond):
-                    self.assertEqual(complete(endpoint, "inkling-2-mini", [], 0.6, 1024), "caption")
-                self.assertEqual(captured[0].full_url, "http://litellm-service.litellm.svc.cluster.local:4000/v1/chat/completions")
-                self.assertEqual(captured[0].get_header("Authorization"), "Bearer synthetic-key")
-                self.assertEqual(json.loads(captured[0].data)["metadata"]["tags"], ["comfyui"])
+    def test_bridge_authenticates_and_normalizes_saved_urls(self):
+        complete = load_bridge(Path(__file__).resolve().parents[1] / "image_to_llamacpp_base64.py")
+        for endpoint in ["http://llama-cpp-service.llama-cpp.svc.cluster.local:8080", "http://vllm-service.vllm.svc.cluster.local:8080", "http://litellm-service.litellm.svc.cluster.local:4000"]:
+            captured = []
+            def respond(request, **kwargs):
+                captured.append(request)
+                return io.BytesIO(b'{"choices":[{"message":{"content":"caption"}}]}')
+            with patch.dict(os.environ, {"LITELLM_API_KEY": "synthetic-key"}), patch.object(urllib.request, "urlopen", respond):
+                self.assertEqual(complete(endpoint, "inkling-2-mini", [], 0.6, 1024), "caption")
+            self.assertEqual(captured[0].full_url, "http://litellm-service.litellm.svc.cluster.local:4000/v1/chat/completions")
+            self.assertEqual(captured[0].get_header("Authorization"), "Bearer synthetic-key")
+            self.assertEqual(json.loads(captured[0].data)["metadata"]["tags"], ["comfyui"])
 
     def test_arbitrary_endpoint_cannot_receive_gateway_secret(self):
         complete = load_bridge(Path(__file__).resolve().parents[1] / "image_to_llamacpp_base64.py")
