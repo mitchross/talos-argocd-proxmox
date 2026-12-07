@@ -4,7 +4,7 @@ kind: Kustomization
 namespace: external-dns
 
 resources:
-  - ns.yaml
+  - namespace.yaml
   - cloudflare-external-secret.yaml
   - technitium-external-secret.yaml
   - technitium-egress-policy.yaml

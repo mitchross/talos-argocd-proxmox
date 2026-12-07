@@ -6,6 +6,6 @@ resources:
   - deployment.yaml
   - service.yaml
   - httproute.yaml
-  - ns.yaml
+  - namespace.yaml
 
 namespace: it-tools

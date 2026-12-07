@@ -4,7 +4,7 @@ kind: Kustomization
 namespace: redlib
 
 resources:
-  - ns.yaml
+  - namespace.yaml
   - httproute.yaml
   - app/deployment.yaml
   - app/service.yaml

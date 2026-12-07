@@ -4,7 +4,7 @@ kind: Kustomization
 namespace: tartarust
 
 resources:
-  - ns.yaml
+  - namespace.yaml
   - rbac.yaml
   - externalsecret.yaml
   - pushsecret.yaml

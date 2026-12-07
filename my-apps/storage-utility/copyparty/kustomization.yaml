@@ -4,11 +4,11 @@ namespace: copyparty
 
 resources:
   - vpa.yaml
-  - ns.yaml
+  - namespace.yaml
   - externalsecret.yaml
   - data-pvc.yaml
   - deployment.yaml
-  - svc.yaml
+  - service.yaml
   - httproute.yaml
   - kopiur/copyparty-data.yaml
 

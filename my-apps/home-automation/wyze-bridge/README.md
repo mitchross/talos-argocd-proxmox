@@ -11,7 +11,7 @@ It refreshes that session independently, so developer API login failures do not 
 
 ## Configuration
 
-- [ExternalSecret](external-secret.yaml) retains the existing Bridge credentials and Kubernetes Secret keys.
+- [ExternalSecret](externalsecret.yaml) retains the existing Bridge credentials and Kubernetes Secret keys.
   [Web session Secret](web-session-secret.yaml) reads the concealed `WEB_SESSION` field from `homelab-prod/wyze-bridge`.
   The receiver mounts only this seed Secret; Wyze Bridge does not receive it.
   The seed ExternalSecret is not deployed, because enrollment has not written `WEB_SESSION` yet.
