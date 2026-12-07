@@ -5,7 +5,7 @@ on:
     paths:
       - '.github/workflows/frigate-go2rtc-image.yml'
       - 'my-apps/home-automation/frigate/go2rtc-image/**'
-      - 'my-apps/home-automation/frigate/deployment.yaml'
+      - 'my-apps/home-automation/frigate/app/deployment.yaml'
   push:
     branches: [main]
     paths:
@@ -42,7 +42,7 @@ jobs:
           set -euo pipefail
           tag="$(cat "$CONTEXT/VERSION")"
           [[ "$tag" =~ ^(nest|b101)-[a-f0-9]{7}-v[0-9]+$ ]]
-          grep -Fq "image: $IMAGE:$tag" my-apps/home-automation/frigate/deployment.yaml
+          grep -Fq "image: $IMAGE:$tag" my-apps/home-automation/frigate/app/deployment.yaml
           if [[ -n "$BASE_SHA" ]] && git cat-file -e "$BASE_SHA:$CONTEXT/VERSION" 2>/dev/null; then
             old_tag="$(git show "$BASE_SHA:$CONTEXT/VERSION")"
             if ! git diff --quiet "$BASE_SHA" HEAD -- "$CONTEXT/Dockerfile"; then
