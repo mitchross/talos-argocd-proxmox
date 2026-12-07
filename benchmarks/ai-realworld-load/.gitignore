@@ -1,3 +1,5 @@
 runs/
 .current-run
 __pycache__/
+# hardbench task inputs are data, not logs
+!workloads/hardbench/tasks/**/*.log

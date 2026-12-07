@@ -1,0 +1,135 @@
+14:30:02.000 ln-3004 billing-6d9f-abc12 WARN  config: unknown key ignored: database.reconnect.retry_backof (did you mean retry_backoff?)
+14:30:02.500 ln-3005 billing-6d9f-abc12 INFO  db connected pg-0.pg.data.svc:5432 session_attrs=any
+14:30:03.000 ln-3007 billing-6d9f-abc12 ERROR cache: dial redis.data.svc:6379: connection refused (cache.required=false, continuing without cache)
+14:30:03.000 ln-3010 billing-6d9f-def34 WARN  config: unknown key ignored: database.reconnect.retry_backof (did you mean retry_backoff?)
+14:30:03.500 ln-3014 billing-6d9f-def34 INFO  db connected pg-0.pg.data.svc:5432 session_attrs=any
+14:30:04.000 ln-3016 billing-6d9f-def34 ERROR cache: dial redis.data.svc:6379: connection refused (cache.required=false, continuing without cache)
+14:30:04.000 ln-3019 billing-6d9f-gh567 WARN  config: unknown key ignored: database.reconnect.retry_backof (did you mean retry_backoff?)
+14:30:04.500 ln-3023 billing-6d9f-gh567 INFO  db connected pg-0.pg.data.svc:5432 session_attrs=any
+14:30:05.000 ln-3024 billing-6d9f-gh567 ERROR cache: dial redis.data.svc:6379: connection refused (cache.required=false, continuing without cache)
+14:30:08.369 ln-3025 billing-6d9f-abc12 INFO  GET /health status=200 dur=110ms
+14:30:14.320 ln-3029 billing-6d9f-def34 INFO  GET /invoices/40071 status=200 dur=51ms
+14:30:23.251 ln-3031 billing-6d9f-abc12 INFO  POST /invoices status=201 dur=95ms
+14:30:29.875 ln-3032 billing-6d9f-abc12 INFO  POST /payments/capture status=201 dur=81ms
+14:30:32.165 ln-3035 billing-6d9f-def34 INFO  GET /invoices/45928 status=200 dur=101ms
+14:30:40.000 ln-3038 pg-1               WARN  replication lag 4.2s behind primary (wal receiver catching up)
+14:30:44.525 ln-3041 billing-6d9f-abc12 INFO  GET /invoices/46717 status=200 dur=54ms
+14:30:47.680 ln-3045 billing-6d9f-def34 INFO  GET /health status=200 dur=110ms
+14:30:50.641 ln-3048 billing-6d9f-abc12 INFO  POST /invoices status=201 dur=44ms
+14:30:53.023 ln-3052 billing-6d9f-def34 INFO  GET /invoices/41803 status=200 dur=31ms
+14:30:56.798 ln-3055 billing-6d9f-abc12 INFO  POST /payments/capture status=201 dur=56ms
+14:31:02.172 ln-3058 billing-6d9f-gh567 INFO  GET /invoices/47967 status=200 dur=101ms
+14:31:05.749 ln-3061 billing-6d9f-abc12 INFO  GET /invoices/46029 status=200 dur=21ms
+14:31:10.000 ln-3064 pg-1               INFO  replication lag 0.1s
+14:31:14.762 ln-3068 billing-6d9f-gh567 INFO  POST /invoices status=201 dur=114ms
+14:31:17.064 ln-3070 billing-6d9f-abc12 INFO  GET /invoices/47789 status=200 dur=63ms
+14:31:23.553 ln-3072 billing-6d9f-abc12 INFO  POST /invoices status=201 dur=13ms
+14:31:29.706 ln-3076 billing-6d9f-def34 INFO  GET /health status=200 dur=5ms
+14:31:32.954 ln-3078 billing-6d9f-gh567 INFO  POST /payments/capture status=201 dur=114ms
+14:31:35.000 ln-3079 renderer           ERROR font cache rebuild failed: /var/cache/fonts read-only file system; using fallback fonts
+14:31:35.253 ln-3080 billing-6d9f-gh567 INFO  GET /invoices/40264 status=200 dur=77ms
+14:31:41.195 ln-3083 billing-6d9f-def34 INFO  POST /payments/capture status=201 dur=54ms
+14:31:50.320 ln-3087 billing-6d9f-gh567 INFO  POST /invoices status=201 dur=13ms
+14:31:53.039 ln-3088 billing-6d9f-def34 INFO  POST /invoices status=201 dur=69ms
+14:31:59.806 ln-3090 billing-6d9f-abc12 INFO  GET /invoices/40872 status=200 dur=67ms
+14:32:05.341 ln-3092 billing-6d9f-gh567 INFO  GET /invoices/49513 status=200 dur=111ms
+14:32:08.117 ln-3096 billing-6d9f-gh567 INFO  GET /health status=200 dur=72ms
+14:32:11.309 ln-3099 billing-6d9f-gh567 INFO  POST /invoices status=201 dur=18ms
+14:32:20.007 ln-3100 billing-6d9f-def34 INFO  POST /payments/capture status=201 dur=78ms
+14:32:23.896 ln-3101 billing-6d9f-def34 INFO  GET /invoices/43456 status=200 dur=101ms
+14:32:26.852 ln-3103 billing-6d9f-abc12 INFO  POST /payments/capture status=201 dur=10ms
+14:32:32.876 ln-3106 billing-6d9f-abc12 INFO  POST /payments/capture status=201 dur=34ms
+14:32:35.388 ln-3109 billing-6d9f-def34 INFO  GET /health status=200 dur=86ms
+14:32:41.732 ln-3110 billing-6d9f-abc12 INFO  GET /invoices/47521 status=200 dur=97ms
+14:32:44.969 ln-3112 billing-6d9f-def34 INFO  POST /invoices status=201 dur=92ms
+14:32:53.235 ln-3114 billing-6d9f-def34 INFO  GET /invoices/41430 status=200 dur=59ms
+14:32:56.677 ln-3115 billing-6d9f-def34 INFO  POST /payments/capture status=201 dur=95ms
+14:32:59.106 ln-3116 billing-6d9f-gh567 INFO  GET /invoices/43314 status=200 dur=97ms
+14:33:02.149 ln-3117 billing-6d9f-abc12 INFO  POST /payments/capture status=201 dur=99ms
+14:33:05.594 ln-3119 billing-6d9f-gh567 INFO  POST /payments/capture status=201 dur=23ms
+14:33:11.748 ln-3123 billing-6d9f-gh567 INFO  POST /payments/capture status=201 dur=32ms
+14:33:14.302 ln-3126 billing-6d9f-def34 INFO  GET /health status=200 dur=48ms
+14:33:20.910 ln-3127 billing-6d9f-abc12 INFO  GET /invoices/42388 status=200 dur=38ms
+14:33:26.841 ln-3131 billing-6d9f-gh567 INFO  GET /health status=200 dur=50ms
+14:33:29.184 ln-3132 billing-6d9f-def34 INFO  POST /invoices status=201 dur=108ms
+14:33:35.340 ln-3136 billing-6d9f-abc12 INFO  POST /payments/capture status=201 dur=29ms
+14:33:38.021 ln-3140 billing-6d9f-gh567 INFO  GET /invoices/49261 status=200 dur=51ms
+14:33:44.006 ln-3144 billing-6d9f-gh567 INFO  POST /invoices status=201 dur=62ms
+14:33:47.416 ln-3147 billing-6d9f-gh567 INFO  GET /health status=200 dur=17ms
+14:33:50.836 ln-3151 billing-6d9f-def34 INFO  POST /invoices status=201 dur=8ms
+14:33:56.092 ln-3152 billing-6d9f-def34 INFO  POST /payments/capture status=201 dur=105ms
+14:34:02.265 ln-3156 billing-6d9f-def34 INFO  GET /health status=200 dur=80ms
+14:34:17.970 ln-3158 billing-6d9f-def34 INFO  POST /payments/capture status=201 dur=65ms
+14:34:23.217 ln-3162 billing-6d9f-def34 INFO  POST /payments/capture status=201 dur=112ms
+14:34:29.970 ln-3164 billing-6d9f-def34 INFO  POST /payments/capture status=201 dur=22ms
+14:34:32.643 ln-3166 billing-6d9f-def34 INFO  POST /payments/capture status=201 dur=75ms
+14:34:38.784 ln-3169 billing-6d9f-def34 INFO  POST /payments/capture status=201 dur=61ms
+14:34:41.792 ln-3170 billing-6d9f-def34 INFO  POST /payments/capture status=201 dur=102ms
+14:34:44.203 ln-3173 billing-6d9f-gh567 INFO  GET /invoices/41580 status=200 dur=49ms
+14:34:53.162 ln-3175 billing-6d9f-gh567 INFO  POST /invoices status=201 dur=111ms
+14:34:56.335 ln-3176 billing-6d9f-abc12 INFO  GET /health status=200 dur=31ms
+14:35:00.000 ln-3179 patroni            WARN  pg-0: health check failed 3 times, starting failover
+14:35:02.000 ln-3181 patroni            INFO  promoted pg-1 to primary (timeline 7); pg-0 demoted, rejoining as standby
+14:35:03.000 ln-3185 pg-0               INFO  restarted as standby following pg-1, read-only
+14:35:04.200 ln-3187 billing-6d9f-def34 WARN  db connection lost: server closed the connection unexpectedly; reconnecting
+14:35:04.800 ln-3189 billing-6d9f-abc12 WARN  db connection lost: server closed the connection unexpectedly; reconnecting
+14:35:04.800 ln-3192 billing-6d9f-def34 INFO  db connected pg-0.pg.data.svc:5432 session_attrs=any
+14:35:05.400 ln-3195 billing-6d9f-abc12 INFO  db connected pg-0.pg.data.svc:5432 session_attrs=any
+14:35:05.500 ln-3197 billing-6d9f-gh567 WARN  db connection lost: server closed the connection unexpectedly; reconnecting
+14:35:06.100 ln-3200 billing-6d9f-gh567 INFO  db connected pg-0.pg.data.svc:5432 session_attrs=any
+14:35:08.192 ln-3202 billing-6d9f-def34 INFO  GET /invoices/49244 status=200 dur=53ms
+14:35:11.132 ln-3203 billing-6d9f-abc12 INFO  GET /health status=200 dur=118ms
+14:35:14.449 ln-3205 billing-6d9f-abc12 INFO  GET /invoices/42061 status=200 dur=92ms
+14:35:17.354 ln-3208 billing-6d9f-def34 INFO  GET /health status=200 dur=88ms
+14:35:20.393 ln-3211 billing-6d9f-def34 ERROR POST /payments/capture status=500 err="cannot execute INSERT in a read-only transaction"
+14:35:26.962 ln-3212 billing-6d9f-gh567 INFO  GET /health status=200 dur=32ms
+14:35:29.520 ln-3213 billing-6d9f-def34 ERROR POST /payments/capture status=500 err="cannot execute INSERT in a read-only transaction"
+14:35:32.080 ln-3214 billing-6d9f-gh567 INFO  GET /invoices/42434 status=200 dur=17ms
+14:35:35.963 ln-3217 billing-6d9f-gh567 ERROR POST /payments/capture status=500 err="cannot execute INSERT in a read-only transaction"
+14:35:38.861 ln-3221 billing-6d9f-abc12 INFO  GET /invoices/44392 status=200 dur=73ms
+14:35:47.947 ln-3225 billing-6d9f-def34 INFO  GET /invoices/47742 status=200 dur=65ms
+14:35:59.249 ln-3229 billing-6d9f-gh567 INFO  GET /invoices/43553 status=200 dur=69ms
+14:36:05.648 ln-3232 billing-6d9f-abc12 INFO  GET /invoices/49826 status=200 dur=58ms
+14:36:11.659 ln-3234 billing-6d9f-abc12 ERROR POST /payments/capture status=500 err="cannot execute INSERT in a read-only transaction"
+14:36:17.272 ln-3235 billing-6d9f-abc12 ERROR POST /invoices status=500 err="cannot execute INSERT in a read-only transaction"
+14:36:26.613 ln-3238 billing-6d9f-abc12 INFO  GET /health status=200 dur=63ms
+14:36:29.884 ln-3240 billing-6d9f-gh567 ERROR POST /payments/capture status=500 err="cannot execute INSERT in a read-only transaction"
+14:36:35.525 ln-3243 billing-6d9f-def34 ERROR POST /payments/capture status=500 err="cannot execute INSERT in a read-only transaction"
+14:36:38.101 ln-3247 billing-6d9f-abc12 INFO  GET /health status=200 dur=6ms
+14:36:41.870 ln-3248 billing-6d9f-def34 INFO  GET /health status=200 dur=118ms
+14:36:44.542 ln-3252 billing-6d9f-gh567 INFO  GET /invoices/42325 status=200 dur=44ms
+14:36:50.917 ln-3255 billing-6d9f-abc12 INFO  GET /invoices/43219 status=200 dur=112ms
+14:36:56.129 ln-3258 billing-6d9f-gh567 INFO  GET /invoices/49028 status=200 dur=10ms
+14:36:59.096 ln-3262 billing-6d9f-def34 INFO  GET /invoices/48037 status=200 dur=91ms
+14:37:05.459 ln-3264 billing-6d9f-gh567 INFO  GET /health status=200 dur=8ms
+14:37:08.762 ln-3268 billing-6d9f-abc12 INFO  GET /invoices/40454 status=200 dur=82ms
+14:37:14.611 ln-3269 billing-6d9f-abc12 INFO  GET /health status=200 dur=45ms
+14:37:23.238 ln-3273 billing-6d9f-abc12 INFO  GET /health status=200 dur=44ms
+14:37:26.362 ln-3274 billing-6d9f-def34 INFO  GET /health status=200 dur=93ms
+14:37:32.212 ln-3275 billing-6d9f-def34 ERROR POST /invoices status=500 err="cannot execute INSERT in a read-only transaction"
+14:37:35.865 ln-3277 billing-6d9f-gh567 ERROR POST /invoices status=500 err="cannot execute INSERT in a read-only transaction"
+14:37:41.886 ln-3281 billing-6d9f-abc12 ERROR POST /payments/capture status=500 err="cannot execute INSERT in a read-only transaction"
+14:37:44.060 ln-3283 billing-6d9f-abc12 INFO  GET /invoices/49925 status=200 dur=84ms
+14:37:47.786 ln-3287 billing-6d9f-abc12 ERROR POST /invoices status=500 err="cannot execute INSERT in a read-only transaction"
+14:37:50.840 ln-3289 billing-6d9f-gh567 INFO  GET /health status=200 dur=23ms
+14:37:53.627 ln-3293 billing-6d9f-def34 INFO  GET /invoices/44749 status=200 dur=120ms
+14:37:59.794 ln-3296 billing-6d9f-def34 ERROR POST /invoices status=500 err="cannot execute INSERT in a read-only transaction"
+14:38:02.477 ln-3299 billing-6d9f-gh567 INFO  GET /invoices/47689 status=200 dur=78ms
+14:38:05.154 ln-3300 billing-6d9f-gh567 INFO  GET /invoices/48394 status=200 dur=115ms
+14:38:14.156 ln-3304 billing-6d9f-def34 ERROR POST /payments/capture status=500 err="cannot execute INSERT in a read-only transaction"
+14:38:26.515 ln-3305 billing-6d9f-def34 INFO  GET /invoices/49779 status=200 dur=23ms
+14:38:32.383 ln-3309 billing-6d9f-abc12 ERROR POST /invoices status=500 err="cannot execute INSERT in a read-only transaction"
+14:38:53.107 ln-3312 billing-6d9f-gh567 ERROR POST /invoices status=500 err="cannot execute INSERT in a read-only transaction"
+14:38:59.292 ln-3316 billing-6d9f-gh567 INFO  GET /health status=200 dur=45ms
+14:39:02.623 ln-3319 billing-6d9f-def34 INFO  GET /invoices/44083 status=200 dur=112ms
+14:39:05.569 ln-3322 billing-6d9f-abc12 INFO  GET /health status=200 dur=22ms
+14:39:11.913 ln-3325 billing-6d9f-gh567 ERROR POST /invoices status=500 err="cannot execute INSERT in a read-only transaction"
+14:39:14.613 ln-3326 billing-6d9f-def34 ERROR POST /payments/capture status=500 err="cannot execute INSERT in a read-only transaction"
+14:39:17.282 ln-3330 billing-6d9f-def34 ERROR POST /payments/capture status=500 err="cannot execute INSERT in a read-only transaction"
+14:39:20.462 ln-3333 billing-6d9f-gh567 ERROR POST /payments/capture status=500 err="cannot execute INSERT in a read-only transaction"
+14:39:23.734 ln-3336 billing-6d9f-def34 INFO  GET /invoices/45179 status=200 dur=112ms
+14:39:26.124 ln-3338 billing-6d9f-abc12 INFO  GET /invoices/46277 status=200 dur=49ms
+14:39:50.231 ln-3342 billing-6d9f-gh567 INFO  GET /health status=200 dur=15ms
+14:39:53.852 ln-3346 billing-6d9f-abc12 INFO  GET /invoices/45276 status=200 dur=50ms
+14:39:59.622 ln-3349 billing-6d9f-abc12 ERROR POST /payments/capture status=500 err="cannot execute INSERT in a read-only transaction"
+14:40:02.688 ln-3350 billing-6d9f-gh567 INFO  GET /health status=200 dur=66ms

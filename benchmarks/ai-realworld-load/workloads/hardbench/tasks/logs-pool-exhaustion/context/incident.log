@@ -1,0 +1,274 @@
+10:00:24.681 evt-1002 gateway   INFO  upstream=inventory GET /api/stock/12599 status=200 dur=21ms
+10:00:28.528 evt-1005 gateway   INFO  upstream=inventory GET /api/stock/41060 status=200 dur=84ms
+10:00:30.320 evt-1007 orders    INFO  pool stats in_use=3 idle=17 waiting=0 max=20
+10:00:32.674 evt-1009 gateway   INFO  upstream=inventory GET /api/stock/68844 status=200 dur=40ms
+10:00:44.514 evt-1012 gateway   INFO  upstream=payments GET /api/pay/51044 status=200 dur=28ms
+10:00:48.600 evt-1013 gateway   INFO  upstream=orders GET /api/orders/93535 status=200 dur=35ms
+10:00:52.677 evt-1016 gateway   INFO  upstream=inventory GET /api/stock/68071 status=200 dur=65ms
+10:00:55.100 evt-1019 orders    INFO  config reload: db.pool.max 30 -> 20 (ops ticket OPS-881)
+10:01:00.208 evt-1022 orders    INFO  pool stats in_use=4 idle=16 waiting=0 max=20
+10:01:08.519 evt-1023 gateway   INFO  upstream=orders GET /api/orders/62523 status=200 dur=14ms
+10:01:20.619 evt-1025 gateway   INFO  upstream=payments GET /api/pay/63327 status=200 dur=24ms
+10:01:24.536 evt-1026 gateway   INFO  upstream=payments GET /api/pay/31200 status=200 dur=85ms
+10:01:28.625 evt-1027 gateway   INFO  upstream=payments GET /api/pay/67007 status=200 dur=51ms
+10:01:30.236 evt-1030 orders    INFO  pool stats in_use=3 idle=17 waiting=0 max=20
+10:01:36.512 evt-1031 gateway   INFO  upstream=orders GET /api/orders/54379 status=200 dur=39ms
+10:01:52.659 evt-1033 gateway   INFO  upstream=orders GET /api/orders/20193 status=200 dur=80ms
+10:02:00.247 evt-1036 orders    INFO  pool stats in_use=3 idle=17 waiting=0 max=20
+10:02:00.605 evt-1039 gateway   INFO  upstream=payments GET /api/pay/10446 status=200 dur=64ms
+10:02:10.004 evt-1042 orders    WARN  req=r-5521 GET /orders/export?from=2026-12-01&to=2026-11-01 status=400 dur=4ms err="bad date range"
+10:02:16.568 evt-1044 gateway   INFO  upstream=payments GET /api/pay/48664 status=200 dur=17ms
+10:02:20.512 evt-1046 gateway   INFO  upstream=inventory GET /api/stock/53158 status=200 dur=12ms
+10:02:24.568 evt-1049 gateway   INFO  upstream=orders GET /api/orders/98962 status=200 dur=15ms
+10:02:28.651 evt-1052 gateway   INFO  upstream=orders GET /api/orders/13517 status=200 dur=43ms
+10:02:30.012 evt-1054 payments  WARN  provider stripe-eu latency 1.8s (threshold 1.0s)
+10:02:30.359 evt-1055 orders    INFO  pool stats in_use=4 idle=16 waiting=0 max=20
+10:02:32.598 evt-1057 gateway   INFO  upstream=orders GET /api/orders/21394 status=200 dur=63ms
+10:02:40.581 evt-1058 gateway   INFO  upstream=inventory GET /api/stock/35247 status=200 dur=39ms
+10:02:44.628 evt-1060 gateway   INFO  upstream=payments GET /api/pay/86291 status=200 dur=77ms
+10:02:48.566 evt-1061 gateway   INFO  upstream=inventory GET /api/stock/27505 status=200 dur=20ms
+10:02:52.688 evt-1063 gateway   INFO  upstream=orders GET /api/orders/79617 status=200 dur=20ms
+10:03:00.229 evt-1064 orders    INFO  pool stats in_use=2 idle=18 waiting=0 max=20
+10:03:04.531 evt-1067 gateway   INFO  upstream=payments GET /api/pay/51779 status=200 dur=32ms
+10:03:11.184 evt-1070 payments  WARN  provider stripe-eu latency 1.8s (threshold 1.0s)
+10:03:16.611 evt-1072 gateway   INFO  upstream=inventory GET /api/stock/22430 status=200 dur=40ms
+10:03:24.615 evt-1073 gateway   INFO  upstream=inventory GET /api/stock/37211 status=200 dur=10ms
+10:03:25.075 evt-1074 orders    INFO  req=r-7205 GET /orders/export?from=2026-11-01&to=2026-11-07 status=200 dur=587ms rows=818
+10:03:30.362 evt-1075 orders    INFO  pool stats in_use=4 idle=16 waiting=0 max=20
+10:03:32.529 evt-1076 gateway   INFO  upstream=inventory GET /api/stock/82920 status=200 dur=12ms
+10:03:44.606 evt-1077 gateway   INFO  upstream=orders GET /api/orders/12056 status=200 dur=44ms
+10:03:48.580 evt-1079 gateway   INFO  upstream=payments GET /api/pay/61342 status=200 dur=14ms
+10:03:52.152 evt-1081 payments  WARN  provider stripe-eu latency 2.0s (threshold 1.0s)
+10:03:56.021 evt-1082 inventory INFO  cache flushed by deploy inventory v3.9.2
+10:04:00.041 evt-1083 inventory WARN  slow query sku_lookup p99=1.6s (cache warmup after flush)
+10:04:00.292 evt-1086 orders    INFO  pool stats in_use=3 idle=17 waiting=0 max=20
+10:04:00.650 evt-1088 gateway   INFO  upstream=orders GET /api/orders/22416 status=200 dur=75ms
+10:04:08.500 evt-1090 gateway   INFO  upstream=inventory GET /api/stock/37545 status=200 dur=75ms
+10:04:16.629 evt-1091 gateway   INFO  upstream=payments GET /api/pay/75592 status=200 dur=11ms
+10:04:20.663 evt-1093 gateway   INFO  upstream=orders GET /api/orders/95350 status=200 dur=28ms
+10:04:23.191 evt-1094 inventory WARN  slow query sku_lookup p99=1.9s (cache warmup after flush)
+10:04:28.672 evt-1096 gateway   INFO  upstream=orders GET /api/orders/57381 status=200 dur=62ms
+10:04:30.232 evt-1099 orders    INFO  pool stats in_use=2 idle=18 waiting=0 max=20
+10:04:32.638 evt-1101 gateway   INFO  upstream=orders GET /api/orders/32383 status=200 dur=29ms
+10:04:33.030 evt-1103 payments  WARN  provider stripe-eu latency 2.0s (threshold 1.0s)
+10:04:36.645 evt-1105 gateway   INFO  upstream=inventory GET /api/stock/95848 status=200 dur=50ms
+10:04:44.563 evt-1106 gateway   INFO  upstream=orders GET /api/orders/18157 status=200 dur=16ms
+10:04:46.033 evt-1107 inventory WARN  slow query sku_lookup p99=1.3s (cache warmup after flush)
+10:05:00.293 evt-1110 orders    INFO  pool stats in_use=2 idle=18 waiting=0 max=20
+10:05:00.588 evt-1113 gateway   INFO  upstream=inventory GET /api/stock/72290 status=200 dur=89ms
+10:05:08.668 evt-1116 gateway   INFO  upstream=payments GET /api/pay/85388 status=200 dur=70ms
+10:05:09.141 evt-1118 inventory WARN  slow query sku_lookup p99=1.4s (cache warmup after flush)
+10:05:12.193 evt-1119 orders    ERROR req=r-6000 GET /orders/export?from=2026-11-01&to=2026-11-30 status=500 dur=338ms err="csv encode error: invalid utf-8 in note (order 88000)"
+10:05:12.619 evt-1120 gateway   INFO  upstream=payments GET /api/pay/36126 status=200 dur=74ms
+10:05:14.061 evt-1121 payments  WARN  provider stripe-eu latency 1.3s (threshold 1.0s)
+10:05:20.548 evt-1124 gateway   INFO  upstream=inventory GET /api/stock/61012 status=200 dur=58ms
+10:05:24.649 evt-1127 gateway   INFO  upstream=orders GET /api/orders/20583 status=200 dur=60ms
+10:05:28.569 evt-1129 gateway   INFO  upstream=orders GET /api/orders/34997 status=200 dur=19ms
+10:05:30.313 evt-1132 orders    INFO  pool stats in_use=3 idle=17 waiting=0 max=20
+10:05:32.032 evt-1135 inventory WARN  slow query sku_lookup p99=2.2s (cache warmup after flush)
+10:05:32.575 evt-1137 gateway   INFO  upstream=payments GET /api/pay/98032 status=200 dur=10ms
+10:05:40.597 evt-1140 gateway   INFO  upstream=orders GET /api/orders/36761 status=200 dur=8ms
+10:05:44.668 evt-1142 gateway   INFO  upstream=inventory GET /api/stock/15337 status=200 dur=47ms
+10:05:55.086 evt-1144 inventory WARN  slow query sku_lookup p99=2.1s (cache warmup after flush)
+10:05:55.092 evt-1147 payments  WARN  provider stripe-eu latency 1.4s (threshold 1.0s)
+10:05:56.543 evt-1148 gateway   INFO  upstream=inventory GET /api/stock/44355 status=200 dur=25ms
+10:06:00.350 evt-1150 orders    INFO  pool stats in_use=2 idle=18 waiting=0 max=20
+10:06:04.598 evt-1151 gateway   INFO  upstream=payments GET /api/pay/26847 status=200 dur=24ms
+10:06:08.639 evt-1154 gateway   INFO  upstream=payments GET /api/pay/35368 status=200 dur=68ms
+10:06:11.000 evt-1155 orders    ERROR req=r-6037 GET /orders/export?from=2026-11-01&to=2026-11-30 status=500 dur=413ms err="csv encode error: invalid utf-8 in note (order 88013)"
+10:06:12.562 evt-1157 gateway   INFO  upstream=inventory GET /api/stock/45585 status=200 dur=62ms
+10:06:18.190 evt-1158 inventory WARN  slow query sku_lookup p99=2.0s (cache warmup after flush)
+10:06:20.542 evt-1160 gateway   INFO  upstream=orders GET /api/orders/70077 status=200 dur=41ms
+10:06:24.686 evt-1161 gateway   INFO  upstream=payments GET /api/pay/37926 status=200 dur=25ms
+10:06:28.626 evt-1163 gateway   INFO  upstream=payments GET /api/pay/28939 status=200 dur=83ms
+10:06:30.240 evt-1165 orders    INFO  pool stats in_use=6 idle=14 waiting=0 max=20
+10:06:32.665 evt-1166 gateway   INFO  upstream=orders GET /api/orders/34480 status=200 dur=87ms
+10:06:36.177 evt-1167 payments  WARN  provider stripe-eu latency 1.9s (threshold 1.0s)
+10:06:36.513 evt-1168 gateway   INFO  upstream=orders GET /api/orders/81641 status=200 dur=56ms
+10:06:41.186 evt-1170 inventory WARN  slow query sku_lookup p99=2.6s (cache warmup after flush)
+10:06:42.099 evt-1172 orders    ERROR req=r-6074 GET /orders/export?from=2026-11-01&to=2026-11-30 status=500 dur=392ms err="csv encode error: invalid utf-8 in note (order 88026)"
+10:06:48.654 evt-1175 gateway   INFO  upstream=inventory GET /api/stock/82779 status=200 dur=65ms
+10:06:52.605 evt-1178 gateway   INFO  upstream=inventory GET /api/stock/28129 status=200 dur=66ms
+10:07:00.065 evt-1179 orders    INFO  req=r-7420 GET /orders/export?from=2026-11-01&to=2026-11-07 status=200 dur=258ms rows=773
+10:07:00.376 evt-1182 orders    INFO  pool stats in_use=6 idle=14 waiting=0 max=20
+10:07:04.027 evt-1183 inventory WARN  slow query sku_lookup p99=1.5s (cache warmup after flush)
+10:07:08.694 evt-1185 gateway   INFO  upstream=inventory GET /api/stock/24266 status=200 dur=77ms
+10:07:12.543 evt-1188 gateway   INFO  upstream=inventory GET /api/stock/65192 status=200 dur=46ms
+10:07:17.015 evt-1191 payments  WARN  provider stripe-eu latency 1.5s (threshold 1.0s)
+10:07:20.695 evt-1192 gateway   INFO  upstream=inventory GET /api/stock/21741 status=200 dur=89ms
+10:07:27.051 evt-1194 inventory WARN  slow query sku_lookup p99=2.0s (cache warmup after flush)
+10:07:28.507 evt-1196 gateway   INFO  upstream=orders GET /api/orders/66793 status=200 dur=81ms
+10:07:30.309 evt-1199 orders    INFO  pool stats in_use=5 idle=15 waiting=0 max=20
+10:07:32.581 evt-1201 gateway   INFO  upstream=inventory GET /api/stock/22328 status=200 dur=41ms
+10:07:35.107 evt-1202 orders    ERROR req=r-6111 GET /orders/export?from=2026-11-01&to=2026-11-30 status=500 dur=714ms err="csv encode error: invalid utf-8 in note (order 88039)"
+10:07:36.628 evt-1203 gateway   INFO  upstream=orders GET /api/orders/28436 status=200 dur=28ms
+10:07:40.609 evt-1204 gateway   INFO  upstream=payments GET /api/pay/14489 status=200 dur=87ms
+10:07:44.644 evt-1205 gateway   INFO  upstream=inventory GET /api/stock/77346 status=200 dur=51ms
+10:07:50.030 evt-1207 inventory WARN  slow query sku_lookup p99=1.6s (cache warmup after flush)
+10:07:52.528 evt-1210 gateway   INFO  upstream=inventory GET /api/stock/58725 status=200 dur=24ms
+10:07:56.523 evt-1212 gateway   INFO  upstream=payments GET /api/pay/20292 status=200 dur=70ms
+10:07:58.183 evt-1215 payments  WARN  provider stripe-eu latency 1.5s (threshold 1.0s)
+10:08:00.208 evt-1217 orders    INFO  pool stats in_use=5 idle=15 waiting=0 max=20
+10:08:08.577 evt-1219 gateway   INFO  upstream=orders GET /api/orders/31578 status=200 dur=73ms
+10:08:13.175 evt-1221 inventory WARN  slow query sku_lookup p99=2.6s (cache warmup after flush)
+10:08:16.612 evt-1224 gateway   INFO  upstream=inventory GET /api/stock/35450 status=200 dur=38ms
+10:08:18.142 evt-1225 orders    ERROR req=r-6148 GET /orders/export?from=2026-11-01&to=2026-11-30 status=500 dur=496ms err="csv encode error: invalid utf-8 in note (order 88052)"
+10:08:24.669 evt-1227 gateway   INFO  upstream=orders GET /api/orders/43599 status=200 dur=72ms
+10:08:30.295 evt-1229 orders    INFO  pool stats in_use=7 idle=13 waiting=0 max=20
+10:08:32.505 evt-1232 gateway   INFO  upstream=inventory GET /api/stock/81622 status=200 dur=42ms
+10:08:36.036 evt-1233 inventory WARN  slow query sku_lookup p99=2.1s (cache warmup after flush)
+10:08:39.054 evt-1236 payments  WARN  provider stripe-eu latency 1.2s (threshold 1.0s)
+10:08:40.543 evt-1239 gateway   INFO  upstream=orders GET /api/orders/15161 status=200 dur=84ms
+10:08:44.573 evt-1240 gateway   INFO  upstream=inventory GET /api/stock/85373 status=200 dur=90ms
+10:08:50.099 evt-1241 inventory INFO  cache warm: hit ratio 0.97, sku_lookup p99=0.04s
+10:08:52.615 evt-1243 gateway   INFO  upstream=inventory GET /api/stock/98451 status=200 dur=13ms
+10:08:56.617 evt-1244 gateway   INFO  upstream=inventory GET /api/stock/86843 status=200 dur=34ms
+10:09:00.011 evt-1245 orders    ERROR req=r-6185 GET /orders/export?from=2026-11-01&to=2026-11-30 status=500 dur=522ms err="csv encode error: invalid utf-8 in note (order 88065)"
+10:09:00.398 evt-1248 orders    INFO  pool stats in_use=8 idle=12 waiting=0 max=20
+10:09:00.527 evt-1250 gateway   INFO  upstream=inventory GET /api/stock/27387 status=200 dur=84ms
+10:09:08.564 evt-1251 gateway   INFO  upstream=inventory GET /api/stock/49061 status=200 dur=10ms
+10:09:12.672 evt-1253 gateway   INFO  upstream=orders GET /api/orders/59873 status=200 dur=28ms
+10:09:20.040 evt-1255 payments  WARN  provider stripe-eu latency 2.0s (threshold 1.0s)
+10:09:28.510 evt-1258 gateway   INFO  upstream=inventory GET /api/stock/54300 status=200 dur=32ms
+10:09:30.259 evt-1259 orders    INFO  pool stats in_use=10 idle=10 waiting=0 max=20
+10:09:32.648 evt-1260 gateway   INFO  upstream=inventory GET /api/stock/63965 status=200 dur=12ms
+10:09:40.532 evt-1262 gateway   INFO  upstream=payments GET /api/pay/77865 status=200 dur=40ms
+10:09:44.684 evt-1265 gateway   INFO  upstream=payments GET /api/pay/96768 status=200 dur=76ms
+10:09:48.582 evt-1267 gateway   INFO  upstream=inventory GET /api/stock/64841 status=200 dur=68ms
+10:09:52.698 evt-1269 gateway   INFO  upstream=inventory GET /api/stock/69126 status=200 dur=66ms
+10:09:56.603 evt-1271 gateway   INFO  upstream=inventory GET /api/stock/62935 status=200 dur=75ms
+10:10:00.374 evt-1272 orders    INFO  pool stats in_use=10 idle=10 waiting=0 max=20
+10:10:01.108 evt-1275 orders    ERROR req=r-6222 GET /orders/export?from=2026-11-01&to=2026-11-30 status=500 dur=359ms err="csv encode error: invalid utf-8 in note (order 88078)"
+10:10:01.128 evt-1277 payments  WARN  provider stripe-eu latency 1.4s (threshold 1.0s)
+10:10:12.598 evt-1278 gateway   INFO  upstream=payments GET /api/pay/62855 status=200 dur=53ms
+10:10:24.550 evt-1281 gateway   INFO  upstream=orders GET /api/orders/67485 status=200 dur=81ms
+10:10:30.379 evt-1283 orders    INFO  pool stats in_use=8 idle=12 waiting=0 max=20
+10:10:32.516 evt-1285 gateway   INFO  upstream=inventory GET /api/stock/20505 status=200 dur=21ms
+10:10:33.123 evt-1286 orders    ERROR req=r-6259 GET /orders/export?from=2026-11-01&to=2026-11-30 status=500 dur=811ms err="csv encode error: invalid utf-8 in note (order 88091)"
+10:10:42.166 evt-1289 payments  WARN  provider stripe-eu latency 1.6s (threshold 1.0s)
+10:10:48.672 evt-1291 gateway   INFO  upstream=inventory GET /api/stock/34980 status=200 dur=15ms
+10:10:52.580 evt-1293 gateway   INFO  upstream=payments GET /api/pay/13217 status=200 dur=80ms
+10:11:00.091 evt-1296 orders    INFO  req=r-7660 GET /orders/export?from=2026-11-01&to=2026-11-07 status=200 dur=304ms rows=304
+10:11:00.226 evt-1297 orders    INFO  pool stats in_use=12 idle=8 waiting=0 max=20
+10:11:00.561 evt-1299 gateway   INFO  upstream=payments GET /api/pay/65365 status=200 dur=54ms
+10:11:04.604 evt-1302 gateway   INFO  upstream=inventory GET /api/stock/49984 status=200 dur=62ms
+10:11:08.512 evt-1305 gateway   INFO  upstream=inventory GET /api/stock/77497 status=200 dur=69ms
+10:11:12.546 evt-1306 gateway   INFO  upstream=inventory GET /api/stock/70579 status=200 dur=67ms
+10:11:20.105 evt-1307 orders    ERROR req=r-6296 GET /orders/export?from=2026-11-01&to=2026-11-30 status=500 dur=316ms err="csv encode error: invalid utf-8 in note (order 88104)"
+10:11:20.625 evt-1308 gateway   INFO  upstream=inventory GET /api/stock/24852 status=200 dur=74ms
+10:11:23.114 evt-1310 payments  WARN  provider stripe-eu latency 2.1s (threshold 1.0s)
+10:11:24.523 evt-1311 gateway   INFO  upstream=orders GET /api/orders/16484 status=200 dur=79ms
+10:11:28.697 evt-1312 gateway   INFO  upstream=inventory GET /api/stock/13081 status=200 dur=42ms
+10:11:30.315 evt-1313 orders    INFO  pool stats in_use=12 idle=8 waiting=0 max=20
+10:11:36.549 evt-1316 gateway   INFO  upstream=orders GET /api/orders/84868 status=200 dur=62ms
+10:11:40.504 evt-1319 gateway   INFO  upstream=orders GET /api/orders/77749 status=200 dur=44ms
+10:11:44.522 evt-1320 gateway   INFO  upstream=orders GET /api/orders/30775 status=200 dur=73ms
+10:11:52.134 evt-1321 orders    ERROR req=r-6333 GET /orders/export?from=2026-11-01&to=2026-11-30 status=500 dur=785ms err="csv encode error: invalid utf-8 in note (order 88117)"
+10:11:56.616 evt-1323 gateway   INFO  upstream=payments GET /api/pay/52392 status=200 dur=83ms
+10:12:00.251 evt-1325 orders    INFO  pool stats in_use=11 idle=9 waiting=0 max=20
+10:12:00.680 evt-1328 gateway   INFO  upstream=orders GET /api/orders/38342 status=200 dur=16ms
+10:12:12.580 evt-1329 gateway   INFO  upstream=payments GET /api/pay/81662 status=200 dur=23ms
+10:12:24.033 evt-1330 orders    ERROR req=r-6370 GET /orders/export?from=2026-11-01&to=2026-11-30 status=500 dur=882ms err="csv encode error: invalid utf-8 in note (order 88130)"
+10:12:30.294 evt-1333 orders    INFO  pool stats in_use=12 idle=8 waiting=0 max=20
+10:12:36.670 evt-1335 gateway   INFO  upstream=payments GET /api/pay/38528 status=200 dur=8ms
+10:12:40.537 evt-1337 gateway   INFO  upstream=orders GET /api/orders/59899 status=200 dur=75ms
+10:12:44.647 evt-1338 gateway   INFO  upstream=orders GET /api/orders/98537 status=200 dur=64ms
+10:12:48.616 evt-1340 gateway   INFO  upstream=orders GET /api/orders/67148 status=200 dur=57ms
+10:12:52.674 evt-1343 gateway   INFO  upstream=inventory GET /api/stock/85478 status=200 dur=35ms
+10:13:00.338 evt-1344 orders    INFO  pool stats in_use=12 idle=8 waiting=0 max=20
+10:13:00.566 evt-1346 gateway   INFO  upstream=inventory GET /api/stock/20653 status=200 dur=12ms
+10:13:08.509 evt-1349 gateway   INFO  upstream=payments GET /api/pay/23425 status=200 dur=86ms
+10:13:10.144 evt-1351 orders    ERROR req=r-6407 GET /orders/export?from=2026-11-01&to=2026-11-30 status=500 dur=326ms err="csv encode error: invalid utf-8 in note (order 88143)"
+10:13:12.637 evt-1354 gateway   INFO  upstream=inventory GET /api/stock/80951 status=200 dur=85ms
+10:13:16.664 evt-1357 gateway   INFO  upstream=orders GET /api/orders/10807 status=200 dur=76ms
+10:13:20.555 evt-1358 gateway   INFO  upstream=payments GET /api/pay/61356 status=200 dur=68ms
+10:13:30.395 evt-1359 orders    INFO  pool stats in_use=15 idle=5 waiting=0 max=20
+10:13:32.542 evt-1362 gateway   INFO  upstream=payments GET /api/pay/82443 status=200 dur=52ms
+10:13:35.119 evt-1363 orders    ERROR req=r-6444 GET /orders/export?from=2026-11-01&to=2026-11-30 status=500 dur=448ms err="csv encode error: invalid utf-8 in note (order 88156)"
+10:13:40.697 evt-1364 gateway   INFO  upstream=payments GET /api/pay/31960 status=200 dur=14ms
+10:13:44.570 evt-1365 gateway   INFO  upstream=inventory GET /api/stock/93356 status=200 dur=82ms
+10:13:48.586 evt-1368 gateway   INFO  upstream=payments GET /api/pay/78857 status=200 dur=46ms
+10:13:56.557 evt-1370 gateway   INFO  upstream=orders GET /api/orders/72374 status=200 dur=14ms
+10:14:00.219 evt-1372 orders    INFO  pool stats in_use=16 idle=4 waiting=0 max=20
+10:14:00.568 evt-1375 gateway   INFO  upstream=orders GET /api/orders/75920 status=200 dur=40ms
+10:14:02.014 evt-1377 orders    ERROR req=r-6481 GET /orders/export?from=2026-11-01&to=2026-11-30 status=500 dur=467ms err="csv encode error: invalid utf-8 in note (order 88169)"
+10:14:08.543 evt-1380 gateway   INFO  upstream=orders GET /api/orders/99499 status=200 dur=8ms
+10:14:16.600 evt-1382 gateway   INFO  upstream=inventory GET /api/stock/43851 status=200 dur=83ms
+10:14:24.527 evt-1383 gateway   INFO  upstream=orders GET /api/orders/13220 status=200 dur=68ms
+10:14:28.532 evt-1386 gateway   INFO  upstream=payments GET /api/pay/48274 status=200 dur=72ms
+10:14:30.184 evt-1387 orders    ERROR req=r-6518 GET /orders/export?from=2026-11-01&to=2026-11-30 status=500 dur=313ms err="csv encode error: invalid utf-8 in note (order 88182)"
+10:14:30.357 evt-1388 orders    INFO  pool stats in_use=15 idle=5 waiting=0 max=20
+10:14:32.596 evt-1390 gateway   INFO  upstream=orders GET /api/orders/84925 status=200 dur=40ms
+10:14:36.674 evt-1392 gateway   INFO  upstream=orders GET /api/orders/38656 status=200 dur=23ms
+10:14:40.117 evt-1393 orders    INFO  req=r-7880 GET /orders/export?from=2026-11-01&to=2026-11-07 status=200 dur=502ms rows=451
+10:14:40.509 evt-1396 gateway   INFO  upstream=inventory GET /api/stock/90968 status=200 dur=57ms
+10:14:44.689 evt-1398 gateway   INFO  upstream=payments GET /api/pay/53025 status=200 dur=76ms
+10:14:48.537 evt-1400 gateway   INFO  upstream=orders GET /api/orders/89054 status=200 dur=72ms
+10:14:52.575 evt-1403 gateway   INFO  upstream=payments GET /api/pay/51187 status=200 dur=27ms
+10:14:56.609 evt-1405 gateway   INFO  upstream=orders GET /api/orders/25133 status=200 dur=16ms
+10:15:00.316 evt-1408 orders    INFO  pool stats in_use=19 idle=1 waiting=0 max=20
+10:15:00.574 evt-1410 gateway   INFO  upstream=payments GET /api/pay/91208 status=200 dur=79ms
+10:15:05.018 evt-1412 orders    ERROR req=r-6555 GET /orders/export?from=2026-11-01&to=2026-11-30 status=500 dur=869ms err="csv encode error: invalid utf-8 in note (order 88195)"
+10:15:20.584 evt-1415 gateway   INFO  upstream=payments GET /api/pay/86338 status=200 dur=20ms
+10:15:30.077 evt-1417 orders    ERROR req=r-6592 GET /orders/export?from=2026-11-01&to=2026-11-30 status=500 dur=761ms err="csv encode error: invalid utf-8 in note (order 88208)"
+10:15:30.345 evt-1419 orders    INFO  pool stats in_use=17 idle=3 waiting=0 max=20
+10:15:32.522 evt-1422 gateway   INFO  upstream=orders GET /api/orders/14964 status=200 dur=76ms
+10:15:40.558 evt-1424 gateway   INFO  upstream=orders GET /api/orders/58332 status=200 dur=66ms
+10:15:44.537 evt-1426 gateway   INFO  upstream=orders GET /api/orders/11224 status=200 dur=51ms
+10:15:48.511 evt-1429 gateway   INFO  upstream=payments GET /api/pay/21206 status=200 dur=67ms
+10:15:51.120 evt-1432 orders    ERROR req=r-6629 GET /orders/export?from=2026-11-01&to=2026-11-30 status=500 dur=300ms err="csv encode error: invalid utf-8 in note (order 88221)"
+10:16:00.377 evt-1435 orders    INFO  pool stats in_use=20 idle=0 waiting=8 max=20
+10:16:00.522 evt-1436 orders    ERROR req=r-9569 pool timeout: no connection after 5000ms (waiting=50)
+10:16:00.612 evt-1439 gateway   ERROR upstream=orders GET /api/orders/71764 status=502 dur=5003ms err="upstream timeout"
+10:16:08.549 evt-1440 orders    ERROR req=r-9299 pool timeout: no connection after 5000ms (waiting=34)
+10:16:08.633 evt-1443 gateway   ERROR upstream=orders GET /api/orders/94761 status=502 dur=5003ms err="upstream timeout"
+10:16:16.633 evt-1446 gateway   INFO  upstream=orders GET /api/orders/49251 status=200 dur=45ms
+10:16:17.166 evt-1447 orders    ERROR req=r-6666 GET /orders/export?from=2026-11-01&to=2026-11-30 status=500 dur=312ms err="csv encode error: invalid utf-8 in note (order 88234)"
+10:16:20.622 evt-1450 gateway   INFO  upstream=payments GET /api/pay/15785 status=200 dur=64ms
+10:16:24.439 evt-1453 orders    ERROR req=r-9608 pool timeout: no connection after 5000ms (waiting=60)
+10:16:24.590 evt-1454 gateway   ERROR upstream=orders GET /api/orders/52001 status=502 dur=5003ms err="upstream timeout"
+10:16:30.396 evt-1456 orders    INFO  pool stats in_use=20 idle=0 waiting=3 max=20
+10:16:32.557 evt-1459 orders    ERROR req=r-9345 pool timeout: no connection after 5000ms (waiting=41)
+10:16:32.580 evt-1461 gateway   ERROR upstream=orders GET /api/orders/10372 status=502 dur=5003ms err="upstream timeout"
+10:16:40.555 evt-1463 gateway   ERROR upstream=orders GET /api/orders/79188 status=502 dur=5003ms err="upstream timeout"
+10:16:41.197 evt-1464 orders    ERROR req=r-6703 GET /orders/export?from=2026-11-01&to=2026-11-30 status=500 dur=663ms err="csv encode error: invalid utf-8 in note (order 88247)"
+10:16:44.554 evt-1465 gateway   INFO  upstream=orders GET /api/orders/87549 status=200 dur=69ms
+10:16:48.640 evt-1468 gateway   INFO  upstream=orders GET /api/orders/33743 status=200 dur=29ms
+10:16:52.418 evt-1469 orders    ERROR req=r-9614 pool timeout: no connection after 5000ms (waiting=32)
+10:16:52.518 evt-1470 gateway   ERROR upstream=orders GET /api/orders/52309 status=502 dur=5003ms err="upstream timeout"
+10:16:56.518 evt-1471 orders    ERROR req=r-9175 pool timeout: no connection after 5000ms (waiting=59)
+10:16:56.553 evt-1473 gateway   ERROR upstream=orders GET /api/orders/81685 status=502 dur=5003ms err="upstream timeout"
+10:17:00.307 evt-1476 orders    INFO  pool stats in_use=20 idle=0 waiting=4 max=20
+10:17:00.617 evt-1477 gateway   ERROR upstream=orders GET /api/orders/80125 status=502 dur=5003ms err="upstream timeout"
+10:17:04.577 evt-1478 orders    ERROR req=r-9920 pool timeout: no connection after 5000ms (waiting=43)
+10:17:04.555 evt-1479 gateway   ERROR upstream=orders GET /api/orders/33746 status=502 dur=5003ms err="upstream timeout"
+10:17:08.597 evt-1482 orders    ERROR req=r-9758 pool timeout: no connection after 5000ms (waiting=27)
+10:17:08.560 evt-1484 gateway   ERROR upstream=orders GET /api/orders/43408 status=502 dur=5003ms err="upstream timeout"
+10:17:12.472 evt-1485 orders    ERROR req=r-9323 pool timeout: no connection after 5000ms (waiting=54)
+10:17:12.529 evt-1486 gateway   ERROR upstream=orders GET /api/orders/89450 status=502 dur=5003ms err="upstream timeout"
+10:17:16.588 evt-1489 gateway   ERROR upstream=orders GET /api/orders/30291 status=502 dur=5003ms err="upstream timeout"
+10:17:20.407 evt-1490 orders    ERROR req=r-9412 pool timeout: no connection after 5000ms (waiting=24)
+10:17:20.627 evt-1492 gateway   ERROR upstream=orders GET /api/orders/36956 status=502 dur=5003ms err="upstream timeout"
+10:17:24.538 evt-1495 orders    ERROR req=r-9113 pool timeout: no connection after 5000ms (waiting=21)
+10:17:24.650 evt-1496 gateway   ERROR upstream=orders GET /api/orders/41832 status=502 dur=5003ms err="upstream timeout"
+10:17:28.551 evt-1497 orders    ERROR req=r-9317 pool timeout: no connection after 5000ms (waiting=58)
+10:17:28.568 evt-1500 gateway   ERROR upstream=orders GET /api/orders/82270 status=502 dur=5003ms err="upstream timeout"
+10:17:30.351 evt-1501 orders    INFO  pool stats in_use=20 idle=0 waiting=12 max=20
+10:17:32.469 evt-1502 orders    ERROR req=r-9932 pool timeout: no connection after 5000ms (waiting=25)
+10:17:32.678 evt-1504 gateway   ERROR upstream=orders GET /api/orders/46720 status=502 dur=5003ms err="upstream timeout"
+10:17:36.461 evt-1505 orders    ERROR req=r-9420 pool timeout: no connection after 5000ms (waiting=44)
+10:17:36.546 evt-1508 gateway   ERROR upstream=orders GET /api/orders/63792 status=502 dur=5003ms err="upstream timeout"
+10:17:40.405 evt-1509 orders    ERROR req=r-9806 pool timeout: no connection after 5000ms (waiting=28)
+10:17:40.538 evt-1511 gateway   ERROR upstream=orders GET /api/orders/36398 status=502 dur=5003ms err="upstream timeout"
+10:17:44.402 evt-1514 orders    ERROR req=r-9259 pool timeout: no connection after 5000ms (waiting=27)
+10:17:44.593 evt-1516 gateway   ERROR upstream=orders GET /api/orders/31552 status=502 dur=5003ms err="upstream timeout"
+10:17:48.514 evt-1517 gateway   ERROR upstream=orders GET /api/orders/98346 status=502 dur=5003ms err="upstream timeout"
+10:17:52.670 evt-1520 gateway   ERROR upstream=orders GET /api/orders/62474 status=502 dur=5003ms err="upstream timeout"
+10:17:56.644 evt-1522 gateway   ERROR upstream=orders GET /api/orders/10837 status=502 dur=5003ms err="upstream timeout"
+10:18:00.426 evt-1523 orders    ERROR req=r-9620 pool timeout: no connection after 5000ms (waiting=39)
+10:18:00.682 evt-1526 gateway   ERROR upstream=orders GET /api/orders/65864 status=502 dur=5003ms err="upstream timeout"
+10:18:04.632 evt-1528 gateway   ERROR upstream=orders GET /api/orders/97122 status=502 dur=5003ms err="upstream timeout"
+10:18:08.571 evt-1531 gateway   ERROR upstream=orders GET /api/orders/54687 status=502 dur=5003ms err="upstream timeout"
+10:18:12.530 evt-1532 gateway   ERROR upstream=orders GET /api/orders/67608 status=502 dur=5003ms err="upstream timeout"
+10:18:16.579 evt-1533 orders    ERROR req=r-9858 pool timeout: no connection after 5000ms (waiting=20)
+10:18:16.556 evt-1534 gateway   ERROR upstream=orders GET /api/orders/52541 status=502 dur=5003ms err="upstream timeout"
