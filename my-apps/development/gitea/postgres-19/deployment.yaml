@@ -29,7 +29,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: postgres
-          image: postgres:19.0
+          image: postgres:19.0@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e
           securityContext:
             runAsUser: 999
             runAsGroup: 999
@@ -82,7 +82,7 @@ spec:
               mountPath: /var/lib/postgresql
         # Scraped via the Service's `metrics` port + servicemonitor.yaml.
         - name: postgres-exporter
-          image: quay.io/prometheuscommunity/postgres-exporter:v0.21.1
+          image: quay.io/prometheuscommunity/postgres-exporter:v0.21.1@sha256:a88794758ad461c75f3825b51cde4bde730bdff04b3b24d00efe14217e41f615
           securityContext:
             # Image default uid (nobody); shares the pod, connects over
             # localhost so no pg_hba/network exposure changes.
