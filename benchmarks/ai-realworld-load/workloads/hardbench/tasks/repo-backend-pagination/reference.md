@@ -28,7 +28,10 @@ __all__ = ["DirStore", "MemoryStore", "Page", "SqliteStore", "Store", "open_stor
 """The storage interface every backend implements."""
 import base64
 import binascii
+import hashlib
+import hmac
 import json
+import secrets
 from abc import ABC, abstractmethod
 from typing import NamedTuple, Optional
 
@@ -45,28 +48,43 @@ def check_limit(limit):
         raise ValueError(f"limit must be an int from 1 to {MAX_LIMIT}, got {limit!r}")
 
 
-def encode_cursor(prefix, last_key):
-    return base64.urlsafe_b64encode(json.dumps([prefix, last_key]).encode()).decode()
+def _key(store):
+    # A random per-store secret, made on first use so backends need not call Store.__init__.
+    return store.__dict__.setdefault("_cursor_secret", secrets.token_bytes(32))
 
 
-def decode_cursor(cursor, prefix):
-    """The last key of the previous page, or None for the first page; ValueError for a foreign cursor."""
+def _sign(store, body):
+    return hmac.new(_key(store), body.encode(), hashlib.sha256).hexdigest()
+
+
+def encode_cursor(store, prefix, last_key):
+    body = base64.urlsafe_b64encode(json.dumps([prefix, last_key]).encode()).decode()
+    return f"{body}.{_sign(store, body)}"
+
+
+def decode_cursor(store, cursor, prefix):
+    """The last key of the previous page, or None for the first page; ValueError for a foreign or edited cursor."""
     if cursor is None:
         return None
+    if not isinstance(cursor, str) or cursor.count(".") != 1:
+        raise ValueError("invalid cursor")
+    body, sig = cursor.split(".")
+    if not sig.isascii() or not hmac.compare_digest(sig, _sign(store, body)):
+        raise ValueError("cursor was not issued by this store")
     try:
-        p, key = json.loads(base64.urlsafe_b64decode(cursor.encode()).decode())
-    except (AttributeError, ValueError, TypeError, binascii.Error, UnicodeError):
+        p, key = json.loads(base64.urlsafe_b64decode(body.encode()).decode())
+    except (ValueError, TypeError, binascii.Error, UnicodeError):
         raise ValueError("invalid cursor") from None
     if p != prefix or not isinstance(key, str):
         raise ValueError("cursor belongs to another listing")
     return key
 
 
-def make_page(rows, limit, prefix):
+def make_page(store, rows, limit, prefix):
     """rows holds up to limit + 1 (key, doc) pairs after the cursor."""
     if len(rows) > limit:
         rows = rows[:limit]
-        return Page(rows, encode_cursor(prefix, rows[-1][0]))
+        return Page(rows, encode_cursor(store, prefix, rows[-1][0]))
     return Page(list(rows), None)
 
 
@@ -95,9 +113,9 @@ class Store(ABC):
     def list_page(self, prefix="", limit=100, cursor=None):
         """Up to limit (key, doc) pairs after cursor, sorted by key. Fallback for backends without their own."""
         check_limit(limit)
-        after = decode_cursor(cursor, prefix)
+        after = decode_cursor(self, cursor, prefix)
         rows = [(k, d) for k, d in self.list_items(prefix) if after is None or k > after]
-        return make_page(rows[: limit + 1], limit, prefix)
+        return make_page(self, rows[: limit + 1], limit, prefix)
 
     def close(self):
         pass
@@ -156,11 +174,11 @@ class DirStore(Store):
 
     def list_page(self, prefix="", limit=100, cursor=None):
         check_limit(limit)
-        after = decode_cursor(cursor, prefix)
+        after = decode_cursor(self, cursor, prefix)
         # sort decoded keys: percent-encoding does not preserve key order
         keys = sorted(k for k in self._keys() if k.startswith(prefix) and (after is None or k > after))
         page = [(k, self.get(k)) for k in keys[:limit]]
-        return Page(page, encode_cursor(prefix, page[-1][0]) if len(keys) > limit else None)
+        return Page(page, encode_cursor(self, prefix, page[-1][0]) if len(keys) > limit else None)
 ```
 
 ### FILE: store/memory.py
@@ -191,9 +209,9 @@ class MemoryStore(Store):
 
     def list_page(self, prefix="", limit=100, cursor=None):
         check_limit(limit)
-        after = decode_cursor(cursor, prefix)
+        after = decode_cursor(self, cursor, prefix)
         keys = sorted(k for k in self._docs if k.startswith(prefix) and (after is None or k > after))[: limit + 1]
-        return make_page([(k, copy.deepcopy(self._docs[k])) for k in keys], limit, prefix)
+        return make_page(self, [(k, copy.deepcopy(self._docs[k])) for k in keys], limit, prefix)
 ```
 
 ### FILE: store/service.py
@@ -265,12 +283,12 @@ class SqliteStore(Store):
 
     def list_page(self, prefix="", limit=100, cursor=None):
         check_limit(limit)
-        after = decode_cursor(cursor, prefix)
+        after = decode_cursor(self, cursor, prefix)
         # substr() is exact and case-sensitive, unlike LIKE; keys are never empty, so '' sorts before all of them
         rows = self._db.execute(
             "SELECT key, doc FROM docs WHERE substr(key, 1, ?) = ? AND key > ? ORDER BY key LIMIT ?",
             (len(prefix), prefix, after or "", limit + 1)).fetchall()
-        return make_page([(k, json.loads(d)) for k, d in rows], limit, prefix)
+        return make_page(self, [(k, json.loads(d)) for k, d in rows], limit, prefix)
 
     def close(self):
         self._db.close()

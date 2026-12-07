@@ -119,6 +119,29 @@ class Contract(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     s.list_page("q/", limit=1, cursor=cursor)
 
+    def test_edited_cursors_are_rejected(self):
+        # Any one-character edit must raise ValueError, unless it decodes to the very same position.
+        alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_=.+/ "
+        for name, s in self.make().items():
+            for i in range(1, 6):
+                s.put(f"p/{i}", {"i": i})
+            first = s.list_page("p/", limit=2)
+            want = s.list_page("p/", limit=2, cursor=first.next_cursor).items
+            cursor, accepted = first.next_cursor, []
+            for i, old in enumerate(cursor):
+                for ch in alphabet:
+                    if ch == old:
+                        continue
+                    edited = cursor[:i] + ch + cursor[i + 1:]
+                    try:
+                        got = s.list_page("p/", limit=2, cursor=edited).items
+                    except ValueError:
+                        continue
+                    if got != want:
+                        accepted.append((edited, [k for k, _ in got]))
+            with self.subTest(backend=name):
+                self.assertEqual(accepted[:3], [], "an edited cursor moved the listing")
+
 
 class Native(unittest.TestCase):
     def test_backends_page_without_list_items(self):
