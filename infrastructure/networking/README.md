@@ -319,7 +319,7 @@ gatewayAPI:
 - Current assignments:
   - `192.168.10.49`: `gateway-external`
   - `192.168.10.50`: free
-  - `192.168.10.51`: free
+  - `192.168.10.51`: reserved (was `project-zomboid`; confirm its Firewalla port forwards are gone before reuse)
   - `192.168.10.52`: `gateway-internal-technitium`
 - Managed by: Cilium L2 announcements (`cilium/l2-policy.yaml`)
 
