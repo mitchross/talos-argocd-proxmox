@@ -23,7 +23,7 @@ def _profiles():
 
 def test_every_model_route_is_local_vllm():
     base = _base()
-    assert base['model'] == {'provider': 'homelab-vllm', 'default': 'inkling-2-mini'}
+    assert base['model'] == {'provider': 'homelab-vllm', 'default': 'qwen4-35b-a3b'}
     assert list(base['providers']) == ['homelab-vllm']
     assert base['providers']['homelab-vllm']['base_url'] == VLLM
     assert base['fallback_providers'] == []
@@ -31,7 +31,7 @@ def test_every_model_route_is_local_vllm():
     # Hermes defaults aux tasks to "auto", which falls back to cloud providers; pin every one.
     for task, cfg in base['auxiliary'].items():
         assert cfg['provider'] == 'homelab-vllm', task
-        assert cfg['model'] == 'inkling-2-mini', task
+        assert cfg['model'] == 'qwen4-35b-a3b', task
     for task in ('compression', 'approval', 'mcp', 'title_generation', 'curator', 'kanban_decomposer'):
         assert task in base['auxiliary'], task
 

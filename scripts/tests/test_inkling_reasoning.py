@@ -139,7 +139,7 @@ class DeclaredPolicyTests(unittest.TestCase):
         self.assertEqual(args[args.index('--reasoning-parser') + 1], 'qwen4')
         effort_map = json.loads(args[args.index('--reasoning-effort-map') + 1])
         self.assertEqual(effort_map, {'minimal': 'none', 'medium': 'high', 'max': 'xhigh'})
-        self.assertIn('inkling-2-mini', args)  # qwen-lab calls vLLM directly by this name
+        self.assertIn('inkling-2-mini', args)  # Pi calls vLLM directly by this name
 
     def test_inkling_rollback_defaults_high_effort_on_eight_slots(self):
         args = inkling_args()

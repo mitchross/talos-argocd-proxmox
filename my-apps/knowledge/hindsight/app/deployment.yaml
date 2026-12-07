@@ -48,14 +48,14 @@ spec:
               value: "postgresql://hindsight:$(POSTGRES_PASSWORD)@hindsight-db-19:5432/hindsight"
             - name: HINDSIGHT_API_VECTOR_EXTENSION
               value: "pgvector"
-            # Fact extraction runs on local Inkling (no cloud fallback): saves queue or fail while the GPU node is down.
+            # Fact extraction runs on the local model (no cloud fallback): saves queue or fail while the GPU node is down.
             - name: HINDSIGHT_API_LLM_PROVIDER
               value: "openai"
             - name: HINDSIGHT_API_LLM_BASE_URL
               value: "http://litellm-service.litellm.svc.cluster.local:4000/v1"
             - name: HINDSIGHT_API_LLM_MODEL
-              value: "inkling-2-mini-local"
-            # Inkling reads effort only here; long high-effort thinking once held every vLLM slot.
+              value: "qwen4-35b-a3b-local"
+            # The model reads effort only here; long high-effort thinking once held every vLLM slot.
             - name: HINDSIGHT_API_LLM_EXTRA_BODY
               value: '{"chat_template_kwargs":{"reasoning_effort":"low"}}'
             # Default is 64000; an overlong extraction is split and retried by Hindsight instead.

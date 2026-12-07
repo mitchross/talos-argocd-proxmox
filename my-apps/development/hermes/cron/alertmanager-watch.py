@@ -5,7 +5,7 @@ Silent when nothing is new. Seen fingerprints live in $HERMES_HOME/state/alertma
 a fingerprint that stops firing is pruned, so a re-fire counts as new. The first run records what is
 already firing without cards. Once a day it also runs
 restore-canary-drill.py --check and opens one card per month when the drill is failed or stale.
-Cards go to the default profile pinned to local Inkling, at most MAX_ACTIVE at once; the rest wait
+Cards go to the default profile pinned to the local model, at most MAX_ACTIVE at once; the rest wait
 unassigned on the board (found by created_by + model) and are assigned as slots free up.
 --dry-run prints the cards instead of creating them and leaves the state file alone.
 """
@@ -32,7 +32,8 @@ HOME = Path(os.environ.get("HERMES_HOME", "/opt/data"))
 STATE = HOME / "state" / "alertmanager-watch.json"
 H = "/opt/hermes/bin/hermes"
 DRILL = Path(__file__).resolve().parent / "restore-canary-drill.py"
-MODEL = "inkling-2-mini-local"  # LiteLLM alias with no cloud fallback
+MODEL = "qwen4-35b-a3b-local"  # LiteLLM route with no cloud fallback
+OLD_MODEL = "inkling-2-mini-local"  # cards queued before the rename still count
 WORKER = ["--provider", "litellm", "--model", MODEL, "--max-runtime", "20m", "--max-retries", "1"]
 BOARD = ASSIGNEE = "default"
 MAX_ACTIVE = 2  # running + assigned-ready alert cards; vLLM has ~8 slots shared with the apps
@@ -146,7 +147,7 @@ def board_cards():
         rows = json.loads(out[out.index("["):])  # the CLI may print helper lines before the JSON
     except (RuntimeError, OSError, subprocess.SubprocessError, ValueError):
         return None
-    mine = [t for t in rows if t.get("created_by") == "alertmanager-watch" and t.get("model_override") == MODEL]
+    mine = [t for t in rows if t.get("created_by") == "alertmanager-watch" and t.get("model_override") in (MODEL, OLD_MODEL)]
     active = sum(1 for t in mine if t.get("assignee") and t.get("status") in ("ready", "running"))
     queued = [t["id"] for t in sorted(mine, key=lambda t: t.get("created_at") or 0)
               if not t.get("assignee") and t.get("status") == "ready"]

@@ -194,8 +194,7 @@ class AIObservabilityTests(unittest.TestCase):
         self.assertNotIn('--rope-scaling', args)
         self.assertEqual(args[args.index('--max-model-len') + 1], '262144')
         hermes = read('my-apps/development/hermes/config/config.yaml')['providers']['litellm']['models']
-        local = next(m for m in ('inkling-2-mini-local', 'qwen3.8-27b-local') if m in hermes)
-        self.assertTrue(hermes[local]['supports_vision'])
+        self.assertTrue(hermes['qwen4-35b-a3b-local']['supports_vision'])
 
     def test_pi_auto_router_keeps_every_tier_local(self):
         config = read('my-apps/ai/litellm/config.yaml')
