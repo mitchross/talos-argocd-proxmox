@@ -158,7 +158,7 @@ Main diffusion models (Z-Image-Turbo, Wan 2.2, Qwen-Image-Edit) are pre-loaded o
 A one-time Kubernetes Job downloads auxiliary files (text encoders, VAEs, CLIP vision) if missing (~15GB):
 
 ```bash
-kubectl apply -f my-apps/ai/comfyui/download-models-job.yaml
+kubectl apply -f my-apps/ai/comfyui/download/job.yaml
 
 # Monitor progress
 kubectl logs -f -n comfyui job/comfyui-download-models
