@@ -1462,7 +1462,7 @@
                 "uid": "prometheus"
               },
               "refId": "A",
-              "expr": "100 * sum(increase(litellm_deployment_success_responses_total{requested_model=~\"pi-auto|inkling-2-mini-auto|qwen3.8-27b-auto\", litellm_model_name=~\"inkling-2-mini.*|qwen3.8-27b.*\"}[$__range])) / (sum(increase(litellm_deployment_success_responses_total{requested_model=~\"pi-auto|inkling-2-mini-auto|qwen3.8-27b-auto\"}[$__range])) > 0)",
+              "expr": "100 * sum(increase(litellm_deployment_success_responses_total{requested_model=~\"pi-auto|qwen4-35b-a3b-auto|inkling-2-mini-auto|qwen3.8-27b-auto\", litellm_model_name=~\"qwen4-35b-a3b.*|inkling-2-mini.*|qwen3.8-27b.*\"}[$__range])) / (sum(increase(litellm_deployment_success_responses_total{requested_model=~\"pi-auto|qwen4-35b-a3b-auto|inkling-2-mini-auto|qwen3.8-27b-auto\"}[$__range])) > 0)",
               "legendFormat": "__auto",
               "instant": true,
               "range": false
@@ -1532,7 +1532,7 @@
                 "uid": "prometheus"
               },
               "refId": "A",
-              "expr": "sum(increase(litellm_deployment_success_responses_total{requested_model=~\"pi-auto|inkling-2-mini-auto|qwen3.8-27b-auto\", litellm_model_name!~\"inkling-2-mini.*|qwen3.8-27b.*\"}[$__range]))",
+              "expr": "sum(increase(litellm_deployment_success_responses_total{requested_model=~\"pi-auto|qwen4-35b-a3b-auto|inkling-2-mini-auto|qwen3.8-27b-auto\", litellm_model_name!~\"qwen4-35b-a3b.*|inkling-2-mini.*|qwen3.8-27b.*\"}[$__range]))",
               "legendFormat": "__auto",
               "instant": true,
               "range": false
@@ -1743,7 +1743,7 @@
                 "uid": "prometheus"
               },
               "refId": "A",
-              "expr": "sum by (litellm_model_name) (increase(litellm_deployment_success_responses_total{requested_model=~\"pi-auto|inkling-2-mini-auto|qwen3.8-27b-auto\"}[$__range]))",
+              "expr": "sum by (litellm_model_name) (increase(litellm_deployment_success_responses_total{requested_model=~\"pi-auto|qwen4-35b-a3b-auto|inkling-2-mini-auto|qwen3.8-27b-auto\"}[$__range]))",
               "legendFormat": "{{litellm_model_name}}",
               "instant": true,
               "range": false
@@ -1864,7 +1864,7 @@
                 "uid": "prometheus"
               },
               "refId": "A",
-              "expr": "sum by (litellm_model_name) (increase(litellm_deployment_success_responses_total{requested_model=~\"pi-auto|inkling-2-mini-auto|qwen3.8-27b-auto\"}[$__interval])) > 0",
+              "expr": "sum by (litellm_model_name) (increase(litellm_deployment_success_responses_total{requested_model=~\"pi-auto|qwen4-35b-a3b-auto|inkling-2-mini-auto|qwen3.8-27b-auto\"}[$__interval])) > 0",
               "legendFormat": "{{litellm_model_name}}",
               "instant": false,
               "range": true

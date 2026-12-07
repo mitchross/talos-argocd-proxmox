@@ -11,24 +11,24 @@ chat model under these names, and keeps one paid model defined but unused:
 
 | Model name | Where it runs | Cost | Paid fallback |
 |---|---|---|---|
-| `inkling-2-mini` | the two RTX 3090s | free | no, the request waits or fails |
-| `inkling-2-mini-local` | the same vLLM engine | free | no, the request waits or fails |
+| `qwen4-35b-a3b` | the two RTX 3090s | free | no, the request waits or fails |
+| `qwen4-35b-a3b-local` | the same vLLM engine | free | no, the request waits or fails |
 | `deepseek-flash` | OpenRouter, outside the lab | paid | n/a; only a client that names it explicitly |
-| `pi-auto` | local Inkling, graded per request | free | no |
+| `pi-auto` | local Qwen4, graded per request | free | no |
 
 !!! tip "In 10 seconds"
-    - Inkling 2 Mini runs locally. No route overflows to the cloud: when vLLM is busy or down, requests wait or fail.
+    - Qwen4-35B-A3B runs locally. No route overflows to the cloud: when vLLM is busy or down, requests wait or fail.
     - Hermes helpers, Hindsight, Pi and Open WebUI all share vLLM's 8 slots.
     - DeepSeek Flash stays defined so overflow can be restored with a small PR. Nothing uses it by default.
-    - `pi-auto` is not a separate model. It is a LiteLLM router whose tiers all run on local Inkling.
+    - `pi-auto` is not a separate model. It is a LiteLLM router whose tiers all run on local Qwen4.
 
 Strata, a second local engine, is parked at 0 replicas, and LiteLLM has no
 Flash-Next route. A client that still selects Flash-Next must select another
 model.
 
-The old names `qwen3.8-27b`, `qwen3.8-27b-local` and `qwen3.8-27b-auto` are
-temporary LiteLLM aliases. They answer from Inkling with the same fallback
-rules as their Inkling twins, so a client that was not renamed keeps working.
+The old names `inkling-2-mini*` and `qwen3.8-27b*` (plain, `-local` and `-auto`)
+are LiteLLM aliases. They answer from Qwen4 with the same fallback rules, so a
+client outside this repo that was not renamed keeps working.
 
 LiteLLM also has a `whisper` route for speech-to-text. It goes to the OpenVINO
 Model Server in `my-apps/ai/whisper` and is not a chat model.
@@ -37,8 +37,8 @@ Model Server in `my-apps/ai/whisper` and is not a chat model.
 
 | Backend | Replicas | Cards | Model | Status |
 |---|---:|---:|---|---|
-| vLLM (Inkling component) | `1` | 2 | `inkling-2-mini` | active |
-| vLLM (Qwen components) | n/a | 2 | `qwen3.8-27b` | rollback; components stay in Git |
+| vLLM (Qwen4 component) | `1` | 2 | `qwen4-35b-a3b` | active |
+| vLLM (Inkling and Qwen3.8 components) | n/a | 2 | `inkling-2-mini`, `qwen3.8-27b` | rollback; components stay in Git |
 | Strata | `0` | 2 | `qwen3.8-flash-next` | parked |
 | ComfyUI | `0` | 1 | image generation | parked |
 
@@ -112,11 +112,11 @@ split one answer across two models.
 |---|---|
 | Gateway model | `pi-auto` |
 | Implementation | **beta** LiteLLM `auto_router/complexity_router` |
-| Tiers | all four → `inkling-2-mini-auto` |
+| Tiers | all four → `qwen4-35b-a3b-auto` |
 | Hard tiers | `COMPLEX` and `REASONING` pin `chat_template_kwargs.reasoning_effort: high` |
-| Classifier | local Inkling, low effort, greedy, 1,024 tokens |
+| Classifier | local Qwen4, low effort, greedy, 1,024 tokens |
 | Classified | every request |
-| Classifier failure | `inkling-2-mini-auto` |
+| Classifier failure | `qwen4-35b-a3b-auto` |
 | Stuck-task rescue | `stall_escalation_enabled`, 3 repeats in 6 tool calls |
 | Manual override | `LITELLM ESCALATE` in a message bumps one tier |
 | Session pin | off |
@@ -145,10 +145,10 @@ sequenceDiagram
 
 | Tier | Model | Effort | Runs on |
 |---|---|---|---|
-| `SIMPLE`, `MEDIUM` | `inkling-2-mini-auto` | server default: high | the two RTX 3090s, free |
-| `COMPLEX` | `inkling-2-mini-auto` | `high` (pinned) | the two RTX 3090s, free |
-| `REASONING` | `inkling-2-mini-auto` | `high` (pinned) | the two RTX 3090s, free |
-| classifier failed | `inkling-2-mini-auto` | server default: high | the two RTX 3090s, free |
+| `SIMPLE`, `MEDIUM` | `qwen4-35b-a3b-auto` | server default: high | the two RTX 3090s, free |
+| `COMPLEX` | `qwen4-35b-a3b-auto` | `high` (pinned) | the two RTX 3090s, free |
+| `REASONING` | `qwen4-35b-a3b-auto` | `high` (pinned) | the two RTX 3090s, free |
+| classifier failed | `qwen4-35b-a3b-auto` | server default: high | the two RTX 3090s, free |
 
 Every tier stays on local Inkling. `COMPLEX` and `REASONING` work, such as
 debugging, root-cause hunts and architecture, pins Inkling's top effort,
@@ -186,8 +186,8 @@ stronger tier, not a specific model.
 | `enable_context_window_escalation: false` | every tier has the same window, so there is nothing larger to move to |
 | `router_settings.fallbacks: []` | a busy or unavailable vLLM makes requests wait or fail; nothing goes to the cloud |
 
-`inkling-2-mini-auto` is the same vLLM backend as `inkling-2-mini` under a second
-name. No Inkling name has paid overflow, so Open WebUI, bare `pi` and Hermes
+`qwen4-35b-a3b-auto` is the same vLLM backend as `qwen4-35b-a3b` under a second
+name. No local name has paid overflow, so Open WebUI, bare `pi` and Hermes
 helpers fail during a GPU outage instead of reaching OpenRouter.
 
 Each route name has its own cap of 8 requests per LiteLLM pod. vLLM shares one
@@ -214,9 +214,8 @@ gateway key. It does not give each app its own budget or access control.
 
 Every declared LLM consumer uses LiteLLM: Open WebUI, Perplexica/Vane,
 Presenton, Hindsight, Hermes, Home Assistant, Karakeep, ComfyUI's vision
-bridge, WorldMonitor, Deal Scout, News Reader and Radar-ng. Each one stays on
-local Inkling unless you change its model explicitly. Deal Scout still sends
-the `qwen3.8-27b` alias until its code accepts the new name. Hindsight extracts
+bridge, WorldMonitor, Deal Scout, News Reader and Radar-ng. Each one asks for
+`qwen4-35b-a3b` unless you change its model explicitly. Hindsight extracts
 facts with `inkling-2-mini-local` at low effort, at most 2 requests at a time, so
 memory saves queue or fail while vLLM is down.
 

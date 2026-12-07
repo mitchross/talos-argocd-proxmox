@@ -9,7 +9,7 @@ https://open-webui.vanillax.me
         |
         v
 Open WebUI
-  |-- LiteLLM -> vLLM -> inkling-2-mini (chat / reasoning / tools / vision)
+  |-- LiteLLM -> vLLM -> qwen4-35b-a3b (chat / reasoning / tools / vision)
   |-- SearXNG   -> web search
   |-- MCPO      -> MCP-backed tools
   |-- ComfyUI   -> image generation (parked while vLLM owns both GPUs)
@@ -19,7 +19,7 @@ Open WebUI
 The canonical LLM connection is:
 
 - endpoint: `http://litellm-service.litellm.svc.cluster.local:4000/v1`
-- model: `inkling-2-mini`
+- model: `qwen4-35b-a3b`
 - effective server context ceiling: `262144`, shared with reasoning/output
 
 `open-webui-configmap.env` is the source of truth. Persistent Open WebUI model
@@ -30,9 +30,9 @@ stored in the database.
 
 | Role | Value |
 |---|---|
-| Chat/default | `inkling-2-mini` |
-| Vision | `inkling-2-mini` |
-| Task/title model | `inkling-2-mini` |
+| Chat/default | `qwen4-35b-a3b` |
+| Vision | `qwen4-35b-a3b` |
+| Task/title model | `qwen4-35b-a3b` |
 | Backend | club-3090 Inkling vLLM image (`my-apps/ai/vllm/README.md`) |
 | Target | Thinking Machines Inkling 2 Mini (26B MoE, 3.5B active) |
 | Server context ceiling | 262,144 |
@@ -79,7 +79,7 @@ changes once per day.
 - Web search: SearXNG (`WEB_SEARCH_*`, `SEARXNG_QUERY_URL`).
 - RAG: local CPU embeddings, hybrid BM25/vector retrieval.
 - Tools: MCPO endpoints from `OPENAPI_API_ENDPOINTS`.
-- Vision: the same `inkling-2-mini` model; no separate vision LLM.
+- Vision: the same `qwen4-35b-a3b` model; no separate vision LLM.
 - Image generation: ComfyUI, separate from the chat model.
 - Voice: local Whisper STT; configured TTS remains OpenAI-compatible.
 
@@ -90,7 +90,7 @@ changes once per day.
   audited installed Open WebUI Python backend does not read it. It was not a
   reliable client cap and did not change vLLM's 262144-token limit. Per-chat
   history and output budgets still need to fit that server ceiling.
-- `DEFAULT_MODELS`, `VISION_MODELS`, `TASK_MODEL`, `TASK_MODEL_EXTERNAL`: all `inkling-2-mini`.
+- `DEFAULT_MODELS`, `VISION_MODELS`, `TASK_MODEL`, `TASK_MODEL_EXTERNAL`: all `qwen4-35b-a3b`.
 - `AIOHTTP_CLIENT_TIMEOUT=1800`: matches long-generation Gateway timeouts.
 - `ENABLE_AUTOCOMPLETE_GENERATION=False`: avoids constant background LLM traffic.
 - `USE_CUDA_DOCKER=false`: Open WebUI stays CPU-only; vLLM owns both RTX 3090s.
