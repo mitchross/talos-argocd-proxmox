@@ -44,16 +44,11 @@ spec:
         - configMapRef:
             name: open-webui-configmap
         env:
+        # Placeholder for the existing unauthenticated internal vLLM API.
         - name: OPENAI_API_KEY
-          valueFrom:
-            secretKeyRef:
-              name: open-webui-litellm
-              key: api-key
+          value: no-key
         - name: OPENAI_API_KEYS
-          valueFrom:
-            secretKeyRef:
-              name: open-webui-litellm
-              key: api-key
+          value: no-key
         volumeMounts:
         - name: data
           mountPath: /app/backend/data
