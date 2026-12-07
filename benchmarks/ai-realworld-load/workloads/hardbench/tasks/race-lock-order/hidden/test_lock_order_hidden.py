@@ -1,7 +1,7 @@
 import unittest
 
 from bank import Account, InsufficientFunds, audit, transfer
-from coop import explore
+from coop import STEP, explore
 
 
 def balances(*accounts):
@@ -90,6 +90,39 @@ class Funds(unittest.TestCase):
             return [transfer(a, b, 7), transfer(a, b, 7), audit([b, a], seen)], done
         report = explore(build)
         self.assertTrue(report.ok, report.errors[:1] or report.deadlocks[:1])
+
+    def test_exact_balance_can_be_spent_once(self):
+        def build():
+            a, b, c = Account(4, 10), Account(1, 0), Account(9, 0)
+            def done(out):
+                errors = [e for _, e in out]
+                self.assertEqual(sum(e is None for e in errors), 1, errors)
+                self.assertEqual(sum(isinstance(e, InsufficientFunds) for e in errors), 1, errors)
+                self.assertEqual((a.balance, b.balance + c.balance), (0, 10))
+            return [transfer(a, b, 10), transfer(a, c, 10)], done
+        report = explore(build)
+        self.assertTrue(report.ok, report.errors[:1] or report.deadlocks[:1])
+
+    def test_debit_and_credit_are_split_under_both_locks(self):
+        # A lock-free observer must see money in flight in some interleaving, and only while the transfer holds both locks.
+        seen = []
+
+        def watch(a, b, log):
+            for _ in range(10):
+                log.append((a.balance + b.balance, a.lock.owner, b.lock.owner))
+                yield STEP
+
+        def build():
+            a, b, log = Account(6, 10), Account(2, 10), []
+            def done(out):
+                self.assertIsNone(out[0][1])
+                seen.extend(log)
+            return [transfer(a, b, 4), watch(a, b, log)], done
+        report = explore(build)
+        self.assertTrue(report.ok, report.errors[:1] or report.deadlocks[:1])
+        in_flight = [s for s in seen if s[0] != 20]
+        self.assertTrue(in_flight, "no STEP between the debit and the credit")
+        self.assertEqual({s[1:] for s in in_flight}, {(0, 0)}, "money in flight without both locks held")
 
 
 class Validation(unittest.TestCase):

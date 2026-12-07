@@ -1,2 +1,2 @@
 {"id": "race-lock-order", "version": 1, "category": "race", "kind": "files",
- "context": ["coop.py", "bank.py", "test_visible.py"], "writable": ["bank.py"], "tests": 12, "timeout_s": 120}
+ "context": ["coop.py", "bank.py", "test_visible.py"], "writable": ["bank.py"], "tests": 14, "timeout_s": 120}
