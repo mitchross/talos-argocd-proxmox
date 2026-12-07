@@ -12,8 +12,8 @@ resources:
   - postgres-19/service.yaml
   - postgres-19/pvc.yaml
   - kopiur/postgres-19-data.yaml
-  - deployment.yaml
-  - service.yaml
+  - app/deployment.yaml
+  - app/service.yaml
   - httproute.yaml
   - vpa.yaml
 
