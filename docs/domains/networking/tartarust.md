@@ -4,8 +4,6 @@ This page explains how TartaRUST filters public `redlib` traffic, how operators 
 
 ![How TartaRUST filters redlib traffic and isolates operator controls](../../assets/tartarust-architecture.svg)
 
-The diagram is older than the gate and the SFW default. It shows `default` going to normal `redlib`; `default` now goes to `redlib-sfw`.
-
 ## Request path and blast radius
 
 TartaRUST sits behind `redlib`'s Anubis pod on port `8080`. Anubis sends each request to the gate (`tartarust-gate`), and the gate sends it to a `tartarust` pod. The `tartarust` pod reads `CF-Connecting-IP`, `CF-IPCity`, `CF-IPCountry`, `Accept-Language`, `User-Agent`, the Anubis cookie hash, and an optional HMAC-signed sticky cookie. It evaluates rules in memory using `ArcSwap` and proxies matching visitors to a configured pit (`redlib-sfw` or future honeypots) or returns a local ban response.
