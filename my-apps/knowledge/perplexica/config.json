@@ -14,11 +14,11 @@
     },
     {
       "id": "llama-cpp-cluster",
-      "name": "LiteLLM (Inkling 2 Mini)",
+      "name": "vLLM (Qwen4-35B-A3B)",
       "type": "openai",
       "config": {
-        "apiKey": "",
-        "baseURL": "http://litellm-service.litellm.svc.cluster.local:4000/v1"
+        "apiKey": "no-key",
+        "baseURL": "http://vllm-service.vllm.svc.cluster.local:8080/v1"
       },
       "chatModels": [
         {

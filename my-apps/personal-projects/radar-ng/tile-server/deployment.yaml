@@ -83,15 +83,12 @@ spec:
               value: "12"
             # Optional AI narration; a missing key or a down LLM only hides the briefing card.
             - name: LLM_BASE_URL
-              value: http://litellm-service.litellm.svc.cluster.local:4000/v1
+              value: http://vllm-service.vllm.svc.cluster.local:8080/v1
             - name: LLM_MODEL
               value: qwen4-35b-a3b
+            # vLLM has no auth; a placeholder keeps the briefing card on.
             - name: LLM_API_KEY
-              valueFrom:
-                secretKeyRef:
-                  name: radar-ng-llm
-                  key: LLM_API_KEY
-                  optional: true
+              value: no-key
             # Push/watch routes stay closed until the mobile identity provider
             # can issue the per-user HMAC session tokens the API now requires.
             - name: DISABLE_WORKFLOW_ROUTES

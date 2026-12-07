@@ -11,9 +11,8 @@ import urllib.error
 import numpy as np
 from PIL import Image
 
-_DEFAULT_SERVER = "http://litellm-service.litellm.svc.cluster.local:4000"
-# Inkling 2 Mini multimodal on vLLM through LiteLLM — one model for both image-to-prompt
-# captioning and any tool/text chain that follows.
+_DEFAULT_SERVER = "http://vllm-service.vllm.svc.cluster.local:8080"
+# Qwen4-35B-A3B multimodal on vLLM: one model for image-to-prompt captioning and any text chain that follows.
 _DEFAULT_MODEL = "qwen4-35b-a3b"
 
 
@@ -38,22 +37,18 @@ def _chat_completion(server_url, model, messages, temperature, max_tokens):
         "chat_template_kwargs": {"reasoning_effort": "low"},
     }
 
-    # Existing saved workflows may still contain either retired direct service URL.
-    legacy = {"http://llama-cpp-service.llama-cpp.svc.cluster.local:8080", "http://vllm-service.vllm.svc.cluster.local:8080"}
+    # Saved workflows may still carry a retired backend or the LiteLLM gateway URL.
+    legacy = {"http://llama-cpp-service.llama-cpp.svc.cluster.local:8080", "http://litellm-service.litellm.svc.cluster.local:4000"}
     server_url = server_url.rstrip("/")
     if server_url in legacy:
         server_url = _DEFAULT_SERVER
     if server_url != _DEFAULT_SERVER:
-        raise ValueError("This node uses the configured LiteLLM gateway; arbitrary endpoints cannot receive its credential")
-    key = os.environ["LITELLM_API_KEY"]
-    if not key:
-        raise ValueError("LITELLM_API_KEY is empty")
-    payload["metadata"] = {"tags": ["comfyui"]}
+        raise ValueError("This node only calls the in-cluster vLLM service")
     url = f"{server_url}/v1/chat/completions"
     req = urllib.request.Request(
         url,
         data=json.dumps(payload).encode("utf-8"),
-        headers={"Content-Type": "application/json", "Authorization": f"Bearer {key}"},
+        headers={"Content-Type": "application/json"},
         method="POST",
     )
 

@@ -2,7 +2,6 @@
 from datetime import timedelta
 import logging
 import os
-from pathlib import Path
 import sqlite3
 
 from aiohttp import ClientError, ClientTimeout
@@ -61,15 +60,6 @@ class PowerAISummary(SensorEntity):
 
     async def async_update(self):
         self._attr_extra_state_attributes = {}
-        try:
-            key = (await self.hass.async_add_executor_job(
-                Path('/var/run/secrets/power-summary/api-key').read_text,
-            )).strip()
-        except OSError:
-            key = None
-        if not key:
-            self._attr_native_value = 'not_configured'
-            return
         now = dt_util.now()
         facts = build_facts(self.hass.states, now)
         try:
@@ -81,11 +71,10 @@ class PowerAISummary(SensorEntity):
             _LOGGER.warning('AI power summary has no completed-day history')
         model = os.environ.get('POWER_SUMMARY_MODEL', 'qwen4-35b-a3b')
         base = os.environ.get('POWER_SUMMARY_API_URL',
-                              'http://litellm-service.litellm.svc.cluster.local:4000/v1')
+                              'http://vllm-service.vllm.svc.cluster.local:8080/v1')
         try:
             async with async_get_clientsession(self.hass).post(
                 base.rstrip('/') + '/chat/completions',
-                headers={'Authorization': f'Bearer {key}'},
                 json=request_body(facts, model), timeout=ClientTimeout(total=60),
             ) as response:
                 response.raise_for_status()

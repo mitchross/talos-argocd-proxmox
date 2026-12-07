@@ -2,7 +2,7 @@
 
 from typing import Optional
 
-# The inkling and qwen3.8 names are LiteLLM aliases for Qwen4 until every client is renamed.
+# vLLM serves the inkling and qwen3.8 names as aliases for Qwen4 until every client is renamed.
 MODELS = {"inkling-2-mini", "inkling-2-mini-local", "inkling-2-mini-auto",
           "qwen3.8-27b", "qwen3.8-27b-local", "qwen3.8-27b-auto", "qwen4-35b-a3b"}
 # Qwen4 knows xhigh/high/low/off; vLLM turns "none" into off, so it is safe top-level and in kwargs.
