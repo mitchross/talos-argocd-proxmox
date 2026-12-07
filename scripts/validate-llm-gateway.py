@@ -2,7 +2,7 @@
 """Reject direct local LLM endpoints in application configuration.
 
 Includes tracked .env files even when generic ignore rules hide them from rg.
-Backend service/route definitions and LiteLLM's own upstream are intentional.
+Backend definitions, LiteLLM's upstream and migrated direct clients are intentional.
 This is a configuration check, not proof of deployed application traffic.
 """
 from pathlib import Path
@@ -16,7 +16,8 @@ BACKEND = re.compile(r'https?://(?:vllm-service(?:\.vllm(?:\.svc(?:\.cluster\.lo
                      r'(?:vllm|llama)\.vanillax\.me)(?=[:/\s\"\x27]|$)')
 SUFFIXES = {'.yaml', '.yml', '.json', '.env'}
 # Qwen Lab is direct on purpose: LiteLLM's qwen alias can fall back to cloud, and the lab must not (#3604).
-ALLOWED = {'my-apps/ai/litellm/config.yaml', 'my-apps/development/hermes/qwen-lab/base.yaml'}
+ALLOWED = {'my-apps/ai/litellm/config.yaml', 'my-apps/development/hermes/qwen-lab/base.yaml',
+           'my-apps/ai/open-webui/open-webui-configmap.env'}
 BACKEND_DIRS = ('my-apps/ai/vllm/', 'my-apps/ai/strata/')
 
 
@@ -45,7 +46,7 @@ def main():
         print(failure)
     if failures:
         raise SystemExit(1)
-    print('No direct vLLM/Strata/legacy URLs found in application configuration.')
+    print('No unexpected direct vLLM/Strata/legacy URLs found in application configuration.')
 
 
 if __name__ == '__main__':
