@@ -104,12 +104,12 @@ class Funds(unittest.TestCase):
         self.assertTrue(report.ok, report.errors[:1] or report.deadlocks[:1])
 
     def test_debit_and_credit_are_split_under_both_locks(self):
-        # A lock-free observer must see money in flight in some interleaving, and only while the transfer holds both locks.
+        # A lock-free observer must see the debited-not-yet-credited state, and only while both locks are held.
         seen = []
 
         def watch(a, b, log):
             for _ in range(10):
-                log.append((a.balance + b.balance, a.lock.owner, b.lock.owner))
+                log.append((a.balance, b.balance, a.lock.owner, b.lock.owner))
                 yield STEP
 
         def build():
@@ -120,9 +120,10 @@ class Funds(unittest.TestCase):
             return [transfer(a, b, 4), watch(a, b, log)], done
         report = explore(build)
         self.assertTrue(report.ok, report.errors[:1] or report.deadlocks[:1])
-        in_flight = [s for s in seen if s[0] != 20]
+        in_flight = [s for s in seen if s[:2] not in ((10, 10), (6, 14))]
         self.assertTrue(in_flight, "no STEP between the debit and the credit")
-        self.assertEqual({s[1:] for s in in_flight}, {(0, 0)}, "money in flight without both locks held")
+        self.assertEqual({s[:2] for s in in_flight}, {(6, 10)}, "the source must be debited before the destination is credited")
+        self.assertEqual({s[2:] for s in in_flight}, {(0, 0)}, "money in flight without both locks held")
 
 
 class Validation(unittest.TestCase):

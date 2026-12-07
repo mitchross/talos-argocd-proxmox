@@ -20,6 +20,7 @@ interleaving:
 5. **Audits are consistent.** `audit(accounts, out)` holds every listed account's lock while it reads, so it
    always appends the true total. `accounts` holds distinct accounts in any order.
 6. Every task releases every lock it acquired, on every path, and never releases a lock it does not hold.
-   A transfer still yields at least one `STEP` between the debit and the credit.
+   A transfer debits the source before it credits the destination, and still yields at least one `STEP` between the
+   debit and the credit.
 
 Only `bank.py` may change. Standard library only.
