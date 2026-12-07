@@ -55,7 +55,7 @@ class AIObservabilityTests(unittest.TestCase):
         for name in ['LANGFUSE_PUBLIC_KEY', 'LANGFUSE_SECRET_KEY']:
             self.assertEqual(refs[name], {'name': 'litellm-secrets', 'key': name})
 
-    def test_metrics_auth_and_webui_use_the_actual_gateway_secret_source(self):
+    def test_metrics_auth_uses_the_actual_gateway_secret_source(self):
         app = 'my-apps/ai/litellm/'
         config = read(app + 'config.yaml')['litellm_settings']
         self.assertIn('prometheus', config['callbacks'])
@@ -67,13 +67,21 @@ class AIObservabilityTests(unittest.TestCase):
         auth = endpoint['authorization']['credentials']
         self.assertEqual(auth['name'], secret['spec']['target']['name'])
         gateway_key = next(x for x in secret['spec']['data'] if x['secretKey'] == auth['key'])
-        webui_secret = read('my-apps/ai/open-webui/externalsecret.yaml')
-        self.assertEqual(webui_secret['spec']['data'][0]['remoteRef'], gateway_key['remoteRef'])
-        webui = container(read('my-apps/ai/open-webui/deployment.yaml'))
-        for item in webui['env']:
-            if item['name'] in ['OPENAI_API_KEY', 'OPENAI_API_KEYS']:
-                self.assertEqual(item['valueFrom']['secretKeyRef'], {
-                    'name': webui_secret['spec']['target']['name'], 'key': 'api-key'})
+        self.assertEqual(gateway_key['remoteRef'], {'key': 'litellm', 'property': 'master_key'})
+
+    def test_webui_uses_direct_vllm_without_gateway_credentials(self):
+        app = 'my-apps/ai/open-webui/'
+        webui = container(read(app + 'deployment.yaml'))
+        credentials = {item['name']: item for item in webui['env']}
+        for name in ['OPENAI_API_KEY', 'OPENAI_API_KEYS']:
+            self.assertEqual(credentials[name], {'name': name, 'value': 'no-key'})
+        self.assertNotIn('externalsecret.yaml', read(app + 'kustomization.yaml')['resources'])
+        env = (ROOT / (app + 'open-webui-configmap.env')).read_text().splitlines()
+        for name in ['OPENAI_API_BASE_URL', 'OPENAI_API_BASE_URLS']:
+            self.assertIn(name + '=http://vllm-service.vllm.svc.cluster.local:8080/v1', env)
+        for name in ['DEFAULT_MODELS', 'VISION_MODELS', 'TASK_MODEL', 'TASK_MODEL_EXTERNAL']:
+            self.assertIn(name + '=qwen4-35b-a3b', env)
+        self.assertIn('ENABLE_PERSISTENT_CONFIG=False', env)
 
     def test_config_rollout_and_service_monitor_port_match_after_render(self):
         rendered = subprocess.check_output(['kustomize', 'build', str(ROOT / 'my-apps/ai/litellm')], text=True)
@@ -98,7 +106,7 @@ class AIObservabilityTests(unittest.TestCase):
             self.assertEqual(service['metadata']['labels'][key], value)
         self.assertIn(monitor['spec']['endpoints'][0]['port'], [p['name'] for p in service['spec']['ports']])
 
-    def test_pi_and_webui_use_gateway_without_changing_backend_context(self):
+    def test_pi_uses_gateway_without_changing_backend_context(self):
         guide = (ROOT / 'docs/domains/ai-gpu/pi-agent-local-dev.md').read_text()
         blocks = [json.loads(b) for b in re.findall(r'```json\n(.*?)\n```', guide, re.S)]
         providers = next(b['providers'] for b in blocks if 'providers' in b)
@@ -161,9 +169,6 @@ class AIObservabilityTests(unittest.TestCase):
         self.assertEqual(upstream['valueFrom']['secretKeyRef'], {
             'name': 'litellm-secrets', 'key': 'OPENROUTER_API_KEY'})
 
-        env = (ROOT / 'my-apps/ai/open-webui/open-webui-configmap.env').read_text()
-        for name in ['OPENAI_API_BASE_URL', 'OPENAI_API_BASE_URLS']:
-            self.assertIn(name + '=http://litellm-service.litellm.svc.cluster.local:4000/v1', env)
 
     def test_local_models_never_fall_back_to_cloud(self):
         config = read('my-apps/ai/litellm/config.yaml')
@@ -290,13 +295,13 @@ class AIObservabilityTests(unittest.TestCase):
 
 class AllLLMClientsTests(unittest.TestCase):
     APPS = [
-        'my-apps/ai/open-webui', 'my-apps/knowledge/hindsight',
+        'my-apps/knowledge/hindsight',
         'my-apps/knowledge/perplexica', 'my-apps/ai/presenton', 'my-apps/ai/comfyui',
         'my-apps/knowledge/karakeep', 'my-apps/personal-projects/worldmonitor',
         'my-apps/personal-projects/deal-scout', 'my-apps/personal-projects/news-reader',
     ]
 
-    def test_no_declared_client_bypasses_gateway_including_tracked_env_files(self):
+    def test_no_unexpected_client_bypasses_gateway_including_tracked_env_files(self):
         subprocess.run(['python3', str(ROOT / 'scripts/validate-llm-gateway.py')], check=True)
 
     def test_deal_scout_authenticates_without_a_source_overlay(self):
