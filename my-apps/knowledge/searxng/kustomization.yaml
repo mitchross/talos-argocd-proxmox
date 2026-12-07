@@ -3,11 +3,11 @@ kind: Kustomization
 resources:
   - vpa.yaml
   - namespace.yaml
-  - deployment.yaml
-  - service.yaml
+  - app/deployment.yaml
+  - app/service.yaml
   - httproute.yaml
   - externalsecret.yaml
-  - redis.yaml
+  - redis/redis.yaml
 configMapGenerator:
   - name: searxng-scripts
     files:
