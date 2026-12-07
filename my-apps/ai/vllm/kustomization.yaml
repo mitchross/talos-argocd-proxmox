@@ -7,14 +7,14 @@ namespace: vllm
 resources:
   - vpa.yaml
   - namespace.yaml
-  - pvc.yaml
-  - pvc-model-cache.yaml
-  - download-pvc.yaml
-  - download-model-job.yaml
-  - cache-sync-job.yaml
-  - prestage-qwen4-jobs.yaml
-  - deployment.yaml
-  - service.yaml
+  - storage/pvc.yaml
+  - storage/pvc-model-cache.yaml
+  - storage/download-pvc.yaml
+  - download/job.yaml
+  - cache-sync/job.yaml
+  - prestage/jobs.yaml
+  - server/deployment.yaml
+  - server/service.yaml
   - httproute.yaml
   - servicemonitor.yaml
 

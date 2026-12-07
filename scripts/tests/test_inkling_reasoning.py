@@ -153,7 +153,7 @@ class DeclaredPolicyTests(unittest.TestCase):
 
     def test_qwen_rollback_base_keeps_its_own_sampler(self):
         # The base Deployment is the Qwen rollback; the Inkling component replaces every arg.
-        deployment = yaml.safe_load((ROOT / 'my-apps/ai/vllm/deployment.yaml').read_text())
+        deployment = yaml.safe_load((ROOT / 'my-apps/ai/vllm/server/deployment.yaml').read_text())
         args = deployment['spec']['template']['spec']['containers'][0]['args']
         defaults = json.loads(args[args.index('--default-chat-template-kwargs') + 1])
         self.assertEqual(defaults, dict(enable_thinking=True, reasoning_effort='xhigh', preserve_thinking=True))

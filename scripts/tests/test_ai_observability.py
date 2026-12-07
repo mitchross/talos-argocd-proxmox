@@ -168,7 +168,7 @@ class AIObservabilityTests(unittest.TestCase):
     def test_local_models_never_fall_back_to_cloud(self):
         config = read('my-apps/ai/litellm/config.yaml')
         routes = {route['model_name']: route for route in config['model_list']}
-        deployment = read('my-apps/ai/vllm/deployment.yaml')
+        deployment = read('my-apps/ai/vllm/server/deployment.yaml')
         args = active_args()
         slots = int(args[args.index('--max-num-seqs') + 1])
         self.assertEqual(slots, 8)
