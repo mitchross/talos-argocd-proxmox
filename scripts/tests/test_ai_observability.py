@@ -55,7 +55,7 @@ class AIObservabilityTests(unittest.TestCase):
         for name in ['LANGFUSE_PUBLIC_KEY', 'LANGFUSE_SECRET_KEY']:
             self.assertEqual(refs[name], {'name': 'litellm-secrets', 'key': name})
 
-    def test_metrics_auth_and_webui_use_the_actual_gateway_secret_source(self):
+    def test_metrics_auth_uses_the_actual_gateway_secret_source(self):
         app = 'my-apps/ai/litellm/'
         config = read(app + 'config.yaml')['litellm_settings']
         self.assertIn('prometheus', config['callbacks'])
@@ -67,13 +67,21 @@ class AIObservabilityTests(unittest.TestCase):
         auth = endpoint['authorization']['credentials']
         self.assertEqual(auth['name'], secret['spec']['target']['name'])
         gateway_key = next(x for x in secret['spec']['data'] if x['secretKey'] == auth['key'])
-        webui_secret = read('my-apps/ai/open-webui/externalsecret.yaml')
-        self.assertEqual(webui_secret['spec']['data'][0]['remoteRef'], gateway_key['remoteRef'])
-        webui = container(read('my-apps/ai/open-webui/deployment.yaml'))
-        for item in webui['env']:
-            if item['name'] in ['OPENAI_API_KEY', 'OPENAI_API_KEYS']:
-                self.assertEqual(item['valueFrom']['secretKeyRef'], {
-                    'name': webui_secret['spec']['target']['name'], 'key': 'api-key'})
+        self.assertEqual(gateway_key['remoteRef'], {'key': 'litellm', 'property': 'master_key'})
+
+    def test_webui_uses_direct_vllm_without_gateway_credentials(self):
+        app = 'my-apps/ai/open-webui/'
+        webui = container(read(app + 'deployment.yaml'))
+        credentials = {item['name']: item for item in webui['env']}
+        for name in ['OPENAI_API_KEY', 'OPENAI_API_KEYS']:
+            self.assertEqual(credentials[name], {'name': name, 'value': 'no-key'})
+        self.assertNotIn('externalsecret.yaml', read(app + 'kustomization.yaml')['resources'])
+        env = (ROOT / (app + 'open-webui-configmap.env')).read_text().splitlines()
+        for name in ['OPENAI_API_BASE_URL', 'OPENAI_API_BASE_URLS']:
+            self.assertIn(name + '=http://vllm-service.vllm.svc.cluster.local:8080/v1', env)
+        for name in ['DEFAULT_MODELS', 'VISION_MODELS', 'TASK_MODEL', 'TASK_MODEL_EXTERNAL']:
+            self.assertIn(name + '=qwen4-35b-a3b', env)
+        self.assertIn('ENABLE_PERSISTENT_CONFIG=False', env)
 
     def test_config_rollout_and_service_monitor_port_match_after_render(self):
         rendered = subprocess.check_output(['kustomize', 'build', str(ROOT / 'my-apps/ai/litellm')], text=True)
@@ -98,7 +106,7 @@ class AIObservabilityTests(unittest.TestCase):
             self.assertEqual(service['metadata']['labels'][key], value)
         self.assertIn(monitor['spec']['endpoints'][0]['port'], [p['name'] for p in service['spec']['ports']])
 
-    def test_pi_and_webui_use_gateway_without_changing_backend_context(self):
+    def test_pi_uses_gateway_without_changing_backend_context(self):
         guide = (ROOT / 'docs/domains/ai-gpu/pi-agent-local-dev.md').read_text()
         blocks = [json.loads(b) for b in re.findall(r'```json\n(.*?)\n```', guide, re.S)]
         providers = next(b['providers'] for b in blocks if 'providers' in b)
@@ -161,9 +169,6 @@ class AIObservabilityTests(unittest.TestCase):
         self.assertEqual(upstream['valueFrom']['secretKeyRef'], {
             'name': 'litellm-secrets', 'key': 'OPENROUTER_API_KEY'})
 
-        env = (ROOT / 'my-apps/ai/open-webui/open-webui-configmap.env').read_text()
-        for name in ['OPENAI_API_BASE_URL', 'OPENAI_API_BASE_URLS']:
-            self.assertIn(name + '=http://litellm-service.litellm.svc.cluster.local:4000/v1', env)
 
     def test_local_models_never_fall_back_to_cloud(self):
         config = read('my-apps/ai/litellm/config.yaml')
@@ -288,15 +293,19 @@ class AIObservabilityTests(unittest.TestCase):
 
 
 class AllLLMClientsTests(unittest.TestCase):
-    APPS = [
-        'my-apps/ai/open-webui',
-        'my-apps/knowledge/perplexica', 'my-apps/ai/presenton', 'my-apps/ai/comfyui',
-        'my-apps/knowledge/karakeep', 'my-apps/personal-projects/worldmonitor',
+    VLLM = 'http://vllm-service.vllm.svc.cluster.local:8080'
+    DIRECT_APPS = [
+        'my-apps/ai/open-webui', 'my-apps/knowledge/perplexica', 'my-apps/ai/presenton',
+        'my-apps/ai/comfyui', 'my-apps/knowledge/karakeep', 'my-apps/personal-projects/worldmonitor',
+        'my-apps/knowledge/hindsight',
         'my-apps/personal-projects/deal-scout', 'my-apps/personal-projects/news-reader',
+        'my-apps/personal-projects/radar-ng', 'my-apps/home-automation/home-assistant',
     ]
 
-    def test_no_declared_client_bypasses_gateway_including_tracked_env_files(self):
-        subprocess.run(['python3', str(ROOT / 'scripts/validate-llm-gateway.py')], check=True)
+    @staticmethod
+    def render(app):
+        rendered = subprocess.check_output(['kustomize', 'build', str(ROOT / app), '--enable-helm'], text=True)
+        return rendered, [d for d in yaml.safe_load_all(rendered) if d]
 
     def test_hermes_and_hindsight_call_vllm_directly(self):
         vllm = 'http://vllm-service.vllm.svc.cluster.local:8080/v1'
@@ -316,56 +325,36 @@ class AllLLMClientsTests(unittest.TestCase):
         self.assertEqual(env['HINDSIGHT_API_LLM_MODEL']['value'], 'qwen4-35b-a3b')
         self.assertEqual(env['HINDSIGHT_API_LLM_API_KEY'], {'name': 'HINDSIGHT_API_LLM_API_KEY', 'value': 'no-key'})
 
-    def test_deal_scout_authenticates_without_a_source_overlay(self):
-        # The image reads the key itself; an init-container app.py overlay would fail its
-        # pinned source-hash check and never start the pod.
+    def test_no_client_calls_litellm_or_langfuse_outside_the_allow_list(self):
+        subprocess.run(['python3', str(ROOT / 'scripts/validate-llm-direct.py')], check=True)
+
+    def test_deal_scout_calls_vllm_without_a_source_overlay(self):
+        # An init-container app.py overlay would fail the image's pinned source-hash check.
         pod = read('my-apps/personal-projects/deal-scout/deployment.yaml')['spec']['template']['spec']
         app = next(c for c in pod['containers'] if c['name'] == 'deal-scout')
         self.assertEqual(pod.get('initContainers', []), [])
         self.assertFalse(any(m['mountPath'].startswith('/app') for m in app['volumeMounts']))
-        key = next(e for e in app['env'] if e['name'] == 'LITELLM_API_KEY')
-        self.assertEqual(key['valueFrom']['secretKeyRef']['key'], 'LITELLM_API_KEY')
+        env = {e['name']: e for e in app['env']}
+        # The image skips the LLM when this is empty, so vLLM gets a non-secret placeholder.
+        self.assertEqual(env['LITELLM_API_KEY'], {'name': 'LITELLM_API_KEY', 'value': 'no-key'})
+        self.assertEqual(env['DIGEST_LLM_URL']['value'], self.VLLM + '/v1/chat/completions')
 
-    def test_every_client_renders_a_consumed_gateway_credential(self):
-        for app in self.APPS:
+    def test_migrated_clients_render_vllm_and_no_gateway_credential(self):
+        for app in self.DIRECT_APPS:
             with self.subTest(app=app):
-                rendered = subprocess.check_output(
-                    ['kustomize', 'build', str(ROOT / app), '--enable-helm'], text=True)
-                documents = [d for d in yaml.safe_load_all(rendered) if d]
-                credentials = []
+                rendered, documents = self.render(app)
                 for document in documents:
-                    if document['kind'] != 'ExternalSecret':
+                    if document['kind'] != 'ExternalSecret' or app.endswith('news-reader'):
                         continue
-                    if any(entry.get('remoteRef', {}).get('key') == 'litellm' and
-                           entry['remoteRef'].get('property') == 'master_key'
-                           for entry in document['spec'].get('data', [])):
-                        target = document['spec'].get('target', {}).get('name', document['metadata']['name'])
-                        for entry in document['spec']['data']:
-                            if entry.get('remoteRef', {}).get('key') == 'litellm':
-                                credentials.append((target, entry['secretKey']))
-                self.assertTrue(credentials, 'App has no ExternalSecret for the gateway key')
-                consumers = [d for d in documents if d['kind'] in
-                             ['Deployment', 'StatefulSet', 'Job', 'WorkerDeployment']]
+                    keys = [entry.get('remoteRef', {}).get('key') for entry in document['spec'].get('data', [])]
+                    self.assertNotIn('litellm', keys, document['metadata']['name'])
+                self.assertIn(self.VLLM, rendered)
 
-                def objects(value):
-                    if isinstance(value, dict):
-                        yield value
-                        for child in value.values():
-                            yield from objects(child)
-                    elif isinstance(value, list):
-                        for child in value:
-                            yield from objects(child)
-
-                nodes = list(objects(consumers))
-                for name, key in credentials:
-                    used = any(node.get('secretKeyRef', {}).get('name') == name and
-                               node['secretKeyRef'].get('key') == key for node in nodes)
-                    imported = any(node.get('secretRef', {}).get('name') == name for node in nodes)
-                    projected = any(node.get('secret', {}).get('secretName') == name for node in nodes)
-                    self.assertTrue(used or imported or projected,
-                                    f'Gateway credential {name}/{key} is not consumed')
-                self.assertIn('litellm-service.litellm.svc.cluster.local:4000', rendered)
-
+    def test_news_reader_keeps_the_legacy_secret_until_old_workers_drain(self):
+        _, documents = self.render('my-apps/personal-projects/news-reader')
+        secrets = [d for d in documents if d['kind'] == 'ExternalSecret']
+        self.assertTrue(any(entry.get('remoteRef', {}).get('key') == 'litellm'
+                            for d in secrets for entry in d['spec'].get('data', [])))
 
 class LangfuseCredentialBootstrapTests(unittest.TestCase):
     def setUp(self):

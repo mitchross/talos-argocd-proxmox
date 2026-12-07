@@ -22,9 +22,9 @@ replicas:
   - name: vllm-server
     count: 1
 
-# Model picker: exactly ONE line active. Qwen3.8 lines serve qwen3.8-27b; Inkling inkling-2-mini; Qwen4 qwen4-35b-a3b.
+# Select exactly one model component; it overrides the base Deployment. See README for rendered/live checks.
 components:
-  # - models/frozenlock-qwen3.8-27b-int4-autoround    # OFF — INT4 W4A8 (default; revert the Inkling swap PR to restore)
+  # - models/frozenlock-qwen3.8-27b-int4-autoround    # OFF — Qwen3.8 rollback, INT4 W4A8
   # - models/qwen-qwen3.8-27b-fp8                    # OFF — official FP8
   # - models/huihui-qwen3.8-27b-abliterated-fp8      # OFF — abliterated FP8
   # - models/thinkingmachines-inkling-2-mini         # OFF — Inkling 2 Mini, club-3090 image (rollback)

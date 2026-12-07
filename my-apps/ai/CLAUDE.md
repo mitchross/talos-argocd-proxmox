@@ -13,15 +13,16 @@ runtime flags, reasoning/sampling controls and rollback.
   vLLM maps top-level `reasoning_effort`: `minimal` to no thinking, `medium` to `high`, `max` to `xhigh`. The server default is high.
 - Sampler comes from the checkpoint: temperature 1.0, top_p 0.95, top_k 20.
 - Keep `max_tokens` at 1024 or more: reasoning shares the budget and small caps return empty content.
-- Application URL: `http://litellm-service.litellm.svc.cluster.local:4000/v1`; authenticate with an ExternalSecret from `litellm/master_key`.
-- Direct diagnostic / gateway upstream URL: `http://vllm-service.vllm.svc.cluster.local:8080/v1`.
+- Application URL for clients not yet migrated: `http://litellm-service.litellm.svc.cluster.local:4000/v1`; authenticate with an ExternalSecret from `litellm/master_key`.
+- Open WebUI uses the direct vLLM service below with model `qwen4-35b-a3b` and no gateway key.
+- Direct vLLM URL: `http://vllm-service.vllm.svc.cluster.local:8080/v1`.
 - Both LAN hostnames (`vllm.vanillax.me`, `llama.vanillax.me`) route to the vLLM
   selector Service.
 - Historical capacity and current client guidance: `docs/domains/ai-gpu/3090-llm-optimization.md`.
   A configured ceiling is not proof of concurrent near-ceiling vision capacity.
 - Strata is parked (`replicas: 0`); vLLM serves Qwen4 with `max-num-seqs=8`.
 - No LiteLLM route falls back to the cloud (vLLM only); `deepseek-flash` stays defined but unused.
-  Hermes helpers, Hindsight, Pi and Open WebUI share vLLM's 8 slots and fail while the GPU node is down.
+  Hermes helpers, Hindsight, Pi and Open WebUI share vLLM's 8 slots and fail while the GPU node is down. Open WebUI bypasses LiteLLM's per-route limits and defaults.
   Each deployment cap is 8 per LiteLLM pod, not a shared engine-wide admission cap.
   Clients in this repo ask for `qwen4-35b-a3b` (or its `-local` / `-auto` route). The `inkling-2-mini*` and `qwen3.8-27b*` names stay as
   LiteLLM aliases for clients outside this repo.

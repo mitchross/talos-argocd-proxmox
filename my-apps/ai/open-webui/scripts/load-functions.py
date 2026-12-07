@@ -22,9 +22,9 @@ FUNCTIONS = [
     {
         # Keep the ID so the old global filter is updated, not left active.
         "id": "qwen_non_thinking_default",
-        "name": "Inkling Reasoning Policy",
+        "name": "Qwen4 Reasoning Policy",
         "path": "/functions/reasoning-policy-filter.py",
-        "description": "Filter: explicit high default, per-request Inkling effort and Thinking Machines sampling",
+        "description": "Filter: explicit high default, per-request Qwen4 effort and sampling",
     },
 ]
 

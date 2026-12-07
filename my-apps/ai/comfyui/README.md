@@ -137,9 +137,8 @@ re-apply them from here.
 ## Interactions with other apps
 
 - **vLLM** owns both RTX 3090s. ComfyUI stays at zero replicas until a
-  deliberate GPU scale-swap. Its caption and text bridge calls LiteLLM with a
-  namespace-local External Secret. The bridge normalizes saved legacy local URLs to
-  the gateway, and credentials are never saved in workflows.
+  deliberate GPU scale-swap. Its caption and text bridge calls vLLM directly with no key. The bridge
+  rewrites saved llama.cpp and LiteLLM URLs to vLLM and refuses any other endpoint.
 - **Open WebUI** uses ComfyUI for image generation:
   `COMFYUI_BASE_URL=http://comfyui-service.comfyui.svc.cluster.local:8188`.
   See `my-apps/ai/open-webui/configmap.yaml`.

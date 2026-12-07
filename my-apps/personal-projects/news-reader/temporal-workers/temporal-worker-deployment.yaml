@@ -47,13 +47,11 @@ spec:
           imagePullPolicy: IfNotPresent
           # Controller injects TEMPORAL_ADDRESS/NAMESPACE/DEPLOYMENT_NAME/WORKER_BUILD_ID — do not set them here.
           env:
+            # vLLM has no auth; the image still reads this name, so it gets a placeholder.
             - name: LITELLM_API_KEY
-              valueFrom:
-                secretKeyRef:
-                  name: news-reader-secrets
-                  key: LITELLM_API_KEY
+              value: no-key
             - name: LLM_URL
-              value: "http://litellm-service.litellm.svc.cluster.local:4000/v1/chat/completions"
+              value: "http://vllm-service.vllm.svc.cluster.local:8080/v1/chat/completions"
             - name: LLM_MODEL
               value: "qwen4-35b-a3b"
             - name: REDDIT_FRONTEND

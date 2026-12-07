@@ -24,11 +24,18 @@ patches:
         path: /spec/template/spec/containers/0/args
         value:
           - /models/Qwen4-35B-A3B-W4A16-FP8PLE-ee8dacf40c7a
-          # LiteLLM uses the first name; the third lets a benchmark prove it hit the looped build.
+          # Metrics carry only the first name; the third proves the looped build; the rest are old route names.
           - --served-model-name
           - qwen4-35b-a3b
           - inkling-2-mini
           - qwen4-35b-a3b-looped
+          - qwen4-35b-a3b-local
+          - qwen4-35b-a3b-auto
+          - inkling-2-mini-local
+          - inkling-2-mini-auto
+          - qwen3.8-27b
+          - qwen3.8-27b-local
+          - qwen3.8-27b-auto
           - --host
           - 0.0.0.0
           - --port
@@ -61,6 +68,9 @@ patches:
           - --enable-prefix-caching
           - --default-chat-template-kwargs
           - '{"preserve_thinking":false}'
+          # Default and server-wide ceiling: a request asking for more still gets 16384 (vLLM get_max_tokens).
+          - --override-generation-config
+          - '{"max_new_tokens":16384}'
           - --enable-prompt-tokens-details
           - --enable-force-include-usage
           # Plugin README: no Dynamo trace (T=3 is 72 layers) and one whole-model decode CUDA graph.
