@@ -92,13 +92,14 @@ def merged_config(args):
 
 
 def request_body(cfg, text, seed):
-    body = {"model": cfg["model"], "messages": [{"role": "user", "content": text}], "max_tokens": cfg["max_tokens"],
-            "stream": True, "stream_options": {"include_usage": True}, "seed": seed}
+    # Extra request fields go in first, so they can never override the model, budget, seed or effort.
+    body = dict(cfg.get("request") or {})
+    body.update({"model": cfg["model"], "messages": [{"role": "user", "content": text}], "max_tokens": cfg["max_tokens"],
+                 "stream": True, "stream_options": {"include_usage": True}, "seed": seed})
     if cfg["effort_via"] == "top" and cfg["effort"] is not None:
         body["reasoning_effort"] = cfg["effort"]
     elif cfg["effort_via"] == "kwargs" and cfg["effort"] is not None:
         body["chat_template_kwargs"] = {"reasoning_effort": cfg["effort"]}
-    body.update(cfg.get("request") or {})
     return body
 
 
