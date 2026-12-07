@@ -12,6 +12,9 @@ admissionController:
     enabled: true
     createSelfSignedIssuer:
       enabled: true
+  # Chart 0.18.0 defaults tls.create to true; cert-manager owns the webhook cert here, so disable Helm-generated TLS.
+  tls:
+    create: false
   # failurePolicy stays Ignore (chart default) so a down admission controller can't deadlock scheduling.
   resources:
     requests:
