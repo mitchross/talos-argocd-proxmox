@@ -66,8 +66,9 @@ The model picker sits at the bottom right of the chat box.
 Click "Refresh models" once after a new login.
 
 New sessions, the daily digest and Kanban workers on the default profile start on Claude Opus 5.5 (`claude-opus-5-5`) at medium effort, under the Anthropic provider.
-The `litellm` provider lists `qwen4-35b-a3b` and `qwen4-35b-a3b-local`. Both run on the cluster's GPUs at no cost.
-No LiteLLM route falls back to a cloud model; when vLLM is down, these fail.
+The `homelab-vllm` provider lists `qwen4-35b-a3b`, which runs on the cluster's GPUs at no cost.
+It calls vLLM directly and never falls back to a cloud model; when vLLM is down, it fails.
+A temporary `litellm` provider also points at vLLM, only so Kanban cards queued under `inkling-2-mini-local` still run.
 GitHub Copilot comes from the `gh` login.
 The choice holds for that session.
 
@@ -80,7 +81,7 @@ The brain only navigates and coordinates. Other models do the delegated work:
 |---|---|---|
 | Subagents (`delegate_task`) | Route `opus` (Opus 5.5, medium) by default. `plan` (Fable 5.2) writes plans. `codex` takes exploratory work and second opinions. Hermes scales the rest up to `deep` (Opus high) or down to `balanced` (Sonnet) or `local` (Qwen4-35B-A3B on vLLM). It states each pick in one line before it starts | `config/config.yaml`, `delegation`; `config/SOUL.md` |
 | Code changes | A Fable 5.2 planning pass for multi-step changes, then Claude Code on Opus 5.5 at high effort. Sonnet 5.5 for spelled-out fixes. Codex `gpt-6.1-sol` for exploratory spikes, second opinions and backup when Claude is rate-limited. Inside a run, Claude Code picks each of its own subagents' models and prints the pick | `skills/homelab-ops/SKILL.md`, `config/agent-rules.md` |
-| Small helper calls, such as chat titles | `qwen4-35b-a3b-local` through LiteLLM, low or minimal effort; they share vLLM's 8 slots and fail while the GPU node is down | `config/config.yaml`, `auxiliary` |
+| Small helper calls, such as chat titles | `qwen4-35b-a3b` on vLLM directly, low or minimal effort; they share vLLM's 8 slots and fail while the GPU node is down | `config/config.yaml`, `auxiliary` |
 
 Kanban workers run the profile's main model (Opus) unless the card names another one.
 To send a card to Codex, create it with `--provider openai-codex --model gpt-6.1-sol`.
@@ -222,7 +223,7 @@ Paths without a prefix are under `my-apps/development/hermes/`.
 | Settings | `config/config.yaml` becomes a ConfigMap, and `scripts/seed.sh` copies it to `/opt/data/config.yaml` on every start | Model, providers, memory, dashboard URL, plugins, timezone |
 | Plugins | `scripts/seed.sh` | Installs `hindsight`, `homeassistant` and `advanced-delegation` into the volume on first start, plus `conduit_push` (Conduit iOS app) at a pinned commit |
 | Coding agents | `scripts/seed.sh`, `skills/homelab-ops/SKILL.md` | The seed clones the talos repo into `/opt/data/workspace`, writes the Hindsight hook configs, and installs the Claude Code and Codex hooks. The skill runs `claude -p` or `codex exec` in the background |
-| Brain | `claude-opus-5-5`, medium reasoning effort, through the Claude Code token (`config.yaml`) | Qwen (`providers.litellm`, local, no cost) and GitHub Copilot (`gh` login) stay selectable per session |
+| Brain | `claude-opus-5-5`, medium reasoning effort, through the Claude Code token (`config.yaml`) | Qwen (`providers.homelab-vllm`, local, no cost) and GitHub Copilot (`gh` login) stay selectable per session |
 | Coding agents' models | `ANTHROPIC_MODEL=claude-opus-5-5` + `--effort high`; `.codex/config.toml` `gpt-6.1-sol` + `high` | The skill passes the model and the effort on every run and reports both on every hand-off. See [Pick the brain](#pick-the-brain) |
 | Claude login | 1Password `claude-code/oauth_token` feeds `CLAUDE_CODE_OAUTH_TOKEN` | From `claude setup-token` on the Max plan. No browser login in the pod |
 | Gitea login | 1Password `gitea/git_token` feeds `GITEA_TOKEN` | Git credential helper for `https://gitea.vanillax.me`. Clone and push work. There is no `tea` CLI |

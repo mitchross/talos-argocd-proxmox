@@ -100,7 +100,7 @@ def test_create_card_passes_key_and_parses_id(monkeypatch):
     assert args[args.index('--idempotency-key') + 1] == 'alertmanager-watch:fp'
     assert seen['input'] == 'body'
     # Local-only worker, bounded runtime, picked up by the dispatcher.
-    assert args[args.index('--provider') + 1] == 'litellm' and args[args.index('--model') + 1] == 'qwen4-35b-a3b-local'
+    assert args[args.index('--provider') + 1] == 'homelab-vllm' and args[args.index('--model') + 1] == 'qwen4-35b-a3b'
     assert args[args.index('--max-runtime') + 1] == '20m' and args[args.index('--assignee') + 1] == 'default'
     watch.create_card('t', 'b', 'k', assign=False)
     assert '--assignee' not in seen['args'] and '--model' in seen['args']
@@ -114,7 +114,7 @@ def test_create_card_assigns_an_existing_unassigned_card(monkeypatch):
     assert calls[-1] == ('assign', 't_old', 'default')
 
 
-def card_row(cid, status='ready', assignee=None, model='qwen4-35b-a3b-local', by='alertmanager-watch', at=0):
+def card_row(cid, status='ready', assignee=None, model='qwen4-35b-a3b', by='alertmanager-watch', at=0):
     return {'id': cid, 'status': status, 'assignee': assignee, 'model_override': model, 'created_by': by, 'created_at': at}
 
 

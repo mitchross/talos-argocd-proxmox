@@ -3,7 +3,6 @@ kind: Kustomization
 namespace: hindsight
 
 resources:
-  - litellm-externalsecret.yaml
   - namespace.yaml
   - externalsecret.yaml
   - postgres-19/pvc.yaml

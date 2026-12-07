@@ -16,7 +16,9 @@ BACKEND = re.compile(r'https?://(?:vllm-service(?:\.vllm(?:\.svc(?:\.cluster\.lo
                      r'(?:vllm|llama)\.vanillax\.me)(?=[:/\s\"\x27]|$)')
 SUFFIXES = {'.yaml', '.yml', '.json', '.env'}
 # Qwen Lab is direct on purpose: LiteLLM's qwen alias can fall back to cloud, and the lab must not (#3604).
-ALLOWED = {'my-apps/ai/litellm/config.yaml', 'my-apps/development/hermes/qwen-lab/base.yaml'}
+# Hermes and Hindsight call vLLM directly as LiteLLM is retired.
+ALLOWED = {'my-apps/ai/litellm/config.yaml', 'my-apps/development/hermes/qwen-lab/base.yaml',
+           'my-apps/development/hermes/config/config.yaml', 'my-apps/knowledge/hindsight/app/deployment.yaml'}
 BACKEND_DIRS = ('my-apps/ai/vllm/', 'my-apps/ai/strata/')
 
 

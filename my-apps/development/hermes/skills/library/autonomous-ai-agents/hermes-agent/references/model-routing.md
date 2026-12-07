@@ -15,9 +15,9 @@ Three layers decide which model runs what:
 1. **Inventory every model the user has before you design routes.** Don't copy the routes from a tutorial. The user expects their own Claude, Codex, local and cheap models to be used.
    - `hermes auth list`: authed providers (e.g. `anthropic`, `openai-codex`, `copilot`, `custom:<name>`).
    - `$HERMES_HOME/provider_models_cache.json`: model ids per provider (and `$HERMES_HOME/.codex/models_cache.json` for Codex).
-   - `config.yaml` `providers:`: named custom endpoints (a LiteLLM proxy). Check what each LiteLLM model really is in the LiteLLM config, because a model there may be a cloud model (OpenRouter), not a local one.
+   - `config.yaml` `providers:`: named custom endpoints (here `homelab-vllm`, vLLM directly). Check what each model behind a custom endpoint really is, because a gateway model may be a cloud model, not a local one.
 2. Install the plugin: `hermes plugins install advanced-delegation`. It installs disabled. Enable it with `plugins.enabled`. `hermes delegation config` and `/delegation` exist only after the plugin loads, which happens on a gateway restart.
-3. Write routes under `delegation.backends.model_map.options` (`name`, `description`, `provider` or `base_url`, `model`, optional `reasoning_effort`, `service_tier`). Set `default:` to the current helper model so untagged tasks behave as before. Use a named custom provider (`provider: litellm`) instead of `api_key`, which would store the key in plain text in `config.yaml`. The agent reads only the name and description, so the description has to say when to pick the route (cost, speed, privacy).
+3. Write routes under `delegation.backends.model_map.options` (`name`, `description`, `provider` or `base_url`, `model`, optional `reasoning_effort`, `service_tier`). Set `default:` to the current helper model so untagged tasks behave as before. Use a named custom provider (`provider: homelab-vllm`) instead of `api_key`, which would store the key in plain text in `config.yaml`. The agent reads only the name and description, so the description has to say when to pick the route (cost, speed, privacy).
 4. Validate each route with the plugin's own validator before the restart:
    ```bash
    cd /opt/hermes && .venv/bin/python - <<'EOF'
@@ -28,7 +28,7 @@ Three layers decide which model runs what:
    EOF
    ```
    Replace `$HERMES_HOME` with the real path, because the quoted heredoc does not expand it. The check covers provider known, effort valid and tier offered. It does not prove a spawn works, so run one real delegated task per route after the restart.
-5. Fallback (the step that actually protects a subscription limit): add a top-level `fallback_providers:` list (each entry needs `provider` + `model`; named custom providers such as `litellm` work) and the same key on the expensive routes. Set `fallback.min_switch_reset_seconds: 120` so a limit that resets within 2 minutes gets waited out instead of switching models. Check that each entry resolves before the PR:
+5. Fallback (the step that actually protects a subscription limit): add a top-level `fallback_providers:` list (each entry needs `provider` + `model`; named custom providers such as `homelab-vllm` work) and the same key on the expensive routes. Set `fallback.min_switch_reset_seconds: 120` so a limit that resets within 2 minutes gets waited out instead of switching models. Check that each entry resolves before the PR:
    ```bash
    cd /opt/hermes && .venv/bin/python -c "import sys; sys.path.insert(0,'.'); from agent.auxiliary_client import resolve_provider_client as r; print(r('openai-codex','gpt-6.1-sol'))"
    ```

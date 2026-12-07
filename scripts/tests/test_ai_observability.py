@@ -193,8 +193,8 @@ class AIObservabilityTests(unittest.TestCase):
         self.assertEqual(read('my-apps/ai/strata/deployment.yaml')['spec']['replicas'], 0)
         self.assertNotIn('--rope-scaling', args)
         self.assertEqual(args[args.index('--max-model-len') + 1], '262144')
-        hermes = read('my-apps/development/hermes/config/config.yaml')['providers']['litellm']['models']
-        self.assertTrue(hermes['qwen4-35b-a3b-local']['supports_vision'])
+        hermes = read('my-apps/development/hermes/config/config.yaml')['providers']
+        self.assertTrue(hermes['homelab-vllm']['models']['qwen4-35b-a3b']['supports_vision'])
 
     def test_pi_auto_router_keeps_every_tier_local(self):
         config = read('my-apps/ai/litellm/config.yaml')
@@ -289,7 +289,7 @@ class AIObservabilityTests(unittest.TestCase):
 
 class AllLLMClientsTests(unittest.TestCase):
     APPS = [
-        'my-apps/ai/open-webui', 'my-apps/knowledge/hindsight',
+        'my-apps/ai/open-webui',
         'my-apps/knowledge/perplexica', 'my-apps/ai/presenton', 'my-apps/ai/comfyui',
         'my-apps/knowledge/karakeep', 'my-apps/personal-projects/worldmonitor',
         'my-apps/personal-projects/deal-scout', 'my-apps/personal-projects/news-reader',
@@ -297,6 +297,24 @@ class AllLLMClientsTests(unittest.TestCase):
 
     def test_no_declared_client_bypasses_gateway_including_tracked_env_files(self):
         subprocess.run(['python3', str(ROOT / 'scripts/validate-llm-gateway.py')], check=True)
+
+    def test_hermes_and_hindsight_call_vllm_directly(self):
+        vllm = 'http://vllm-service.vllm.svc.cluster.local:8080/v1'
+        providers = read('my-apps/development/hermes/config/config.yaml')['providers']
+        for name in ['homelab-vllm', 'litellm']:
+            self.assertEqual(providers[name]['base_url'], vllm)
+            self.assertEqual(providers[name]['api_key'], 'no-key')
+        # Queued Kanban cards still name litellm / inkling-2-mini-local; vLLM serves that alias.
+        self.assertEqual(list(providers['litellm']['models']), ['inkling-2-mini-local'])
+        rendered = subprocess.check_output(['kustomize', 'build', str(ROOT / 'my-apps/knowledge/hindsight')], text=True)
+        documents = [d for d in yaml.safe_load_all(rendered) if d]
+        self.assertFalse(any(entry.get('remoteRef', {}).get('key') == 'litellm'
+                             for d in documents if d['kind'] == 'ExternalSecret'
+                             for entry in d['spec'].get('data', [])))
+        env = {e['name']: e for e in container(read('my-apps/knowledge/hindsight/app/deployment.yaml'))['env']}
+        self.assertEqual(env['HINDSIGHT_API_LLM_BASE_URL']['value'], vllm)
+        self.assertEqual(env['HINDSIGHT_API_LLM_MODEL']['value'], 'qwen4-35b-a3b')
+        self.assertEqual(env['HINDSIGHT_API_LLM_API_KEY'], {'name': 'HINDSIGHT_API_LLM_API_KEY', 'value': 'no-key'})
 
     def test_deal_scout_authenticates_without_a_source_overlay(self):
         # The image reads the key itself; an init-container app.py overlay would fail its

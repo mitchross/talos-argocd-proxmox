@@ -32,9 +32,9 @@ HOME = Path(os.environ.get("HERMES_HOME", "/opt/data"))
 STATE = HOME / "state" / "alertmanager-watch.json"
 H = "/opt/hermes/bin/hermes"
 DRILL = Path(__file__).resolve().parent / "restore-canary-drill.py"
-MODEL = "qwen4-35b-a3b-local"  # LiteLLM route with no cloud fallback
+MODEL = "qwen4-35b-a3b"  # vLLM directly, no cloud fallback
 OLD_MODEL = "inkling-2-mini-local"  # cards queued before the rename still count
-WORKER = ["--provider", "litellm", "--model", MODEL, "--max-runtime", "20m", "--max-retries", "1"]
+WORKER = ["--provider", "homelab-vllm", "--model", MODEL, "--max-runtime", "20m", "--max-retries", "1"]
 BOARD = ASSIGNEE = "default"
 MAX_ACTIVE = 2  # running + assigned-ready alert cards; vLLM has ~8 slots shared with the apps
 RULES = """Rules (read-only triage):

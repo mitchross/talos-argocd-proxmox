@@ -22,7 +22,7 @@ Applies to Mitch's self-hosted apps (deal-scout, radar-ng, news-reader and simil
 5. When Mitch asks to "add them all" from an idea list, group the features into a few PRs by code area (pricing, alerts, scraper, vision/UI), one child each, not one PR per idea and not one giant PR. Grouping by area keeps merge conflicts and review load down. Features that extend an unmerged feature go in a stacked PR on that branch.
 6. For LLM features, run a live test on real data before you report. Mocked-Outbound tests don't prove the real model's JSON, its latency, or the real results. Recipe (deal-scout):
    - Build the PR's binary (`cargo build -p deal-scout-dashboard`; first build exceeds the 600 s foreground cap, so run it in the background).
-   - Start it in scratch: `DATA_DIR=<scratch> INGEST_TOKEN=dev-token DEAL_SCOUT_DEFAULT_MODE=operator PORT=38200 DIGEST_LLM_URL=http://vllm-service.vllm.svc.cluster.local:8080/v1/chat/completions LITELLM_API_KEY=none target/debug/deal-scout-dashboard`. The direct vLLM endpoint needs no key; `/v1/models` lists the live id. Production traffic still goes through LiteLLM.
+   - Start it in scratch: `DATA_DIR=<scratch> INGEST_TOKEN=dev-token DEAL_SCOUT_DEFAULT_MODE=operator PORT=38200 DIGEST_LLM_URL=http://vllm-service.vllm.svc.cluster.local:8080/v1/chat/completions LITELLM_API_KEY=none target/debug/deal-scout-dashboard`. The direct vLLM endpoint needs no key; `/v1/models` lists the live id. Production traffic calls vLLM directly too.
    - Load real rows with a read-only GET (`https://deals.vanillax.me/api/listings?since_days=30&limit=2000`) and POST them to the local `/api/ingest` with the dev token. Never write to the live API.
    - Fire the user's own example questions several times. Record `curl -w '%{time_total}'` for each, and read the results, not only the shape. Cross-check one filter against `/api/listings?view=table&...` to tell a parse bug from a data bug. Expect Ask to return fewer rows than Find for the same filters (Ask keeps only STEAL/BUY/MAYBE; Find also counts Skip/Unknown), so compare zero vs non-zero, not exact totals.
    - Kill the local server by its PID when done. One day of ingested data can't show trends, so say that the trend line is untested.
@@ -38,7 +38,7 @@ Applies to Mitch's self-hosted apps (deal-scout, radar-ng, news-reader and simil
 
 ## LLM features (standing rules)
 
-- Use only the local Inkling 2 Mini on vLLM through LiteLLM (model id currently `inkling-2-mini-local`, which has no cloud fallback; check `talos-argocd-proxmox/my-apps/ai/README.md` for the live id). No DeepSeek, no `auto` router, no cloud model — Mitch wants it free and local.
+- Use only the local Qwen4-35B-A3B on vLLM directly (model id `qwen4-35b-a3b`, no cloud fallback; check `talos-argocd-proxmox/my-apps/ai/vllm/README.md` for the live id). No DeepSeek, no `auto` router, no cloud model — Mitch wants it free and local.
 - Enforce it in code: a config var with the local default and a guard that refuses any id but `inkling-2-mini-local`, falling back to the non-AI path. A config typo should never silently route to a paid model.
 - Reuse the app's existing LLM client and env (`DIGEST_LLM_URL`, `LITELLM_API_KEY` in deal-scout) so no cluster change is needed.
 - Split the work: LLM parses the question into strict JSON filters, validated against known catalogs; code runs the query and computes trends; LLM only narrates the given facts. Drop narrated sentences citing numbers not in the facts.
@@ -51,7 +51,7 @@ Applies to Mitch's self-hosted apps (deal-scout, radar-ng, news-reader and simil
 
 ## Explaining an app's AI to Mitch
 
-When he asks how a feature's AI works, he means the stack, not the product flow. Answer in stack terms: language and framework (or "none, no LangChain, no Python"), HTTP path (client → LiteLLM → vLLM → model), where the prompts live and how they're built, structured-output method, sampling settings, timeouts, fallbacks, and what isn't used (RAG, embeddings, tools, agent loop). Read the client code (`assist.rs`, the prompt builders) first, and don't describe it from memory. Lead with a boxes-and-arrows HTML diagram (`::preview`): AI calls get an accent border, plain code a normal border, fallbacks a dashed border on a side branch. A numbered prose walkthrough got "no i mean in ai terms" and then "boxes and arrows please".
+When he asks how a feature's AI works, he means the stack, not the product flow. Answer in stack terms: language and framework (or "none, no LangChain, no Python"), HTTP path (client → vLLM → model), where the prompts live and how they're built, structured-output method, sampling settings, timeouts, fallbacks, and what isn't used (RAG, embeddings, tools, agent loop). Read the client code (`assist.rs`, the prompt builders) first, and don't describe it from memory. Lead with a boxes-and-arrows HTML diagram (`::preview`): AI calls get an accent border, plain code a normal border, fallbacks a dashed border on a side branch. A numbered prose walkthrough got "no i mean in ai terms" and then "boxes and arrows please".
 
 ## deal-scout specifics
 

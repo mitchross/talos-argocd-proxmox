@@ -216,8 +216,9 @@ Every declared LLM consumer uses LiteLLM: Open WebUI, Perplexica/Vane,
 Presenton, Hindsight, Hermes, Home Assistant, Karakeep, ComfyUI's vision
 bridge, WorldMonitor, Deal Scout, News Reader and Radar-ng. Each one asks for
 `qwen4-35b-a3b` unless you change its model explicitly. Hindsight extracts
-facts with `qwen4-35b-a3b-local` at low effort, at most 2 requests at a time, so
-memory saves queue or fail while vLLM is down.
+facts with `qwen4-35b-a3b` at low effort, at most 2 requests at a time, so
+memory saves queue or fail while vLLM is down. Hermes and Hindsight call vLLM
+directly, not through LiteLLM.
 
 A direct vLLM call bypasses Langfuse. An app must use the authenticated gateway
 to appear in telemetry.
