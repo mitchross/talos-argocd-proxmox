@@ -45,8 +45,6 @@ namespaceExemptions:
     reason: "Bootstrap secret controllers are chart-owned."
   - namespace: gpu-operator
     reason: "GPU operator controllers are chart-owned."
-  - namespace: kafka
-    reason: "The Strimzi operator controller is chart-owned; Kafka UI has a VPA."
   - namespace: keda
     reason: "Autoscaling controllers are chart-owned."
   - namespace: kopiur-system
