@@ -6,7 +6,7 @@ This page explains how TartaRUST filters public `redlib` traffic, how operators 
 
 ## Request path and blast radius
 
-TartaRUST sits behind `redlib`'s Anubis pod on port `8080`. It reads `CF-Connecting-IP`, `CF-IPCity`, `CF-IPCountry`, `Accept-Language`, `User-Agent`, the Anubis cookie hash, and an optional HMAC-signed sticky cookie. It evaluates rules in memory using `ArcSwap` and proxies matching visitors to a configured pit (`redlib-sfw` or future honeypots) or returns a local ban response.
+TartaRUST sits behind `redlib`'s Anubis pod on port `8080`. Anubis sends each request to the gate (`tartarust-gate`), and the gate sends it to a `tartarust` pod. The `tartarust` pod reads `CF-Connecting-IP`, `CF-IPCity`, `CF-IPCountry`, `Accept-Language`, `User-Agent`, the Anubis cookie hash, and an optional HMAC-signed sticky cookie. It evaluates rules in memory using `ArcSwap` and proxies matching visitors to a configured pit (`redlib-sfw` or future honeypots) or returns a local ban response.
 
 Only `redlib` routes through TartaRUST. The Nginx `analytics-injector` stays unchanged in front of `gateway-external`, and all other public apps continue to route straight from `gateway-external` to their pods.
 
@@ -18,14 +18,9 @@ A visitor gets normal `redlib` only when a `tartarust` pod with at least one act
 |---|---|---|
 | A `tartarust` pod answers and a rule is active | The rules | Normal `redlib`, a pit, or a ban |
 | A `tartarust` pod answers with zero active rules | The `tartarust` pod | `redlib-sfw` for every visitor. `TartarustNoRulesLoaded` fires |
-| No `tartarust` pod accepts a connection | The gate, when Anubis targets it | `redlib-sfw` for every visitor. `TartarustGateFailSafe` fires |
+| No `tartarust` pod accepts a connection | The gate | `redlib-sfw` for every visitor. `TartarustGateFailSafe` fires |
 
-The gate is the `tartarust-gate` Deployment: two pods of the same image with `TARTARUST_MODE=gate`.
-
-!!! warning "The gate is staged, not in the path"
-    Anubis `TARGET` still points at the `tartarust` Service. Until the `TARGET` pull request in [Cutover and rollback](#cutover-and-rollback) merges, an outage of both `tartarust` pods returns `502`.
-
-When Anubis targets the gate:
+The gate is the `tartarust-gate` Deployment: two pods of the same image with `TARTARUST_MODE=gate`. Anubis `TARGET` points at its Service.
 
 - The gate sends each request to `http://tartarust.tartarust.svc.cluster.local:8080` and returns the answer unchanged.
 - When it cannot connect within 1 second, it sends the same request to `redlib-sfw`. A `GET` or `HEAD` also goes to `redlib-sfw` when the connection breaks before an answer.
@@ -42,7 +37,7 @@ kubectl -n prometheus-stack exec sts/prometheus-kube-prometheus-stack-prometheus
   promtool query instant http://localhost:9090 'sum by (action) (rate(tartarust_requests_total{namespace="tartarust"}[5m]))'
 ```
 
-Expected result: two gate pods `1/1 Running`, and no rate for `gate_fail_safe`, `gate_error` or `fail_safe`. A rate for `gate_fail_safe` or `fail_safe` means visitors get `redlib-sfw`. `gate_pass` has a rate only when Anubis targets the gate.
+Expected result: two gate pods `1/1 Running`, and no rate for `gate_fail_safe`, `gate_error` or `fail_safe`. A rate for `gate_fail_safe` or `fail_safe` means visitors get `redlib-sfw`. `gate_pass` has a rate whenever redlib has traffic.
 
 ## State, high availability, and per-pod visibility
 
