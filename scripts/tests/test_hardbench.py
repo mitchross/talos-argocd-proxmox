@@ -246,15 +246,25 @@ class Run(Base):
         self.assertEqual(f.requests, 0)
 
     def test_effort_in_request_extras_must_match_the_arm(self):
-        # Codex r2 arms: an extra effort with no arm effort, and top/kwargs routes carrying different values.
+        # Codex r2/r3 arms: extra effort with no arm effort, cross-route values, explicit nulls, non-boolean switches.
         f = self.fake()
+        high = "arm's effort is 'high'"
         refused = (
             ({'effort': None, 'effort_via': 'none', 'request': {'reasoning_effort': 'high'}}, "arm's effort is None"),
-            ({'effort_via': 'top', 'request': {'chat_template_kwargs': {'reasoning_effort': 'low'}}}, 'conflicting'),
-            ({'effort_via': 'kwargs', 'request': {'reasoning_effort': 'low'}}, 'conflicting'),
-            ({'effort_via': 'top', 'request': {'reasoning_effort': 'low'}}, "arm's effort is 'high'"),
-            ({'effort_via': 'top', 'request': {'reasoning': {'effort': 'medium'}}}, 'conflicting'),
+            ({'effort_via': 'top', 'request': {'chat_template_kwargs': {'reasoning_effort': 'low'}}}, high),
+            ({'effort_via': 'kwargs', 'request': {'reasoning_effort': 'low'}}, high),
+            ({'effort_via': 'top', 'request': {'reasoning_effort': 'low'}}, high),
+            ({'effort_via': 'top', 'request': {'reasoning': {'effort': 'medium'}}}, high),
+            ({'effort_via': 'top', 'request': {'reasoning_effort': None}}, high),
+            ({'effort_via': 'kwargs', 'request': {'chat_template_kwargs': {'reasoning_effort': None}}}, high),
+            ({'effort_via': 'top', 'request': {'reasoning_effort': 1}}, high),
             ({'effort_via': 'top', 'request': {'chat_template_kwargs': {'enable_thinking': False}}}, 'thinking off'),
+            ({'effort_via': 'top', 'request': {'thinking': {'type': 'disabled'}}}, 'not true/false'),
+            ({'effort_via': 'top', 'request': {'chat_template_kwargs': {'enable_thinking': 'false'}}}, 'not true/false'),
+            ({'effort_via': 'top', 'request': {'enable_thinking': 0}}, 'not true/false'),
+            ({'effort_via': 'top', 'request': {'enable_thinking': None}}, 'not true/false'),
+            ({'effort_via': 'top', 'request': {'thinking': {'type': 'disabled'},
+                                               'chat_template_kwargs': {'enable_thinking': True}}}, 'not true/false'),
             ({'effort': None, 'effort_via': 'none',
               'request': {'enable_thinking': True, 'chat_template_kwargs': {'enable_thinking': False}}}, 'conflicting'),
         )

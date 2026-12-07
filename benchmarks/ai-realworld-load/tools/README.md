@@ -131,7 +131,9 @@ How a run behaves:
 - **Errors.** A request error never counts as a task failure; it leaves the arm INCOMPLETE.
 - **Effort.** Set it only with `effort` and `effort_via`. `request` extras may not touch model, budget or seed. Any
   effort or thinking field they carry (`reasoning_effort`, `reasoning.effort`, `chat_template_kwargs.*`,
-  `enable_thinking`, `thinking`) must agree with the arm's effort and with each other, or `run` refuses.
+  `enable_thinking`, `thinking`) must agree with the arm's effort and with each other, or `run` refuses. An effort
+  field must be absent or exactly the arm's effort string; null counts as a contradiction. Thinking switches must be
+  JSON booleans.
 
 What each row records:
 

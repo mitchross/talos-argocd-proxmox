@@ -103,13 +103,13 @@ TOGGLE_PATHS = (("enable_thinking",), ("thinking",), ("chat_template_kwargs", "e
 
 
 def effort_channels(body):
-    # {"a.b": value} for every effort or thinking field present in a request body.
-    out = {}
+    # {"a.b": value} for every effort or thinking field present in a request body, including explicit nulls.
+    out, missing = {}, object()
     for path in EFFORT_PATHS + TOGGLE_PATHS:
         node = body
         for p in path:
-            node = node.get(p) if isinstance(node, dict) else None
-        if node is not None:
+            node = node.get(p, missing) if isinstance(node, dict) else missing
+        if node is not missing:
             out[".".join(path)] = node
     return out
 
@@ -119,13 +119,17 @@ def effort_problem(cfg, body):
     ch = effort_channels(body)
     values = {".".join(p): ch[".".join(p)] for p in EFFORT_PATHS if ".".join(p) in ch}
     toggles = {".".join(p): ch[".".join(p)] for p in TOGGLE_PATHS if ".".join(p) in ch}
-    if len(set(map(str, values.values()))) > 1:
-        return f"request sends conflicting reasoning effort {values}"
-    if values and set(values.values()) != {cfg["effort"]}:
-        return f"request sends reasoning effort {values} but the arm's effort is {cfg['effort']!r}; set effort and effort_via instead"
-    if len({bool(v) for v in toggles.values()}) > 1:
+    # Each effort field must be absent or the arm's own effort string; null and other types contradict it.
+    wrong = {k: v for k, v in values.items() if not (isinstance(v, str) and v == cfg["effort"])}
+    if wrong:
+        return (f"request sends reasoning effort {wrong} but the arm's effort is {cfg['effort']!r}; effort fields must "
+                "be absent or that exact string, so set effort and effort_via instead")
+    not_bool = {k: v for k, v in toggles.items() if type(v) is not bool}
+    if not_bool:
+        return f"request sends thinking switches {not_bool} that are not true/false; only JSON booleans are supported"
+    if len(set(toggles.values())) > 1:
         return f"request sends conflicting thinking switches {toggles}"
-    if cfg["effort"] is not None and toggles and not all(toggles.values()):
+    if cfg["effort"] is not None and False in toggles.values():
         return f"request turns thinking off {toggles} while the arm's effort is {cfg['effort']!r}"
     return None
 
