@@ -30,14 +30,15 @@ function newestImageOnly(payload: Record<string, unknown>): Record<string, unkno
 }
 
 // The inkling and qwen3.8 ids are temporary LiteLLM aliases served by Qwen4-35B-A3B.
-const LOCAL_MODELS = new Set(["qwen4-35b-a3b", "inkling-2-mini", "inkling-2-mini-local", "qwen3.8-27b", "qwen3.8-27b-local"]);
+const LOCAL_MODELS = new Set(["qwen4-35b-a3b", "qwen4-35b-a3b-local", "qwen4-35b-a3b-auto",
+  "inkling-2-mini", "inkling-2-mini-local", "qwen3.8-27b", "qwen3.8-27b-local"]);
 // Qwen4 reads only xhigh/high/low/off and rejects anything else in chat_template_kwargs.
 const EFFORTS: Record<string, string> = {
   off: "off", none: "off", minimal: "off", low: "low",
   medium: "high", high: "high", xhigh: "xhigh", max: "xhigh",
 };
 
-function inklingKwargs(payload: Record<string, unknown>): Record<string, unknown> | undefined {
+function effortKwargs(payload: Record<string, unknown>): Record<string, unknown> | undefined {
   const kwargs = payload.chat_template_kwargs as Record<string, unknown> | undefined;
   const { enable_thinking, preserve_thinking: _, ...rest } = kwargs ?? {};
   const level = enable_thinking === false ? "off" : (rest.reasoning_effort ?? payload.reasoning_effort);
@@ -67,7 +68,7 @@ export default function (pi: ExtensionAPI) {
     };
     if (!local) return traced;
     const { chat_template_kwargs: _kwargs, reasoning_effort: _effort, ...rest } = traced;
-    const kwargs = inklingKwargs(payload);
+    const kwargs = effortKwargs(payload);
     // Qwen4's generation_config.json sampler; zero penalties reset any stale client value.
     return {
       ...rest,

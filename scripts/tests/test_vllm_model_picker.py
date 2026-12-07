@@ -141,7 +141,8 @@ class Qwen4PrestageTests(unittest.TestCase):
     def test_litellm_routes_match_the_active_component_and_local_never_falls_back(self):
         config = yaml.safe_load((APP.parent / 'litellm/config.yaml').read_text())
         args = replaced(active_component(), '/spec/template/spec/containers/0/args')
-        for name in ('inkling-2-mini', 'inkling-2-mini-local', 'inkling-2-mini-auto'):
+        for name in ('qwen4-35b-a3b', 'qwen4-35b-a3b-local', 'qwen4-35b-a3b-auto',
+                     'inkling-2-mini', 'inkling-2-mini-local', 'inkling-2-mini-auto'):
             route = next(m for m in config['model_list'] if m['model_name'] == name)['litellm_params']
             self.assertEqual(route['model'], 'openai/' + args[args.index('--served-model-name') + 1])
             self.assertEqual(route['api_base'], 'http://vllm-service.vllm.svc.cluster.local:8080/v1')
@@ -156,6 +157,7 @@ class Qwen4PrestageTests(unittest.TestCase):
         settings = config['router_settings']
         for rule in settings['fallbacks'] + settings['context_window_fallbacks']:
             self.assertNotIn('inkling-2-mini-local', rule)
+            self.assertNotIn('qwen4-35b-a3b-local', rule)
 
     def test_other_models_compile_caches_are_left_alone(self):
         for component_dir, prefix in ((INKLING, 'inkling'), (QWEN4, 'qwen4')):

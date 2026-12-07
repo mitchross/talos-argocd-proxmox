@@ -1,6 +1,6 @@
 model_list:
   # vLLM serves Qwen4-35B-A3B on both 3090s; each route caps at its 8 sequences per LiteLLM pod.
-  # The inkling-2-mini* names stay as aliases until every client is renamed.
+  # Canonical names are qwen4-35b-a3b{,-local,-auto}; inkling-2-mini* and qwen3.8-27b* stay as aliases for Hermes and external apps.
   # No cloud fallback on any route: when vLLM is down or busy, requests fail or queue.
   - model_name: inkling-2-mini
     litellm_params:
@@ -34,7 +34,7 @@ model_list:
       max_input_tokens: 262144
       supports_vision: true
   # Explicit private route.
-  - model_name: inkling-2-mini-local
+  - model_name: qwen4-35b-a3b-local
     litellm_params:
       model: openai/qwen4-35b-a3b
       api_base: http://vllm-service.vllm.svc.cluster.local:8080/v1
@@ -48,6 +48,33 @@ model_list:
       max_input_tokens: 262144
       supports_vision: true
   # Pi's auto tiers; every tier and classifier failure resolve here.
+  - model_name: qwen4-35b-a3b-auto
+    litellm_params:
+      model: openai/qwen4-35b-a3b
+      api_base: http://vllm-service.vllm.svc.cluster.local:8080/v1
+      api_key: "vllm-no-key-required"
+      timeout: 1800
+      max_parallel_requests: 8
+      max_tokens: 16384
+    model_info:
+      input_cost_per_token: 0
+      output_cost_per_token: 0
+      max_input_tokens: 262144
+      supports_vision: true
+  # Older names answer from Qwen4 until Hermes and external apps are renamed; drop them after.
+  - model_name: inkling-2-mini-local
+    litellm_params:
+      model: openai/qwen4-35b-a3b
+      api_base: http://vllm-service.vllm.svc.cluster.local:8080/v1
+      api_key: "vllm-no-key-required"
+      timeout: 1800
+      max_parallel_requests: 8
+      max_tokens: 16384
+    model_info:
+      input_cost_per_token: 0
+      output_cost_per_token: 0
+      max_input_tokens: 262144
+      supports_vision: true
   - model_name: inkling-2-mini-auto
     litellm_params:
       model: openai/qwen4-35b-a3b
@@ -61,7 +88,6 @@ model_list:
       output_cost_per_token: 0
       max_input_tokens: 262144
       supports_vision: true
-  # Older Qwen names answer from Qwen4 until every client is renamed; drop them after.
   - model_name: qwen3.8-27b
     litellm_params:
       model: openai/qwen4-35b-a3b
@@ -148,19 +174,19 @@ model_list:
         classifier_context_include_assistant_turns: true
         # Local only: every tier is the local model; hard tiers pin high effort in chat_template_kwargs.
         tiers:
-          SIMPLE: inkling-2-mini-auto
-          MEDIUM: inkling-2-mini-auto
-          COMPLEX: inkling-2-mini-auto
-          REASONING: inkling-2-mini-auto
+          SIMPLE: qwen4-35b-a3b-auto
+          MEDIUM: qwen4-35b-a3b-auto
+          COMPLEX: qwen4-35b-a3b-auto
+          REASONING: qwen4-35b-a3b-auto
         tier_model_configs:
           COMPLEX:
-            - model_name: inkling-2-mini-auto
+            - model_name: qwen4-35b-a3b-auto
               litellm_params:
                 extra_body:
                   chat_template_kwargs:
                     reasoning_effort: high
           REASONING:
-            - model_name: inkling-2-mini-auto
+            - model_name: qwen4-35b-a3b-auto
               litellm_params:
                 extra_body:
                   chat_template_kwargs:
@@ -178,9 +204,9 @@ model_list:
         # Every tier has the same 262K window, so there is nothing bigger to escalate to.
         enable_context_window_escalation: false
         return_raw_model_name: false
-      complexity_router_default_model: inkling-2-mini-auto
+      complexity_router_default_model: qwen4-35b-a3b-auto
     model_info:
-      # Reserve the 32K output allowance inside Inkling's 262K total window.
+      # Reserve the 32K output allowance inside Qwen4's 262K total window.
       max_input_tokens: 229376
       max_output_tokens: 32768
 

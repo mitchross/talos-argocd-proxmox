@@ -394,7 +394,7 @@
       "id": 7,
       "type": "stat",
       "title": "Local share of calls",
-      "description": "Share of model calls answered by the local model on vLLM (Inkling, Qwen before it).",
+      "description": "Share of model calls answered by the local model on vLLM (Qwen4; Inkling and Qwen3.8 before it).",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -461,7 +461,7 @@
       "id": 8,
       "type": "stat",
       "title": "Subagent spend",
-      "description": "Cost of delegate_task children. Routes: local = inkling-2-mini (qwen3.8-27b before), fast = deepseek-flash, balanced = claude-sonnet-5-5, codex = gpt-6.1-sol, deep = claude-opus-5-5.",
+      "description": "Cost of delegate_task children. Routes: local = qwen4-35b-a3b (inkling-2-mini and qwen3.8-27b before), fast = deepseek-flash, balanced = claude-sonnet-5-5, codex = gpt-6.1-sol, deep = claude-opus-5-5.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -885,7 +885,7 @@
       "id": 16,
       "type": "bargauge",
       "title": "Subagent calls by model",
-      "description": "Which delegation routes actually ran. local = inkling-2-mini (qwen3.8-27b before), fast = deepseek-flash, balanced = claude-sonnet-5-5, codex = gpt-6.1-sol, deep = claude-opus-5-5.",
+      "description": "Which delegation routes actually ran. local = qwen4-35b-a3b (inkling-2-mini and qwen3.8-27b before), fast = deepseek-flash, balanced = claude-sonnet-5-5, codex = gpt-6.1-sol, deep = claude-opus-5-5.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"

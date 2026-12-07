@@ -53,8 +53,9 @@ class LocalFilterTests(unittest.IsolatedAsyncioTestCase):
             self.assertIn(effort, QWEN4_EFFORTS)
 
     async def test_every_local_name_and_alias_is_covered(self):
-        for model in ('inkling-2-mini', 'inkling-2-mini-local', 'inkling-2-mini-auto',
-                      'qwen3.8-27b', 'qwen3.8-27b-local', 'qwen3.8-27b-auto', 'qwen4-35b-a3b'):
+        for model in ('qwen4-35b-a3b', 'qwen4-35b-a3b-local', 'qwen4-35b-a3b-auto',
+                      'inkling-2-mini', 'inkling-2-mini-local', 'inkling-2-mini-auto',
+                      'qwen3.8-27b', 'qwen3.8-27b-local', 'qwen3.8-27b-auto'):
             with self.subTest(model=model):
                 self.assert_mode(await self.request(model, reasoning_effort='low'), 'low')
 
@@ -198,7 +199,8 @@ class DeclaredPolicyTests(unittest.TestCase):
         # Reasoning shares max_tokens: on Inkling 64 tokens returned no verdict at all, live.
         self.assertGreaterEqual(classifier['max_tokens'], 1024)
         self.assertEqual(classifier['extra_body']['chat_template_kwargs'], {'reasoning_effort': 'low'})
-        for name in ('inkling-2-mini', 'inkling-2-mini-auto', 'qwen3.8-27b-auto'):
+        for name in ('qwen4-35b-a3b', 'qwen4-35b-a3b-local', 'qwen4-35b-a3b-auto',
+                     'inkling-2-mini', 'inkling-2-mini-auto', 'qwen3.8-27b-auto'):
             local = routes[name]
             self.assertNotIn('reasoning_effort', local)
             self.assertNotIn('extra_body', local)

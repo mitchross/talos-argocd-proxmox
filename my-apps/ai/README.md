@@ -11,7 +11,7 @@ or high through `chat_template_kwargs.reasoning_effort`; reasoning and answer sh
 canonical runtime, source references and acceptance checks.
 
 ComfyUI is parked while vLLM owns both cards. The API model is
-`inkling-2-mini`; the `qwen3.8-27b*` names are temporary LiteLLM aliases to it.
+`qwen4-35b-a3b`; the `inkling-2-mini*` and `qwen3.8-27b*` names are temporary LiteLLM aliases to it.
 
 [Strata](strata/README.md) is parked. vLLM uses both cards with 8 sequence slots.
 No LiteLLM route falls back to the cloud: when vLLM is busy or down, requests wait or fail.
@@ -34,7 +34,7 @@ export OPENAI_BASE_URL="https://litellm.vanillax.me/v1"
 export OPENAI_API_KEY="${LITELLM_API_KEY:?Set the gateway key outside Git first}"
 ```
 
-Select `inkling-2-mini-local` for local-only requests. Direct vLLM endpoints are for
+Select `qwen4-35b-a3b-local` for local-only requests. Direct vLLM endpoints are for
 diagnostics and bypass gateway telemetry. See the
 [model catalog](../../docs/domains/ai-gpu/model-catalog.md) for route boundaries.
 
@@ -86,7 +86,7 @@ Upload an image, then ask questions. This goes through the active vLLM backend, 
 ComfyUI can also call the chat backend's vision API directly via the
 `comfyui-llamacpp-client` node (URL:
 `http://vllm-service.vllm.svc.cluster.local:8080`). That workflow is parked with
-ComfyUI and requests `inkling-2-mini`, which the active backend serves.
+ComfyUI and requests `qwen4-35b-a3b`, which the active backend serves.
 
 ## Video generation (ComfyUI)
 
@@ -212,7 +212,7 @@ Image-to-text and reverse prompt (ComfyUI direct):
 ### Task model
 
 Background tasks (title generation, chat tagging, follow-up suggestions) use
-`inkling-2-mini`. Open WebUI defaults to high reasoning; lightweight tasks
+`qwen4-35b-a3b`. Open WebUI defaults to high reasoning; lightweight tasks
 may opt down to minimal explicitly, following the policy in the vLLM runbook.
 
 ### RAG tuning

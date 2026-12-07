@@ -1,10 +1,11 @@
-"""Apply the local model's reasoning effort and sampler to WebUI requests (Qwen4-35B-A3B behind the inkling names)."""
+"""Apply the local model's reasoning effort and sampler to WebUI requests (Qwen4-35B-A3B and its aliases)."""
 
 from typing import Optional
 
 # The inkling and qwen3.8 names are LiteLLM aliases for Qwen4 until every client is renamed.
-MODELS = {"inkling-2-mini", "inkling-2-mini-local", "inkling-2-mini-auto",
-          "qwen3.8-27b", "qwen3.8-27b-local", "qwen3.8-27b-auto", "qwen4-35b-a3b"}
+MODELS = {"qwen4-35b-a3b", "qwen4-35b-a3b-local", "qwen4-35b-a3b-auto",
+          "inkling-2-mini", "inkling-2-mini-local", "inkling-2-mini-auto",
+          "qwen3.8-27b", "qwen3.8-27b-local", "qwen3.8-27b-auto"}
 # Qwen4 knows xhigh/high/low/off; vLLM turns "none" into off, so it is safe top-level and in kwargs.
 EFFORTS = {None: "high", "none": "none", "off": "none", "minimal": "none",
            "low": "low", "medium": "high", "high": "high", "xhigh": "xhigh", "max": "xhigh"}

@@ -79,7 +79,7 @@ class PowerAISummary(SensorEntity):
             )
         except (OSError, ValueError, sqlite3.Error):
             _LOGGER.warning('AI power summary has no completed-day history')
-        model = os.environ.get('POWER_SUMMARY_MODEL', 'inkling-2-mini')
+        model = os.environ.get('POWER_SUMMARY_MODEL', 'qwen4-35b-a3b')
         base = os.environ.get('POWER_SUMMARY_API_URL',
                               'http://litellm-service.litellm.svc.cluster.local:4000/v1')
         try:

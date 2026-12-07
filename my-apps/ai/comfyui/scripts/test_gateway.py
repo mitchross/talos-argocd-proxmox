@@ -29,7 +29,7 @@ class GatewayTests(unittest.TestCase):
                 captured.append(request)
                 return io.BytesIO(b'{"choices":[{"message":{"content":"caption"}}]}')
             with patch.dict(os.environ, {"LITELLM_API_KEY": "synthetic-key"}), patch.object(urllib.request, "urlopen", respond):
-                self.assertEqual(complete(endpoint, "inkling-2-mini", [], 0.6, 1024), "caption")
+                self.assertEqual(complete(endpoint, "qwen4-35b-a3b", [], 0.6, 1024), "caption")
             self.assertEqual(captured[0].full_url, "http://litellm-service.litellm.svc.cluster.local:4000/v1/chat/completions")
             self.assertEqual(captured[0].get_header("Authorization"), "Bearer synthetic-key")
             self.assertEqual(json.loads(captured[0].data)["metadata"]["tags"], ["comfyui"])
@@ -38,7 +38,7 @@ class GatewayTests(unittest.TestCase):
         complete = load_bridge(Path(__file__).resolve().parents[1] / "image_to_llamacpp_base64.py")
         with patch.dict(os.environ, {"LITELLM_API_KEY": "synthetic-key"}), patch.object(urllib.request, "urlopen") as request:
             with self.assertRaises(ValueError):
-                complete("https://untrusted.example", "inkling-2-mini", [], 0.6, 1024)
+                complete("https://untrusted.example", "qwen4-35b-a3b", [], 0.6, 1024)
             request.assert_not_called()
 
 

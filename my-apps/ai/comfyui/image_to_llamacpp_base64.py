@@ -12,9 +12,9 @@ import numpy as np
 from PIL import Image
 
 _DEFAULT_SERVER = "http://litellm-service.litellm.svc.cluster.local:4000"
-# Inkling 2 Mini multimodal on vLLM through LiteLLM — one model for both image-to-prompt
+# Qwen4-35B-A3B multimodal on vLLM through LiteLLM — one model for both image-to-prompt
 # captioning and any tool/text chain that follows.
-_DEFAULT_MODEL = "inkling-2-mini"
+_DEFAULT_MODEL = "qwen4-35b-a3b"
 
 
 def _image_to_base64(image_tensor):
@@ -34,7 +34,7 @@ def _chat_completion(server_url, model, messages, temperature, max_tokens):
         "temperature": temperature,
         "max_tokens": max_tokens,
         "stream": False,
-        # Inkling always reasons; low effort keeps captions quick and inside max_tokens.
+        # Qwen4 reasons at high effort by default; low keeps captions quick and inside max_tokens.
         "chat_template_kwargs": {"reasoning_effort": "low"},
     }
 

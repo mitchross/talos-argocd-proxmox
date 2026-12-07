@@ -173,13 +173,15 @@ class AIObservabilityTests(unittest.TestCase):
         slots = int(args[args.index('--max-num-seqs') + 1])
         self.assertEqual(slots, 8)
         # The inkling-2-mini* and qwen3.8-27b* names are temporary aliases for the active model.
-        for name in ('qwen4-35b-a3b', 'inkling-2-mini', 'inkling-2-mini-auto', 'inkling-2-mini-local', 'pi-classifier',
+        for name in ('qwen4-35b-a3b', 'qwen4-35b-a3b-auto', 'qwen4-35b-a3b-local', 'pi-classifier',
+                     'inkling-2-mini', 'inkling-2-mini-auto', 'inkling-2-mini-local',
                      'qwen3.8-27b', 'qwen3.8-27b-auto', 'qwen3.8-27b-local'):
             params = routes[name]['litellm_params']
             self.assertEqual(params['api_base'], 'http://vllm-service.vllm.svc.cluster.local:8080/v1')
             self.assertEqual(params['model'], 'openai/' + args[args.index('--served-model-name') + 1])
             self.assertEqual(params['max_parallel_requests'], slots)
-        for name in ('qwen4-35b-a3b', 'inkling-2-mini', 'inkling-2-mini-auto', 'inkling-2-mini-local',
+        for name in ('qwen4-35b-a3b', 'qwen4-35b-a3b-auto', 'qwen4-35b-a3b-local',
+                     'inkling-2-mini', 'inkling-2-mini-auto', 'inkling-2-mini-local',
                      'qwen3.8-27b', 'qwen3.8-27b-auto', 'qwen3.8-27b-local'):
             self.assertEqual(routes[name]['model_info']['input_cost_per_token'], 0)
             self.assertEqual(routes[name]['model_info']['output_cost_per_token'], 0)
@@ -209,9 +211,9 @@ class AIObservabilityTests(unittest.TestCase):
         self.assertTrue(router['classifier_context_include_assistant_turns'])
         self.assertGreater(router['classifier_context_window_size'], 0)
         classifier = routes[router['classifier_llm_config']['model']]['litellm_params']
-        # Classification must stay local and avoid recursive routing; Inkling reasons low before the JSON.
-        self.assertEqual(classifier['model'], routes['inkling-2-mini']['litellm_params']['model'])
-        self.assertEqual(classifier['api_base'], routes['inkling-2-mini']['litellm_params']['api_base'])
+        # Classification must stay local and avoid recursive routing; the model reasons low before the JSON.
+        self.assertEqual(classifier['model'], routes['qwen4-35b-a3b']['litellm_params']['model'])
+        self.assertEqual(classifier['api_base'], routes['qwen4-35b-a3b']['litellm_params']['api_base'])
         self.assertEqual(classifier['extra_body']['chat_template_kwargs'], {'reasoning_effort': 'low'})
         self.assertGreaterEqual(classifier['max_tokens'], 1024)
         # Sampled classification routed one ask three different ways across runs.
@@ -221,17 +223,17 @@ class AIObservabilityTests(unittest.TestCase):
             self.assertNotIn(noisy, classifier)
         self.assertNotIn('top_k', classifier['extra_body'])
         self.assertEqual(router['tiers'], {
-            'SIMPLE': 'inkling-2-mini-auto',
-            'MEDIUM': 'inkling-2-mini-auto',
-            'COMPLEX': 'inkling-2-mini-auto',
-            'REASONING': 'inkling-2-mini-auto',
+            'SIMPLE': 'qwen4-35b-a3b-auto',
+            'MEDIUM': 'qwen4-35b-a3b-auto',
+            'COMPLEX': 'qwen4-35b-a3b-auto',
+            'REASONING': 'qwen4-35b-a3b-auto',
         })
         # The auto route is the same vLLM backend under a separate name.
-        auto_local = routes['inkling-2-mini-auto']['litellm_params']
-        shared = routes['inkling-2-mini']['litellm_params']
+        auto_local = routes['qwen4-35b-a3b-auto']['litellm_params']
+        shared = routes['qwen4-35b-a3b']['litellm_params']
         self.assertEqual(auto_local['model'], shared['model'])
         self.assertEqual(auto_local['api_base'], shared['api_base'])
-        # Hard tiers pin Inkling's top effort through the only field its template reads.
+        # Hard tiers pin high effort through the chat template.
         efforts = {
             tier: entries[0]['litellm_params']['extra_body']['chat_template_kwargs']['reasoning_effort']
             for tier, entries in router['tier_model_configs'].items()
@@ -245,12 +247,12 @@ class AIObservabilityTests(unittest.TestCase):
         self.assertFalse(router['session_affinity'])
         self.assertLessEqual(router['stall_escalation_repeat_threshold'],
                              router['stall_escalation_window'])
-        # Every tier shares Inkling's window, so escalation has nowhere to go.
+        # Every tier shares the local model's window, so escalation has nowhere to go.
         self.assertFalse(router['enable_context_window_escalation'])
         self.assertFalse(router['return_raw_model_name'])
         # v1.102.0 flips this default and would replace Pi's 32K output cap.
         self.assertFalse(router['max_tokens_from_tier_model'])
-        self.assertEqual(params['complexity_router_default_model'], 'inkling-2-mini-auto')
+        self.assertEqual(params['complexity_router_default_model'], 'qwen4-35b-a3b-auto')
         settings = config['router_settings']
         self.assertEqual(settings['fallbacks'], [])
         self.assertEqual(settings['context_window_fallbacks'], [])

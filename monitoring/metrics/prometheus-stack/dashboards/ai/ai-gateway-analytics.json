@@ -425,7 +425,7 @@
         "wideLayout": true,
         "showPercentChange": false
       },
-      "description": "LiteLLM's cost estimate. Local Inkling (and Qwen before it) is priced at $0; paid spend is OpenRouter (DeepSeek Flash).",
+      "description": "LiteLLM's cost estimate. The local model (Qwen4; Inkling and Qwen3.8 before it) is priced at $0; paid spend is OpenRouter (DeepSeek Flash).",
       "id": 6,
       "gridPos": {
         "x": 16,
@@ -955,7 +955,7 @@
         "type": "prometheus",
         "uid": "prometheus"
       },
-      "description": "Local Inkling (and Qwen before it) shows $0; everything else is paid.",
+      "description": "The local model (Qwen4; Inkling and Qwen3.8 before it) shows $0; everything else is paid.",
       "targets": [
         {
           "datasource": {
@@ -1433,7 +1433,7 @@
           "title": "How pi-auto routes",
           "options": {
             "mode": "markdown",
-            "content": "Pi asks LiteLLM for **`pi-auto`**. Local Inkling (`pi-classifier`) grades **every request**: SIMPLE and MEDIUM stay on **local Inkling (free)**, COMPLEX and REASONING go to **DeepSeek Flash on OpenRouter (paid)**. Repeating tool calls, prompts too big for Inkling, a failed classification or a vLLM outage also send the request to DeepSeek.\n\nPi's own cost readout prices every request as DeepSeek; the spend here is LiteLLM's.",
+            "content": "Pi asks LiteLLM for **`pi-auto`**. The local model (`pi-classifier`) grades **every request**, and every tier runs on **local Qwen4 (`qwen4-35b-a3b-auto`, free)**; COMPLEX and REASONING pin high effort. Nothing falls back to the cloud: a failed classification uses the same local route and a vLLM outage fails the request. DeepSeek rows show older traffic.\n\nPi's own cost readout prices every request as DeepSeek; the spend here is LiteLLM's.",
             "code": {
               "language": "plaintext",
               "showLineNumbers": false,
@@ -1462,7 +1462,7 @@
                 "uid": "prometheus"
               },
               "refId": "A",
-              "expr": "100 * sum(increase(litellm_deployment_success_responses_total{requested_model=~\"pi-auto|inkling-2-mini-auto|qwen3.8-27b-auto\", litellm_model_name=~\"inkling-2-mini.*|qwen3.8-27b.*\"}[$__range])) / (sum(increase(litellm_deployment_success_responses_total{requested_model=~\"pi-auto|inkling-2-mini-auto|qwen3.8-27b-auto\"}[$__range])) > 0)",
+              "expr": "100 * sum(increase(litellm_deployment_success_responses_total{requested_model=~\"pi-auto|qwen4-35b-a3b-auto|inkling-2-mini-auto|qwen3.8-27b-auto\", litellm_model_name=~\"qwen4-35b-a3b.*|inkling-2-mini.*|qwen3.8-27b.*\"}[$__range])) / (sum(increase(litellm_deployment_success_responses_total{requested_model=~\"pi-auto|qwen4-35b-a3b-auto|inkling-2-mini-auto|qwen3.8-27b-auto\"}[$__range])) > 0)",
               "legendFormat": "__auto",
               "instant": true,
               "range": false
@@ -1532,7 +1532,7 @@
                 "uid": "prometheus"
               },
               "refId": "A",
-              "expr": "sum(increase(litellm_deployment_success_responses_total{requested_model=~\"pi-auto|inkling-2-mini-auto|qwen3.8-27b-auto\", litellm_model_name!~\"inkling-2-mini.*|qwen3.8-27b.*\"}[$__range]))",
+              "expr": "sum(increase(litellm_deployment_success_responses_total{requested_model=~\"pi-auto|qwen4-35b-a3b-auto|inkling-2-mini-auto|qwen3.8-27b-auto\", litellm_model_name!~\"qwen4-35b-a3b.*|inkling-2-mini.*|qwen3.8-27b.*\"}[$__range]))",
               "legendFormat": "__auto",
               "instant": true,
               "range": false
@@ -1743,7 +1743,7 @@
                 "uid": "prometheus"
               },
               "refId": "A",
-              "expr": "sum by (litellm_model_name) (increase(litellm_deployment_success_responses_total{requested_model=~\"pi-auto|inkling-2-mini-auto|qwen3.8-27b-auto\"}[$__range]))",
+              "expr": "sum by (litellm_model_name) (increase(litellm_deployment_success_responses_total{requested_model=~\"pi-auto|qwen4-35b-a3b-auto|inkling-2-mini-auto|qwen3.8-27b-auto\"}[$__range]))",
               "legendFormat": "{{litellm_model_name}}",
               "instant": true,
               "range": false
@@ -1864,7 +1864,7 @@
                 "uid": "prometheus"
               },
               "refId": "A",
-              "expr": "sum by (litellm_model_name) (increase(litellm_deployment_success_responses_total{requested_model=~\"pi-auto|inkling-2-mini-auto|qwen3.8-27b-auto\"}[$__interval])) > 0",
+              "expr": "sum by (litellm_model_name) (increase(litellm_deployment_success_responses_total{requested_model=~\"pi-auto|qwen4-35b-a3b-auto|inkling-2-mini-auto|qwen3.8-27b-auto\"}[$__interval])) > 0",
               "legendFormat": "{{litellm_model_name}}",
               "instant": false,
               "range": true
@@ -2047,7 +2047,7 @@
             "wideLayout": true,
             "showPercentChange": false
           },
-          "description": "Timeouts or errors. Each one routes that request to DeepSeek (paid).",
+          "description": "Timeouts or errors. Each one sends that request to the default local route.",
           "id": 29,
           "gridPos": {
             "x": 0,
