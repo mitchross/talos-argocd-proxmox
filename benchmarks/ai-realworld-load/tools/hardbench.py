@@ -84,22 +84,65 @@ def merged_config(args):
         raise SystemExit("effort_via must be top, kwargs or none")
     if cfg["effort"] is not None and cfg["effort_via"] == "none":
         raise SystemExit(f"effort {cfg['effort']!r} with effort_via none would send no effort; set effort_via or drop effort")
-    clash = sorted(set(cfg.get("request") or {}) & set(request_body(dict(cfg, request={}), "", 0)))
+    clash = sorted(set(cfg.get("request") or {}) & set(CORE_KEYS))
     if clash:
         raise SystemExit(f"request may not override {', '.join(clash)}; use the arm's own fields or flags")
+    try:
+        request_body(cfg, "", 0)
+    except ValueError as e:
+        raise SystemExit(str(e)) from None
     cfg["cold_tag"], cfg["tasks"] = bool(args.cold_tag), [t["id"] for t in hg.all_tasks(args.tasks)]
     return cfg
 
 
+CORE_KEYS = ("model", "messages", "max_tokens", "stream", "stream_options", "seed")
+# Every request field that sets reasoning effort, and every one that switches thinking on or off.
+EFFORT_PATHS = (("reasoning_effort",), ("reasoning", "effort"), ("chat_template_kwargs", "reasoning_effort"))
+TOGGLE_PATHS = (("enable_thinking",), ("thinking",), ("chat_template_kwargs", "enable_thinking"),
+                ("chat_template_kwargs", "thinking"))
+
+
+def effort_channels(body):
+    # {"a.b": value} for every effort or thinking field present in a request body.
+    out = {}
+    for path in EFFORT_PATHS + TOGGLE_PATHS:
+        node = body
+        for p in path:
+            node = node.get(p) if isinstance(node, dict) else None
+        if node is not None:
+            out[".".join(path)] = node
+    return out
+
+
+def effort_problem(cfg, body):
+    """Why the body's effort fields contradict the arm's effort or each other, or None."""
+    ch = effort_channels(body)
+    values = {".".join(p): ch[".".join(p)] for p in EFFORT_PATHS if ".".join(p) in ch}
+    toggles = {".".join(p): ch[".".join(p)] for p in TOGGLE_PATHS if ".".join(p) in ch}
+    if len(set(map(str, values.values()))) > 1:
+        return f"request sends conflicting reasoning effort {values}"
+    if values and set(values.values()) != {cfg["effort"]}:
+        return f"request sends reasoning effort {values} but the arm's effort is {cfg['effort']!r}; set effort and effort_via instead"
+    if len({bool(v) for v in toggles.values()}) > 1:
+        return f"request sends conflicting thinking switches {toggles}"
+    if cfg["effort"] is not None and toggles and not all(toggles.values()):
+        return f"request turns thinking off {toggles} while the arm's effort is {cfg['effort']!r}"
+    return None
+
+
 def request_body(cfg, text, seed):
-    # Extra request fields go in first, so they can never override the model, budget, seed or effort.
-    body = dict(cfg.get("request") or {})
+    """The exact request sent; ValueError when its effort fields contradict the arm's effort."""
+    body = json.loads(json.dumps(cfg.get("request") or {}))
     body.update({"model": cfg["model"], "messages": [{"role": "user", "content": text}], "max_tokens": cfg["max_tokens"],
                  "stream": True, "stream_options": {"include_usage": True}, "seed": seed})
     if cfg["effort_via"] == "top" and cfg["effort"] is not None:
-        body["reasoning_effort"] = cfg["effort"]
+        body.setdefault("reasoning_effort", cfg["effort"])
     elif cfg["effort_via"] == "kwargs" and cfg["effort"] is not None:
-        body["chat_template_kwargs"] = {"reasoning_effort": cfg["effort"]}
+        body["chat_template_kwargs"] = dict(body.get("chat_template_kwargs") or {})
+        body["chat_template_kwargs"].setdefault("reasoning_effort", cfg["effort"])
+    problem = effort_problem(cfg, body)
+    if problem:
+        raise ValueError(problem)
     return body
 
 
@@ -348,10 +391,18 @@ def binom_p(a, b):
 
 
 def effective_effort(cfg):
-    # (effort actually sent, how it is routed); effort_via none sends nothing whatever effort says.
-    if cfg.get("effort") is None or cfg.get("effort_via", "none") == "none":
-        return None, "none"
-    return cfg["effort"], cfg["effort_via"]
+    # (effort and thinking switch the request really carries, the fields carrying them), read from request_body.
+    try:
+        body = request_body({**DEFAULTS, "model": "", **cfg}, "", 0)
+    except (ValueError, KeyError) as e:
+        return f"invalid ({e})", "invalid"
+    ch = effort_channels(body)
+    names = {"reasoning_effort": "top", "chat_template_kwargs.reasoning_effort": "kwargs"}
+    effort = next((ch[".".join(p)] for p in EFFORT_PATHS if ".".join(p) in ch), None)
+    toggle = [ch[".".join(p)] for p in TOGGLE_PATHS if ".".join(p) in ch]
+    if toggle:
+        effort = f"{effort}, thinking {'on' if toggle[0] else 'off'}"
+    return effort, "+".join(sorted(names.get(k, k) for k in ch)) or "none"
 
 
 def problems_between(base, other, allow):

@@ -129,6 +129,9 @@ How a run behaves:
 - **Recording.** It sends one request at a time, seed-major, and rewrites the result file after each one. `--resume`
   retries errored rows.
 - **Errors.** A request error never counts as a task failure; it leaves the arm INCOMPLETE.
+- **Effort.** Set it only with `effort` and `effort_via`. `request` extras may not touch model, budget or seed. Any
+  effort or thinking field they carry (`reasoning_effort`, `reasoning.effort`, `chat_template_kwargs.*`,
+  `enable_thinking`, `thinking`) must agree with the arm's effort and with each other, or `run` refuses.
 
 What each row records:
 
@@ -141,7 +144,8 @@ Server data is shared with other traffic and labelled `shared`.
 
 How `compare` reports:
 
-- **Blocking.** It exits 2 on any mismatch. That covers suite hash, seeds, effort, `max_tokens`, `request`, missing
+- **Blocking.** It exits 2 on any mismatch. That covers suite hash, seeds, the effective effort read from the real
+  request body, `max_tokens`, `request`, missing
   or errored rows, and same labels. Different context, engine or quant also block unless named in `--allow-diff`.
 - **Statistics.** It prints a sign test over tasks and an optimistic McNemar test over the 36 pairs.
 - **Verdict.** The outcome is only `better`, `worse` or `inconclusive`.

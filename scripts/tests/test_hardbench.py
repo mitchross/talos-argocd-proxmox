@@ -244,6 +244,39 @@ class Run(Base):
                 self.assertIn(msg, str(code))
         self.assertEqual(f.requests, 0)
 
+    def test_effort_in_request_extras_must_match_the_arm(self):
+        # Codex r2 arms: an extra effort with no arm effort, and top/kwargs routes carrying different values.
+        f = self.fake()
+        refused = (
+            ({'effort': None, 'effort_via': 'none', 'request': {'reasoning_effort': 'high'}}, "arm's effort is None"),
+            ({'effort_via': 'top', 'request': {'chat_template_kwargs': {'reasoning_effort': 'low'}}}, 'conflicting'),
+            ({'effort_via': 'kwargs', 'request': {'reasoning_effort': 'low'}}, 'conflicting'),
+            ({'effort_via': 'top', 'request': {'reasoning_effort': 'low'}}, "arm's effort is 'high'"),
+            ({'effort_via': 'top', 'request': {'reasoning': {'effort': 'medium'}}}, 'conflicting'),
+            ({'effort_via': 'top', 'request': {'chat_template_kwargs': {'enable_thinking': False}}}, 'thinking off'),
+            ({'effort': None, 'effort_via': 'none',
+              'request': {'enable_thinking': True, 'chat_template_kwargs': {'enable_thinking': False}}}, 'conflicting'),
+        )
+        for extra, msg in refused:
+            with self.subTest(extra=extra):
+                code, _, _ = self.run_arm(self.arm('x', f, **extra), self.tmp / 'x-out.json')
+                self.assertIn(msg, str(code))
+        self.assertEqual(f.requests, 0)
+        cfg = dict(hardbench.DEFAULTS, model='m', effort='high', effort_via='kwargs',
+                   request={'chat_template_kwargs': {'add_generation_prompt': True}})
+        self.assertEqual(hardbench.request_body(cfg, 't', 1)['chat_template_kwargs'],
+                         {'add_generation_prompt': True, 'reasoning_effort': 'high'})
+        with self.assertRaises(ValueError):
+            hardbench.request_body(dict(cfg, effort=None, effort_via='none', request={'reasoning_effort': 'high'}), 't', 1)
+
+    def test_effective_effort_reads_the_real_request(self):
+        base = dict(hardbench.DEFAULTS, model='m', effort=None, effort_via='none')
+        off = dict(base, request={'chat_template_kwargs': {'enable_thinking': False}})
+        self.assertEqual(hardbench.effective_effort(base), (None, 'none'))
+        self.assertEqual(hardbench.effective_effort(off), ('None, thinking off', 'chat_template_kwargs.enable_thinking'))
+        bad = dict(base, request={'reasoning_effort': 'high'})
+        self.assertEqual(hardbench.effective_effort(bad)[1], 'invalid')
+
     def test_summary_energy_uses_covered_rows_and_unmeasured_is_null(self):
         def row(passed, out, joules):
             return {'metrics': hardbench.row_metrics({'usage': {'completion_tokens': out}}),
