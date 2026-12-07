@@ -43,7 +43,7 @@ spec:
       - name: frigate
         # 0.18.2+ required: earlier 0.18 builds have root RCE via go2rtc (GHSA-93xj-hg88-ffg7).
         # renovate: ignore
-        image: ghcr.io/blakeblackshear/frigate:0.18.3@sha256:d1a3e0008557bb3f3314d442ecd4ba68e9b16ab7872d64612649f7a6e5156635
+        image: ghcr.io/blakeblackshear/frigate:0.18.4@sha256:8fb6d291e58e6ace8bf597a88090b54a4227f01f52573f3c7aec421e3de9821b
         imagePullPolicy: IfNotPresent
         env:
         - name: TZ
