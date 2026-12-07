@@ -211,9 +211,14 @@
     },
     {
       description: 'Postgres images: never propose the next major. A data directory works with one major only; a major needs a planned dump and restore (docs/domains/postgres/run-postgres-plain-english.md).',
-      matchPackageNames: ['postgres', 'docker.io/library/postgres', 'postgis/postgis', 'docker.io/postgis/postgis', 'ghcr.io/mitchross/immich-postgres'],
+      matchPackageNames: ['postgres', 'docker.io/library/postgres', 'postgis/postgis', 'docker.io/postgis/postgis', 'ghcr.io/immich-app/postgres'],
       matchFileNames: ['**/postgres-19/**', 'my-apps/ai/langfuse/postgres-19.yaml', 'my-apps/media/immich/server/deployment.yaml'],
       allowedVersions: '<20',
+    },
+    {
+      description: 'Immich Postgres tags carry the VectorChord and pgvector versions in the suffix, so Renovate only refreshes the digest. Bump those by hand from the ghcr.io/immich-app/postgres tag list.',
+      matchPackageNames: ['ghcr.io/immich-app/postgres'],
+      automerge: false,
     },
     {
       description: 'ProxCenter on the Pi runs a Postgres 16 data directory; a major needs a dump and restore (omni/pi-services/README.md).',
