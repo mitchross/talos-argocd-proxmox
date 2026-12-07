@@ -3,7 +3,7 @@ kind: Kustomization
 namespace: loki-stack
 resources:
   - vpa.yaml
-  - ns.yaml
+  - namespace.yaml
   - loki-http-route.yaml
   - write-lan-service.yaml
   - externalsecret.yaml

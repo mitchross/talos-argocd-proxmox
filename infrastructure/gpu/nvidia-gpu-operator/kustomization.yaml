@@ -3,7 +3,7 @@ kind: Kustomization
 namespace: gpu-operator
 resources:
 - namespace.yaml
-- external-secret.yaml
+- externalsecret.yaml
 - time-slicing-config.yaml
 - powerlimit-daemonset.yaml    # Caps each GPU (POWER_LIMIT_WATTS) and reapplies after driver reloads
 

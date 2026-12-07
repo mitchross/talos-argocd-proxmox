@@ -76,7 +76,7 @@ fi
 # Step 1: Create namespace
 echo ""
 echo "📦 Creating argocd namespace..."
-kubectl apply -f "$ROOT_DIR/infrastructure/controllers/argocd/ns.yaml"
+kubectl apply -f "$ROOT_DIR/infrastructure/controllers/argocd/namespace.yaml"
 
 # Step 1.25: Install the CRDs from the same Argo CD tag as the runtime.
 # The chart bundles v3.5.x CRDs; values.yaml disables those so bootstrap

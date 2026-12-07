@@ -4,7 +4,7 @@ namespace: prometheus-stack
 resources:
   - vpa.yaml
   - priority-class.yaml
-  - ns.yaml
+  - namespace.yaml
   - grafana-externalsecret.yaml
   - alertmanager-http-route.yaml
   - grafana-http-route.yaml
