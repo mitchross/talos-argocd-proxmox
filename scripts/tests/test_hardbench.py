@@ -234,6 +234,26 @@ class Run(Base):
         self.assertIsNone(res['rows'][0]['metrics']['cached_tokens'])
         self.assertNotIn('reasoning_effort', f.bodies[0])
 
+    def test_effort_without_routing_and_request_overrides_are_refused(self):
+        f = self.fake()
+        for extra, msg in (({'effort_via': 'none'}, 'would send no effort'),
+                           ({'request': {'model': 'other', 'seed': 9}}, 'may not override model, seed'),
+                           ({'request': {'max_tokens': 1}}, 'may not override max_tokens')):
+            with self.subTest(extra=extra):
+                code, _, _ = self.run_arm(self.arm('x', f, **extra), self.tmp / 'x-out.json')
+                self.assertIn(msg, str(code))
+        self.assertEqual(f.requests, 0)
+
+    def test_summary_energy_uses_covered_rows_and_unmeasured_is_null(self):
+        def row(passed, out, joules):
+            return {'metrics': hardbench.row_metrics({'usage': {'completion_tokens': out}}),
+                    'grade': {'pass': passed, 'why': 'ok' if passed else 'tests'}, 't_start': 0, 't_end': 10,
+                    'energy': {'energy_j': joules}, 'engine': None}
+        s = hardbench.summarise({'rows': [row(True, 100, 1000.0), row(True, 900, None), row(False, 50, None)]})
+        self.assertEqual((s['energy_j'], s['energy_coverage'], s['j_per_pass'], s['j_per_1k_out'], s['mean_w']),
+                         (1000.0, '1/3', 1000.0, 10000.0, 100.0))
+        self.assertEqual((s['cached_tokens'], s['prefix_cache_hits'], s['prefix_cache_queries']), (None, None, None))
+
     def test_error_row_is_incomplete_then_resume_fills_it(self):
         f = self.fake(fail={('logs-pool-exhaustion', 2)})
         arm, out = self.arm('r', f), self.tmp / 'r-out.json'
