@@ -198,7 +198,7 @@ class DeclaredPolicyTests(unittest.TestCase):
         # Reasoning shares max_tokens: on Inkling 64 tokens returned no verdict at all, live.
         self.assertGreaterEqual(classifier['max_tokens'], 1024)
         self.assertEqual(classifier['extra_body']['chat_template_kwargs'], {'reasoning_effort': 'low'})
-        for name in ('inkling-2-mini', 'inkling-2-mini-auto', 'qwen3.8-27b-auto'):
+        for name in ('qwen4-35b-a3b', 'qwen4-35b-a3b-auto', 'inkling-2-mini', 'inkling-2-mini-auto', 'qwen3.8-27b-auto'):
             local = routes[name]
             self.assertNotIn('reasoning_effort', local)
             self.assertNotIn('extra_body', local)

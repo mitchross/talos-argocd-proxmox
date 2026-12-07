@@ -13,9 +13,9 @@ spec.loader.exec_module(overlay)
 SOURCE = '''import os
 LLM_URL = "http://litellm-service.litellm.svc.cluster.local:4000/v1/chat/completions"
 async def summarize(client):
-    return await client.post(LLM_URL, json={"model": "qwen3.8-27b", "temperature": 0.3, "max_tokens": 512})
+    return await client.post(LLM_URL, json={"model": "qwen4-35b-a3b", "temperature": 0.3, "max_tokens": 512})
 async def headline(client):
-    return await client.post(LLM_URL, json={"model": "qwen3.8-27b", "temperature": 0.7, "max_tokens": 100})
+    return await client.post(LLM_URL, json={"model": "qwen4-35b-a3b", "temperature": 0.7, "max_tokens": 100})
 '''
 
 

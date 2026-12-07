@@ -14,7 +14,7 @@ from PIL import Image
 _DEFAULT_SERVER = "http://litellm-service.litellm.svc.cluster.local:4000"
 # Inkling 2 Mini multimodal on vLLM through LiteLLM — one model for both image-to-prompt
 # captioning and any tool/text chain that follows.
-_DEFAULT_MODEL = "inkling-2-mini"
+_DEFAULT_MODEL = "qwen4-35b-a3b"
 
 
 def _image_to_base64(image_tensor):

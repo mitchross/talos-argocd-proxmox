@@ -19,7 +19,7 @@ HEADERS = {'Authorization': 'Bearer ' + os.environ['LITELLM_MASTER_KEY'],
            'Content-Type': 'application/json'}
 BASE = {
     # Qwen4 sampler; chat_template_kwargs efforts are xhigh/high/low/off (no mapping there).
-    'model': os.environ.get('LITELLM_SMOKE_MODEL', 'inkling-2-mini'), 'max_tokens': 4096,
+    'model': os.environ.get('LITELLM_SMOKE_MODEL', 'qwen4-35b-a3b'), 'max_tokens': 4096,
     'temperature': 1.0, 'top_p': 0.95, 'top_k': 20, 'min_p': 0.0,
     'chat_template_kwargs': {'reasoning_effort': 'low'},
     'metadata': {'session_id': MARKER, 'trace_user_id': 'synthetic-smoke',

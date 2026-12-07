@@ -1,7 +1,7 @@
 # Perplexica / Vane
 
 The OpenAI-compatible provider keeps its stable `llama-cpp-cluster` ID. This ID is a key,
-not a backend name, so saved selections keep working while `inkling-2-mini` routes
+not a backend name, so saved selections keep working while `qwen4-35b-a3b` routes
 through LiteLLM.
 The bootstrap merges the Git-owned provider/search catalog into the persistent
 configuration. It preserves user preferences and unrelated UI-added providers and search fields. It also moves additional saved providers that use either legacy local backend URL to LiteLLM. It injects the gateway credential

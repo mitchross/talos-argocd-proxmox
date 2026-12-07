@@ -23,7 +23,8 @@ runtime flags, reasoning/sampling controls and rollback.
 - No LiteLLM route falls back to the cloud (vLLM only); `deepseek-flash` stays defined but unused.
   Hermes helpers, Hindsight, Pi and Open WebUI share vLLM's 8 slots and fail while the GPU node is down.
   Each deployment cap is 8 per LiteLLM pod, not a shared engine-wide admission cap.
-  The `inkling-2-mini*` and `qwen3.8-27b*` names are LiteLLM aliases to Qwen4; clients keep working without a rename.
+  Clients in this repo ask for `qwen4-35b-a3b` (or its `-local` / `-auto` route). The `inkling-2-mini*` and `qwen3.8-27b*` names stay as
+  LiteLLM aliases for clients outside this repo.
 
 Pi's direct-local settings and launcher are managed in `mitchross/dotfiles`;
 keep their explicit high preference unchanged unless requested. Explicit client efforts still win.
