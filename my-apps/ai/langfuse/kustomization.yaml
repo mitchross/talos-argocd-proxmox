@@ -11,13 +11,13 @@ helmCharts:
 resources:
 - namespace.yaml
 - externalsecret.yaml
-- postgres-19.yaml
-- clickhouse.yaml
-- redis.yaml
+- postgres-19/postgres-19.yaml
+- clickhouse/clickhouse.yaml
+- redis/redis.yaml
 - httproute.yaml
 - s3-route.yaml
 - servicemonitor.yaml
-- bucket-init-job.yaml
+- bucket-init/job.yaml
 - vpa.yaml
 - kopiur/langfuse-postgres-19-data.yaml
 - kopiur/langfuse-clickhouse-data.yaml
@@ -30,9 +30,9 @@ configMapGenerator:
   - scripts/bucket-cors.json
 - name: langfuse-clickhouse-settings
   files:
-  - clickhouse-settings.xml
-  - clickhouse-prometheus.xml
-  - clickhouse-system-logs.xml
+  - clickhouse/clickhouse-settings.xml
+  - clickhouse/clickhouse-prometheus.xml
+  - clickhouse/clickhouse-system-logs.xml
 patches:
 - target:
     kind: Deployment

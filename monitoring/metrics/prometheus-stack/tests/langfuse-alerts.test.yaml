@@ -32,7 +32,7 @@ tests:
                    default rejects what Langfuse has always sent. Check the release:
                    SELECT version, c.1, c.4 FROM system.settings_changes
                      ARRAY JOIN changes AS c WHERE version = '<new version>'
-                3. Restore the old behaviour in my-apps/ai/langfuse/clickhouse-settings.xml
+                3. Restore the old behaviour in my-apps/ai/langfuse/clickhouse/clickhouse-settings.xml
   - name: a busy gateway with no inserts is the silent-loss case
     interval: 1m
     input_series:
