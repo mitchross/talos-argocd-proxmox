@@ -43,11 +43,16 @@ Visitor rows, like the live feed, are per pod.
 
 Port `8080` serves proxy traffic only and never exposes admin endpoints. Port `8081` serves the LAN-only Web Console (`/`, routed via `gateway-internal-technitium`), Kubernetes health probes (`/healthz`, `/readyz`), Prometheus metrics (`/metrics`), and the JSON/SSE API (`/api/*`).
 
-Because the console is exposed only on the internal LAN gateway, `TARTARUST_WRITE_TOKEN` is left unset in `deployment.yaml` so the console opens directly without a token prompt. Setting `TARTARUST_WRITE_TOKEN` re-enables constant-time `Authorization: Bearer <token>` checks on all `/api/*` endpoints (the secret value remains available in `tartarust-secrets` and Hermes). `my-apps/personal-projects/tartarust/networkpolicy.yaml` defines the namespace ingress boundaries.
+From `v0.1.9`, `deployment.yaml` sets `TARTARUST_WRITE_TOKEN` (1Password item `tartarust`, field `write_token`). Every `/api/*` endpoint needs `Authorization: Bearer <token>` or the console's session cookie. `/healthz`, `/readyz` and `/metrics` need neither.
 
-From `v0.1.8`, console requests that come through the gateway are also checked against `TARTARUST_ADMIN_ALLOW_CIDRS`. TartaRUST reads the last `X-Forwarded-For` entry, which the gateway writes, and answers `Forbidden` (403) to an address outside the list. The list holds the wired LAN `192.168.10.0/24` ([topology](topology.md)), the Wi-Fi LAN `192.168.100.0/24` and Tailscale's `100.64.0.0/10`. Every device on those ranges that reaches the gateway gets tokenless console access. On `192.168.10.0/24` that includes the nodes, Proxmox hosts, TrueNAS and its apps, the Pi and the iLO. The Tailscale subnet router is the Tailscale app on TrueNAS (`192.168.10.133`). It normally SNATs clients to that address, so Tailscale users usually arrive as `192.168.10.133`, not `100.x`. Ordinary pods calling through the gateway arrive with pod addresses and are refused. Prefer whole ranges over single hosts, because a `/32` breaks when that machine's address changes. A `Forbidden` can also be an intended denial, so check the caller before widening the list.
+- **Console:** it asks for the token once per browser. TartaRUST then sets the cookie `tartarust_admin` (HttpOnly, Secure, `SameSite=Strict`, 365 days). `POST /api/session` sets it and needs the Bearer token. **Clear** in the token dialog (`DELETE /api/session`) signs that browser out and needs no token. A new `write_token` or `hmac_key` signs every browser out.
+- **Hermes and scripts:** send the Bearer header. Hermes has the token as `TARTARUST_WRITE_TOKEN` (`my-apps/development/hermes/externalsecret.yaml`).
 
-Requests without that header skip the check. `networkpolicy-deny.yaml` limits which pods can make them, but its selectors do not match host-network traffic from a node, and the `tartarust`, `hermes` and `prometheus-stack` callers it allows also reach the console directly. `TARTARUST_WRITE_TOKEN` is the control that does not depend on the caller's address.
+`my-apps/personal-projects/tartarust/networkpolicy.yaml` defines the namespace ingress boundaries.
+
+From `v0.1.8`, console requests that come through the gateway are also checked against `TARTARUST_ADMIN_ALLOW_CIDRS`. TartaRUST reads the last `X-Forwarded-For` entry, which the gateway writes, and answers `Forbidden` (403) to an address outside the list. The list holds the wired LAN `192.168.10.0/24` ([topology](topology.md)), the Wi-Fi LAN `192.168.100.0/24` and Tailscale's `100.64.0.0/10`. Every device on those ranges that reaches the gateway can open the console page; the API still needs the token. On `192.168.10.0/24` that includes the nodes, Proxmox hosts, TrueNAS and its apps, the Pi and the iLO. The Tailscale subnet router is the Tailscale app on TrueNAS (`192.168.10.133`). It normally SNATs clients to that address, so Tailscale users usually arrive as `192.168.10.133`, not `100.x`. Ordinary pods calling through the gateway arrive with pod addresses and are refused. Prefer whole ranges over single hosts, because a `/32` breaks when that machine's address changes. A `Forbidden` can also be an intended denial, so check the caller before widening the list.
+
+Requests without `X-Forwarded-For` skip the allow-list check. `networkpolicy-deny.yaml` limits which pods can make them, but its selectors do not match host-network traffic from a node, and the `tartarust`, `hermes` and `prometheus-stack` callers it allows also reach the console directly. `TARTARUST_WRITE_TOKEN` is the control that does not depend on the caller's address: those callers get `401` without it.
 
 ## Rules backup and restore
 
@@ -138,7 +143,7 @@ curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:18081/api/rules
 curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:18081/healthz
 ```
 
-Expected result: `200` on both `/api/rules` and `/healthz` (or `401` on `/api/rules` when `TARTARUST_WRITE_TOKEN` is enabled).
+Expected result: `401` on `/api/rules` without a token and `200` on `/healthz`.
 
 ## Cutover and rollback
 

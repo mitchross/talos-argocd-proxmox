@@ -43,7 +43,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: tartarust
-          image: registry.vanillax.me/tartarust/tartarust:v0.1.8@sha256:d8b310de706abfd0e8e279a6506a1b707a388c9febf1eeda49202ea5284f95bc
+          image: registry.vanillax.me/tartarust/tartarust:v0.1.9@sha256:3e977114d00fdfb9b8a6e44df1d6f42b7115442e76eacf4ce39b2ae873c8b805
           imagePullPolicy: IfNotPresent
           env:
             - name: POD_NAME
@@ -73,7 +73,7 @@ spec:
               value: "CF-Connecting-IP"
             - name: TARTARUST_UMAMI_URL
               value: "https://umami.vanillax.me/websites/2b694815-404c-527c-9623-ecab4266eed0/sessions?distinctId=eq.{id}"
-            # Gateway callers from these ranges get tokenless console access; ordinary pods via the gateway stay blocked.
+            # Only gateway callers from these ranges reach the console; ordinary pods via the gateway stay blocked.
             # Prefer whole ranges; a single /32 breaks when that machine's address changes. See docs/domains/networking/tartarust.md.
             - name: TARTARUST_ADMIN_ALLOW_CIDRS
               value: "192.168.10.0/24,192.168.100.0/24,100.64.0.0/10"
@@ -85,6 +85,13 @@ spec:
                 secretKeyRef:
                   name: tartarust-secrets
                   key: TARTARUST_HMAC_KEY
+                  optional: false
+            # Guards all :8081 /api/* routes; the console asks once per browser, then uses a session cookie (v0.1.9+).
+            - name: TARTARUST_WRITE_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: tartarust-secrets
+                  key: TARTARUST_WRITE_TOKEN
                   optional: false
           ports:
             - name: http
