@@ -15,9 +15,7 @@ GATEWAY = re.compile(r'https?://(?:litellm-service(?:\.litellm(?:\.svc(?:\.clust
                      r'(?:litellm|langfuse|langfuse-s3)\.vanillax\.me)(?=[:/\s\"\x27]|$)')
 SUFFIXES = {'.yaml', '.yml', '.json', '.env', '.py', '.sh'}
 ALLOWED = {
-    # Not moved yet: Hermes and Hindsight, then homepage tiles and Langfuse alerts and dashboards.
-    'my-apps/development/hermes/config/config.yaml',
-    'my-apps/knowledge/hindsight/app/deployment.yaml',
+    # Not moved yet: homepage tiles and Langfuse alerts and dashboards.
     'my-apps/utility/homepage-dashboard/services.yaml',
     'monitoring/metrics/prometheus-stack/langfuse-alerts.yaml',
     'monitoring/metrics/prometheus-stack/tests/langfuse-alerts.test.yaml',

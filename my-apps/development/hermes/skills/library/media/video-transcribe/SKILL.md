@@ -70,7 +70,7 @@ Chunk N's segment times start at N×600 s; build `[hh:mm:ss] text` lines in Pyth
 
 - YouTube `HTTP 429` / "Sign in to confirm you're not a bot" in MeTube's `msg` means the home IP is rate-limited (TubeSync shares it and was paused for this). PO tokens alone don't fix it; it needs cookies.txt or a wait. Say so; other sites work. Mitch's VPN shares the home exit IP; once he turned the VPN off, the block cleared right away (2026-11-01). Ask him to try that first.
 - OVMS (the Whisper server) accepts only mp3 and wav. Always convert with ffmpeg first.
-- Call Whisper directly, not through LiteLLM. Hermes strips `LITELLM_API_KEY` from the terminal and refuses to pass provider keys through, so LiteLLM returns 401.
+- Call Whisper directly at its own Service; LiteLLM is being retired and Hermes has no key for it.
 - `curl -s` can succeed even when Whisper is down, and the chunk JSON then holds `{"error":...}`. Grep the chunk files for `"error"` before you build the transcript, because otherwise you get timestamps with empty text. A Pending whisper pod (FailedScheduling, Insufficient memory) causes this.
 - Leave files on the NAS alone; they are Mitch's.
 - Open WebUI voice still uses its own CPU Whisper (browser webm mic input).

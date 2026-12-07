@@ -5,18 +5,25 @@ model:
   provider: anthropic
   default: claude-opus-5-5
 
-# vLLM picker (Inkling 2 Mini): no LiteLLM route falls back to cloud; when vLLM is down these fail.
+# Local Qwen4-35B-A3B on vLLM directly, no cloud fallback; when vLLM is down these fail.
+# vLLM runs without --api-key; the value is a placeholder, not a secret.
 # supports_vision: Hermes reads it here (agent/image_routing.py, providers.<p>.models.<model>) to send
-# images natively; without it a litellm model counts as text-only. vLLM keeps the vision tower.
+# images natively; without it a custom model counts as text-only. vLLM keeps the vision tower.
 providers:
+  homelab-vllm:
+    name: homelab-vllm
+    base_url: http://vllm-service.vllm.svc.cluster.local:8080/v1
+    api_key: no-key
+    models:
+      qwen4-35b-a3b:
+        supports_vision: true
+  # Temporary: queued Kanban cards still name provider litellm; vLLM serves their old model name. Remove once none are left.
   litellm:
     name: litellm
-    base_url: http://litellm-service.litellm.svc.cluster.local:4000/v1
-    api_key: ${LITELLM_API_KEY}
+    base_url: http://vllm-service.vllm.svc.cluster.local:8080/v1
+    api_key: no-key
     models:
       inkling-2-mini-local:
-        supports_vision: true
-      inkling-2-mini:
         supports_vision: true
 
 terminal:
@@ -97,9 +104,9 @@ delegation:
       default: opus
       options:
         - name: local
-          description: "Free and private Inkling 2 Mini on vLLM across both 3090s; never leaves the house. Bulk reading, summaries, private data."
-          provider: litellm
-          model: inkling-2-mini-local
+          description: "Free and private Qwen4-35B-A3B on vLLM across both 3090s; never leaves the house. Bulk reading, summaries, private data."
+          provider: homelab-vllm
+          model: qwen4-35b-a3b
         - name: balanced
           description: "Claude Sonnet. Scale down to it for spelled-out edits, bulk rewrites and simple research."
           provider: anthropic
@@ -155,7 +162,7 @@ moa:
         model: claude-opus-5-5
         reasoning_effort: medium
 
-# Small internal helper calls run on the local model (LiteLLM inkling-2-mini-local, now Qwen4-35B-A3B) instead of Opus.
+# Small internal helper calls run on the local model (vLLM qwen4-35b-a3b) instead of Opus.
 # Qwen4 reads xhigh/high/low/off in chat_template_kwargs; titles need no thinking.
 # Compression and the approval classifier stay on the main model on purpose.
 # background_review (the post-turn memory/skill review fork) runs on Codex: it was ~$75/week of Opus.
@@ -164,32 +171,32 @@ auxiliary:
     provider: openai-codex
     model: gpt-6.1-sol
   title_generation:
-    provider: litellm
-    model: inkling-2-mini-local
+    provider: homelab-vllm
+    model: qwen4-35b-a3b
     extra_body:
       chat_template_kwargs:
         reasoning_effort: "off"
   skills_hub:
-    provider: litellm
-    model: inkling-2-mini-local
+    provider: homelab-vllm
+    model: qwen4-35b-a3b
     extra_body:
       chat_template_kwargs:
         reasoning_effort: "off"
   mcp:
-    provider: litellm
-    model: inkling-2-mini-local
+    provider: homelab-vllm
+    model: qwen4-35b-a3b
     extra_body:
       chat_template_kwargs:
         reasoning_effort: "off"
   triage_specifier:
-    provider: litellm
-    model: inkling-2-mini-local
+    provider: homelab-vllm
+    model: qwen4-35b-a3b
     extra_body:
       chat_template_kwargs:
         reasoning_effort: "off"
   kanban_decomposer:
-    provider: litellm
-    model: inkling-2-mini-local
+    provider: homelab-vllm
+    model: qwen4-35b-a3b
     extra_body:
       chat_template_kwargs:
         reasoning_effort: "off"

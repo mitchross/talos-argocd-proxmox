@@ -198,9 +198,8 @@ class AIObservabilityTests(unittest.TestCase):
         self.assertEqual(read('my-apps/ai/strata/deployment.yaml')['spec']['replicas'], 0)
         self.assertNotIn('--rope-scaling', args)
         self.assertEqual(args[args.index('--max-model-len') + 1], '262144')
-        hermes = read('my-apps/development/hermes/config/config.yaml')['providers']['litellm']['models']
-        local = next(m for m in ('inkling-2-mini-local', 'qwen3.8-27b-local') if m in hermes)
-        self.assertTrue(hermes[local]['supports_vision'])
+        hermes = read('my-apps/development/hermes/config/config.yaml')['providers']
+        self.assertTrue(hermes['homelab-vllm']['models']['qwen4-35b-a3b']['supports_vision'])
 
     def test_pi_auto_router_keeps_every_tier_local(self):
         config = read('my-apps/ai/litellm/config.yaml')
@@ -295,11 +294,10 @@ class AIObservabilityTests(unittest.TestCase):
 
 class AllLLMClientsTests(unittest.TestCase):
     VLLM = 'http://vllm-service.vllm.svc.cluster.local:8080'
-    # Still on LiteLLM until the Hermes and Hindsight move.
-    GATEWAY_APPS = ['my-apps/knowledge/hindsight']
     DIRECT_APPS = [
         'my-apps/ai/open-webui', 'my-apps/knowledge/perplexica', 'my-apps/ai/presenton',
         'my-apps/ai/comfyui', 'my-apps/knowledge/karakeep', 'my-apps/personal-projects/worldmonitor',
+        'my-apps/knowledge/hindsight',
         'my-apps/personal-projects/deal-scout', 'my-apps/personal-projects/news-reader',
         'my-apps/personal-projects/radar-ng', 'my-apps/home-automation/home-assistant',
     ]
@@ -308,6 +306,24 @@ class AllLLMClientsTests(unittest.TestCase):
     def render(app):
         rendered = subprocess.check_output(['kustomize', 'build', str(ROOT / app), '--enable-helm'], text=True)
         return rendered, [d for d in yaml.safe_load_all(rendered) if d]
+
+    def test_hermes_and_hindsight_call_vllm_directly(self):
+        vllm = 'http://vllm-service.vllm.svc.cluster.local:8080/v1'
+        providers = read('my-apps/development/hermes/config/config.yaml')['providers']
+        for name in ['homelab-vllm', 'litellm']:
+            self.assertEqual(providers[name]['base_url'], vllm)
+            self.assertEqual(providers[name]['api_key'], 'no-key')
+        # Queued Kanban cards still name litellm / inkling-2-mini-local; vLLM serves that alias.
+        self.assertEqual(list(providers['litellm']['models']), ['inkling-2-mini-local'])
+        rendered = subprocess.check_output(['kustomize', 'build', str(ROOT / 'my-apps/knowledge/hindsight')], text=True)
+        documents = [d for d in yaml.safe_load_all(rendered) if d]
+        self.assertFalse(any(entry.get('remoteRef', {}).get('key') == 'litellm'
+                             for d in documents if d['kind'] == 'ExternalSecret'
+                             for entry in d['spec'].get('data', [])))
+        env = {e['name']: e for e in container(read('my-apps/knowledge/hindsight/app/deployment.yaml'))['env']}
+        self.assertEqual(env['HINDSIGHT_API_LLM_BASE_URL']['value'], vllm)
+        self.assertEqual(env['HINDSIGHT_API_LLM_MODEL']['value'], 'qwen4-35b-a3b')
+        self.assertEqual(env['HINDSIGHT_API_LLM_API_KEY'], {'name': 'HINDSIGHT_API_LLM_API_KEY', 'value': 'no-key'})
 
     def test_no_client_calls_litellm_or_langfuse_outside_the_allow_list(self):
         subprocess.run(['python3', str(ROOT / 'scripts/validate-llm-direct.py')], check=True)
@@ -339,42 +355,6 @@ class AllLLMClientsTests(unittest.TestCase):
         secrets = [d for d in documents if d['kind'] == 'ExternalSecret']
         self.assertTrue(any(entry.get('remoteRef', {}).get('key') == 'litellm'
                             for d in secrets for entry in d['spec'].get('data', [])))
-
-    def test_gateway_clients_render_a_consumed_gateway_credential(self):
-        for app in self.GATEWAY_APPS:
-            with self.subTest(app=app):
-                rendered, documents = self.render(app)
-                credentials = []
-                for document in documents:
-                    if document['kind'] != 'ExternalSecret':
-                        continue
-                    target = document['spec'].get('target', {}).get('name', document['metadata']['name'])
-                    for entry in document['spec'].get('data', []):
-                        if entry.get('remoteRef', {}) == {'key': 'litellm', 'property': 'master_key'}:
-                            credentials.append((target, entry['secretKey']))
-                self.assertTrue(credentials, 'App has no ExternalSecret for the gateway key')
-                consumers = [d for d in documents if d['kind'] in
-                             ['Deployment', 'StatefulSet', 'Job', 'WorkerDeployment']]
-
-                def objects(value):
-                    if isinstance(value, dict):
-                        yield value
-                        for child in value.values():
-                            yield from objects(child)
-                    elif isinstance(value, list):
-                        for child in value:
-                            yield from objects(child)
-
-                nodes = list(objects(consumers))
-                for name, key in credentials:
-                    used = any(node.get('secretKeyRef', {}).get('name') == name and
-                               node['secretKeyRef'].get('key') == key for node in nodes)
-                    imported = any(node.get('secretRef', {}).get('name') == name for node in nodes)
-                    projected = any(node.get('secret', {}).get('secretName') == name for node in nodes)
-                    self.assertTrue(used or imported or projected,
-                                    f'Gateway credential {name}/{key} is not consumed')
-                self.assertIn('litellm-service.litellm.svc.cluster.local:4000', rendered)
-
 
 class LangfuseCredentialBootstrapTests(unittest.TestCase):
     def setUp(self):
