@@ -12,6 +12,7 @@ resources:
   - app/vpa.yaml
   - sfw/deployment.yaml
   - sfw/service.yaml
+  - sfw/pdb.yaml
   - sfw/vpa.yaml
   - anubis-pdb.yaml
   - anubis-valkey/deployment.yaml
