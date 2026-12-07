@@ -24,12 +24,13 @@ def snapshot(created, phase, policy='hermes-data'):
 
 
 def test_fresh_page_is_left_alone():
-    assert audit.refresh_reason({'last_refreshed_at': '2026-12-06T21:05:39+00:00', 'is_stale': False}, NOW) is None
+    page = {'last_refreshed_at': '2026-12-06T21:05:39+00:00', 'last_full_refreshed_at': '2026-12-06T21:05:39+00:00', 'is_stale': False}
+    assert audit.refresh_reason(page, NOW) is None
 
 
 def test_page_refreshes_after_a_failed_refresh():
     page = {'last_refreshed_at': '2026-12-03T18:58:59+00:00', 'last_refresh_failed_at': '2026-12-03T19:28:02+00:00'}
-    assert audit.refresh_reason(page, NOW) == 'the last refresh failed'
+    assert audit.refresh_reason(page, NOW) == ('the last refresh failed', None)
 
 
 def test_failure_older_than_the_last_refresh_does_not_count():
@@ -37,9 +38,19 @@ def test_failure_older_than_the_last_refresh_does_not_count():
     assert audit.refresh_reason(page, NOW) is None
 
 
-def test_old_or_stale_page_refreshes():
-    assert audit.refresh_reason({'last_refreshed_at': '2026-11-15T23:25:05+00:00'}, NOW) == '21 days old'
-    assert audit.refresh_reason({'last_refreshed_at': '2026-12-06T21:05:39+00:00', 'is_stale': True}, NOW) == 'stale'
+def test_stale_page_gets_a_normal_refresh():
+    assert audit.refresh_reason({'last_refreshed_at': '2026-12-06T21:05:39+00:00', 'is_stale': True}, NOW) == ('stale', None)
+
+
+def test_page_is_rebuilt_when_the_last_full_rebuild_is_old():
+    page = {'last_refreshed_at': '2026-12-06T21:05:39+00:00', 'last_full_refreshed_at': '2026-11-26T17:20:18+00:00'}
+    assert audit.refresh_reason(page, NOW) is None  # 10 days, under PAGE_MAX_AGE_DAYS
+    page['last_full_refreshed_at'] = '2026-11-15T23:25:05+00:00'
+    assert audit.refresh_reason(page, NOW) == ('last rebuilt 21 days ago', 'full')
+
+
+def test_page_never_rebuilt_is_not_rebuilt():
+    assert audit.refresh_reason({'last_refreshed_at': '2026-12-06T21:36:41+00:00', 'last_full_refreshed_at': None}, NOW) is None
 
 
 def test_bloated_needs_both_a_large_gap_and_a_large_ratio():
