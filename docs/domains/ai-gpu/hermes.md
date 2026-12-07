@@ -406,7 +406,7 @@ Extraction depends on that tier's availability and rate limits.
 Hindsight uses `/health/live` for liveness and `/health/ready` for readiness.
 A database outage removes traffic without restarting memory work.
 Native inference uses two threads per pool, with one embedding call and one reranking call at a time.
-The [Hindsight Deployment](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/knowledge/hindsight/deployment.yaml) caps recalls and background tasks separately.
+The [Hindsight Deployment](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/knowledge/hindsight/app/deployment.yaml) caps recalls and background tasks separately.
 The asynchronous recall path can wait 120 seconds for saved memories before its background prefetch continues.
 The default profile uses synchronous recall, described below, without this retain-drain wait.
 These limits reduce contention. They do not guarantee that every save is visible at once.

@@ -6,10 +6,10 @@ resources:
   - litellm-externalsecret.yaml
   - namespace.yaml
   - externalsecret.yaml
-  - db-19-pvc.yaml
-  - db-19-deployment.yaml
-  - deployment.yaml
-  - service.yaml
+  - postgres-19/pvc.yaml
+  - postgres-19/deployment.yaml
+  - app/deployment.yaml
+  - app/service.yaml
   - httproute.yaml
   - httproute-ui.yaml
   - vpa.yaml
