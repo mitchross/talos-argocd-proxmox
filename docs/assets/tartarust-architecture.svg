@@ -39,7 +39,7 @@
 
   <rect width="1600" height="1280" fill="#ffffff"/>
   <text x="50" y="48" class="t">How TartaRUST filters redlib traffic and isolates operator controls</text>
-  <text x="50" y="78" class="st">Public visitors get redlib-sfw. Normal redlib is LAN-only. Scoped behind redlib Anubis, with two HA pods, a gate, an unmanaged Secret for rules, and a token-gated LAN console.</text>
+  <text x="50" y="78" class="st">Public visitors get redlib-sfw by default. Normal redlib is LAN and Tailscale only. Two HA pods, a gate, and a token-gated LAN console.</text>
 
   <!-- BAND 1: EXTERNAL + CLUSTER INGRESS -->
   <rect x="50" y="104" width="530" height="206" rx="10" fill="#fffdf7" stroke="#e7b95e" stroke-width="1.8" stroke-dasharray="6 5"/>
@@ -150,8 +150,8 @@
   <text x="1102" y="462" class="b">2 pods + PDB · REDLIB_SFW_ONLY=on · fail-safe target</text>
 
   <rect x="1084" y="492" width="446" height="68" rx="8" fill="#e9edf0" stroke="#9aa8b4" stroke-dasharray="6 5"/>
-  <text x="1102" y="520" class="h" style="fill:#344250">Normal redlib (:8080): LAN only</text>
-  <text x="1102" y="544" class="b">No public path · route redlib-internal on gateway-internal</text>
+  <text x="1102" y="520" class="h" style="fill:#344250">Normal redlib (:8080): LAN + Tailscale</text>
+  <text x="1102" y="544" class="b">No public path · route redlib-internal on the internal gateway</text>
 
   <rect x="1084" y="574" width="446" height="68" rx="8" fill="#fde8e8" stroke="#e4a6a6" filter="url(#sh)"/>
   <text x="1102" y="602" class="h" style="fill:#a43b3b">Honeypots: iocaine / Decoy Pods</text>
@@ -199,7 +199,7 @@
   <text x="448" y="892" class="mono">gateway-internal (.52)</text>
   <text x="448" y="920" class="b">Cilium Envoy + L2 ARP</text>
   <text x="448" y="942" class="b">Technitium / Tailscale DNS</text>
-  <text x="448" y="972" class="sm" style="fill:#a43b3b;font-weight:600">Console :8081 + normal redlib for the LAN</text>
+  <text x="448" y="972" class="sm" style="fill:#a43b3b;font-weight:600">Console :8081 + normal redlib route</text>
 
   <rect x="796" y="838" width="346" height="156" rx="8" fill="#fde8e8" stroke="#e4a6a6" filter="url(#sh)"/>
   <text x="814" y="868" class="h" style="fill:#a43b3b">3. Web Console &amp; API (:8081)</text>
@@ -253,5 +253,5 @@
 
   <!-- BOTTOM INVARIANT BAR -->
   <rect x="50" y="1214" width="1500" height="48" rx="6" fill="#17212b"/>
-  <text x="800" y="1244" text-anchor="middle" style="font:600 16.5px Inter,ui-sans-serif,system-ui,sans-serif;fill:#ffffff">Public redlib is SFW and routes through tartarust. Normal redlib is LAN-only. Rules live in an unmanaged Secret off Git.</text>
+  <text x="800" y="1244" text-anchor="middle" style="font:600 16.5px Inter,ui-sans-serif,system-ui,sans-serif;fill:#ffffff">Public redlib is SFW and routes through tartarust. Normal redlib is LAN and Tailscale only. Rules live in an unmanaged Secret off Git.</text>
 </svg>

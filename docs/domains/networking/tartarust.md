@@ -1,6 +1,6 @@
 # TartaRUST L7 bouncer and pit router
 
-This page explains how TartaRUST filters public `redlib` traffic, how operators manage rules from the LAN console, and how to verify the service before cutting over live traffic. It describes the staged deployment (`my-apps/personal-projects/tartarust` and `redlib-sfw`), with the `redlib` Anubis `TARGET` cutover held in a separate pull request.
+This page explains how TartaRUST filters public `redlib` traffic, how operators manage rules from the LAN console, and how to verify the service before cutting over live traffic. The deployment lives in `my-apps/personal-projects/tartarust`; the redlib backends live in `my-apps/media/redlib`.
 
 ![How TartaRUST filters redlib traffic and isolates operator controls](../../assets/tartarust-architecture.svg)
 
