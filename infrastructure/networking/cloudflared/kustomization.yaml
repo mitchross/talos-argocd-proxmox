@@ -8,8 +8,8 @@ configMapGenerator:
 generatorOptions:
   disableNameSuffixHash: true
 resources:
-  - ns.yaml
-  - external-secret.yaml
+  - namespace.yaml
+  - externalsecret.yaml
   - tunnel/deployment.yaml
   - tunnel/pdb.yaml
   - restart/cronjob.yaml
