@@ -129,7 +129,7 @@ Expected result: `match`, once the PushSecret has synced after the last rule edi
 
 ## Prerequisites
 
-1. Verify 1Password item `tartarust` in vault `homelab-prod` has both `hmac_key` and `write_token` fields (64 hex chars each from `openssl rand -hex 32`).
+1. Verify 1Password item `tartarust` in vault `homelab-prod` has both `hmac_key` (64 hex chars from `openssl rand -hex 32`) and `write_token` fields. `write_token` is the console password. TartaRUST accepts any value; use one that is hard to guess, because no limit applies to failed attempts.
 2. Confirm both `tartarust` pods and the `redlib-sfw` pod are `Ready`:
 
 ```bash
