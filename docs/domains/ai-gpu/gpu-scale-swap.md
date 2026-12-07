@@ -29,7 +29,7 @@ Two mechanisms enforce the rule:
 |---|---:|---:|---|
 | vLLM (Inkling 2 Mini; Qwen3.8-27B is the rollback) | 2 | `1` | `my-apps/ai/vllm/kustomization.yaml` |
 | Strata (Qwen3.8-Flash-Next, parked) | 2 | `0` | `my-apps/ai/strata/kustomization.yaml` |
-| ComfyUI | 1 | `0` | `my-apps/ai/comfyui/deployment.yaml` |
+| ComfyUI | 1 | `0` | `my-apps/ai/comfyui/app/deployment.yaml` |
 
 vLLM owns both cards, so no GPU is spare while it runs. Multiply `replicas` by
 cards for each active workload and add the results. The total must not exceed
