@@ -4,13 +4,77 @@ kind: CiliumClusterwideNetworkPolicy
 metadata:
   name: tartarust-deny-other-pods
 spec:
-  description: Only Anubis may reach the TartaRUST data plane; only the gateway, peers, Hermes and Prometheus may reach the admin plane.
+  description: Only the gate and Anubis may reach the TartaRUST data plane; only the gateway, peers, Hermes and Prometheus may reach the admin plane.
   endpointSelector:
     matchLabels:
       app.kubernetes.io/name: tartarust
       k8s:io.kubernetes.pod.namespace: tartarust
   ingressDeny:
     # Exists keeps reserved identities (gateway, kubelet) out of these selectors.
+    - fromEndpoints:
+        - matchExpressions:
+            - key: k8s:io.kubernetes.pod.namespace
+              operator: Exists
+            - key: k8s:io.kubernetes.pod.namespace
+              operator: NotIn
+              values: [redlib, tartarust]
+        - matchExpressions:
+            - key: k8s:io.kubernetes.pod.namespace
+              operator: In
+              values: [redlib]
+            - key: app.kubernetes.io/name
+              operator: NotIn
+              values: [anubis]
+        - matchExpressions:
+            - key: k8s:io.kubernetes.pod.namespace
+              operator: In
+              values: [tartarust]
+            - key: app.kubernetes.io/name
+              operator: NotIn
+              values: [tartarust-gate]
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+    - fromEndpoints:
+        - matchExpressions:
+            - key: k8s:io.kubernetes.pod.namespace
+              operator: Exists
+            - key: k8s:io.kubernetes.pod.namespace
+              operator: NotIn
+              values: [tartarust, hermes, prometheus-stack]
+        - matchExpressions:
+            - key: k8s:io.kubernetes.pod.namespace
+              operator: In
+              values: [tartarust]
+            - key: app.kubernetes.io/name
+              operator: NotIn
+              values: [tartarust]
+        - matchExpressions:
+            - key: k8s:io.kubernetes.pod.namespace
+              operator: In
+              values: [prometheus-stack]
+            - key: app.kubernetes.io/name
+              operator: NotIn
+              values: [prometheus]
+      toPorts:
+        - ports:
+            - port: "8081"
+              protocol: TCP
+---
+# A pod that reaches the gate can forge the visitor headers the rules trust, so the gate gets the same deny.
+apiVersion: cilium.io/v2
+kind: CiliumClusterwideNetworkPolicy
+metadata:
+  name: tartarust-gate-deny-other-pods
+spec:
+  description: Only Anubis may reach the TartaRUST gate data plane; only Prometheus may reach its metrics.
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: tartarust-gate
+      k8s:io.kubernetes.pod.namespace: tartarust
+  ingressDeny:
+    # Exists keeps reserved identities (kubelet) out of these selectors.
     - fromEndpoints:
         - matchExpressions:
             - key: k8s:io.kubernetes.pod.namespace
@@ -35,14 +99,7 @@ spec:
               operator: Exists
             - key: k8s:io.kubernetes.pod.namespace
               operator: NotIn
-              values: [tartarust, hermes, prometheus-stack]
-        - matchExpressions:
-            - key: k8s:io.kubernetes.pod.namespace
-              operator: In
-              values: [tartarust]
-            - key: app.kubernetes.io/name
-              operator: NotIn
-              values: [tartarust]
+              values: [prometheus-stack]
         - matchExpressions:
             - key: k8s:io.kubernetes.pod.namespace
               operator: In

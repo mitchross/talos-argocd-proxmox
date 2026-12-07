@@ -11,3 +11,17 @@ spec:
     - port: admin
       path: /metrics
       interval: 30s
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: tartarust-gate
+  namespace: tartarust
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: tartarust-gate
+  podMetricsEndpoints:
+    - port: admin
+      path: /metrics
+      interval: 30s

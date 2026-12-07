@@ -12,6 +12,10 @@ resources:
   - pdb.yaml
   - service.yaml
   - service-peers.yaml
+  - gate-deployment.yaml
+  - gate-service.yaml
+  - gate-pdb.yaml
+  - gate-vpa.yaml
   - httproute.yaml
   - networkpolicy.yaml
   - networkpolicy-deny.yaml
