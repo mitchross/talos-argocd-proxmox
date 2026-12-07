@@ -1,0 +1,35 @@
+$ kubectl get pvc -n immich immich-ml-cache -o yaml | yq '{spec, status}'
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 40Gi}}
+  storageClassName: proxmox-zfs
+  volumeName: pvc-3f1c2a9e-77b0-4c1e-9a52-0d6c2b1e8f44
+status:
+  phase: Bound
+
+$ kubectl get pv pvc-3f1c2a9e-77b0-4c1e-9a52-0d6c2b1e8f44 -o yaml | yq '.spec'
+accessModes: [ReadWriteOnce]
+capacity: {storage: 40Gi}
+claimRef: {name: immich-ml-cache, namespace: immich}
+csi:
+  driver: csi.proxmox.sinextra.dev
+  fsType: ext4
+  volumeHandle: homelab/pve-1/local-zfs/vm-9999-pvc-3f1c2a9e
+nodeAffinity:
+  required:
+    nodeSelectorTerms:
+      - matchExpressions:
+          - key: topology.kubernetes.io/region
+            operator: In
+            values: [homelab]
+          - key: topology.kubernetes.io/zone
+            operator: In
+            values: [pve-1]
+persistentVolumeReclaimPolicy: Retain
+storageClassName: proxmox-zfs
+volumeMode: Filesystem
+
+$ kubectl get storageclass proxmox-zfs -o yaml | yq '{provisioner, volumeBindingMode, allowVolumeExpansion}'
+provisioner: csi.proxmox.sinextra.dev
+volumeBindingMode: WaitForFirstConsumer
+allowVolumeExpansion: true

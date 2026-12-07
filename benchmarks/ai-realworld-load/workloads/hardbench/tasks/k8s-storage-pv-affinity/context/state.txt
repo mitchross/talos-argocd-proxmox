@@ -1,0 +1,31 @@
+$ kubectl get nodes -L topology.kubernetes.io/zone,nvidia.com/gpu.present,nvidia.com/gpu.product
+NAME       STATUS   ROLES    AGE    VERSION   ZONE    GPU.PRESENT   GPU.PRODUCT
+worker-1   Ready    <none>   301d   v1.34.2   pve-1   true          NVIDIA-GeForce-RTX-3060
+worker-2   Ready    <none>   301d   v1.34.2   pve-1
+worker-3   Ready    <none>   188d   v1.34.2   pve-2   true          NVIDIA-GeForce-RTX-3090
+worker-4   Ready    <none>   188d   v1.34.2   pve-2
+
+$ kubectl -n immich get pods -l app=immich-ml -o wide
+NAME                         READY   STATUS    RESTARTS   AGE   IP            NODE
+immich-ml-7b5c9d8f6-m2w7r    1/1     Running   0          18m   10.244.1.140  worker-1
+immich-ml-84f6c7b9d-k2v9q    0/1     Pending   0          31m   <none>        <none>
+
+$ kubectl -n immich get events --sort-by=.lastTimestamp
+LAST SEEN   TYPE      REASON                   OBJECT                           MESSAGE
+31m         Normal    ScalingReplicaSet        deployment/immich-ml             Scaled up replica set immich-ml-84f6c7b9d from 0 to 1
+31m         Warning   FailedScheduling         pod/immich-ml-84f6c7b9d-k2v9q    0/4 nodes are available: 1 node(s) had volume node affinity conflict, 3 node(s) didn't match Pod's node affinity/selector. preemption: 0/4 nodes are available: 4 Preemption is not helpful for scheduling.
+19m         Normal    Killing                  pod/immich-ml-7b5c9d8f6-4hx8d    Stopping container ml
+18m         Normal    SuccessfulCreate         replicaset/immich-ml-7b5c9d8f6   Created pod: immich-ml-7b5c9d8f6-m2w7r
+18m         Normal    Scheduled                pod/immich-ml-7b5c9d8f6-m2w7r    Successfully assigned immich/immich-ml-7b5c9d8f6-m2w7r to worker-1
+12m         Warning   FailedAttachVolume       pod/immich-ml-7b5c9d8f6-m2w7r    Multi-Attach error for volume "pvc-3f1c2a9e-77b0-4c1e-9a52-0d6c2b1e8f44" Volume is already used by pod(s) immich-ml-7b5c9d8f6-4hx8d
+12m (x7 over 18m) Warning FailedAttachVolume    pod/immich-ml-7b5c9d8f6-m2w7r    Multi-Attach error for volume "pvc-3f1c2a9e-77b0-4c1e-9a52-0d6c2b1e8f44" Volume is already exclusively attached to one node and can't be attached to another
+11m         Normal    SuccessfulAttachVolume   pod/immich-ml-7b5c9d8f6-m2w7r    AttachVolume.Attach succeeded for volume "pvc-3f1c2a9e-77b0-4c1e-9a52-0d6c2b1e8f44"
+10m         Normal    Started                  pod/immich-ml-7b5c9d8f6-m2w7r    Started container ml
+2m (x41 over 31m) Warning FailedScheduling      pod/immich-ml-84f6c7b9d-k2v9q    0/4 nodes are available: 1 node(s) had volume node affinity conflict, 3 node(s) didn't match Pod's node affinity/selector. preemption: 0/4 nodes are available: 4 Preemption is not helpful for scheduling.
+
+$ kubectl -n immich rollout status deploy/immich-ml --timeout=5s
+Waiting for deployment "immich-ml" rollout to finish: 1 old replicas are pending termination...
+error: timed out waiting for the condition
+
+# Operator note from the incident channel: "deleted the old pod 19m ago to free the RWO disk, got Multi-Attach,
+# rollout still stuck. Switching the strategy to Recreate next?"

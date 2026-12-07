@@ -1,0 +1,4 @@
+{"id": "k8s-storage-pv-affinity", "version": 1, "category": "k8s", "kind": "answer",
+ "context": ["deploy.diff", "storage.yaml", "state.txt"], "tests": 0, "timeout_s": 10,
+ "answer": ["deployment/immich-ml:spec.template.spec.nodeselector",
+            "deployment/immich-ml:spec.template.spec.nodeselector.nvidia.com/gpu.product"]}

@@ -1,0 +1,50 @@
+$ git show HEAD -- apps/immich/ml-deployment.yaml
+commit 51ad0e2 (HEAD -> main)
+    immich-ml: pin to the 3090 for the bigger CLIP model, new image
+
+--- a/apps/immich/ml-deployment.yaml
++++ b/apps/immich/ml-deployment.yaml
+@@ -1,40 +1,40 @@
+ apiVersion: apps/v1
+ kind: Deployment
+ metadata:
+   name: immich-ml
+   namespace: immich
+ spec:
+   replicas: 1
+   strategy:
+     type: RollingUpdate
+     rollingUpdate:
+       maxSurge: 1
+       maxUnavailable: 0
+   selector:
+     matchLabels:
+       app: immich-ml
+   template:
+     metadata:
+       labels:
+         app: immich-ml
+     spec:
+       nodeSelector:
+-        nvidia.com/gpu.present: "true"
++        nvidia.com/gpu.product: NVIDIA-GeForce-RTX-3090
+       runtimeClassName: nvidia
+       containers:
+         - name: ml
+-          image: ghcr.io/immich-app/immich-machine-learning:v2.3.1-cuda
++          image: ghcr.io/immich-app/immich-machine-learning:v2.4.0-cuda
+           env:
+             - name: MACHINE_LEARNING_MODEL_TTL
+               value: "600"
++            - name: MACHINE_LEARNING_CLIP_MODEL
++              value: ViT-H-14-378-quickgelu__dfn5b
+           resources:
+             limits:
+               nvidia.com/gpu: 1
+           volumeMounts:
+             - name: model-cache
+               mountPath: /cache
+       volumes:
+         - name: model-cache
+           persistentVolumeClaim:
+             claimName: immich-ml-cache
