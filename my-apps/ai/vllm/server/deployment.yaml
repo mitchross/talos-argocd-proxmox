@@ -210,7 +210,7 @@ spec:
           configMap:
             name: vllm-scripts
             defaultMode: 0555
-        # Node-local NVMe, NOT the NFS PVC. cache-sync-job.yaml hydrates it from
+        # Node-local NVMe, NOT the NFS PVC. cache-sync/job.yaml hydrates it from
         # NFS at wave 0; NFS stays the canonical archive and out of the serve path.
         - name: models
           persistentVolumeClaim:

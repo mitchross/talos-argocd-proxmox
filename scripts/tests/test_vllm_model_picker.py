@@ -72,7 +72,7 @@ def replaced(component_dir, path):
 class Qwen4PrestageTests(unittest.TestCase):
     def setUp(self):
         self.ops = {(op['op'], op['path']): op.get('value') for op in deployment_ops(QWEN4)}
-        self.jobs = {j['metadata']['name']: j for j in load_all(APP / 'prestage-qwen4-jobs.yaml')}
+        self.jobs = {j['metadata']['name']: j for j in load_all(APP / 'prestage' / 'jobs.yaml')}
         self.manifest = json.loads((QWEN4 / 'model-manifest.json').read_text())
         kustomization = yaml.safe_load((APP / 'kustomization.yaml').read_text())
         self.prestage = next(g for g in kustomization['configMapGenerator'] if g['name'] == 'vllm-prestage')

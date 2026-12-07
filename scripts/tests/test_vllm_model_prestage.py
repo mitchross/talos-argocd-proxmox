@@ -95,7 +95,7 @@ class ServingPodUntouchedTests(unittest.TestCase):
         self.assertIn('scripts/prestage_cache.py', generators['vllm-prestage']['files'])
 
     def test_big_copy_hooks_run_the_wrapper(self):
-        jobs = {j['metadata']['name']: j for j in yaml.safe_load_all((APP / 'prestage-qwen4-jobs.yaml').read_text())}
+        jobs = {j['metadata']['name']: j for j in yaml.safe_load_all((APP / 'prestage' / 'jobs.yaml').read_text())}
         for name, action in (('vllm-prestage-qwen4-download', 'download'), ('vllm-prestage-qwen4-sync', 'sync')):
             with self.subTest(name):
                 command = jobs[name]['spec']['template']['spec']['containers'][0]['command']

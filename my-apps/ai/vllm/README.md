@@ -63,7 +63,7 @@ stock `vllm/vllm-openai:qwen4` (vLLM `f247de72`, the unmerged PR vllm#71659) pin
 and [Tech2wild/Qwen4-35B-A3B-W4A16-FP8PLE](https://huggingface.co/Tech2wild/Qwen4-35B-A3B-W4A16-FP8PLE): INT4 experts,
 Qwen's FP8 n-gram table byte for byte, BF16 for the rest. Qwen's own FP8 build is 60 GB and does not fit 2x 24 GB.
 
-Three Sync hooks in `prestage-qwen4-jobs.yaml` stage it while Inkling serves, without touching the GPUs:
+Three Sync hooks in `prestage/jobs.yaml` stage it while Inkling serves, without touching the GPUs:
 
 | Job | Wave | Does |
 |---|---|---|
@@ -184,7 +184,7 @@ Gateway wiring: [model catalog](../../../docs/domains/ai-gpu/model-catalog.md).
 
 ## Qwen (rollback)
 
-These settings apply only when a Qwen component is ON. The base `deployment.yaml` holds them; the Inkling component replaces every arg.
+These settings apply only when a Qwen component is ON. The base `server/deployment.yaml` holds them; the Inkling component replaces every arg.
 
 ### Settings that bite
 
