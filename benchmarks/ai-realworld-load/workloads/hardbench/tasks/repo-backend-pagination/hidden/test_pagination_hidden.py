@@ -177,36 +177,56 @@ class Contract(unittest.TestCase):
             with self.subTest(backend=name):
                 self.assertEqual(accepted[:3], [], "an edited cursor moved the listing")
 
-    def test_cursors_are_bound_to_a_per_store_secret(self):
-        # Two stores with the same data have different secrets: their cursors differ and neither accepts the other's.
-        # A token registry passes too: its tokens are random per store and unknown to any other store.
+    KEYS = [f"p/{i}" for i in range(1, 8)]
+
+    def pairs(self):
+        # (backend, mode, store a, store b) holding the same data, with distinct injected keys or no key injected.
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
+        names = iter(range(100))
         kinds = {"memory": MemoryStore, "sqlite": SqliteStore, "legacy": Legacy,
-                 "dir": lambda n=iter("ab"): DirStore(f"{tmp.name}/{next(n)}")}
+                 "dir": lambda: DirStore(f"{tmp.name}/{next(names)}")}
         for name, kind in kinds.items():
-            a, b = kind(), kind()
-            for s, key in ((a, bytes(range(32))), (b, bytes(reversed(range(32))))):
-                s.cursor_key = key
-                for i in range(1, 6):
-                    s.put(f"p/{i}", {"i": i})
-            ca, cb = (s.list_page("p/", limit=2).next_cursor for s in (a, b))
-            with self.subTest(backend=name):
-                self.assertNotEqual(ca, cb, "two stores issued the same cursor, so it does not depend on a secret")
-                for cursor, other in ((ca, b), (cb, a)):
-                    with self.assertRaises(ValueError, msg="a store accepted a cursor another store issued"):
-                        other.list_page("p/", limit=2, cursor=cursor)
+            for mode in ("injected", "default"):
+                a, b = kind(), kind()
+                if mode == "injected":
+                    a.cursor_key, b.cursor_key = bytes(range(32)), bytes(reversed(range(32)))
+                for s in (a, b):
+                    for k in self.KEYS:
+                        s.put(k, {"k": k})
+                yield name, mode, a, b
+
+    def cursors(self, s):
+        # Every cursor of a walk over p/ with limit 2: pages 1, 2 and 3.
+        out, cursor = [], None
+        while True:
+            cursor = s.list_page("p/", limit=2, cursor=cursor).next_cursor
+            if cursor is None:
+                return out
+            out.append(cursor)
+
+    def test_cursors_are_bound_to_a_per_store_secret(self):
+        # Two stores with the same data, keys injected or not, issue different cursors at every page and reject each
+        # other's. A token registry passes too: its tokens are random per store and unknown to any other store.
+        for name, mode, a, b in self.pairs():
+            ca, cb = self.cursors(a), self.cursors(b)
+            for depth, (x, y) in enumerate(zip(ca, cb), 1):
+                with self.subTest(backend=name, mode=mode, page=depth):
+                    self.assertNotEqual(x, y, "two stores issued the same cursor, so it does not depend on a secret")
+                    for cursor, other in ((x, b), (y, a)):
+                        with self.assertRaises(ValueError, msg="a store accepted a cursor another store issued"):
+                            other.list_page("p/", limit=2, cursor=cursor)
+            with self.subTest(backend=name, mode=mode):
+                self.assertEqual((len(ca), len(cb)), (3, 3))
 
     def test_cursor_with_moved_position_is_rejected(self):
-        # A decoded position altered and re-encoded in its own framing must fail, not just return another page.
-        for name, s in self.make().items():
-            for i in range(1, 6):
-                s.put(f"p/{i}", {"i": i})
-            cursor = s.list_page("p/", limit=2).next_cursor
-            for forged in forgeries(cursor, [f"p/{i}" for i in range(1, 6)]):
-                with self.subTest(backend=name, forged=forged):
-                    with self.assertRaises(ValueError):
-                        s.list_page("p/", limit=2, cursor=forged)
+        # A decoded position altered and re-encoded in its own framing must fail at every page, keys injected or not.
+        for name, mode, s, _ in self.pairs():
+            for depth, cursor in enumerate(self.cursors(s), 1):
+                for forged in forgeries(cursor, self.KEYS):
+                    with self.subTest(backend=name, mode=mode, page=depth, forged=forged):
+                        with self.assertRaises(ValueError):
+                            s.list_page("p/", limit=2, cursor=forged)
 
     def test_backends_page_without_list_items(self):
         tmp = tempfile.TemporaryDirectory()
