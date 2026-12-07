@@ -11,8 +11,8 @@ resources:
   - postgres-19/service.yaml
   - postgres-19/deployment.yaml
   - postgres-19/vpa.yaml
-  - api.yaml
-  - ingest.yaml
+  - api/api.yaml
+  - ingest/cronjob.yaml
   - httproute.yaml
 
 components:
