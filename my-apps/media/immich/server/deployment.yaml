@@ -39,7 +39,7 @@ spec:
           mountPath: /library
       # Holds the pod in Init until Postgres answers (e.g. while restore-before-bind hydrates the PVC) instead of crash-looping.
       - name: wait-for-db
-        image: ghcr.io/mitchross/immich-postgres:19.0-trixie@sha256:03d0ed10ae9e42d48b4bb719ce15dc32773817e5b6d2b45e7d18c14e6d6f8807
+        image: ghcr.io/immich-app/postgres:19-vectorchord1.5.0-pgvector0.8.7@sha256:45a7a4fc8ec1c4a4ef03c2049c03abcb8ca19a06d37f5c8525750f42bf9e8e98
         command: ["sh", "-c", "until pg_isready -h immich-postgres -p 5432 -t 5; do sleep 2; done"]
         resources:
           requests: {cpu: 5m, memory: 8Mi}
