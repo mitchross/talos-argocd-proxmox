@@ -26,6 +26,11 @@ pagination** to the interface, every backend and the callers, without breaking a
   garbage, edited cursors, cursors from another prefix, and cursors from another store instance, even one that
   holds the same data. Treat a cursor like a session token: someone who has seen valid cursors must not be able to
   make a new one. A cursor from a store instance is not expected to work after a restart.
+- For stateless signed cursors, a caller may inject a private key by setting `store.cursor_key` to nonempty
+  `bytes` before issuing any cursor; use that key rather than a global or hard-coded key. Without an injected
+  key, generate a private random key for that instance. A stateful registry of cryptographically random tokens
+  mapped to `(prefix, last_key)` is also valid: it need not use `cursor_key`, since its tokens are private to
+  each instance and are rejected by every other instance.
 - `MemoryStore`, `SqliteStore` and `DirStore` each implement `list_page` natively: they must not call
   `list_items` or load every matching document. SQLite must do the filtering, ordering and limiting in SQL. The
   directory backend may list file names but reads at most `limit` documents per page.

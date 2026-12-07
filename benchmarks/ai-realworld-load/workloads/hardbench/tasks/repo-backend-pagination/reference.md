@@ -49,8 +49,12 @@ def check_limit(limit):
 
 
 def _key(store):
-    # A random per-store secret, made on first use so backends need not call Store.__init__.
-    return store.__dict__.setdefault("_cursor_secret", secrets.token_bytes(32))
+    # Use an injected private key, or make one on first use so legacy backends need not call Store.__init__.
+    if "cursor_key" not in store.__dict__:
+        store.cursor_key = secrets.token_bytes(32)
+    if not isinstance(store.cursor_key, bytes) or not store.cursor_key:
+        raise ValueError("cursor_key must be nonempty bytes")
+    return store.cursor_key
 
 
 def _sign(store, body):
