@@ -184,7 +184,7 @@
         'ghcr.io/open-meteo/open-meteo',
       ],
       matchFileNames: [
-        'my-apps/personal-projects/radar-ng/deployment-open-meteo.yaml',
+        'my-apps/personal-projects/radar-ng/open-meteo/deployment.yaml',
       ],
       allowedVersions: '<1.5.3 || >=1.5.4',
       groupName: 'open-meteo',
@@ -196,7 +196,7 @@
         'ghcr.io/mitchross/radar-ng-open-meteo-worker',
       ],
       matchFileNames: [
-        'my-apps/personal-projects/radar-ng/deployment-open-meteo.yaml',
+        'my-apps/personal-projects/radar-ng/open-meteo/deployment.yaml',
       ],
       groupName: 'radar open-meteo image',
       automerge: false,
