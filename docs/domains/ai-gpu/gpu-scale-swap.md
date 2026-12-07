@@ -29,10 +29,7 @@ Two mechanisms enforce the rule:
 |---|---:|---:|---|
 | vLLM (Inkling 2 Mini; Qwen3.8-27B is the rollback) | 2 | `1` | `my-apps/ai/vllm/kustomization.yaml` |
 | Strata (Qwen3.8-Flash-Next, parked) | 2 | `0` | `my-apps/ai/strata/kustomization.yaml` |
-| NInfer-3090 (archived, not deployed) | 1 | n/a | `my-apps/ai/_archive/ninfer/deployment.yaml` |
 | ComfyUI | 1 | `0` | `my-apps/ai/comfyui/deployment.yaml` |
-| SwarmUI | 1 | `0` | `my-apps/ai/swarmui/deployment.yaml` |
-| llmfit (archived, not deployed) | 1 | n/a | `my-apps/ai/_archive/llmfit/` |
 
 vLLM owns both cards, so no GPU is spare while it runs. Multiply `replicas` by
 cards for each active workload and add the results. The total must not exceed
@@ -67,7 +64,6 @@ flowchart LR
     ```bash
     kubectl -n vllm get pods
     kubectl -n comfyui get pods
-    kubectl -n swarmui get pods
     kubectl -n gpu-operator exec ds/nvidia-powerlimit -- nvidia-smi
     curl -fsS https://vllm.vanillax.me/v1/models
     ```
@@ -86,8 +82,7 @@ Open WebUI, Perplexica, LiteLLM, Presenton, Hermes, Home Assistant and any Pi
 session on the cluster endpoint lose their local backend.
 
 ComfyUI's vision-to-image helper calls the chat backend. vLLM needs both
-cards, so the helper has no backend while ComfyUI holds a card. An archived GPU
-job such as llmfit needs vLLM parked before you bring it back.
+cards, so the helper has no backend while ComfyUI holds a card.
 
 ## Rules
 

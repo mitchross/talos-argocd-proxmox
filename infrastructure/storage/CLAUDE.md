@@ -8,7 +8,7 @@
 | `longhorn-flash` | Two copies on disks tagged `flash`, `dataLocality: disabled`. Existing class of product-bench and radar-ng; same settings as `longhorn-flash-ha` since #3664. |
 | `longhorn-flash-ha` | Two copies on disks tagged `flash` (GPU worker `ssd-flash`, `asus-nuc-gen13` `asus-nuc-ssd`; `truenas-worker-01` `truenas-ssd` is unschedulable), `dataLocality: disabled`. New databases that need enterprise flash. |
 | `longhorn-wired-ha` | Opt-in two-replica V1 RWO storage across distinct trusted wired nodes/zones. Use only after at least two Longhorn nodes carry the `wired-storage` node tag; provisioning deliberately fails before that prerequisite. Availability-critical small databases/state, always paired with kopiur. Existing PVCs do not migrate when their StorageClass changes. |
-| `truenas-nfs` | Official TrueNAS CSI dynamic NFS on BigTank. Bulk, read-mostly data only (immich library, project-nomad downloads): fast cached reads, ~50 creates/s and ~110 fsync/s. Its kopiur policies use `copyMethod: Direct`. |
+| `truenas-nfs` | Official TrueNAS CSI dynamic NFS on BigTank. Bulk, read-mostly data only (immich library): fast cached reads, ~50 creates/s and ~110 fsync/s. Its kopiur policies use `copyMethod: Direct`. |
 | `nfs-comfyui-10g` | NFS 10G for ComfyUI models |
 | `smb-csi` | Windows shares |
 | `local-path` | Node-local fast storage |

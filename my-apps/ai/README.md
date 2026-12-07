@@ -10,7 +10,7 @@ or high through `chat_template_kwargs.reasoning_effort`; reasoning and answer sh
 `max_tokens`, so keep it at 1,024 or more. See [the vLLM runbook](vllm/README.md) for the
 canonical runtime, source references and acceptance checks.
 
-ComfyUI and SwarmUI are parked while vLLM owns both cards. The API model is
+ComfyUI is parked while vLLM owns both cards. The API model is
 `inkling-2-mini`; the `qwen3.8-27b*` names are temporary LiteLLM aliases to it.
 
 [Strata](strata/README.md) is parked. vLLM uses both cards with 8 sequence slots.

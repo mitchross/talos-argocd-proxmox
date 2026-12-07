@@ -43,7 +43,7 @@ That includes file moves inside `apps/`, ApplicationSet edits, and AppProject ed
 | `custom-entrypoints/opentelemetry-operator-observability-app.yaml` | Application | 6 | Optional OpenTelemetry ServiceMonitor after monitoring CRDs exist | No, keeps observability out of core |
 | `appsets/infrastructure-appset.yaml` | ApplicationSet | 4 | Explicit list of core infrastructure directories | N/A |
 | `appsets/database-appset.yaml` | ApplicationSet | 4 | Discovers `infrastructure/database/*/*` (Redis + shared DB support); sync is automated | N/A |
-| `appsets/monitoring-appset.yaml` | ApplicationSet | 5 | Discovers `monitoring/*/*` (`metrics/`, `logs/`, `tracing/`, `ai-ops/`) after core infra, excluding `monitoring/*/_archive` | N/A |
+| `appsets/monitoring-appset.yaml` | ApplicationSet | 5 | Discovers `monitoring/*/*` (`metrics/`, `logs/`, `tracing/`) after core infra, excluding `monitoring/*/_archive` | N/A |
 | `appsets/my-apps-appset.yaml` | ApplicationSet | 6 | Discovers `my-apps/*/*`, excluding Components and `my-apps/*/_archive`; all automated + self-healing | N/A |
 
 `rustfs-lifecycle` is not a standalone entrypoint.
@@ -198,7 +198,7 @@ The reachability signal belongs in alerting, not in the wave gate.
 ## Archived apps
 
 A retired app moves into its category's `_archive/` folder, for example
-`my-apps/ai/_archive/ninfer/` or `monitoring/ai-ops/_archive/holmesgpt/`.
+`my-apps/<category>/_archive/<app>/` or `monitoring/<type>/_archive/<app>/`.
 The my-apps and monitoring ApplicationSets exclude `*/_archive`, so nothing there is deployed.
 
 ### Archive an app
