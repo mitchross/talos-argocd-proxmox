@@ -9,7 +9,7 @@ https://open-webui.vanillax.me
         |
         v
 Open WebUI
-  |-- LiteLLM -> vLLM -> qwen4-35b-a3b (chat / reasoning / tools / vision)
+  |-- vLLM -> qwen4-35b-a3b (chat / reasoning / tools / vision)
   |-- SearXNG   -> web search
   |-- MCPO      -> MCP-backed tools
   |-- ComfyUI   -> image generation (parked while vLLM owns both GPUs)
@@ -18,8 +18,10 @@ Open WebUI
 
 The canonical LLM connection is:
 
-- endpoint: `http://litellm-service.litellm.svc.cluster.local:4000/v1`
+- endpoint: `http://vllm-service.vllm.svc.cluster.local:8080/v1`
 - model: `qwen4-35b-a3b`
+- authentication: `no-key` is a placeholder, not a credential. The existing internal vLLM service has no API-key enforcement.
+- monitoring: native vLLM metrics; these requests no longer pass through LiteLLM or Langfuse.
 - effective server context ceiling: `262144`, shared with reasoning/output
 
 `open-webui-configmap.env` is the source of truth. Persistent Open WebUI model
@@ -33,32 +35,25 @@ stored in the database.
 | Chat/default | `qwen4-35b-a3b` |
 | Vision | `qwen4-35b-a3b` |
 | Task/title model | `qwen4-35b-a3b` |
-| Backend | club-3090 Inkling vLLM image (`my-apps/ai/vllm/README.md`) |
-| Target | Thinking Machines Inkling 2 Mini (26B MoE, 3.5B active) |
+| Backend | Official vLLM Qwen4 preview image ([configuration](../vllm/README.md)) |
+| Target | Qwen4-35B-A3B W4A16 |
 | Server context ceiling | 262,144 |
-| Speculation | DSpark |
+| Speculation | MTP=1 |
 | KV | BF16 |
 | Vision | Native encoder |
 
-Inkling always reasons; the server and this client default to **high** effort.
-`functions/reasoning-policy-filter.py` sends `chat_template_kwargs.reasoning_effort` as
-minimal, low, medium or high. WebUI's off/none map to minimal (Inkling has no
-off switch), xhigh/max map to high, and unknown efforts fail instead of
-silently changing modes. Qwen's `enable_thinking`/`preserve_thinking` kwargs are
-removed because Inkling's template ignores them.
+Qwen4 defaults to high effort. The reasoning policy filter maps off, none and minimal
+to no thinking; medium to high; and max to xhigh. Low, high and xhigh pass through.
+The filter normalizes chat-template kwargs and top-level effort. It applies the Qwen4
+sampler (temperature 1.0, top_p 0.95, top_k 20, min_p 0, neutral penalties).
+Canonical kwargs take precedence over nested kwargs.
 
-The filter normalizes both top-level and `extra_body` forwarding shapes to
-matching chat-template kwargs and top-level effort. Keeping the top-level key
-stops later WebUI model defaults from restoring a stale effort. Canonical
-kwargs take precedence over nested kwargs when both exist. For the Inkling
-routes and the temporary `qwen3.8-27b*` aliases, the filter applies the
-Thinking Machines sampler (temperature 1.0, top_p 1.0, top_k 0, min_p 0, no
-penalties) and overrides stale per-chat sampler values. It leaves other models
-and messages/tools/images/history untouched.
+Direct requests no longer inherit LiteLLM's default 16,384-token output cap or
+per-route limits. Keep client output budgets within the server's context ceiling.
 
 The stored function ID `qwen_non_thinking_default` is deliberately retained:
-the PostSync loader updates that existing global function in place under the
-name **Inkling Reasoning Policy**. Renaming the ID would leave the old global
+the function loader updates that existing global function in place under the
+name **Qwen4 Reasoning Policy**. Renaming the ID would leave the old global
 filter active beside the new one. Verify the loaded function after sync, then
 test a fresh conversation and an existing one.
 
@@ -78,7 +73,7 @@ changes once per day.
 
 - Web search: SearXNG (`WEB_SEARCH_*`, `SEARXNG_QUERY_URL`).
 - RAG: local CPU embeddings, hybrid BM25/vector retrieval.
-- Tools: MCPO endpoints from `OPENAPI_API_ENDPOINTS`.
+- Tools: MCPO endpoints from `TOOL_SERVER_CONNECTIONS`.
 - Vision: the same `qwen4-35b-a3b` model; no separate vision LLM.
 - Image generation: ComfyUI, separate from the chat model.
 - Voice: local Whisper STT; configured TTS remains OpenAI-compatible.
@@ -103,7 +98,7 @@ Check the backend directly before blaming the UI:
 kubectl -n vllm get pods
 kubectl -n vllm logs deploy/vllm-server --tail=200
 kubectl -n vllm exec deploy/vllm-server -- nvidia-smi
-curl -s https://llama.vanillax.me/v1/models
+curl -fsS https://vllm.vanillax.me/v1/models
 ```
 
 Then confirm the UI pod received the rendered ConfigMap:
@@ -112,6 +107,10 @@ Then confirm the UI pod received the rendered ConfigMap:
 kubectl -n open-webui get pods
 kubectl -n open-webui describe deploy/open-webui
 ```
+
+After sync, confirm Qwen4 is listed in Open WebUI. Test a new chat, an existing chat,
+tool calling, vision, title generation and voice separately. The direct chat
+endpoint does not provide TTS. Revert this change if required functionality fails.
 
 ## GPU ownership
 
