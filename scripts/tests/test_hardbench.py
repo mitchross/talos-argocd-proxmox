@@ -288,6 +288,17 @@ class Run(Base):
         bad = dict(base, request={'reasoning_effort': 'high'})
         self.assertEqual(hardbench.effective_effort(bad)[1], 'invalid')
 
+    def test_submillisecond_ttft_keeps_prefill_and_missing_ttft_stays_null(self):
+        usage = {'prompt_tokens': 60, 'completion_tokens': 5}
+        fast = hardbench.row_metrics({'usage': usage, 'ttft_s': 0.0, 'ttft_raw_s': 0.0002})
+        self.assertEqual((fast['ttft_s'], fast['prefill_tps']), (0.0002, 300000.0))
+        for r in ({'usage': usage, 'ttft_s': None, 'ttft_raw_s': None}, {'usage': usage},
+                  {'usage': usage, 'ttft_raw_s': 0.0}, {'usage': usage, 'ttft_raw_s': -0.1}):
+            with self.subTest(r=r):
+                m = hardbench.row_metrics(r)
+                self.assertEqual((m['ttft_s'], m['prefill_tps']), (None, None))
+        self.assertEqual(hardbench.row_metrics({'usage': usage, 'ttft_s': 0.5})['prefill_tps'], 120.0)
+
     def test_summary_energy_uses_covered_rows_and_unmeasured_is_null(self):
         def row(passed, out, joules):
             return {'metrics': hardbench.row_metrics({'usage': {'completion_tokens': out}}),

@@ -116,6 +116,7 @@ def stream_chat(base_url: str, body: dict, api_key: str = "benchmark", timeout: 
     full = "".join(text_out)
     out["e2e_s"] = round(t_end - t0, 3)
     out["ttft_s"] = round(t_first - t0, 3) if t_first else None
+    out["ttft_raw_s"] = t_first - t0 if t_first is not None else None
     out["reasoning_chars"] = sum(len(r) for r in reasoning_out)
     out["content_chars"] = len(full)
     out["text_head"] = full[:200]

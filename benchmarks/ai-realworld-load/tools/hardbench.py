@@ -61,6 +61,11 @@ def median(values):
     return round(statistics.median(values), 3) if values else None
 
 
+def fmt(value, places):
+    # Round a number for display only; None stays None.
+    return None if value is None else round(value, places)
+
+
 # ---------- run ----------
 
 def merged_config(args):
@@ -206,7 +211,9 @@ def same_identity(old, new):
 def row_metrics(r):
     usage = r.get("usage") or {}
     prompt_t, comp = usage.get("prompt_tokens"), usage.get("completion_tokens")
-    ttft, cached = r.get("ttft_s"), r.get("cached_tokens")
+    # Full-precision TTFT so a sub-millisecond first token still gives a prefill rate; null only if missing or <= 0.
+    ttft, cached = r.get("ttft_raw_s", r.get("ttft_s")), r.get("cached_tokens")
+    ttft = ttft if isinstance(ttft, (int, float)) and ttft > 0 else None
     truncated = r.get("finish_reason") == "length"
     return {"ttft_s": ttft, "ttfa_s": r.get("ttfa_s"), "total_s": r.get("e2e_s"), "decode_tps": r.get("decode_tps"),
             "prefill_tps": round(prompt_t / ttft, 1) if prompt_t and ttft else None,
@@ -322,7 +329,7 @@ def cmd_run(args):
             rows[(tid, seed)] = row
             g = row["grade"]
             print(f"seed {seed} {tid:<28} {('ERROR ' + row['error']) if row['error'] else (g['why'] if g else 'ungraded'):<10} "
-                  f"ttft {row['metrics']['ttft_s']} decode {row['metrics']['decode_tps']} tok/s "
+                  f"ttft {fmt(row['metrics']['ttft_s'], 3)} decode {row['metrics']['decode_tps']} tok/s "
                   f"out {row['metrics']['completion_tokens']} finish {row['metrics']['finish_reason']}", flush=True)
             flush()
     result["rows"] = [rows[k] for k in sorted(rows, key=lambda k: (cfg["seeds"].index(k[1]), k[0]))]
