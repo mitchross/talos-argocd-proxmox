@@ -59,7 +59,7 @@ spec:
               readOnly: true
       containers:
         - name: vllm-server
-          # Built and smoke-tested in homelab-images.
+          # Qwen3.8 rollback default; the active Qwen4 component replaces this image, args and env.
           image: ghcr.io/mitchross/vllm-qwen38-dualfast:0.34.0-dualfast.1@sha256:124a2f701f74ac144d4f5af31a7202ff2f9a0e90deb69a6e203f04a8e7db7aee
           imagePullPolicy: IfNotPresent
           # The image entrypoint runs `vllm serve`; the first arg is the positional model_tag.
