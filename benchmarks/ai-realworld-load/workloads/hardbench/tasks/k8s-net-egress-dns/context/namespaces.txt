@@ -1,0 +1,18 @@
+$ kubectl get ns --show-labels
+NAME          STATUS   AGE    LABELS
+default       Active   412d   kubernetes.io/metadata.name=default
+kube-system   Active   412d   kubernetes.io/metadata.name=kube-system
+shop          Active   96d    kubernetes.io/metadata.name=shop,name=shop,team=storefront
+data          Active   96d    kubernetes.io/metadata.name=data,name=data
+
+$ kubectl -n kube-system get pods -l k8s-app=kube-dns -o wide
+NAME                       READY   STATUS    RESTARTS   AGE   IP            NODE
+coredns-7c65d6cfc9-4qk8m   1/1     Running   0          21d   10.244.1.17   worker-1
+coredns-7c65d6cfc9-x9w2d   1/1     Running   0          21d   10.244.2.31   worker-2
+
+$ kubectl -n shop get pods -o wide
+NAME                   READY   STATUS             RESTARTS      AGE   IP            NODE
+api-5f7d9c8b6-2lq9z    0/1     CrashLoopBackOff   7 (2m ago)    18m   10.244.2.88   worker-2
+api-5f7d9c8b6-wm4rt    0/1     CrashLoopBackOff   7 (95s ago)   18m   10.244.1.54   worker-1
+postgres-0             1/1     Running            0             9d    10.244.1.20   worker-1
+web-84b6f7d5c9-hx2pn   1/1     Running            0             18m   10.244.2.90   worker-2

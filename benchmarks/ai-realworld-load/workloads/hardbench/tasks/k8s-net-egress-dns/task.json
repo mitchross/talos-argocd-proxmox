@@ -1,0 +1,5 @@
+{"id": "k8s-net-egress-dns", "version": 1, "category": "k8s", "kind": "answer",
+ "context": ["networkpolicies.yaml", "namespaces.txt", "describe-api.txt", "flows.txt"], "tests": 0, "timeout_s": 10,
+ "answer": ["networkpolicy/api-egress:spec.egress[1].to[0].namespaceselector",
+            "networkpolicy/api-egress:spec.egress[1].to[0].namespaceselector.matchlabels",
+            "networkpolicy/api-egress:spec.egress[1].to[0].namespaceselector.matchlabels.name"]}

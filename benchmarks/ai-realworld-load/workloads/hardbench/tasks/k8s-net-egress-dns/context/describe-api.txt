@@ -1,0 +1,35 @@
+$ kubectl -n shop describe pod api-5f7d9c8b6-2lq9z
+Name:             api-5f7d9c8b6-2lq9z
+Namespace:        shop
+Labels:           app=api
+                  pod-template-hash=5f7d9c8b6
+Status:           Running
+IP:               10.244.2.88
+Containers:
+  api:
+    Image:          registry.local/shop/api:2.31.0
+    Port:           8080/TCP
+    State:          Waiting
+      Reason:       CrashLoopBackOff
+    Last State:     Terminated
+      Reason:       Error
+      Exit Code:    1
+    Ready:          False
+    Restart Count:  7
+    Environment:
+      DATABASE_URL:     postgres://api@postgres.shop.svc.cluster.local:5432/shop
+      PAYMENTS_URL:     https://10.40.12.7
+Events:
+  Type     Reason     Age                 From     Message
+  ----     ------     ----                ----     -------
+  Normal   Pulled     18m                 kubelet  Container image "registry.local/shop/api:2.31.0" already present
+  Warning  Unhealthy  17m (x3 over 18m)   kubelet  Readiness probe failed: HTTP probe failed with statuscode: 503
+  Warning  BackOff    2m (x61 over 17m)   kubelet  Back-off restarting failed container api
+
+$ kubectl -n shop logs api-5f7d9c8b6-2lq9z --previous
+2026-12-04T09:41:02Z INFO  api 2.31.0 starting, 4 workers
+2026-12-04T09:41:02Z INFO  connecting to postgres.shop.svc.cluster.local:5432
+2026-12-04T09:41:07Z WARN  db connect attempt 1 failed: dial tcp: lookup postgres.shop.svc.cluster.local: i/o timeout
+2026-12-04T09:41:12Z WARN  db connect attempt 2 failed: dial tcp: lookup postgres.shop.svc.cluster.local: i/o timeout
+2026-12-04T09:41:17Z ERROR db connect attempt 3 failed: dial tcp: lookup postgres.shop.svc.cluster.local: i/o timeout
+2026-12-04T09:41:17Z FATAL giving up after 3 attempts
