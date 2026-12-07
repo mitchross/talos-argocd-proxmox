@@ -96,11 +96,11 @@ class OptInStagingTests(unittest.TestCase):
     def test_stock_prestage_and_hooks_carry_nothing_looped(self):
         stock = next(g for g in self.kustomization['configMapGenerator'] if g['name'] == 'vllm-prestage')
         self.assertFalse([f for f in stock['files'] if 'looped' in f])
-        self.assertNotIn('looped', (APP / 'prestage-qwen4-jobs.yaml').read_text())
+        self.assertNotIn('looped', (APP / 'prestage' / 'jobs.yaml').read_text())
 
     def test_staging_jobs_are_sync_hooks_after_the_server(self):
         # Root CLAUDE.md: every Job is a Sync hook with BeforeHookCreation; never Replace/Force (argo-cd #24005).
-        server_wave = int(yaml.safe_load((APP / 'deployment.yaml').read_text())['metadata']['annotations']
+        server_wave = int(yaml.safe_load((APP / 'server' / 'deployment.yaml').read_text())['metadata']['annotations']
                           ['argocd.argoproj.io/sync-wave'])
         all_jobs = jobs()
         self.assertEqual(set(all_jobs), {'vllm-looped-download', 'vllm-looped-sync', 'vllm-looped-preflight'})
