@@ -1,4 +1,4 @@
-# Trace-loss detection from langfuse-clickhouse:9363 (endpoint enabled in my-apps/ai/langfuse/clickhouse-prometheus.xml).
+# Trace-loss detection from langfuse-clickhouse:9363 (endpoint enabled in my-apps/ai/langfuse/clickhouse/clickhouse-prometheus.xml).
 apiVersion: monitoring.coreos.com/v1
 kind: PrometheusRule
 metadata:
@@ -34,7 +34,7 @@ spec:
                  default rejects what Langfuse has always sent. Check the release:
                  SELECT version, c.1, c.4 FROM system.settings_changes
                    ARRAY JOIN changes AS c WHERE version = '<new version>'
-              3. Restore the old behaviour in my-apps/ai/langfuse/clickhouse-settings.xml
+              3. Restore the old behaviour in my-apps/ai/langfuse/clickhouse/clickhouse-settings.xml
         - alert: LangfuseIngestionStalled
           # Cross-check: the gateway is busy, so traces should be landing whatever the cause of the gap.
           expr: >-
