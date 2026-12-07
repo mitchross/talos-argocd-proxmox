@@ -1,0 +1,42 @@
+{
+ "arm": "stock-control",
+ "endpoint": "http://vllm-service.vllm.svc:8080/v1",
+ "model": "qwen4-35b-a3b",
+ "api_key_env": "VLLM_API_KEY",
+ "engine": "vllm",
+ "quant": "W4A16",
+ "effort": "high",
+ "effort_via": "top",
+ "max_tokens": 16384,
+ "seeds": [
+  1,
+  2,
+  3
+ ],
+ "request": {},
+ "metrics": "vllm",
+ "power": {
+  "adapter": "prometheus",
+  "url": "http://kube-prometheus-stack-prometheus.prometheus-stack.svc:9090",
+  "query": "sum(DCGM_FI_DEV_POWER_USAGE{exported_namespace=\"vllm\"})",
+  "energy_query": "sum(increase(DCGM_FI_DEV_TOTAL_ENERGY_CONSUMPTION{exported_namespace=\"vllm\"}[{range}]))",
+  "energy_scale": 0.001
+ },
+ "expect": {
+  "context": 131072,
+  "served_ids_include": [
+   "qwen4-35b-a3b-control"
+  ],
+  "kube_env": {
+   "VLLM_LOOPED_NUM_PASSES": null
+  }
+ },
+ "kube": {
+  "namespace": "vllm",
+  "selector": "app=vllm-server",
+  "record_env": [
+   "VLLM_LOOPED_NUM_PASSES",
+   "VLLM_LOOPED_CKPT"
+  ]
+ }
+}

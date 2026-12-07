@@ -1,0 +1,37 @@
+name: hardbench
+on:
+  pull_request:
+    paths:
+      - 'benchmarks/ai-realworld-load/tools/hardbench*.py'
+      - 'benchmarks/ai-realworld-load/tools/openai_probe.py'
+      - 'benchmarks/ai-realworld-load/tools/looped_quality_gate.py'
+      - 'benchmarks/ai-realworld-load/workloads/hardbench/**'
+      - 'scripts/tests/test_hardbench.py'
+      - 'scripts/tests/test_vllm_model_looped.py'
+      - '.github/workflows/hardbench-tests.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'benchmarks/ai-realworld-load/tools/hardbench*.py'
+      - 'benchmarks/ai-realworld-load/tools/openai_probe.py'
+      - 'benchmarks/ai-realworld-load/tools/looped_quality_gate.py'
+      - 'benchmarks/ai-realworld-load/workloads/hardbench/**'
+      - 'scripts/tests/test_hardbench.py'
+      - 'scripts/tests/test_vllm_model_looped.py'
+      - '.github/workflows/hardbench-tests.yml'
+permissions:
+  contents: read
+jobs:
+  hardbench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install PyYAML==6.0.3
+      - name: grader self-test (every task, offline)
+        run: python benchmarks/ai-realworld-load/tools/hardbench.py selftest
+      - name: unit tests
+        run: python -m unittest scripts/tests/test_hardbench.py scripts/tests/test_vllm_model_looped.py -v

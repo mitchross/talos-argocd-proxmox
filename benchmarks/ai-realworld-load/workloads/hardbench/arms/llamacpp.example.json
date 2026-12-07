@@ -1,0 +1,28 @@
+{
+ "arm": "llamacpp-gsq-rco-iq3xxs",
+ "endpoint": "http://llamacpp.example.svc:8080/v1",
+ "model": "qwen4-35b-a3b-gsq-rco-iq3_xxs",
+ "api_key_env": "LLAMACPP_API_KEY",
+ "engine": "llamacpp",
+ "quant": "GSQ-RCO IQ3_XXS",
+ "effort": "high",
+ "effort_via": "kwargs",
+ "max_tokens": 16384,
+ "seeds": [
+  1,
+  2,
+  3
+ ],
+ "request": {},
+ "expect": {
+  "context": 131072
+ },
+ "metrics": "llamacpp",
+ "power": {
+  "adapter": "prometheus",
+  "url": "http://kube-prometheus-stack-prometheus.prometheus-stack.svc:9090",
+  "query": "sum(DCGM_FI_DEV_POWER_USAGE{exported_namespace=\"vllm\"})",
+  "energy_query": "sum(increase(DCGM_FI_DEV_TOTAL_ENERGY_CONSUMPTION{exported_namespace=\"vllm\"}[{range}]))",
+  "energy_scale": 0.001
+ }
+}

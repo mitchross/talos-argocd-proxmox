@@ -11,6 +11,9 @@ uneven.
 ArgoCD does not manage this directory, because `benchmarks/` sits outside every AppSet glob. Nothing here
 deploys, and the collector only reads. Runs land in `runs/` (git-ignored).
 
+Hard-task quality comparisons across engines and adapters use `tools/hardbench.py`; the plan is in
+[ROADMAP.md](ROADMAP.md) and usage in [tools/README.md](tools/README.md#hard-task-suite-hardbenchpy).
+
 ## Baselines
 
 | | Hardware | Model | Status |
