@@ -10,6 +10,40 @@ TartaRUST sits behind `redlib`'s Anubis pod on port `8080`. It reads `CF-Connect
 
 Only `redlib` routes through TartaRUST. The Nginx `analytics-injector` stays unchanged in front of `gateway-external`, and all other public apps continue to route straight from `gateway-external` to their pods.
 
+## Fail-safe: SFW is the default
+
+A visitor gets normal `redlib` only when a `tartarust` pod with at least one active rule answers. The `fail_safe` pit, which `hosts.yaml` sets to `sfw` (`redlib-sfw`), takes the other cases. Needs TartaRUST `v0.1.10` or later.
+
+| Condition | Who decides | Result |
+|---|---|---|
+| A `tartarust` pod answers and a rule is active | The rules | Normal `redlib`, a pit, or a ban |
+| A `tartarust` pod answers with zero active rules | The `tartarust` pod | `redlib-sfw` for every visitor. `TartarustNoRulesLoaded` fires |
+| No `tartarust` pod accepts a connection | The gate, when Anubis targets it | `redlib-sfw` for every visitor. `TartarustGateFailSafe` fires |
+
+The gate is the `tartarust-gate` Deployment: two pods of the same image with `TARTARUST_MODE=gate`.
+
+!!! warning "The gate is staged, not in the path"
+    Anubis `TARGET` still points at the `tartarust` Service. Until the `TARGET` pull request in [Cutover and rollback](#cutover-and-rollback) merges, an outage of both `tartarust` pods returns `502`.
+
+When Anubis targets the gate:
+
+- The gate sends each request to `http://tartarust.tartarust.svc.cluster.local:8080` and returns the answer unchanged.
+- When it cannot connect within 1 second, it sends the same request to `redlib-sfw`. A `GET` or `HEAD` also goes to `redlib-sfw` when the connection breaks before an answer.
+- The gate holds no rules, no visitor table and no Secret, and it does not call the Kubernetes API. Its pods have no ServiceAccount token.
+- It does not fail over on a slow `tartarust` pod (60-second timeout, then `504`), on a `5xx` answer, or for a request body over 64 KiB.
+- During an outage no rule applies. A banned visitor gets `redlib-sfw`, not the ban.
+- Zero active rules means the whole policy, not one host. A policy where every rule is disabled or expired also triggers it.
+
+Check which path serves traffic:
+
+```bash
+kubectl -n tartarust get pods -l app.kubernetes.io/name=tartarust-gate
+kubectl -n prometheus-stack exec sts/prometheus-kube-prometheus-stack-prometheus -c prometheus -- \
+  promtool query instant http://localhost:9090 'sum by (action) (rate(tartarust_requests_total{namespace="tartarust"}[5m]))'
+```
+
+Expected result: two gate pods `1/1 Running`, and no rate for `gate_fail_safe`, `gate_error` or `fail_safe`. A rate for `gate_fail_safe` or `fail_safe` means visitors get `redlib-sfw`. `gate_pass` has a rate only when Anubis targets the gate.
+
 ## State, high availability, and per-pod visibility
 
 TartaRUST runs two replicas with `RollingUpdate` (`maxUnavailable: 0`), a `PodDisruptionBudget`, zone topology spread, and a 5-second `preStop` sleep. On shutdown, open SSE streams close immediately so rollouts finish without hanging.
@@ -147,15 +181,34 @@ Expected result: `401` on `/api/rules` without a token and `200` on `/healthz`.
 
 ## Cutover and rollback
 
-The Anubis `TARGET` change lives in its own one-line pull request (`my-apps/media/redlib/anubis-patch.yaml`).
+Each Anubis `TARGET` change lives in its own one-line pull request (`my-apps/media/redlib/anubis-patch.yaml`).
 
-To roll back after cutover, revert that single pull request so `TARGET` returns to `http://redlib:8080`. Argo CD reconciles Anubis back to direct `redlib` routing while leaving TartaRUST and `tartarust-rules` intact for inspection.
+| `TARGET` | Path | Fail-safe |
+|---|---|---|
+| `http://tartarust-gate.tartarust.svc.cluster.local:8080` | Anubis, gate, `tartarust`, `redlib` | Full |
+| `http://tartarust.tartarust.svc.cluster.local:8080` | Anubis, `tartarust`, `redlib` | Zero rules only. `502` when both `tartarust` pods are down |
+| `http://redlib-sfw:8080` | Anubis, `redlib-sfw` | No TartaRUST. Every visitor gets SFW |
+
+Before the cutover to the gate, both gate pods must be `Ready` and this check must pass:
+
+```bash
+kubectl -n tartarust port-forward svc/tartarust-gate 18082:8080
+curl -fsSI -H "Host: redlib.vanillax.me" http://127.0.0.1:18082/
+```
+
+Expected result: `HTTP/1.1 200 OK`. The gate also answers `200` from `redlib-sfw` when it cannot reach `tartarust`, so confirm which path answered. Run `curl` about 10 times, wait 1 minute, then run the Prometheus query from [Fail-safe: SFW is the default](#fail-safe-sfw-is-the-default).
+
+Expected result: `gate_pass` has a rate, and `gate_fail_safe` and `gate_error` have none. Do not merge the `TARGET` change when `gate_fail_safe` has a rate.
+
+To roll back the gate, revert its `TARGET` pull request. `tartarust-ingress` still allows Anubis, so the earlier path works at once. To take TartaRUST out of the path, set `TARGET` to `http://redlib-sfw:8080`. Do not set it to `http://redlib:8080`: that serves normal `redlib` to banned and pitted visitors.
 
 ## Source of truth
 
 | Component | Path |
 |---|---|
 | TartaRUST deployment and RBAC | `my-apps/personal-projects/tartarust/` |
+| Gate tier | `my-apps/personal-projects/tartarust/gate-deployment.yaml`, `gate-service.yaml`, `gate-pdb.yaml`, `gate-vpa.yaml` |
+| `fail_safe` pit | `my-apps/personal-projects/tartarust/hosts.yaml` |
 | Rules backup to 1Password | `my-apps/personal-projects/tartarust/pushsecret.yaml` |
 | `redlib-sfw` pit backend | `my-apps/media/redlib/sfw/deployment.yaml` |
 | `redlib` Anubis upstream target | `my-apps/media/redlib/anubis-patch.yaml` |
