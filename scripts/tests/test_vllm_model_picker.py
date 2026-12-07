@@ -69,6 +69,45 @@ def replaced(component_dir, path):
     return next(op['value'] for op in deployment_ops(component_dir) if op['op'] == 'replace' and op['path'] == path)
 
 
+def served_names(args):
+    start = args.index('--served-model-name') + 1
+    end = next(i for i in range(start, len(args)) if args[i].startswith('--'))
+    return args[start:end]
+
+
+# The old LiteLLM route names; vLLM serves them so clients can call it directly.
+SERVED_NAMES = {'qwen4-35b-a3b', 'qwen4-35b-a3b-local', 'qwen4-35b-a3b-auto',
+                'inkling-2-mini', 'inkling-2-mini-local', 'inkling-2-mini-auto',
+                'qwen3.8-27b', 'qwen3.8-27b-local', 'qwen3.8-27b-auto'}
+
+
+class ServedNameTests(unittest.TestCase):
+    def component_args(self, component_dir):
+        try:
+            return replaced(component_dir, '/spec/template/spec/containers/0/args')
+        except StopIteration:  # Qwen3.8 components patch the base Deployment's args by index
+            deployment = yaml.safe_load((APP / 'server/deployment.yaml').read_text())
+            return deployment['spec']['template']['spec']['containers'][0]['args']
+
+    def test_active_component_serves_the_canonical_name_first_and_every_alias(self):
+        names = served_names(replaced(active_component(), '/spec/template/spec/containers/0/args'))
+        self.assertEqual(names[0], 'qwen4-35b-a3b')
+        self.assertEqual(set(names), SERVED_NAMES)
+        self.assertEqual(len(names), len(set(names)))
+
+    def test_every_model_component_serves_every_alias(self):
+        for component_dir in sorted(p for p in (APP / 'models').iterdir() if p.is_dir()):
+            with self.subTest(component_dir.name):
+                self.assertLessEqual(SERVED_NAMES, set(served_names(self.component_args(component_dir))))
+
+    def test_qwen4_components_cap_output_at_16384(self):
+        for component_dir in (QWEN4, LOOPED, APP / 'models/tech2wild-qwen4-35b-a3b-w4a16-control'):
+            with self.subTest(component_dir.name):
+                args = replaced(component_dir, '/spec/template/spec/containers/0/args')
+                config = json.loads(args[args.index('--override-generation-config') + 1])
+                self.assertEqual(config, {'max_new_tokens': 16384})
+
+
 class Qwen4PrestageTests(unittest.TestCase):
     def setUp(self):
         self.ops = {(op['op'], op['path']): op.get('value') for op in deployment_ops(QWEN4)}

@@ -18,6 +18,7 @@ This page describes the Git-declared inference configuration and how to verify t
 The [model picker](kustomization.yaml) selects the [active Qwen4 component](models/tech2wild-qwen4-35b-a3b-w4a16/kustomization.yaml). Kustomize applies that component over the [base Deployment](server/deployment.yaml), replacing its image, arguments and environment. The base's custom Qwen3.8 image is a rollback default, not the active engine.
 
 LiteLLM accepts the old `inkling-2-mini*` and `qwen3.8-27b*` names as compatibility aliases for Qwen4. Use `qwen4-35b-a3b` for new clients. The aliases do not start additional models.
+vLLM serves the same names itself, so a client can call it directly with its old name.
 
 To inspect the desired Deployment, run this from the repository root:
 
@@ -114,7 +115,8 @@ Flags that differ from Inkling:
 | `--gpu-memory-utilization 0.94` | The recipe value: a 386K-token BF16 KV pool, peak 22.4 of 24 GiB per card with a 250K request. |
 | `--speculative-config` MTP, 1 token | Fastest without NVLink: 151 tok/s at 1 stream vs 147 at MTP=3 and 113 with MTP off. |
 | `--reasoning-effort-map` | Qwen4 knows only `xhigh`, `high`, `low` and `off` and rejects anything else. Top-level `minimal` becomes `none` (no thinking: titles, routers), `medium` becomes `high`, `max` becomes `xhigh`. |
-| `--served-model-name qwen4-35b-a3b inkling-2-mini` | Qwen Lab calls vLLM directly as `inkling-2-mini`; LiteLLM uses the first name. |
+| `--served-model-name qwen4-35b-a3b inkling-2-mini ...` | Nine names: the canonical one first, then every old LiteLLM route name (`-local`, `-auto`, `inkling-2-mini*`, `qwen3.8-27b*`), so clients can drop LiteLLM without renaming. Metrics carry only the first name. The rollback components serve the same nine. |
+| `--override-generation-config {"max_new_tokens":16384}` | Output cap for clients that send no `max_tokens`, replacing LiteLLM's default. On this build it is also a ceiling: a request asking for more still gets 16,384 (`get_max_tokens` takes the minimum). Merged with the checkpoint's samplers. |
 | `--enable-prefix-caching` | On by default; stated so it stays on. The hybrid layers checkpoint per block, and Hermes resends long system prompts. |
 | `--default-chat-template-kwargs {"preserve_thinking":false}` | Hermes replays `reasoning_content`. This keeps it inside the current tool loop and drops older turns'. No default effort: the checkpoint's `high` applies, and a default effort would clash with `enable_thinking=false`. |
 | `--trust-remote-code` | The tokenizer is `tokenization_qwen4.py` from the checkpoint, pinned by SHA-256. |

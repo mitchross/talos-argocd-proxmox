@@ -19,8 +19,8 @@ patches:
         path: /spec/template/spec/containers/0/args/0
         value: /models/Qwen3.8-27B-FP8-017b9c7af6b5
       - op: test
-        path: /spec/template/spec/containers/0/args/4
+        path: /spec/template/spec/containers/0/args/12
         value: SET-BY-MODEL-COMPONENT
       - op: replace
-        path: /spec/template/spec/containers/0/args/4
+        path: /spec/template/spec/containers/0/args/12
         value: fp8

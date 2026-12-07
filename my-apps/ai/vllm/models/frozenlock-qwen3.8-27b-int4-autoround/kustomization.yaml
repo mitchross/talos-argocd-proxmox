@@ -19,10 +19,10 @@ patches:
         path: /spec/template/spec/containers/0/args/0
         value: /models/Qwen3.8-27B-int4-AutoRound-b4c61732c4f2
       - op: test
-        path: /spec/template/spec/containers/0/args/4
+        path: /spec/template/spec/containers/0/args/12
         value: SET-BY-MODEL-COMPONENT
       - op: replace
-        path: /spec/template/spec/containers/0/args/4
+        path: /spec/template/spec/containers/0/args/12
         value: humming
       # No allow_fallback: on sm_86 it silently reverts to 16-bit activations.
       - op: add
