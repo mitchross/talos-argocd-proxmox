@@ -6,7 +6,7 @@ metadata:
 spec:
   strategy:
     type: Recreate
-  # Retired in favor of my-apps/ai/swarmui; kept at 0 for quick revert. Must be the committed value — selfHeal reverts a manual scale.
+  # Parked at 0 while vLLM owns both cards. Must be the committed value — selfHeal reverts a manual scale.
   replicas: 0
   selector:
     matchLabels:

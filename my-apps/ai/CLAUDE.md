@@ -34,7 +34,7 @@ its classifier runs the local model at low effort, greedy, 1024 tokens; every ti
 
 Whole-card allocations, time-slicing disabled, `Recreate` strategy. vLLM
 requests both RTX 3090s; Strata is parked;
-ComfyUI and SwarmUI remain at zero replicas.
+ComfyUI remains at zero replicas.
 Use committed replica counts and the
 [scale-swap runbook](../../docs/domains/ai-gpu/gpu-scale-swap.md).
 

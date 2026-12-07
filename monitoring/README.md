@@ -54,7 +54,7 @@ To keep data longer, export from Loki/Tempo to S3 before rotation.
 
 ## Components
 
-Apps live at `monitoring/<type>/<app>` (`metrics/`, `logs/`, `tracing/`, `ai-ops/`). The Argo CD Application is still `monitoring-<app>`; `_archive/` folders are not deployed.
+Apps live at `monitoring/<type>/<app>` (`metrics/`, `logs/`, `tracing/`). The Argo CD Application is still `monitoring-<app>`; `_archive/` folders are not deployed.
 
 | Component | Location | Purpose |
 |-----------|----------|---------|
@@ -65,7 +65,6 @@ Apps live at `monitoring/<type>/<app>` (`metrics/`, `logs/`, `tracing/`, `ai-ops
 | Loki | `monitoring/logs/loki-stack/` | Log storage (S3 on RustFS) |
 | Tempo | `monitoring/tracing/tempo/` | Trace storage (S3 on RustFS) |
 | Dozzle | `monitoring/logs/dozzle/` | Live container log viewer |
-| HolmesGPT | `monitoring/ai-ops/_archive/holmesgpt/` | Archived, not deployed (AI cluster diagnostics) |
 | pod-cleanup | `my-apps/system/pod-cleanup/` | 6-hourly CronJob deleting Failed/Succeeded pods cluster-wide |
 
 ## Telemetry scope

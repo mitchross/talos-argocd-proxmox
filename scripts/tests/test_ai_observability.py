@@ -293,7 +293,6 @@ class AllLLMClientsTests(unittest.TestCase):
         'my-apps/knowledge/perplexica', 'my-apps/ai/presenton', 'my-apps/ai/comfyui',
         'my-apps/knowledge/karakeep', 'my-apps/personal-projects/worldmonitor',
         'my-apps/personal-projects/deal-scout', 'my-apps/personal-projects/news-reader',
-        'monitoring/ai-ops/_archive/holmesgpt',
     ]
 
     def test_no_declared_client_bypasses_gateway_including_tracked_env_files(self):

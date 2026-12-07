@@ -115,7 +115,7 @@ Proxmox hosts reach the NAS at 2.5 GbE. The bare-metal mini PCs and the shed rea
 
 | Pool | Disks | Redundancy | Good for | Not for |
 |---|---|---|---|---|
-| **BigTank** | 4× HGST 10 TB HDD as two mirrors | survives one disk per mirror | bulk and read-mostly files: media, immich library, project-nomad downloads, the kopiur repo (RustFS) | databases, anything that creates or `fsync`s many small files |
+| **BigTank** | 4× HGST 10 TB HDD as two mirrors | survives one disk per mirror | bulk and read-mostly files: media, immich library, the kopiur repo (RustFS) | databases, anything that creates or `fsync`s many small files |
 | **ai-pool** | 3 consumer SATA SSDs, striped | **none**. One dead disk loses the pool | model files that can be re-downloaded | anything you can't re-create |
 | **Backup10T** | 1× Seagate 10 TB HDD | none | replicated copies of BigTank datasets | primary data |
 | **vm-ssd** | Samsung 850 EVO 500 GB + P3-512 SATA SSDs (consumer, no PLP) as a mirror | survives one disk. Sync writes run at the P3's speed, about 2.6 ms | the disks of the worker VM `truenas-worker-01` | anything else |

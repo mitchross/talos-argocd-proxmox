@@ -406,7 +406,6 @@ in [disaster recovery](disaster-recovery.md).
 | Shared backup component | `my-apps/common/kopiur-backup/` |
 | App PVCs and per-PVC stubs | `my-apps/<category>/<app>/pvc.yaml` and `…/kopiur/<pvc>.yaml` |
 | Simple example (single UID 568) | `my-apps/ai/open-webui/` |
-| Daemon-drop example (uid 999:568) | `my-apps/knowledge/_archive/project-nomad/mysql/` |
 | Root-owned example (uid 0) | `my-apps/home-automation/home-assistant/kopiur/` |
 | Restore canary | `my-apps/system/restore-canary/` |
 | kopiur source | [`home-operations/kopiur`](https://github.com/home-operations/kopiur) |

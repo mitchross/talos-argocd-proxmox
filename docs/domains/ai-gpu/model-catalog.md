@@ -40,8 +40,7 @@ Model Server in `my-apps/ai/whisper` and is not a chat model.
 | vLLM (Inkling component) | `1` | 2 | `inkling-2-mini` | active |
 | vLLM (Qwen components) | n/a | 2 | `qwen3.8-27b` | rollback; components stay in Git |
 | Strata | `0` | 2 | `qwen3.8-flash-next` | parked |
-| NInfer | n/a | 1 | `qwen3.8-ninfer` | archived (`my-apps/ai/_archive/ninfer/`) |
-| ComfyUI / SwarmUI | `0` | 1 | image generation | parked |
+| ComfyUI | `0` | 1 | image generation | parked |
 
 Both cards belong to vLLM. Other GPU workloads stay parked. To give the cards
 to another app, follow the [GPU scale-swap runbook](gpu-scale-swap.md).
