@@ -149,7 +149,7 @@ Expect `hevc`, width `640`, height `360`, and sustained decoding for 20 seconds.
 If the first join returns `404`, wait for initial video publication and repeat the check.
 If decoding never starts or repeatedly stops, keep the Frigate camera disabled and inspect both container logs.
 
-[Frigate config](../frigate/config.yml) points its `shed` stream to the native `/shed` path.
+[Frigate config](../frigate/app/config.yml) points its `shed` stream to the native `/shed` path.
 The `shed` camera remains disabled until these cluster checks pass.
 Enable `cameras.shed.enabled` through a follow-up PR after verification.
 Then verify live playback, detection FPS, and a decodable event recording.

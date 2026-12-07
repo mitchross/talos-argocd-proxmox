@@ -9,7 +9,7 @@ The integration uses Frigate's bundled `go2rtc` service to connect directly to t
 The setup has three components:
 1.  **Kubernetes Secrets.** An `ExternalSecret` pulls the API credentials from a 1Password vault.
 2.  **Frigate Deployment.** The deployment passes these credentials to the Frigate container as environment variables.
-3.  **Frigate `config.yml`.** The file defines the `go2rtc` streams using the `nest:` provider. The provider uses the environment variables to authenticate with Google's API.
+3.  **Frigate `app/config.yml`.** The file defines the `go2rtc` streams using the `nest:` provider. The provider uses the environment variables to authenticate with Google's API.
 
 ## Runtime and upgrade
 
@@ -22,7 +22,7 @@ no longer used ([#3088](https://github.com/mitchross/talos-argocd-proxmox/issues
 
 ### Event recording
 
-[config.yml](config.yml) keeps alert and detection recordings with 60 seconds
+[app/config.yml](app/config.yml) keeps alert and detection recordings with 60 seconds
 before the event and 180 seconds after it ends. Frigate 0.18 RC2 limits
 `pre_capture` to 60 seconds. `retain.mode: all` preserves quiet segments within
 that window. Recordings remain available for 30 days. Overlapping events can
@@ -157,7 +157,7 @@ that haven't been merged upstream yet:
 - Reconnects when the video stops, even if audio keeps coming. Google sometimes
   freezes the video track while audio keeps flowing, and the stream looked alive.
 
-`config.yml` also preloads every Nest stream. go2rtc keeps them open all the
+`app/config.yml` also preloads every Nest stream. go2rtc keeps them open all the
 time, so when Frigate restarts its reader it just reconnects to a stream that is
 already running. Google never sees a new request.
 
@@ -251,8 +251,8 @@ Follow Phase 2, 3, and 4 of that guide. Key steps include:
 ## Kubernetes configuration files
 
 -   **`externalsecret.yaml`**: Defines the `ExternalSecret` resource that maps the credentials from the `frigate` item in 1Password to a native Kubernetes `Secret` named `frigate-secrets`.
--   **`deployment.yaml`**: Mounts the data from the `frigate-secrets` Secret as environment variables (e.g., `FRIGATE_NEST_CLIENT_ID`) into the Frigate container.
--   **`config.yml`**: Contains the primary Frigate configuration. The `go2rtc.streams` section is populated with the `nest:` provider string, which includes placeholders for the environment variables and the unique `device_id` for each camera.
+-   **`app/deployment.yaml`**: Mounts the data from the `frigate-secrets` Secret as environment variables (e.g., `FRIGATE_NEST_CLIENT_ID`) into the Frigate container.
+-   **`app/config.yml`**: Contains the primary Frigate configuration. The `go2rtc.streams` section is populated with the `nest:` provider string, which includes placeholders for the environment variables and the unique `device_id` for each camera.
 
 No sensitive credentials are hardcoded in the repository.
 
