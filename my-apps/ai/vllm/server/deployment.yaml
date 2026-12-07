@@ -59,15 +59,24 @@ spec:
               readOnly: true
       containers:
         - name: vllm-server
-          # Built and smoke-tested in homelab-images.
+          # Qwen3.8 rollback default; the active Qwen4 component replaces this image, args and env.
           image: ghcr.io/mitchross/vllm-qwen38-dualfast:0.34.0-dualfast.1@sha256:124a2f701f74ac144d4f5af31a7202ff2f9a0e90deb69a6e203f04a8e7db7aee
           imagePullPolicy: IfNotPresent
           # The image entrypoint runs `vllm serve`; the first arg is the positional model_tag.
           # Model path and quantization come from the active component in models/ (see kustomization.yaml).
           args:
             - /models/SET-BY-MODEL-COMPONENT
+            # Later names are the old LiteLLM route names, so a rollback swap does not 404 any client.
             - --served-model-name
             - qwen3.8-27b
+            - qwen4-35b-a3b
+            - qwen4-35b-a3b-local
+            - qwen4-35b-a3b-auto
+            - inkling-2-mini
+            - inkling-2-mini-local
+            - inkling-2-mini-auto
+            - qwen3.8-27b-local
+            - qwen3.8-27b-auto
             - --quantization
             - SET-BY-MODEL-COMPONENT
             - --dtype

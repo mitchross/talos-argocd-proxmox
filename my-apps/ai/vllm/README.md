@@ -1,10 +1,40 @@
 # vLLM: Qwen4-35B-A3B on two RTX 3090s
 
-vLLM runs one model on both 3090s: Qwen4-35B-A3B (W4A16). Every app reaches it as `inkling-2-mini`
-through LiteLLM. LiteLLM also answers the old names `qwen3.8-27b`, `-local` and `-auto` from the same model.
+This page describes the Git-declared inference configuration and how to verify the running service. Qwen4 is the production model; other model components are rollbacks or experiments.
 
-Inkling 2 Mini and Qwen3.8-27B are rollbacks: their components stay in `models/`.
-The sections [Inkling 2 Mini (rollback)](#inkling-2-mini-rollback) and [Qwen (rollback)](#qwen-rollback) keep their settings.
+## Start here: active inference
+
+| Setting | Git-declared value |
+|---|---|
+| Engine | Official Qwen4 preview image, `vllm/vllm-openai:qwen4`, pinned by digest |
+| Model | Qwen4-35B-A3B W4A16 + FP8 n-gram table |
+| API model | `qwen4-35b-a3b` |
+| GPUs | 2 RTX 3090, TP2, 200 W per card |
+| Context / slots | 262,144 tokens / 8 sequences |
+| KV cache / speculation | BF16 / MTP=1 |
+| Prefix cache / Engram | Enabled / local NVMe offload |
+| Application endpoint | LiteLLM, `http://litellm-service.litellm.svc.cluster.local:4000/v1` |
+
+The [model picker](kustomization.yaml) selects the [active Qwen4 component](models/tech2wild-qwen4-35b-a3b-w4a16/kustomization.yaml). Kustomize applies that component over the [base Deployment](server/deployment.yaml), replacing its image, arguments and environment. The base's custom Qwen3.8 image is a rollback default, not the active engine.
+
+LiteLLM accepts the old `inkling-2-mini*` and `qwen3.8-27b*` names as compatibility aliases for Qwen4. Use `qwen4-35b-a3b` for new clients. The aliases do not start additional models.
+vLLM serves the same names itself, so a client can call it directly with its old name.
+
+To inspect the desired Deployment, run this from the repository root:
+
+```bash
+kustomize build my-apps/ai/vllm | yq 'select(.kind == "Deployment" and .metadata.name == "vllm-server") | .spec.template.spec.containers[0] | {"image": .image, "args": .args}'
+```
+
+To verify the live Deployment and its pods, use a read-only Kubernetes context:
+
+```bash
+kubectl -n vllm get deploy vllm-server -o jsonpath='{.spec.template.spec.containers[0].image}{"\n"}'
+kubectl -n vllm get pods -l app=vllm-server -o wide
+kubectl -n vllm get pods -l app=vllm-server -o jsonpath='{range .items[*]}{.metadata.name}{" "}{.status.containerStatuses[?(@.name=="vllm-server")].imageID}{"\n"}{end}'
+```
+
+Expect the Qwen4 image and a Ready serving pod. If Git and the live Deployment differ, inspect Argo CD sync status before changing any manifests.
 
 ## Switch models
 
@@ -85,7 +115,8 @@ Flags that differ from Inkling:
 | `--gpu-memory-utilization 0.94` | The recipe value: a 386K-token BF16 KV pool, peak 22.4 of 24 GiB per card with a 250K request. |
 | `--speculative-config` MTP, 1 token | Fastest without NVLink: 151 tok/s at 1 stream vs 147 at MTP=3 and 113 with MTP off. |
 | `--reasoning-effort-map` | Qwen4 knows only `xhigh`, `high`, `low` and `off` and rejects anything else. Top-level `minimal` becomes `none` (no thinking: titles, routers), `medium` becomes `high`, `max` becomes `xhigh`. |
-| `--served-model-name qwen4-35b-a3b inkling-2-mini` | Qwen Lab calls vLLM directly as `inkling-2-mini`; LiteLLM uses the first name. |
+| `--served-model-name qwen4-35b-a3b inkling-2-mini ...` | Nine names: the canonical one first, then every old LiteLLM route name (`-local`, `-auto`, `inkling-2-mini*`, `qwen3.8-27b*`), so clients can drop LiteLLM without renaming. Metrics carry only the first name. The rollback components serve the same nine. |
+| `--override-generation-config {"max_new_tokens":16384}` | Output cap for clients that send no `max_tokens`, replacing LiteLLM's default. On this build it is also a ceiling: a request asking for more still gets 16,384 (`get_max_tokens` takes the minimum). Merged with the checkpoint's samplers. |
 | `--enable-prefix-caching` | On by default; stated so it stays on. The hybrid layers checkpoint per block, and Hermes resends long system prompts. |
 | `--default-chat-template-kwargs {"preserve_thinking":false}` | Hermes replays `reasoning_content`. This keeps it inside the current tool loop and drops older turns'. No default effort: the checkpoint's `high` applies, and a default effort would clash with `enable_thinking=false`. |
 | `--trust-remote-code` | The tokenizer is `tokenization_qwen4.py` from the checkpoint, pinned by SHA-256. |
@@ -104,7 +135,7 @@ At cutover, refresh the Pi hook on every workstation and `/reload` Pi: a cached 
 
 ## Looped Qwen4 (test only, off)
 
-This is route B′ from #4219. Three picker entries are off by default, and with all three off the app renders exactly as without them:
+This is route B′ from #4219. The two test model entries are off. The picker separately controls staging hooks; staging alone does not activate a recurrent model:
 
 | Entry | What it is |
 |---|---|
@@ -117,7 +148,7 @@ Both the plugin and the adapter are pinned by commit and SHA-256:
 - plugin: `jasontitus/loopedqwen-next@4345f541`, the three files of `vllm_looped_qwen4_exp/`
 - adapter: `ckpt_best_alesha_v3` at HF revision `7b08957d`
 
-**Staging is a separate opt-in component of Sync hooks.** By default nothing renders. When it is on, its three Jobs are
+**Staging is a separate opt-in component of Sync hooks.** Check the picker for its current state. When it is on, its three Jobs are
 `Sync` hooks with `BeforeHookCreation` in wave 10, after the stock hooks and `vllm-server` (wave 1), as the root `CLAUDE.md` requires for every Job.
 The scripts report a failed download or verify and exit 0; the looped pod's init containers wait on the verified markers anyway.
 An OOM, mount failure or deadline can still fail the hook and so the sync; that is accepted because `looped-prestage` is only on for the test window.
@@ -184,7 +215,7 @@ Gateway wiring: [model catalog](../../../docs/domains/ai-gpu/model-catalog.md).
 
 ## Qwen (rollback)
 
-These settings apply only when a Qwen component is ON. The base `server/deployment.yaml` holds them; the Inkling component replaces every arg.
+These settings apply only to the Qwen3.8 rollback components. The base `server/deployment.yaml` holds them; the active Qwen4 component replaces the image, arguments and environment.
 
 ### Settings that bite
 
@@ -243,7 +274,7 @@ kubectl -n vllm logs deploy/vllm-server --tail=200   # look for the KV token cou
 kubectl -n vllm port-forward svc/vllm-service 18000:8080
 curl -fsS http://127.0.0.1:18000/v1/models
 curl -fsS http://127.0.0.1:18000/v1/chat/completions -H 'Content-Type: application/json' \
-  -d '{"model":"inkling-2-mini","messages":[{"role":"user","content":"What is 19 + 23?"}],"max_tokens":2048,"reasoning_effort":"minimal"}'
+  -d '{"model":"qwen4-35b-a3b","messages":[{"role":"user","content":"What is 19 + 23?"}],"max_tokens":2048,"reasoning_effort":"minimal"}'
 ```
 
 Expect `42`. Then try one image, one tool call and each reasoning effort.

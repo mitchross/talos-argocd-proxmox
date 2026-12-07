@@ -186,6 +186,13 @@ spec:
             - --served-model-name
             - qwen4-35b-a3b
             - inkling-2-mini
+            - qwen4-35b-a3b-local
+            - qwen4-35b-a3b-auto
+            - inkling-2-mini-local
+            - inkling-2-mini-auto
+            - qwen3.8-27b
+            - qwen3.8-27b-local
+            - qwen3.8-27b-auto
             - --host
             - 0.0.0.0
             - --port
@@ -218,6 +225,9 @@ spec:
             - --enable-prefix-caching
             - --default-chat-template-kwargs
             - '{"preserve_thinking":false}'
+            # Default and server-wide ceiling: a request asking for more still gets 16384 (vLLM get_max_tokens).
+            - --override-generation-config
+            - '{"max_new_tokens":16384}'
             - --enable-prompt-tokens-details
             - --enable-force-include-usage
           env:

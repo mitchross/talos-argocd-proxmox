@@ -23,8 +23,17 @@ patches:
         path: /spec/template/spec/containers/0/args
         value:
           - /models/Inkling-2-Mini-ed40e7da625f
+          # Later names are the old LiteLLM route names, so a rollback swap does not 404 any client.
           - --served-model-name
           - inkling-2-mini
+          - qwen4-35b-a3b
+          - qwen4-35b-a3b-local
+          - qwen4-35b-a3b-auto
+          - inkling-2-mini-local
+          - inkling-2-mini-auto
+          - qwen3.8-27b
+          - qwen3.8-27b-local
+          - qwen3.8-27b-auto
           - --host
           - 0.0.0.0
           - --port
