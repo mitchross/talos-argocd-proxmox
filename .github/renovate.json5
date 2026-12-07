@@ -216,6 +216,11 @@
       allowedVersions: '<20',
     },
     {
+      description: 'Immich Postgres tags carry the VectorChord and pgvector versions in the suffix, so Renovate only refreshes the digest. Bump those by hand from the ghcr.io/immich-app/postgres tag list.',
+      matchPackageNames: ['ghcr.io/immich-app/postgres'],
+      automerge: false,
+    },
+    {
       description: 'ProxCenter on the Pi runs a Postgres 16 data directory; a major needs a dump and restore (omni/pi-services/README.md).',
       matchPackageNames: ['postgres', 'docker.io/library/postgres'],
       matchFileNames: ['omni/pi-services/proxcenter/docker-compose.override.yml'],
