@@ -139,15 +139,40 @@ def effort_problem(cfg, body):
     return None
 
 
+def unsupported_effort_fields(body):
+    """Effort or thinking controls the harness cannot check, as a list of dotted paths."""
+    out = [k for k in ("thinking_budget",) if k in body]
+    kwargs = body.get("chat_template_kwargs")
+    if isinstance(kwargs, dict):
+        out += [f"chat_template_kwargs.{k}" for k in ("thinking_budget",) if k in kwargs]
+    if "reasoning" in body:
+        r = body["reasoning"]
+        out += ["reasoning"] if not isinstance(r, dict) else [f"reasoning.{k}" for k in r if k != "effort"]
+    extra = body.get("extra_body")
+    if extra is not None:
+        out += ["extra_body"] if not isinstance(extra, dict) else [
+            f"extra_body.{k}" for k in extra if k in EFFORT_LIKE or "reason" in k or "think" in k]
+    return out
+
+
+EFFORT_LIKE = ("reasoning_effort", "reasoning", "enable_thinking", "thinking", "thinking_budget", "chat_template_kwargs")
+
+
 def request_body(cfg, text, seed):
     """The exact request sent; ValueError when its effort fields contradict the arm's effort."""
     body = json.loads(json.dumps(cfg.get("request") or {}))
+    if "chat_template_kwargs" in body and not isinstance(body["chat_template_kwargs"], dict):
+        raise ValueError(f"request chat_template_kwargs must be a JSON object, not {type(body['chat_template_kwargs']).__name__}")
+    unsupported = unsupported_effort_fields(body)
+    if unsupported:
+        raise ValueError(f"request sets {', '.join(unsupported)}, which hardbench cannot check against the arm's effort; "
+                         "use effort, effort_via and boolean enable_thinking/thinking instead")
     body.update({"model": cfg["model"], "messages": [{"role": "user", "content": text}], "max_tokens": cfg["max_tokens"],
                  "stream": True, "stream_options": {"include_usage": True}, "seed": seed})
     if cfg["effort_via"] == "top" and cfg["effort"] is not None:
         body.setdefault("reasoning_effort", cfg["effort"])
     elif cfg["effort_via"] == "kwargs" and cfg["effort"] is not None:
-        body["chat_template_kwargs"] = dict(body.get("chat_template_kwargs") or {})
+        body["chat_template_kwargs"] = dict(body.get("chat_template_kwargs", {}))
         body["chat_template_kwargs"].setdefault("reasoning_effort", cfg["effort"])
     problem = effort_problem(cfg, body)
     if problem:

@@ -267,6 +267,17 @@ class Run(Base):
                                                'chat_template_kwargs': {'enable_thinking': True}}}, 'not true/false'),
             ({'effort': None, 'effort_via': 'none',
               'request': {'enable_thinking': True, 'chat_template_kwargs': {'enable_thinking': False}}}, 'conflicting'),
+            # Codex r4: controls hardbench cannot check, and malformed chat_template_kwargs.
+            ({'effort_via': 'top', 'request': {'reasoning': {'enabled': False}}}, 'reasoning.enabled'),
+            ({'effort_via': 'top', 'request': {'reasoning': {'exclude': True}}}, 'reasoning.exclude'),
+            ({'effort_via': 'top', 'request': {'reasoning': 'none'}}, 'sets reasoning,'),
+            ({'effort_via': 'top', 'request': {'thinking_budget': 0}}, 'thinking_budget'),
+            ({'effort_via': 'kwargs', 'request': {'chat_template_kwargs': {'thinking_budget': 0}}}, 'thinking_budget'),
+            ({'effort_via': 'top', 'request': {'extra_body': {'reasoning_effort': 'low'}}}, 'extra_body.reasoning_effort'),
+            ({'effort_via': 'top', 'request': {'extra_body': {'chat_template_kwargs': {'enable_thinking': False}}}},
+             'extra_body.chat_template_kwargs'),
+            ({'effort_via': 'kwargs', 'request': {'chat_template_kwargs': [['enable_thinking', True]]}}, 'not list'),
+            ({'effort_via': 'top', 'request': {'chat_template_kwargs': 'enable_thinking=false'}}, 'not str'),
         )
         for extra, msg in refused:
             with self.subTest(extra=extra):

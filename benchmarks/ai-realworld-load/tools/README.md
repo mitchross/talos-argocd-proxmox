@@ -133,7 +133,9 @@ How a run behaves:
   effort or thinking field they carry (`reasoning_effort`, `reasoning.effort`, `chat_template_kwargs.*`,
   `enable_thinking`, `thinking`) must agree with the arm's effort and with each other, or `run` refuses. An effort
   field must be absent or exactly the arm's effort string; null counts as a contradiction. Thinking switches must be
-  JSON booleans.
+  JSON booleans. `reasoning` keys other than `effort`, `thinking_budget` (top level or in `chat_template_kwargs`), and
+  effort or thinking keys under `extra_body` are refused because hardbench can't check them. `chat_template_kwargs`
+  must be a JSON object.
 
 What each row records:
 
