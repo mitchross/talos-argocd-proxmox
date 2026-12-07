@@ -1,7 +1,8 @@
 # Public-safe host and pit service mappings only. Private rules live in the unmanaged K8s Secret.
 hosts:
   redlib.vanillax.me:
-    default: http://redlib.redlib.svc.cluster.local:8080
+    # Public visitors get the SFW redlib. Normal redlib is LAN-only: the redlib-internal route in my-apps/media/redlib/httproute.yaml.
+    default: http://redlib-sfw.redlib.svc.cluster.local:8080
     pits:
       sfw: http://redlib-sfw.redlib.svc.cluster.local:8080
     # Takes all unmatched traffic while no rule is active, and all traffic the gate cannot hand to a tartarust pod.
