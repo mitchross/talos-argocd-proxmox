@@ -218,8 +218,9 @@ def comparable(ident):
     ident = copy.deepcopy(ident)
     for key in ("pod", "uid", "model_path", "mtp_depth"):
         ident.pop(key, None)
-    ident["volume_mounts"] = [v for v in ident.get("volume_mounts") or []  # token volume name is random per pod
-                              if v.get("mountPath") != SA_TOKEN_MOUNT]
+    ident["volume_mounts"] = [dict(v, name="kube-api-access") if v.get("mountPath") == SA_TOKEN_MOUNT
+                              and re.fullmatch(r"kube-api-access-[a-z0-9]{5}", str(v.get("name"))) else v
+                              for v in ident.get("volume_mounts") or []]  # only the token's random suffix varies
     if isinstance(ident.get("speculative_config"), dict):
         ident["speculative_config"].pop("num_speculative_tokens", None)
     argv = ident.get("argv") or []

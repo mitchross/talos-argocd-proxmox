@@ -149,6 +149,22 @@ class HappyPath(Harness):
         code, out = self.compare(records)
         self.assertEqual(code, 0, out)
 
+    def test_token_mount_changes_beyond_its_random_name_fail_compare(self):
+        def token(**kw):
+            return lambda c: c['volumeMounts'].append(
+                dict({'name': 'kube-api-access-aaaaa', 'mountPath': m.SA_TOKEN_MOUNT, 'readOnly': True}, **kw))
+        _, a = self.run_arm('A', live=pod('A', token()))
+        cases = {'readOnly': token(readOnly=False), 'name': token(name='custom-credentials'),
+                 'subPath': token(subPath='x'), 'removed': None}
+        for label, mutate in cases.items():
+            with self.subTest(label):
+                b = copy.deepcopy(a)
+                b.update(arm='B', expected=m.ARMS['B'], served_root='/models/' + m.ARMS['B']['dir'])
+                b['identity'] = m.pod_identity(pod('B', mutate))
+                code, out = self.compare([a, b])
+                self.assertEqual(code, 1, out)
+                self.assertIn('volume_mounts', out)
+
     def test_other_volume_mount_change_still_fails_compare(self):
         _, a = self.run_arm('A')
         b = copy.deepcopy(a)
