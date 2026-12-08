@@ -1,0 +1,16 @@
+# Deny wins over every allow, including the cluster-wide egress allow in block-lan-access.yaml.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: redlib-decoy-deny-egress
+  namespace: redlib
+  annotations:
+    # Before the Deployment (wave 0), so a decoy pod never runs with egress open.
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  description: The decoy serves only its built-in mock data. It may not open any connection.
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: redlib-decoy
+  egressDeny:
+    - toEntities: [all]

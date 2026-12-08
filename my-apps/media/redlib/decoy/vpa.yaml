@@ -1,0 +1,21 @@
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  name: redlib-decoy
+  namespace: redlib
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: redlib-decoy
+  updatePolicy:
+    updateMode: InPlaceOrRecreate
+    minReplicas: 1
+  resourcePolicy:
+    containerPolicies:
+      - containerName: redlib
+        controlledResources: ["cpu", "memory"]
+        controlledValues: RequestsOnly
+        maxAllowed:
+          cpu: 500m
+          memory: 256Mi

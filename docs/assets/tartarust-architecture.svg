@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1280" role="img" aria-labelledby="t1-title t1-desc">
   <title id="t1-title">How TartaRUST filters redlib traffic and isolates operator controls</title>
-  <desc id="t1-desc">Four-band architecture diagram of TartaRUST. Band 1 shows external visitors crossing Cloudflare Free Edge into cloudflared, the unchanged Nginx analytics-injector on port 8080, and Cilium gateway-external on port 443. Band 2 shows redlib Anubis forwarding through the two-pod tartarust-gate to two HA tartarust pods on port 8080, which evaluate rules in ArcSwap and route to redlib-sfw by default, to future caged honeypots, or to a ban response. Normal redlib has no public path; LAN and Tailscale clients reach it through the redlib-internal route on gateway-internal. Band 3 shows the LAN-only operator plane through Umami, Cilium gateway-internal, token-authenticated tartarust port 8081, and an unmanaged Kubernetes Secret updated via resourceVersion PUT and watched via ArcSwap with 1Password secrets. Band 4 shows Cilium eBPF SocketLB, app-layer auth plus intended namespace CiliumNetworkPolicy, Hubble UI, and two-replica HA.</desc>
+  <desc id="t1-desc">Four-band architecture diagram of TartaRUST. Band 1 shows external visitors crossing Cloudflare Free Edge into cloudflared, the unchanged Nginx analytics-injector on port 8080, and Cilium gateway-external on port 443. Band 2 shows redlib Anubis forwarding through the two-pod tartarust-gate to two HA tartarust pods on port 8080, which evaluate rules in ArcSwap and route to redlib-sfw by default, to the egress-denied redlib-decoy pit, or to a ban response. Normal redlib has no public path; LAN and Tailscale clients reach it through the redlib-internal route on gateway-internal. Band 3 shows the LAN-only operator plane through Umami, Cilium gateway-internal, token-authenticated tartarust port 8081, and an unmanaged Kubernetes Secret updated via resourceVersion PUT and watched via ArcSwap with 1Password secrets. Band 4 shows Cilium eBPF SocketLB, app-layer auth plus intended namespace CiliumNetworkPolicy, Hubble UI, and two-replica HA.</desc>
   <defs>
     <filter id="sh" x="-20%" y="-20%" width="140%" height="140%">
       <feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#17212b" flood-opacity="0.10"/>
@@ -154,8 +154,8 @@
   <text x="1102" y="544" class="b">No public path · route redlib-internal on the internal gateway</text>
 
   <rect x="1084" y="574" width="446" height="68" rx="8" fill="#fde8e8" stroke="#e4a6a6" filter="url(#sh)"/>
-  <text x="1102" y="602" class="h" style="fill:#a43b3b">Honeypots: iocaine / Decoy Pods</text>
-  <text x="1102" y="626" class="b">Future eBPF-caged pits (Cilium egressDeny, no cluster/NAS)</text>
+  <text x="1102" y="602" class="h" style="fill:#a43b3b">Decoy pit: redlib-decoy (:8080)</text>
+  <text x="1102" y="626" class="b">Mock PG posts · REDLIB_DECOY=on · Cilium egressDeny: all</text>
 
   <rect x="1084" y="656" width="446" height="68" rx="8" fill="#fde8e8" stroke="#dc5f5f" filter="url(#sh)"/>
   <text x="1102" y="684" class="h" style="fill:#a43b3b">Ban / Stealth Reject (at tartarust)</text>
