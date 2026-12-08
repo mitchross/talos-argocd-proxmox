@@ -14,7 +14,6 @@ resources:
   - custom-servicemonitors.yaml
   - longhorn-alerts.yaml # volume/node health
   - kopiur-alerts.yaml # kopiur backup staleness/failure alerts
-  - langfuse-alerts.yaml # LLM trace loss: ClickHouse insert failures + busy-gateway/no-ingest cross-check
   - argocd-sync-alerts.yaml # ArgoCD control-plane + app-state alerts
   - admission-webhook-alerts.yaml # API-server-side webhook reachability; pod health cannot prove it
   - capacity-rules.yaml # per-workload peak series for the Capacity dashboard

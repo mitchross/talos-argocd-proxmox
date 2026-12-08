@@ -29,7 +29,7 @@ function newestImageOnly(payload: Record<string, unknown>): Record<string, unkno
     ? { ...payload, messages } : payload;
 }
 
-// The inkling and qwen3.8 ids are temporary LiteLLM aliases served by Qwen4-35B-A3B.
+// The inkling and qwen3.8 ids are old names that vLLM still serves for Qwen4-35B-A3B.
 const LOCAL_MODELS = new Set(["qwen4-35b-a3b", "inkling-2-mini", "inkling-2-mini-local", "qwen3.8-27b", "qwen3.8-27b-local"]);
 // Qwen4 reads only xhigh/high/low/off and rejects anything else in chat_template_kwargs.
 const EFFORTS: Record<string, string> = {
@@ -54,19 +54,8 @@ export default function (pi: ExtensionAPI) {
     const auto = ctx.model?.provider === "vanillax-auto" && ctx.model.id === "pi-auto";
     const original = event.payload as Record<string, unknown>;
     const payload = local || auto ? newestImageOnly(original) : original;
-    if (ctx.model?.provider === "vanillax-direct-openrouter") return payload;
-    // Keep direct and auto-routed requests in the same Langfuse session.
-    const traced = {
-      ...payload,
-      metadata: {
-        session_id: ctx.sessionManager.getSessionId(),
-        trace_name: "pi-agent",
-        tags: ["pi"],
-        ...(payload.metadata as Record<string, unknown> | undefined),
-      },
-    };
-    if (!local) return traced;
-    const { chat_template_kwargs: _kwargs, reasoning_effort: _effort, ...rest } = traced;
+    if (!local) return payload;
+    const { chat_template_kwargs: _kwargs, reasoning_effort: _effort, ...rest } = payload;
     const kwargs = inklingKwargs(payload);
     // Qwen4's generation_config.json sampler; zero penalties reset any stale client value.
     return {

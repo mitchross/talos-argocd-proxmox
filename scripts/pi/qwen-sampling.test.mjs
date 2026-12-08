@@ -56,11 +56,11 @@ test("every local alias gets the Qwen4 profile", () => {
       { ...context, model: { provider: "vanillax-vllm", id } });
     assert.deepEqual(sampler(result), SAMPLER);
     assert.deepEqual(result.chat_template_kwargs, { reasoning_effort: "low" });
-    assert.deepEqual(result.metadata, { session_id: "session-test", trace_name: "pi-agent", tags: ["pi"] });
+    assert.equal("metadata" in result, false);
   }
 });
 
-test("other providers and models keep their sampler but still get traced", () => {
+test("other providers and models keep their sampler and payload", () => {
   for (const model of [undefined, { ...context.model, provider: "vanillax-openrouter", id: "deepseek-flash" },
     { ...context.model, provider: "vanillax-auto", id: "pi-auto" },
     { ...context.model, id: "other-model" }]) {
@@ -70,12 +70,12 @@ test("other providers and models keep their sampler but still get traced", () =>
     for (const key of ["top_p", "top_k", "min_p", "presence_penalty", "repetition_penalty"]) {
       assert.equal(key in result, false);
     }
-    assert.deepEqual(result.metadata, { session_id: "session-test", trace_name: "pi-agent", tags: ["pi"] });
+    assert.equal("metadata" in result, false);
   }
 });
 
 
-test("direct OpenRouter bypasses gateway telemetry and sampling", () => {
+test("direct OpenRouter bypasses sampling", () => {
   const payload = { messages: [], reasoning: { effort: "high" }, max_tokens: 32768 };
   const result = handler({ payload }, { ...context, model: {
     provider: "vanillax-direct-openrouter", id: "~deepseek/deepseek-flash-latest",
@@ -84,13 +84,10 @@ test("direct OpenRouter bypasses gateway telemetry and sampling", () => {
   assert.equal("metadata" in result, false);
 });
 
-test("requests in a Pi session share telemetry metadata without losing caller fields", () => {
-  const result = handler({ payload: {} }, context);
-  assert.deepEqual(result.metadata, { session_id: "session-test", trace_name: "pi-agent", tags: ["pi"] });
-  const metadata = { session_id: "caller-session", tags: ["custom"], trace_user_id: "operator" };
-  const overridden = handler({ payload: { metadata } }, context);
-  assert.deepEqual(overridden.metadata, { trace_name: "pi-agent", ...metadata });
-  assert.deepEqual(metadata.tags, ["custom"]);
+test("no trace metadata is added and caller metadata passes through", () => {
+  assert.equal("metadata" in handler({ payload: {} }, context), false);
+  const metadata = { session_id: "caller-session", tags: ["custom"] };
+  assert.equal(handler({ payload: { metadata } }, context).metadata, metadata);
 });
 
 const image = (id) => ({ type: "image_url", image_url: { url: `data:image/png;base64,${id}` } });

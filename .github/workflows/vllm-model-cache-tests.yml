@@ -9,7 +9,6 @@ on:
       - 'scripts/tests/test_vllm_model_looped.py'
       - 'benchmarks/ai-realworld-load/tools/looped_quality_gate.py'
       - 'benchmarks/ai-realworld-load/tools/openai_probe.py'
-      - 'my-apps/ai/litellm/config.yaml'
       - '.github/workflows/vllm-model-cache-tests.yml'
   push:
     branches: [main]
@@ -21,7 +20,6 @@ on:
       - 'scripts/tests/test_vllm_model_looped.py'
       - 'benchmarks/ai-realworld-load/tools/looped_quality_gate.py'
       - 'benchmarks/ai-realworld-load/tools/openai_probe.py'
-      - 'my-apps/ai/litellm/config.yaml'
       - '.github/workflows/vllm-model-cache-tests.yml'
 permissions:
   contents: read

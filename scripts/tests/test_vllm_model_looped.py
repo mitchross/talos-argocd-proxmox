@@ -157,7 +157,7 @@ class LoopedComponentTests(unittest.TestCase):
         self.assertEqual(replaced(CONTROL, CONTAINER + '/args'), with_extra_name(base, 'qwen4-35b-a3b-control'))
         for component in (LOOPED, CONTROL):
             args = replaced(component, CONTAINER + '/args')
-            # LiteLLM routes on the first name and the slot count (test_vllm_model_picker).
+            # Clients and metrics use the first served name (test_vllm_model_picker).
             self.assertEqual(args[args.index('--served-model-name') + 1], 'qwen4-35b-a3b')
             self.assertNotIn('--hf-overrides', args)
 

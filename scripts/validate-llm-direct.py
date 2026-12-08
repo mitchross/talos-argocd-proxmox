@@ -2,7 +2,7 @@
 """Reject LiteLLM and Langfuse URLs in application configuration and code.
 
 Clients call vLLM directly. Includes tracked .env files even when generic ignore rules hide them from rg.
-The allow-list holds the gateway itself and clients not yet moved; it shrinks as they move.
+The allow-list holds the gateway itself and scripts that rewrite saved gateway URLs.
 This is a configuration check, not proof of deployed application traffic.
 """
 from pathlib import Path
@@ -15,17 +15,10 @@ GATEWAY = re.compile(r'https?://(?:litellm-service(?:\.litellm(?:\.svc(?:\.clust
                      r'(?:litellm|langfuse|langfuse-s3)\.vanillax\.me)(?=[:/\s\"\x27]|$)')
 SUFFIXES = {'.yaml', '.yml', '.json', '.env', '.py', '.sh'}
 ALLOWED = {
-    # Not moved yet: homepage tiles and Langfuse alerts and dashboards.
-    'my-apps/utility/homepage-dashboard/services.yaml',
-    'monitoring/metrics/prometheus-stack/langfuse-alerts.yaml',
-    'monitoring/metrics/prometheus-stack/tests/langfuse-alerts.test.yaml',
-    'monitoring/metrics/prometheus-stack/dashboards/ai/ai-gateway-analytics.json',
     # These rewrite saved LiteLLM URLs to vLLM, so they must name the old URL.
     'my-apps/ai/comfyui/image_to_llamacpp_base64.py',
     'my-apps/ai/comfyui/scripts/test_gateway.py',
     'my-apps/knowledge/perplexica/scripts/seed-config.sh',
-    # Tests the legacy auth script kept until old news-reader workers drain.
-    'my-apps/personal-projects/news-reader/tests/test_litellm_auth.py',
 }
 GATEWAY_DIRS = ('my-apps/ai/litellm/', 'my-apps/ai/langfuse/')
 

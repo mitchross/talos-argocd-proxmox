@@ -183,11 +183,11 @@ def test_default_profile_keeps_pod_secrets_under_multiplex(tmp_path):
     sec, envd = tmp_path / 'sec', tmp_path / 'env'
     for d in (sec, envd):
         (d / '..data').mkdir(parents=True)
-    (sec / 'LITELLM_API_KEY').write_text('fake-1')
+    (sec / 'GITHUB_TOKEN').write_text('fake-1')
     (envd / 'SEARXNG_URL').write_text('http://s')
     cmd = helper.replace('/etc/hermes-secrets', str(sec)).replace('/etc/hermes-env', str(envd))
     out = subprocess.check_output(['/bin/sh', '-c', cmd], text=True)
-    assert sorted(out.splitlines()) == ['LITELLM_API_KEY=fake-1', 'SEARXNG_URL=http://s']
+    assert sorted(out.splitlines()) == ['GITHUB_TOKEN=fake-1', 'SEARXNG_URL=http://s']
 
 
 def test_lab_web_tools_never_use_cloud_free_tiers():

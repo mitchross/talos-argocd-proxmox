@@ -54,7 +54,7 @@ The rest of this page sets up Pi on a workstation.
 4. Add the [launcher aliases](#the-four-launchers) to `~/.zshrc`, then run `source ~/.zshrc`.
 5. Run `pi-withflash` in a repo and ask "what does this repo do?".
 
-It worked when Pi answers and the Pi Auto-Routing row on Grafana `/d/ai-gateway-analytics` counts one request.
+It worked when Pi answers and Grafana `/d/vllm-inference` counts one request.
 
 ## Credentials
 
@@ -124,12 +124,10 @@ Routing changes are server-side, so they need no Pi reinstall.
 
 ## Which model answered?
 
-Pi always displays `pi-auto`, so Pi does not tell you. Use the dashboards:
+Pi always displays `pi-auto`, so Pi does not tell you. Every tier runs on the local model.
 
-1. Grafana `/d/ai-gateway-analytics` (Pi Auto-Routing row) shows the ratio, the escalation count and the spend.
-2. Langfuse `langfuse.vanillax.me` shows each trace. Filter tag `pi`, then read `providedModelName`.
-
-[AI gateway and analytics](ai-observability.md) explains how to read both.
+Grafana `/d/vllm-inference` shows every request the local model served.
+[AI observability](ai-observability.md) explains what it can and cannot show.
 
 Every `pi-auto` turn is local and free, so the reference below prices it at zero.
 A workstation still on the old DeepSeek prices shows paid turns that cost nothing; update `models.json` in dotfiles.
@@ -182,11 +180,10 @@ To compare two images at once, use an explicit cloud route.
 
 ## The sampler hook
 
-The sampler hook is the Pi extension `~/.pi/agent/extensions/qwen-sampling.ts`. It does three things:
+The sampler hook is the Pi extension `~/.pi/agent/extensions/qwen-sampling.ts`. It does two things:
 
 1. It keeps only the newest image for the local routes and `pi-auto`.
-2. It attaches the Langfuse session id and the `pi` tag.
-3. It applies Inkling's profile to direct `vanillax-vllm` requests for `inkling-2-mini`, `inkling-2-mini-local` and the temporary `qwen3.8-27b`/`qwen3.8-27b-local` aliases.
+2. It applies Inkling's profile to direct `vanillax-vllm` requests for `inkling-2-mini`, `inkling-2-mini-local` and the temporary `qwen3.8-27b`/`qwen3.8-27b-local` aliases.
 
 Auto-routed Inkling uses the vLLM server defaults instead.
 The file keeps its `qwen-sampling.ts` name so existing chezmoi externals keep updating it.

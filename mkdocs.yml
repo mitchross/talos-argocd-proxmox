@@ -150,7 +150,7 @@ nav:
           - Model catalog and router: domains/ai-gpu/model-catalog.md
           - Context and speed on 3090s: domains/ai-gpu/3090-llm-optimization.md
           - Swap which app owns the GPUs: domains/ai-gpu/gpu-scale-swap.md
-      - Measure it — Grafana and Langfuse: domains/ai-gpu/ai-observability.md
+      - Measure it — Grafana: domains/ai-gpu/ai-observability.md
   - AI agents:
       - Pick an agent — Pi or Hermes: domains/ai-gpu/pi-agent-local-dev.md
       - Hermes in this cluster: domains/ai-gpu/hermes.md
