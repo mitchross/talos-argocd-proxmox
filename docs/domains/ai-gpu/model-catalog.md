@@ -196,7 +196,7 @@ helpers fail during a GPU outage instead of reaching OpenRouter.
 Each route name has its own cap of 8 requests per LiteLLM pod. vLLM shares one
 8-sequence scheduler across all of them.
 
-The source of truth is [`litellm/config.yaml`](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/ai/litellm/config.yaml).
+The source of truth is [`litellm/config.yaml`](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/ai/_archive/litellm/config.yaml).
 To see traffic live, read [AI observability](ai-observability.md).
 
 ## Wiring

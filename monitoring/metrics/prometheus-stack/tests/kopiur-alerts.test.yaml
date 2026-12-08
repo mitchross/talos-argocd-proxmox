@@ -56,6 +56,15 @@ tests:
                 Inspect its schedule and failed Snapshots:
                 kubectl -n gitea get snapshotpolicy,snapshotschedule,snapshot
                 Preserve the source volume before recovery; the latest backup may omit recent writes.
+  - name: parked langfuse backups never go stale
+    interval: 1m
+    input_series:
+      - series: kopiur_policy_last_backup_success_timestamp_seconds{namespace="kopiur-system",exported_namespace="langfuse",policy="langfuse-postgres-19-data"}
+        values: '-100000+0x20'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: KopiurBackupStale
+        exp_alerts: []
   - name: healthy backups and failures below the threshold do not alert
     interval: 1m
     input_series:

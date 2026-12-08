@@ -2,7 +2,7 @@
 """Reject LiteLLM and Langfuse URLs in application configuration and code.
 
 Clients call vLLM directly. Includes tracked .env files even when generic ignore rules hide them from rg.
-The allow-list holds the gateway itself and scripts that rewrite saved gateway URLs.
+The allow-list holds archived LiteLLM, parked Langfuse and scripts that rewrite saved gateway URLs.
 This is a configuration check, not proof of deployed application traffic.
 """
 from pathlib import Path
@@ -20,7 +20,7 @@ ALLOWED = {
     'my-apps/ai/comfyui/scripts/test_gateway.py',
     'my-apps/knowledge/perplexica/scripts/seed-config.sh',
 }
-GATEWAY_DIRS = ('my-apps/ai/litellm/', 'my-apps/ai/langfuse/')
+GATEWAY_DIRS = ('my-apps/ai/_archive/litellm/', 'my-apps/ai/langfuse/')
 
 
 def violations(paths):
@@ -42,7 +42,7 @@ def violations(paths):
 def main():
     paths = subprocess.check_output(
         ['git', 'ls-files', '--cached', '--others', '--exclude-standard', '--',
-         'my-apps', 'monitoring', 'infrastructure'], cwd=ROOT, text=True).splitlines()
+         'my-apps', 'monitoring', 'infrastructure', 'scripts', '.github'], cwd=ROOT, text=True).splitlines()
     failures = violations(sorted(set(paths)))
     for failure in failures:
         print(failure)

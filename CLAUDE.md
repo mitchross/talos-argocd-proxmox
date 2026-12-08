@@ -12,11 +12,11 @@ This is a production-grade GitOps Kubernetes cluster running on **Talos OS** wit
 
 **AI/LLM Backend**: **vLLM** is the GPU inference backend; never Ollama.
 **Active backend:** vLLM (stock `vllm-openai:qwen4` image) serves Qwen4-35B-A3B (W4A16) on both 3090s (TP=2, 8 sequences).
-Inkling 2 Mini and Qwen3.8-27B stay in Git as rollback components. Strata is parked at 0; LiteLLM routes have no cloud fallback (vLLM only); `deepseek-flash` stays defined but unused.
+Inkling 2 Mini and Qwen3.8-27B stay in Git as rollback components. Strata is parked at 0. There is no cloud fallback.
+LiteLLM is archived (`my-apps/ai/_archive/litellm`) and Langfuse is parked at 0 replicas with its data kept.
 
-- API model: `qwen4-35b-a3b` (`-local` and `-auto` variants exist; the `inkling-2-mini*` and `qwen3.8-27b*` names are LiteLLM aliases for it). Apps use authenticated LiteLLM at
-  `http://litellm-service.litellm.svc.cluster.local:4000/v1` for Langfuse telemetry, except Open WebUI and Qwen Lab, which connect directly to vLLM. Direct service:
-  `http://vllm-service.vllm.svc.cluster.local:8080/v1`. Both
+- API model: `qwen4-35b-a3b`; vLLM also serves the old `-local`, `-auto`, `inkling-2-mini*` and `qwen3.8-27b*` names as aliases.
+  Every app calls vLLM directly, with no key: `http://vllm-service.vllm.svc.cluster.local:8080/v1`. Both
   `llama.vanillax.me` and `vllm.vanillax.me` route to vLLM directly.
 
 Both cards use whole-card allocations (`Recreate`, time-slicing disabled),
@@ -165,7 +165,7 @@ Project procedures live in `.claude/commands/` (also listed as skills); Codex us
 | **Database AppSet** | `infrastructure/controllers/argocd/apps/appsets/database-appset.yaml` |
 | **Gateway API routing** | `infrastructure/networking/gateway/` |
 | **OTEL Operator + Collectors** | `infrastructure/controllers/opentelemetry-operator/` |
-| **Jobs with ArgoCD hooks** | `my-apps/ai/langfuse/bucket-init/job.yaml` |
+| **Jobs with ArgoCD hooks** | `my-apps/ai/comfyui/download/job.yaml` |
 | **Helm Job Kustomize patch** | `my-apps/development-infra/temporal/kustomization.yaml` |
 
 ## Additional Documentation

@@ -36,6 +36,7 @@ spec:
   policyRef:
     name: langfuse-clickhouse-data
   schedule:
+    suspend: true # parked at 0 replicas; existing snapshots are kept
     cron: 18 3 * * * # daily: each run clones the whole ~15 GB volume
 ---
 apiVersion: kopiur.home-operations.com/v1alpha1

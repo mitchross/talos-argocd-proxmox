@@ -272,7 +272,7 @@ Do not change model weights, sampler or KV precision to reduce effort.
 
 To skip the classifier call, point `pi-withflash` at `$LOCAL` instead of `$AUTO`.
 Both stay local and unbilled; direct Inkling also gets the sampler hook.
-To revert router behaviour, open a PR to `my-apps/ai/litellm/config.yaml`.
+To revert router behaviour, restore `my-apps/ai/_archive/litellm` (archived).
 
 ## CachyOS workstation inventory
 

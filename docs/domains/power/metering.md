@@ -387,7 +387,7 @@ unpriced when the live configured rate is unknown.
 The Overview includes hourly AI summaries for today so far, yesterday, month to
 date, and recent completed days. `sensor.power_ai_summary` sends only allowlisted
 power meters and the read-only completed-day analysis to `qwen4-35b-a3b` on vLLM
-through authenticated LiteLLM.
+directly (no key).
 
 These summaries are generated interpretations. The measured tiles and the
 deterministic Findings stay the source of truth. The model gets no HA actions or
@@ -402,15 +402,11 @@ Home Assistant app. It applies these data rules:
 - The sensor withholds CE yesterday values unless the reading date matches
   yesterday. Month figures keep their separate reporting cutoff.
 
-`litellm-externalsecret.yaml` projects the 1Password `litellm/master_key` into an
-optional, read-only Secret volume. The integration reads the file again each hour,
-so a late secret creation or rotation needs no HA restart.
-
 | State | Cause |
 |---|---|
 | `ready` | The summary generated |
 | `not_configured` | The credential is missing. Inspect the ExternalSecret status |
-| `error` | A timeout, an HTTP failure, or invalid model output. The old text is cleared. Check HA and LiteLLM logs and backend health |
+| `error` | A timeout, an HTTP failure, or invalid model output. The old text is cleared. Check HA logs and vLLM health |
 
 Requests time out after 60 seconds and retry at the next hourly poll. The dashboard
 hides a summary from a different local date or one more than two hours old. Summary

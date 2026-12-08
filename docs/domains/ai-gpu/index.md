@@ -4,6 +4,11 @@ This page explains the parts of a self-hosted AI setup, what each part does,
 and the order to build them. Read it first if you are new to the AI stack in
 this lab. Every part below runs here, so each step ends with a check you can run.
 
+!!! note "This lab no longer runs the proxy"
+    LiteLLM is archived and Langfuse is parked (data kept). Every client here calls vLLM
+    directly; see [AI observability](ai-observability.md). The proxy steps below describe
+    the general pattern and how this lab used to run.
+
 !!! tip "Do this first"
     1. Read [The parts](#the-parts) table. About 2 minutes.
     2. Run the step 1 check below. It proves the model is up.
@@ -48,9 +53,9 @@ flowchart LR
 | GPUs | Do the math that runs the model | 2x RTX 3090, 24 GB each, 200 W cap | GPU worker node |
 | Model | The weights: a large file of numbers that produces answers | Inkling 2 Mini (Qwen3.8 27B INT4 is the rollback) | NAS, copied to local disk |
 | Model server | Loads the model on the GPUs and answers over an OpenAI-style API | vLLM | [`my-apps/ai/vllm/`](https://github.com/mitchross/talos-argocd-proxmox/tree/main/my-apps/ai/vllm) |
-| Proxy | One URL and key for every client; maps model names to backends; holds cloud keys; records requests | LiteLLM | [`my-apps/ai/litellm/`](https://github.com/mitchross/talos-argocd-proxmox/tree/main/my-apps/ai/litellm) |
+| Proxy | One URL and key for every client; maps model names to backends; holds cloud keys; records requests | LiteLLM | [`my-apps/ai/litellm/`](https://github.com/mitchross/talos-argocd-proxmox/tree/main/my-apps/ai/_archive/litellm) |
 | Cloud model | Defined but unused: nothing routes to it by default | DeepSeek Flash via OpenRouter | OpenRouter account, key in 1Password |
-| Router | Grades each request; every tier runs on local Inkling | LiteLLM `pi-auto` route | [`litellm/config.yaml`](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/ai/litellm/config.yaml) |
+| Router | Grades each request; every tier runs on local Inkling | LiteLLM `pi-auto` route | [`litellm/config.yaml`](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/ai/_archive/litellm/config.yaml) |
 | Chat UI | A ChatGPT-style web page for people | Open WebUI | [`my-apps/ai/open-webui/`](https://github.com/mitchross/talos-argocd-proxmox/tree/main/my-apps/ai/open-webui) |
 | Desk agent | Codes with you in a terminal: reads files, runs commands, edits | Pi | `~/.pi/agent/` on each PC |
 | Background agent | Runs without you: checks, daily digest, chat, opens PRs | Hermes | [`my-apps/development/hermes/`](https://github.com/mitchross/talos-argocd-proxmox/tree/main/my-apps/development/hermes) |

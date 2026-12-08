@@ -38,9 +38,10 @@ spec:
               Check source volume health, repository access, and mover permissions.
         - alert: KopiurBackupStale
           # The 26h threshold covers daily schedules; it is not an hourly recovery-point guarantee.
+          # langfuse is parked with suspended schedules (data kept); drop the filter when it is unparked.
           expr: >-
             time() - max by (namespace, policy) (
-              label_replace(kopiur_policy_last_backup_success_timestamp_seconds,
+              label_replace(kopiur_policy_last_backup_success_timestamp_seconds{exported_namespace!="langfuse"},
                 "namespace", "$1", "exported_namespace", "(.+)")
             ) > 26 * 3600
           for: 15m

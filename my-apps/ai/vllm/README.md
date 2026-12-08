@@ -13,11 +13,11 @@ This page describes the Git-declared inference configuration and how to verify t
 | Context / slots | 262,144 tokens / 8 sequences |
 | KV cache / speculation | BF16 / MTP=1 |
 | Prefix cache / Engram | Enabled / local NVMe offload |
-| Application endpoint | LiteLLM, `http://litellm-service.litellm.svc.cluster.local:4000/v1` |
+| Application endpoint | `http://vllm-service.vllm.svc.cluster.local:8080/v1` (no auth; LiteLLM is archived) |
 
 The [model picker](kustomization.yaml) selects the [active Qwen4 component](models/tech2wild-qwen4-35b-a3b-w4a16/kustomization.yaml). Kustomize applies that component over the [base Deployment](server/deployment.yaml), replacing its image, arguments and environment. The base's custom Qwen3.8 image is a rollback default, not the active engine.
 
-LiteLLM accepts the old `inkling-2-mini*` and `qwen3.8-27b*` names as compatibility aliases for Qwen4. Use `qwen4-35b-a3b` for new clients. The aliases do not start additional models.
+vLLM serves the old `inkling-2-mini*` and `qwen3.8-27b*` names as compatibility aliases for Qwen4. Use `qwen4-35b-a3b` for new clients. The aliases do not start additional models.
 vLLM serves the same names itself, so a client can call it directly with its old name.
 
 To inspect the desired Deployment, run this from the repository root:
@@ -43,7 +43,7 @@ Expect the Qwen4 image and a Ready serving pod. If Git and the live Deployment d
 3. Open a PR and merge it.
 
 ArgoCD then downloads and verifies the new model, copies it to the GPU node, and restarts vLLM.
-Two active lines fail the build on purpose. A model with a different served name also needs its LiteLLM routes changed.
+Two active lines fail the build on purpose. A model with a different served name also needs every client's model name changed.
 
 | Folder in `models/` | Model | Notes |
 |---|---|---|
@@ -74,7 +74,7 @@ It was staged before the swap by the same Sync hooks that now stage Qwen4 (see [
 | Reasoning | always on | `enable_thinking` and `preserve_thinking` do nothing. |
 | Sampler | `temperature` 1.0, `top_p` 1.0, `top_k` 0, `min_p` 0 | Thinking Machines' values. No Qwen samplers. |
 | `max_tokens` | 1,024 or more | Reasoning shares the budget; at 64-160 tokens the answer came back empty. |
-| Slots | 8 | `--max-num-seqs 8`; each LiteLLM route caps at the same 8. |
+| Slots | 8 | `--max-num-seqs 8`. |
 
 Measured live on 2026-11-30: decode about 128-157 tok/s, first token 47 s at 128K and 107 s at 250K,
 needle recall correct to 250K, one and two images answered.
@@ -244,7 +244,7 @@ The looped component ships at T=1 (`VLLM_LOOPED_NUM_PASSES: "1"`). For the T=3 a
 
 **Test window.** The test pod needs both GPUs, so for the window it replaces the stock pod:
 
-- Hindsight, Pi, Home Assistant, radar-ng and every other AI call through LiteLLM fails while it boots (cold compile, tens of minutes).
+- Hindsight, Pi, Home Assistant, radar-ng and every other AI call fails while it boots (cold compile, tens of minutes).
 - There is no DeepSeek or other fallback.
 - Pick a quiet slot, about 5 a.m. Eastern, and tell Mitch first.
 
@@ -280,8 +280,8 @@ The extra served name (`qwen4-35b-a3b-control` or `qwen4-35b-a3b-looped`) tells 
 
 ## How to reach it
 
-- Apps: LiteLLM at `http://litellm-service.litellm.svc.cluster.local:4000/v1`. Telemetry needs this path.
-- Diagnostics only: `http://vllm-service.vllm.svc.cluster.local:8080/v1`, `https://vllm.vanillax.me/v1` or `https://llama.vanillax.me/v1`.
+- Apps: `http://vllm-service.vllm.svc.cluster.local:8080/v1`.
+- LAN: `https://vllm.vanillax.me/v1` or `https://llama.vanillax.me/v1`.
 
 Gateway wiring: [model catalog](../../../docs/domains/ai-gpu/model-catalog.md).
 

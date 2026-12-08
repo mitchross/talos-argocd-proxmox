@@ -210,21 +210,8 @@ model_list:
       max_input_tokens: 229376
       max_output_tokens: 32768
 
-  # Speech-to-text on the gen12 iGPU (my-apps/ai/whisper, OpenVINO Model Server). OVMS accepts mp3/wav only.
-  - model_name: whisper
-    litellm_params:
-      model: openai/whisper-large-v3-turbo
-      api_base: http://whisper.whisper.svc.cluster.local:8000/v3
-      api_key: "ovms-no-key-required"
-      timeout: 1800
-    model_info:
-      mode: audio_transcription
-      input_cost_per_second: 0
-      output_cost_per_second: 0
-
 litellm_settings:
-  # transcription_metrics: audio seconds and words per transcription (scripts/transcription_metrics.py).
-  callbacks: ["prometheus", "langfuse_otel", "transcription_metrics.proxy_handler_instance"]
+  callbacks: ["prometheus", "langfuse_otel"]
   # Cover long-context requests beyond the built-in 600-second histogram ceiling.
   prometheus_latency_buckets: [0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10, 30, 60, 120, 300, 420, 600, 900, 1200, 1800]
   require_auth_for_metrics_endpoint: true
