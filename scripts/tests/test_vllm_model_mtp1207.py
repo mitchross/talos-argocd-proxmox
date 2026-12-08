@@ -23,9 +23,11 @@ class CandidateComponentTests(unittest.TestCase):
         self.prod = json.loads((PROD / 'model-manifest.json').read_text())
         self.cand = json.loads((CANDIDATE / 'model-manifest.json').read_text())
 
-    def test_off_by_default(self):
-        kustomization = yaml.safe_load((APP / 'kustomization.yaml').read_text())
-        self.assertNotIn('models/tech2wild-qwen4-35b-a3b-w4a16-mtp1207', kustomization['components'])
+    def test_on_only_in_place_of_production(self):
+        # The owner-approved bench window turns it on; production must then be off.
+        components = yaml.safe_load((APP / 'kustomization.yaml').read_text())['components']
+        if 'models/tech2wild-qwen4-35b-a3b-w4a16-mtp1207' in components:
+            self.assertNotIn('models/tech2wild-qwen4-35b-a3b-w4a16', components)
 
     def test_only_the_model_path_and_mtp_depth_may_differ(self):
         prod, cand = ops(PROD), ops(CANDIDATE)
