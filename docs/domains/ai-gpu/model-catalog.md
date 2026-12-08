@@ -2,7 +2,12 @@
 
 This page lists each model name a client can ask for, where that model runs,
 and what it costs. It also explains how the `pi-auto` router grades requests
-for the local model. Read it before you point an app at the gateway.
+for the local model.
+
+!!! warning "Apps no longer use the gateway"
+    Every client in this repo calls vLLM directly at `http://vllm-service.vllm.svc.cluster.local:8080/v1` with model `qwen4-35b-a3b` and no key.
+    LiteLLM and Langfuse still run, but nothing in this repo calls them. The route tables and the `pi-auto`
+    sections below describe LiteLLM for a client outside this repo that still uses it.
 
 New to the stack? Read [Local AI starter kit](index.md) first.
 
@@ -203,28 +208,23 @@ To see traffic live, read [AI observability](ai-observability.md).
 
 | Caller | Endpoint | Auth |
 |---|---|---|
-| Apps → gateway | `http://litellm-service.litellm.svc.cluster.local:4000/v1` | namespace `ExternalSecret` |
+| Apps → vLLM | `http://vllm-service.vllm.svc.cluster.local:8080/v1` | none |
 | Workstation → gateway | `https://litellm.vanillax.me/v1` | LiteLLM key in `~/.pi/agent/litellm-api-key` |
 | Gateway → Inkling | `http://vllm-service.vllm.svc.cluster.local:8080/v1` | local placeholder |
 | Gateway → DeepSeek (unused) | OpenRouter | `litellm-secrets` `ExternalSecret` |
 | Gateway → Langfuse | `http://langfuse-web.langfuse.svc.cluster.local:3000` | project keys |
-| Direct diagnostics | `llama.vanillax.me`, `vllm.vanillax.me` | none; bypasses all telemetry |
+| LAN hostnames | `llama.vanillax.me`, `vllm.vanillax.me` | none; both route to vLLM |
 
-An `ExternalSecret` is the object that copies a key from 1Password into a
-namespace. Every consumer namespace receives `homelab-prod/litellm/master_key`
-this way. No key sits in a ConfigMap or in workflow JSON. This is one shared
-gateway key. It does not give each app its own budget or access control.
-
-Every declared LLM consumer uses LiteLLM: Open WebUI, Perplexica/Vane,
+Every declared LLM consumer calls vLLM directly: Open WebUI, Perplexica/Vane,
 Presenton, Hindsight, Hermes, Home Assistant, Karakeep, ComfyUI's vision
 bridge, WorldMonitor, Deal Scout, News Reader and Radar-ng. Each one asks for
-`qwen4-35b-a3b` unless you change its model explicitly. Hindsight extracts
-facts with `qwen4-35b-a3b` at low effort, at most 2 requests at a time, so
-memory saves queue or fail while vLLM is down. Hermes and Hindsight call vLLM
-directly, not through LiteLLM.
+`qwen4-35b-a3b` unless you change its model explicitly. vLLM needs no key, so
+an app that requires a key field sends a placeholder such as `no-key`.
+Hindsight extracts facts at low effort, at most 2 requests at a time, so
+memory saves queue or fail while vLLM is down.
 
-A direct vLLM call bypasses Langfuse. An app must use the authenticated gateway
-to appear in telemetry.
+A direct vLLM call does not appear in Langfuse. `scripts/validate-llm-direct.py`
+rejects a LiteLLM or Langfuse URL in app configuration.
 
 ## Storage
 

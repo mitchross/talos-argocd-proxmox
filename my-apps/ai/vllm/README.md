@@ -13,12 +13,11 @@ This page describes the Git-declared inference configuration and how to verify t
 | Context / slots | 262,144 tokens / 8 sequences |
 | KV cache / speculation | BF16 / MTP=1 |
 | Prefix cache / Engram | Enabled / local NVMe offload |
-| Application endpoint | LiteLLM, `http://litellm-service.litellm.svc.cluster.local:4000/v1` |
+| Application endpoint | vLLM directly, `http://vllm-service.vllm.svc.cluster.local:8080/v1`, no key |
 
 The [model picker](kustomization.yaml) selects the [active Qwen4 component](models/tech2wild-qwen4-35b-a3b-w4a16/kustomization.yaml). Kustomize applies that component over the [base Deployment](server/deployment.yaml), replacing its image, arguments and environment. The base's custom Qwen3.8 image is a rollback default, not the active engine.
 
-LiteLLM accepts the old `inkling-2-mini*` and `qwen3.8-27b*` names as compatibility aliases for Qwen4. Use `qwen4-35b-a3b` for new clients. The aliases do not start additional models.
-vLLM serves the same names itself, so a client can call it directly with its old name.
+vLLM serves the old `inkling-2-mini*` and `qwen3.8-27b*` names as aliases for Qwen4, so a client can call it with its old name. Use `qwen4-35b-a3b` for new clients. The aliases do not start additional models.
 
 To inspect the desired Deployment, run this from the repository root:
 
@@ -280,10 +279,10 @@ The extra served name (`qwen4-35b-a3b-control` or `qwen4-35b-a3b-looped`) tells 
 
 ## How to reach it
 
-- Apps: LiteLLM at `http://litellm-service.litellm.svc.cluster.local:4000/v1`. Telemetry needs this path.
-- Diagnostics only: `http://vllm-service.vllm.svc.cluster.local:8080/v1`, `https://vllm.vanillax.me/v1` or `https://llama.vanillax.me/v1`.
+- Apps in the cluster: `http://vllm-service.vllm.svc.cluster.local:8080/v1`, no key.
+- LAN: `https://vllm.vanillax.me/v1` or `https://llama.vanillax.me/v1`.
 
-Gateway wiring: [model catalog](../../../docs/domains/ai-gpu/model-catalog.md).
+Client wiring: [model catalog](../../../docs/domains/ai-gpu/model-catalog.md).
 
 ## Qwen (rollback)
 

@@ -12,12 +12,12 @@ This is a production-grade GitOps Kubernetes cluster running on **Talos OS** wit
 
 **AI/LLM Backend**: **vLLM** is the GPU inference backend; never Ollama.
 **Active backend:** vLLM (stock `vllm-openai:qwen4` image) serves Qwen4-35B-A3B (W4A16) on both 3090s (TP=2, 8 sequences).
-Inkling 2 Mini and Qwen3.8-27B stay in Git as rollback components. Strata is parked at 0; LiteLLM routes have no cloud fallback (vLLM only); `deepseek-flash` stays defined but unused.
+Inkling 2 Mini and Qwen3.8-27B stay in Git as rollback components. Strata is parked at 0. Nothing falls back to the cloud: when vLLM is busy or down, requests wait or fail.
 
-- API model: `qwen4-35b-a3b` (`-local` and `-auto` variants exist; the `inkling-2-mini*` and `qwen3.8-27b*` names are LiteLLM aliases for it). Apps use authenticated LiteLLM at
-  `http://litellm-service.litellm.svc.cluster.local:4000/v1` for Langfuse telemetry, except Open WebUI and Qwen Lab, which connect directly to vLLM. Direct service:
-  `http://vllm-service.vllm.svc.cluster.local:8080/v1`. Both
-  `llama.vanillax.me` and `vllm.vanillax.me` route to vLLM directly.
+- API model: `qwen4-35b-a3b`. Apps call vLLM directly at `http://vllm-service.vllm.svc.cluster.local:8080/v1` with no key.
+  vLLM also serves the old names (`inkling-2-mini*`, `qwen3.8-27b*`, `-local`, `-auto`) for clients not yet renamed.
+  LiteLLM and Langfuse still run, but no client in this repo calls them; `scripts/validate-llm-direct.py` rejects a gateway URL in app config.
+  Both `llama.vanillax.me` and `vllm.vanillax.me` route to vLLM.
 
 Both cards use whole-card allocations (`Recreate`, time-slicing disabled),
 with the existing 200 W per-card limit. Image generation must remain parked
