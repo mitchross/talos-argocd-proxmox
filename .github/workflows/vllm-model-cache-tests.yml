@@ -9,6 +9,8 @@ on:
       - 'scripts/tests/test_vllm_model_looped.py'
       - 'benchmarks/ai-realworld-load/tools/looped_quality_gate.py'
       - 'benchmarks/ai-realworld-load/tools/openai_probe.py'
+      - 'benchmarks/ai-realworld-load/tools/mtp_ab_bench.py'
+      - 'scripts/tests/test_vllm_model_mtp1207*.py'
       - '.github/workflows/vllm-model-cache-tests.yml'
   push:
     branches: [main]
@@ -20,6 +22,8 @@ on:
       - 'scripts/tests/test_vllm_model_looped.py'
       - 'benchmarks/ai-realworld-load/tools/looped_quality_gate.py'
       - 'benchmarks/ai-realworld-load/tools/openai_probe.py'
+      - 'benchmarks/ai-realworld-load/tools/mtp_ab_bench.py'
+      - 'scripts/tests/test_vllm_model_mtp1207*.py'
       - '.github/workflows/vllm-model-cache-tests.yml'
 permissions:
   contents: read

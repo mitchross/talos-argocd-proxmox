@@ -51,6 +51,7 @@ Two active lines fail the build on purpose. A model with a different served name
 | `huihui-qwen3.8-27b-abliterated-fp8` | [Abliterated FP8](https://huggingface.co/munekazu/Huihui-Qwen3.8-27B-abliterated-FP8) | Uncensored. 31 GB. Not booted on this image yet. |
 | `thinkingmachines-inkling-2-mini` | [Inkling 2 Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini) | OFF, rollback (weights, image and compile cache stay). 20 GB. Serves `inkling-2-mini`. |
 | `tech2wild-qwen4-35b-a3b-w4a16` | [Qwen4-35B-A3B W4A16 + FP8 n-gram](https://huggingface.co/Tech2wild/Qwen4-35B-A3B-W4A16-FP8PLE) | ON. 46 GB. Serves `qwen4-35b-a3b`; LiteLLM keeps the `inkling-2-mini*` and `qwen3.8-27b*` names as aliases. See below. |
+| `tech2wild-qwen4-35b-a3b-w4a16-mtp1207` | The same with Qwen's 1207 MTP weights, built locally | OFF. A/B candidate; stage it on the NAS first. See [MTP 1207 candidate](#mtp-1207-candidate-opt-in-off). |
 
 To add a model, copy a folder. Then pin the new repo revision and file checksums in its `manifest-patch.yaml`.
 
@@ -203,6 +204,90 @@ Qualification, in an owner-approved GPU window:
 The recurrent v2.2 experiment is separate. Match context, speculation, compile
 settings and seeds across stock, T=1 and T=3; do not combine a draft update
 with a recurrence change in the same comparison.
+
+## MTP 1207 candidate (opt-in, off)
+
+`models/tech2wild-qwen4-35b-a3b-w4a16-mtp1207` is the production Qwen4 component with one change: the model path.
+It serves `Qwen4-35B-A3B-W4A16-FP8PLE-ee8dacf40c7a-mtp-e45bb9529f2e`, built offline by `scripts/build_qwen4_mtp_candidate.py`:
+Tech2wild `ee8dacf` with its MTP draft module re-quantized from Qwen
+[`e45bb95`](https://huggingface.co/Qwen/Qwen4-35B-A3B/commit/e45bb9529f2e6c3f4c2c91984926a3e1619f296d): 1565 of 2333 `mtp.*` tensors
+change (29 BF16 tensors copied, 256 experts x 3 projections INT4 group 32; the 768 `weight_shape` tensors stay). The 42 other files,
+including all 11 FP8 Engram shards, `config.json` and the index, are byte-identical to production; only `model-w4a16-00021..23`
+differ (tested against `model-manifest.json`). Image, TP2, W4A16, 262144, BF16 KV, 8 slots, prefix caching, MTP=1 and every env var
+are production's (tested). 200 W comes from the `nvidia-powerlimit` DaemonSet, which no component changes.
+
+The checkpoint is not on Hugging Face, so the stock download hook cannot fetch it. **Stage it before turning the line on**, or the
+download hook 404s and the vLLM sync stops (production keeps serving; turn the line off again).
+
+### Stage (no GPU, no restart)
+
+The built candidate sits in the Hermes pod at `/opt/data/cache/scratch/mtp-1207/out/<directory>`. The NAS copy is a one-off manual copy:
+a Job cannot reach Hermes scratch, and an in-cluster rebuild is not guaranteed to reproduce the pinned hashes (a few scale groups
+are exact float ties; see the PR). Only the three rewritten shards cross the network; the 42 unchanged files are copied NAS to NAS.
+
+```bash
+D=Qwen4-35B-A3B-W4A16-FP8PLE-ee8dacf40c7a-mtp-e45bb9529f2e
+kubectl -n vllm run vllm-mtp-stage --restart=Never \
+  --image=python:3.15-alpine@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd \
+  --overrides='{"spec":{"nodeSelector":{"node.vanillax.dev/link":"wired"},"containers":[{"name":"s","image":"python:3.15-alpine@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd","command":["sleep","86400"],"volumeMounts":[{"name":"m","mountPath":"/models"}]}],"volumes":[{"name":"m","persistentVolumeClaim":{"claimName":"vllm-download-models"}}]}}'
+kubectl -n vllm wait --for=condition=Ready pod/vllm-mtp-stage
+# 42 unchanged files, NAS to NAS (cp -n never overwrites; the production directory is only read)
+kubectl -n vllm exec vllm-mtp-stage -- sh -c "mkdir -p /models/$D && cd /models/Qwen4-35B-A3B-W4A16-FP8PLE-ee8dacf40c7a && \
+  for f in *; do case \$f in model-w4a16-0002[123].safetensors) ;; *) cp -n \$f /models/$D/ ;; esac; done"
+# 3 rewritten shards (~7.4 GB) and the build report, from Hermes
+tar -C /opt/data/cache/scratch/mtp-1207/out/$D -cf - model-w4a16-00021.safetensors model-w4a16-00022.safetensors \
+  model-w4a16-00023.safetensors mtp-candidate-report.json | kubectl -n vllm exec -i vllm-mtp-stage -- tar -C /models/$D -xf -
+# Verify every file against the pinned manifest and write .verified-manifest; no file is downloaded when all verify
+kubectl -n vllm cp my-apps/ai/vllm/scripts/model_cache.py vllm-mtp-stage:/tmp/model_cache.py
+kubectl -n vllm cp my-apps/ai/vllm/models/tech2wild-qwen4-35b-a3b-w4a16-mtp1207/model-manifest.json vllm-mtp-stage:/tmp/m.json
+kubectl -n vllm exec vllm-mtp-stage -- python3 /tmp/model_cache.py download --manifest /tmp/m.json --target /models
+kubectl -n vllm delete pod vllm-mtp-stage
+```
+
+The last `model_cache.py` line must print `Verified checkpoint`. A mismatch tries Hugging Face and fails; fix the copy and rerun.
+The NVMe copy needs no manual step: with the line on, the `vllm-cache-sync` hook copies the verified NAS directory to the GPU
+node (`/var/mnt/ai-model-cache/vllm/<directory>`, 158 GB free on 2026-12-08) before the Deployment changes, while production serves.
+
+### Benchmark (owner-approved window only)
+
+`benchmarks/ai-realworld-load/tools/mtp_ab_bench.py` records one arm per run against `vllm-service` directly (not LiteLLM, so
+`/metrics` is the same server). Identity comes only from live state; there is no operator override. A read-only `kubectl get pods`
+must show exactly one Ready pod with a sha256 image digest, TP, max-model-len, max-num-seqs, explicit prefix caching, an MTP
+speculative config and no looped plugin; the arm's MTP depth must match the pod's and the `/metrics` draft positions. `/v1/models`
+must serve the pod's model path at 262144, and `/metrics` must carry the pod's served name and prefix caching. It measures
+single-stream decode tok/s and TTFT, MTP acceptance (`vllm:spec_decode_*` deltas, per draft position), 8-concurrent throughput, a
+~200K needle prompt, 5 tool calls and the fixed `compare-prompts.json` set (#4260 hardbench was not merged). A request error, a pod
+change during the run, or a missing, reset or draft-less spec-decode delta in either phase marks the arm INCOMPLETE. `compare`
+refuses INCOMPLETE arms and any identity difference other than the model path and `num_speculative_tokens` (full argv, env, image
+digest). Live traffic also moves the counters, so run when Hermes, Pi and the agents are idle.
+
+| Arm | Picker / change | GPU downtime |
+|---|---|---|
+| A | production, unchanged (`--arm A`) | none |
+| B | swap the ON line to `-mtp1207` | one Recreate: ~4 min warm (23:10 to 23:13 on 2026-12-07), up to ~20 min if the compile cache misses |
+| C | in `-mtp1207`, `num_speculative_tokens` 1 to 2 | one restart, likely a cold compile: 5-20 min |
+| D | same, 2 to 3 | same as C |
+| back | swap the ON line back to production | ~4 min warm |
+
+Each arm runs about 15-20 minutes of load on top. Total: four restarts, roughly 20-60 min without the model, plus about an hour on
+candidate weights. Every LiteLLM client fails while the pod boots; there is no fallback. Pick a quiet slot and tell Mitch first.
+
+```bash
+cd benchmarks/ai-realworld-load
+python3 tools/mtp_ab_bench.py run --arm A --out runs/mtp1207/A.json   # before any change
+# PR: picker to -mtp1207; wait for Ready
+python3 tools/mtp_ab_bench.py run --arm B --out runs/mtp1207/B.json
+# PR: num_speculative_tokens 2; wait for Ready
+python3 tools/mtp_ab_bench.py run --arm C --out runs/mtp1207/C.json
+# PR: num_speculative_tokens 3; wait for Ready
+python3 tools/mtp_ab_bench.py run --arm D --out runs/mtp1207/D.json
+python3 tools/mtp_ab_bench.py compare runs/mtp1207/{A,B,C,D}.json
+# PR: picker back to production, unless the owner approves a cutover
+```
+
+Promote only a win on single-stream and 8-concurrent throughput with equal needle, tool and quality results. Rollback is
+the picker line back to `tech2wild-qwen4-35b-a3b-w4a16`; its weights and compile cache never leave the node. Never run a
+looped arm (#4219) with MTP, or this candidate with the looped plugin.
 
 ## Looped Qwen4 (test only, off)
 
