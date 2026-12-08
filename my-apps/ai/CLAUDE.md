@@ -14,7 +14,7 @@ runtime flags, reasoning/sampling controls and rollback.
 - Sampler comes from the checkpoint: temperature 1.0, top_p 0.95, top_k 20.
 - Keep `max_tokens` at 1024 or more: reasoning shares the budget and small caps return empty content.
 - Application URL: `http://vllm-service.vllm.svc.cluster.local:8080/v1`, model `qwen4-35b-a3b`, no key. Every client in this repo calls vLLM directly.
-- Do not point an app at LiteLLM or Langfuse: `scripts/validate-llm-direct.py` rejects those URLs. Both still run with no caller in this repo.
+- Do not point an app at LiteLLM or Langfuse: `scripts/validate-llm-direct.py` rejects those URLs. LiteLLM is archived in `_archive/litellm`; Langfuse is parked at 0 replicas with its PVCs and backups kept.
 - Both LAN hostnames (`vllm.vanillax.me`, `llama.vanillax.me`) route to the vLLM
   selector Service.
 - Historical capacity and current client guidance: `docs/domains/ai-gpu/3090-llm-optimization.md`.

@@ -78,7 +78,7 @@ and the same wait-then-verify steps apply.
 
 ## What stops while vLLM is at 0
 
-Open WebUI, Perplexica, LiteLLM, Presenton, Hermes, Home Assistant and any Pi
+Open WebUI, Perplexica, Presenton, Hermes, Home Assistant and any Pi
 session on the cluster endpoint lose their local backend.
 
 ComfyUI's vision-to-image helper calls the chat backend. vLLM needs both

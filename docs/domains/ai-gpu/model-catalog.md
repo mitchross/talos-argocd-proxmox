@@ -6,8 +6,8 @@ for the local model.
 
 !!! warning "Apps no longer use the gateway"
     Every client in this repo calls vLLM directly at `http://vllm-service.vllm.svc.cluster.local:8080/v1` with model `qwen4-35b-a3b` and no key.
-    LiteLLM and Langfuse still run, but nothing in this repo calls them. The route tables and the `pi-auto`
-    sections below describe LiteLLM for a client outside this repo that still uses it.
+    LiteLLM is archived and Langfuse is parked with its data retained. The route tables and the `pi-auto`
+    sections below describe the archived gateway for historical reference.
 
 New to the stack? Read [Local AI starter kit](index.md) first.
 
@@ -201,7 +201,7 @@ helpers fail during a GPU outage instead of reaching OpenRouter.
 Each route name has its own cap of 8 requests per LiteLLM pod. vLLM shares one
 8-sequence scheduler across all of them.
 
-The source of truth is [`litellm/config.yaml`](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/ai/litellm/config.yaml).
+The source of truth is [`_archive/litellm/config.yaml`](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/ai/_archive/litellm/config.yaml).
 To see traffic live, read [AI observability](ai-observability.md).
 
 ## Wiring

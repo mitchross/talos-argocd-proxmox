@@ -25,7 +25,7 @@ langfuse:
     tag: 4.24.0
     pullPolicy: IfNotPresent
   revisionHistoryLimit: 2
-  replicas: 1
+  replicas: 0 # parked with the data stores; web and worker inherit this
   deployment:
     annotations:
       argocd.argoproj.io/sync-wave: '3'

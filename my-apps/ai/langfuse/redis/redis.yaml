@@ -6,7 +6,7 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-wave: '0'
 spec:
-  replicas: 1
+  replicas: 0 # parked: LiteLLM is retired, nothing sends traces; PVCs and backups kept
   revisionHistoryLimit: 2
   strategy:
     type: Recreate

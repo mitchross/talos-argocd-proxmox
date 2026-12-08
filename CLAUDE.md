@@ -16,7 +16,7 @@ Inkling 2 Mini and Qwen3.8-27B stay in Git as rollback components. Strata is par
 
 - API model: `qwen4-35b-a3b`. Apps call vLLM directly at `http://vllm-service.vllm.svc.cluster.local:8080/v1` with no key.
   vLLM also serves the old names (`inkling-2-mini*`, `qwen3.8-27b*`, `-local`, `-auto`) for clients not yet renamed.
-  LiteLLM and Langfuse still run, but no client in this repo calls them; `scripts/validate-llm-direct.py` rejects a gateway URL in app config.
+  LiteLLM is archived (`my-apps/ai/_archive/litellm`); Langfuse is parked at 0 replicas with data retained. `scripts/validate-llm-direct.py` rejects a gateway URL in app config.
   Both `llama.vanillax.me` and `vllm.vanillax.me` route to vLLM.
 
 Both cards use whole-card allocations (`Recreate`, time-slicing disabled),
@@ -165,7 +165,7 @@ Project procedures live in `.claude/commands/` (also listed as skills); Codex us
 | **Database AppSet** | `infrastructure/controllers/argocd/apps/appsets/database-appset.yaml` |
 | **Gateway API routing** | `infrastructure/networking/gateway/` |
 | **OTEL Operator + Collectors** | `infrastructure/controllers/opentelemetry-operator/` |
-| **Jobs with ArgoCD hooks** | `my-apps/ai/langfuse/bucket-init/job.yaml` |
+| **Jobs with ArgoCD hooks** | `my-apps/ai/comfyui/download/job.yaml` |
 | **Helm Job Kustomize patch** | `my-apps/development-infra/temporal/kustomization.yaml` |
 
 ## Additional Documentation

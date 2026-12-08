@@ -42,7 +42,7 @@ Expect the Qwen4 image and a Ready serving pod. If Git and the live Deployment d
 3. Open a PR and merge it.
 
 ArgoCD then downloads and verifies the new model, copies it to the GPU node, and restarts vLLM.
-Two active lines fail the build on purpose. A model with a different served name also needs its LiteLLM routes changed.
+Two active lines fail the build on purpose. A model with a different served name also needs every client's model name changed.
 
 | Folder in `models/` | Model | Notes |
 |---|---|---|
@@ -74,7 +74,7 @@ It was staged before the swap by the same Sync hooks that now stage Qwen4 (see [
 | Reasoning | always on | `enable_thinking` and `preserve_thinking` do nothing. |
 | Sampler | `temperature` 1.0, `top_p` 1.0, `top_k` 0, `min_p` 0 | Thinking Machines' values. No Qwen samplers. |
 | `max_tokens` | 1,024 or more | Reasoning shares the budget; at 64-160 tokens the answer came back empty. |
-| Slots | 8 | `--max-num-seqs 8`; each LiteLLM route caps at the same 8. |
+| Slots | 8 | `--max-num-seqs 8`. |
 
 Measured live on 2026-11-30: decode about 128-157 tok/s, first token 47 s at 128K and 107 s at 250K,
 needle recall correct to 250K, one and two images answered.
@@ -328,7 +328,7 @@ The looped component ships at T=1 (`VLLM_LOOPED_NUM_PASSES: "1"`). For the T=3 a
 
 **Test window.** The test pod needs both GPUs, so for the window it replaces the stock pod:
 
-- Hindsight, Pi, Home Assistant, radar-ng and every other AI call through LiteLLM fails while it boots (cold compile, tens of minutes).
+- Hindsight, Pi, Home Assistant, radar-ng and every other AI call fails while it boots (cold compile, tens of minutes).
 - There is no DeepSeek or other fallback.
 - Pick a quiet slot, about 5 a.m. Eastern, and tell Mitch first.
 

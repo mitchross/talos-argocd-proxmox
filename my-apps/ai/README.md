@@ -15,6 +15,7 @@ ComfyUI is parked while vLLM owns both cards. The API model is
 
 [Strata](strata/README.md) is parked. vLLM uses both cards with 8 sequence slots.
 Nothing falls back to the cloud: when vLLM is busy or down, requests wait or fail.
+LiteLLM is archived in `_archive/litellm`. [Langfuse](langfuse/README.md) is parked at 0 replicas with its data kept.
 
 For coding, follow the [Pi.dev setup guide](../../docs/domains/ai-gpu/pi-agent-local-dev.md).
 Pi's local defaults and launcher also need the companion dotfiles update.
