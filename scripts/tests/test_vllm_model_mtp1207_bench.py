@@ -138,6 +138,26 @@ class HappyPath(Harness):
         self.assertEqual(code, 0, out)
         self.assertIn('Verdict: OK', out)
 
+    def test_per_pod_token_mount_name_is_ignored(self):
+        records = []
+        for arm, token in (('A', 'kube-api-access-aaaaa'), ('B', 'kube-api-access-bbbbb')):
+            live = pod(arm, lambda c, t=token: c['volumeMounts'].append(
+                {'name': t, 'mountPath': m.SA_TOKEN_MOUNT, 'readOnly': True}))
+            code, record = self.run_arm(arm, live=live)
+            self.assertEqual(code, 0, record['problems'])
+            records.append(record)
+        code, out = self.compare(records)
+        self.assertEqual(code, 0, out)
+
+    def test_other_volume_mount_change_still_fails_compare(self):
+        _, a = self.run_arm('A')
+        b = copy.deepcopy(a)
+        b.update(arm='B', expected=m.ARMS['B'], served_root='/models/' + m.ARMS['B']['dir'])
+        b['identity'] = m.pod_identity(pod('B', lambda c: c['volumeMounts'].append({'name': 'x', 'mountPath': '/x'})))
+        code, out = self.compare([a, b])
+        self.assertEqual(code, 1, out)
+        self.assertIn('volume_mounts', out)
+
 
 class DepthComesFromLiveState(Harness):
     """Finding 1: no operator-asserted depth, and unknown image/flags refuse."""
