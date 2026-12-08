@@ -70,7 +70,7 @@ patches:
           - qwen4
           # MTP=1 beat MTP=3 and MTP off on 2x3090 without NVLink.
           - --speculative-config
-          - '{"method":"mtp","num_speculative_tokens":2,"index_share_for_mtp_iteration":true}'
+          - '{"method":"mtp","num_speculative_tokens":1,"index_share_for_mtp_iteration":true}'
           # Qwen4 knows xhigh/high/low/off; minimal (titles, routers) means no thinking, "none" turns it off.
           - --reasoning-effort-map
           - '{"minimal":"none","medium":"high","max":"xhigh"}'
