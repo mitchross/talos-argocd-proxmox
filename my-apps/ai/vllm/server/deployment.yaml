@@ -60,7 +60,7 @@ spec:
       containers:
         - name: vllm-server
           # Qwen3.8 rollback default; the active Qwen4 component replaces this image, args and env.
-          image: ghcr.io/mitchross/vllm-qwen38-dualfast:0.34.0-dualfast.1@sha256:124a2f701f74ac144d4f5af31a7202ff2f9a0e90deb69a6e203f04a8e7db7aee
+          image: ghcr.io/mitchross/vllm-qwen38-dualfast:0.34.0-dualfast.1@sha256:5c7a8f4996c1ea8c2c91175c904d4a1c7b70cab97767fff33d34f45edc0d5780
           imagePullPolicy: IfNotPresent
           # The image entrypoint runs `vllm serve`; the first arg is the positional model_tag.
           # Model path and quantization come from the active component in models/ (see kustomization.yaml).
