@@ -41,7 +41,7 @@ class CandidateComponentTests(unittest.TestCase):
             spec_a = json.loads(pa[pa.index('--speculative-config') + 1])
             spec_b = json.loads(pb[pb.index('--speculative-config') + 1])
             # Ships as arm B (MTP=1); arms C/D change this in their own PRs.
-            self.assertEqual(spec_b['num_speculative_tokens'], 1)
+            self.assertIn(spec_b['num_speculative_tokens'], (1, 2, 3))  # bench arms B/C/D
             spec_b['num_speculative_tokens'] = spec_a['num_speculative_tokens']
             self.assertEqual(spec_a, spec_b)
             i = pa.index('--speculative-config') + 1

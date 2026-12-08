@@ -46,6 +46,7 @@ ARMS = {
     "D": {"dir": "Qwen4-35B-A3B-W4A16-FP8PLE-ee8dacf40c7a-mtp-e45bb9529f2e", "mtp": 3},
 }
 CONTEXT = 262144
+SA_TOKEN_MOUNT = "/var/run/secrets/kubernetes.io/serviceaccount"
 SPEC = ("vllm:spec_decode_num_drafts_total", "vllm:spec_decode_num_draft_tokens_total",
         "vllm:spec_decode_num_accepted_tokens_total")
 REQUIRED = ("image_digest", "model_path", "served_model_name", "tensor_parallel_size", "max_model_len",
@@ -217,6 +218,9 @@ def comparable(ident):
     ident = copy.deepcopy(ident)
     for key in ("pod", "uid", "model_path", "mtp_depth"):
         ident.pop(key, None)
+    ident["volume_mounts"] = [dict(v, name="kube-api-access") if v.get("mountPath") == SA_TOKEN_MOUNT
+                              and re.fullmatch(r"kube-api-access-[a-z0-9]{5}", str(v.get("name"))) else v
+                              for v in ident.get("volume_mounts") or []]  # only the token's random suffix varies
     if isinstance(ident.get("speculative_config"), dict):
         ident["speculative_config"].pop("num_speculative_tokens", None)
     argv = ident.get("argv") or []
