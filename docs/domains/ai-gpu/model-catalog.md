@@ -30,8 +30,11 @@ The old names `inkling-2-mini*` and `qwen3.8-27b*` (plain, `-local` and `-auto`)
 are LiteLLM aliases. They answer from Qwen4 with the same fallback rules, so a
 client outside this repo that was not renamed keeps working.
 
-LiteLLM also has a `whisper` route for speech-to-text. It goes to the OpenVINO
-Model Server in `my-apps/ai/whisper` and is not a chat model.
+Speech-to-text is the OpenVINO Model Server in `my-apps/ai/whisper`, not a chat
+model. Clients call it directly at
+`http://whisper.whisper.svc.cluster.local:8000/v3/audio/transcriptions` with model
+`whisper-large-v3-turbo` (mp3 or wav only). LiteLLM's `whisper` route has no
+callers and goes away when LiteLLM is retired.
 
 ## Who owns the GPUs
 
