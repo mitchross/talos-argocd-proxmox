@@ -48,22 +48,32 @@ spec:
           resources:
             requests:
               cpu: 100m
-              memory: 256Mi
+              # Match the VPA's live request so the fallback (VPA webhook down) is realistic.
+              memory: 2Gi
             limits:
-              # Page cache counts here; at 2Gi the ZIM index was evicted and re-read from the NAS nonstop.
-              memory: 8Gi
+              # Working set here is mostly page cache for the ZIM library on the NAS. At 8Gi
+              # it evicted under load and re-read from the NAS; 16Gi reduces that churn. The
+              # restarts were liveness-probe driven (see probes), not OOM.
+              memory: 16Gi
           livenessProbe:
             httpGet:
               path: /
               port: http
             initialDelaySeconds: 30
             periodSeconds: 30
+            # / is a heavy catalog page; a slow (but alive) server must not be killed, because
+            # a restart flushes the warm page cache and forces more NAS re-reads.
+            timeoutSeconds: 10
+            failureThreshold: 5
           readinessProbe:
             httpGet:
               path: /
               port: http
             initialDelaySeconds: 10
             periodSeconds: 10
+            # Single replica: a brief NAS stall must not flip the pod NotReady and 503 everyone.
+            timeoutSeconds: 5
+            failureThreshold: 5
         - name: library-indexer
           image: ghcr.io/kiwix/kiwix-serve:latest@sha256:2ebf0615402bd6ad803ab39f738246cd10619b280d34621dea646112c53194bf
           command: ["sh", "/opt/library/index-library.sh"]
