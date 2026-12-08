@@ -11,13 +11,20 @@ One invocation records one arm against whatever vLLM serves right now, after pro
   python3 tools/mtp_ab_bench.py run --arm A --out runs/mtp/A.json
   python3 tools/mtp_ab_bench.py compare runs/mtp/A.json runs/mtp/B.json runs/mtp/C.json runs/mtp/D.json
 
-Identity gate (refuses to record otherwise): /v1/models root path and max_model_len 262144, plus the live pod's
---speculative-config and image digest read with a read-only `kubectl get pods`. Phases: warmup, single stream
-(decode tok/s, TTFT), MTP acceptance from vllm:spec_decode_* deltas, 8 concurrent, ~200K needle, tool call,
-fixed quality prompts (#4260 hardbench was not merged). Any request error or missing metric makes the arm INCOMPLETE.
+Identity gate (refuses to record otherwise; there is no operator override): a read-only `kubectl get pods` must show
+exactly one Ready vllm-server pod with a sha256 image digest, TP, max-model-len, max-num-seqs, explicit prefix caching,
+an MTP speculative config and no looped plugin. The MTP depth is the pod's, cross-checked against the per-position
+spec-decode series in /metrics. /v1/models must serve the pod's model path at the pod's max-model-len, /metrics must
+carry the pod's served name and prefix-caching setting, and the pod must be unchanged after the run.
+Phases: warmup, single stream (decode tok/s, TTFT), MTP acceptance from vllm:spec_decode_* deltas, 8 concurrent,
+~200K needle, tool call, fixed quality prompts. A request error, or a missing, reset or draft-less spec-decode delta in
+either measured phase, makes the arm INCOMPLETE. `compare` refuses arms whose identities differ in anything but the
+model path and num_speculative_tokens.
 """
 import argparse
+import copy
 import json
+import math
 import re
 import statistics
 import subprocess
@@ -41,6 +48,8 @@ ARMS = {
 CONTEXT = 262144
 SPEC = ("vllm:spec_decode_num_drafts_total", "vllm:spec_decode_num_draft_tokens_total",
         "vllm:spec_decode_num_accepted_tokens_total")
+REQUIRED = ("image_digest", "model_path", "served_model_name", "tensor_parallel_size", "max_model_len",
+            "max_num_seqs", "prefix_caching", "speculative_config", "mtp_depth")
 QUALITY = Path(__file__).resolve().parent.parent / "workloads" / "compare-prompts.json"
 TOOL = {"type": "function", "function": {
     "name": "get_weather", "description": "Get current weather for a city",
@@ -52,19 +61,31 @@ def get(url, timeout=30):
         return r.read().decode()
 
 
-def metrics(root):
-    text = get(root + "/metrics")
+def parse_metrics(text):
     out = {}
     for name in SPEC:
         vals = [float(m) for m in re.findall(rf"^{re.escape(name)}{{[^}}]*}} (\S+)$", text, re.M)]
         out[name] = sum(vals) if vals else None
-    pos = re.findall(r'^vllm:spec_decode_num_accepted_tokens_per_pos_total{[^}]*position="(\d+)"[^}]*} (\S+)$', text, re.M)
-    out["per_pos"] = {p: float(v) for p, v in pos}
+    out["per_pos"] = {}
+    for p, v in re.findall(r'^vllm:spec_decode_num_accepted_tokens_per_pos_total{[^}]*position="(\d+)"[^}]*} (\S+)$',
+                           text, re.M):
+        out["per_pos"][p] = out["per_pos"].get(p, 0.0) + float(v)
+    out["model_names"] = sorted(set(re.findall(rf'^{re.escape(SPEC[0])}{{[^}}]*model_name="([^"]*)"', text, re.M)))
+    caching = re.findall(r'^vllm:cache_config_info{[^}]*enable_prefix_caching="([^"]*)"', text, re.M)
+    out["prefix_caching"] = {"True": True, "False": False}.get(caching[0]) if len(set(caching)) == 1 else None
     return out
 
 
+def metrics(root):
+    """None when /metrics cannot be read, so the phase records as missing instead of crashing or passing."""
+    try:
+        return parse_metrics(get(root + "/metrics"))
+    except Exception:  # noqa: BLE001 - any fetch/parse failure is a missing sample
+        return None
+
+
 def acceptance(before, after):
-    if any(before[n] is None or after[n] is None for n in SPEC):
+    if before is None or after is None or any(before[n] is None or after[n] is None for n in SPEC):
         return None
     drafts = after[SPEC[0]] - before[SPEC[0]]
     draft_tokens = after[SPEC[1]] - before[SPEC[1]]
@@ -77,24 +98,133 @@ def acceptance(before, after):
             "acceptance_by_position": per_pos}
 
 
+def spec_problems(phase, sd, depth):
+    """Everything that makes a spec-decode delta unusable as an acceptance measurement."""
+    if sd is None:
+        return [f"{phase}: spec-decode metrics missing"]
+    counts = [sd.get(k) for k in ("drafts", "draft_tokens", "accepted")]
+    if any(not isinstance(v, (int, float)) or not math.isfinite(v) for v in counts):
+        return [f"{phase}: non-finite spec-decode counters {counts}"]
+    drafts, draft_tokens, accepted = counts
+    if min(counts) < 0:
+        return [f"{phase}: spec-decode counters went backwards (server restart?) {counts}"]
+    if drafts <= 0 or draft_tokens <= 0:
+        return [f"{phase}: no drafts proposed ({drafts} drafts, {draft_tokens} draft tokens)"]
+    problems = []
+    if accepted > draft_tokens:
+        problems.append(f"{phase}: {accepted} accepted > {draft_tokens} draft tokens")
+    for key in ("acceptance_rate", "mean_accepted_per_draft"):
+        v = sd.get(key)
+        if not isinstance(v, (int, float)) or not math.isfinite(v):
+            problems.append(f"{phase}: {key} is {v}")
+    positions = sd.get("acceptance_by_position") or {}
+    if sorted(positions, key=int) != [str(i) for i in range(depth)]:
+        problems.append(f"{phase}: acceptance positions {sorted(positions)} do not match MTP depth {depth}")
+    elif any(not isinstance(v, (int, float)) or not math.isfinite(v) or v < 0 for v in positions.values()):
+        problems.append(f"{phase}: invalid per-position acceptance {positions}")
+    return problems
+
+
+def flag(args, name):
+    return args[args.index(name) + 1] if name in args and args.index(name) + 1 < len(args) else None
+
+
+def as_int(value):
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def pod_identity(pod):
+    """Identity of one vllm-server pod from its spec and status. Unknown fields stay None and fail the gate."""
+    container = next((c for c in pod["spec"].get("containers", []) if c["name"] == "vllm-server"), {})
+    status = next((s for s in pod.get("status", {}).get("containerStatuses", []) if s["name"] == "vllm-server"), {})
+    args = list(container.get("args", []))
+    digest = re.search(r"sha256:[0-9a-f]{64}", status.get("imageID") or "")
+    try:
+        spec = json.loads(flag(args, "--speculative-config") or "null")
+    except json.JSONDecodeError:
+        spec = None
+    depth = spec.get("num_speculative_tokens") if isinstance(spec, dict) and spec.get("method") == "mtp" else None
+    served = args[args.index("--served-model-name") + 1] if flag(args, "--served-model-name") else None
+    return {
+        "pod": pod["metadata"]["name"], "uid": pod["metadata"].get("uid"),
+        "image": container.get("image"), "image_digest": digest.group(0) if digest else None,
+        "model_path": args[0] if args and args[0].startswith("/models/") else None, "served_model_name": served,
+        "tensor_parallel_size": as_int(flag(args, "--tensor-parallel-size")),
+        "max_model_len": as_int(flag(args, "--max-model-len")), "max_num_seqs": as_int(flag(args, "--max-num-seqs")),
+        "prefix_caching": True if "--enable-prefix-caching" in args and "--no-enable-prefix-caching" not in args
+        else None,
+        "speculative_config": spec, "mtp_depth": depth if isinstance(depth, int) and depth >= 1 else None,
+        "argv": args, "env": container.get("env", []), "volume_mounts": container.get("volumeMounts", []),
+        "init_containers": [c.get("name") for c in pod["spec"].get("initContainers", [])],
+    }
+
+
+def identity_problems(ident):
+    problems = [f"pod {k} unknown" for k in REQUIRED if ident.get(k) is None]
+    if "looped" in json.dumps([ident.get("env"), ident.get("volume_mounts"), ident.get("init_containers")]).lower() \
+            or any(e.get("name") == "VLLM_PLUGINS" for e in ident.get("env") or []):
+        problems.append("pod runs a looped/plugin build; never benchmark MTP with it")
+    return problems
+
+
 def live_pod():
-    """Read-only: the one Ready, non-terminating vllm-server pod's image digest and speculative config."""
-    raw = subprocess.run(["kubectl", "-n", "vllm", "get", "pods", "-l", "app=vllm-server", "-o", "json"],
-                         capture_output=True, text=True, timeout=30, check=True).stdout
+    """Read-only: the identity of the one Ready, non-terminating vllm-server pod. Refuses instead of guessing."""
+    try:
+        raw = subprocess.run(["kubectl", "-n", "vllm", "get", "pods", "-l", "app=vllm-server", "-o", "json"],
+                             capture_output=True, text=True, timeout=30, check=True).stdout
+    except (OSError, subprocess.SubprocessError) as e:
+        raise SystemExit(f"Refusing to record: cannot read the live vllm-server pod ({e}); the MTP depth, image and "
+                         "flags come only from live state")
     pods = [p for p in json.loads(raw)["items"] if not p["metadata"].get("deletionTimestamp")
             and any(c["type"] == "Ready" and c["status"] == "True" for c in p["status"].get("conditions", []))]
     if len(pods) != 1:
-        raise SystemExit(f"Expected exactly one Ready vllm-server pod, found {len(pods)}; wait for the rollout")
-    pod = pods[0]
-    container = next(c for c in pod["spec"]["containers"] if c["name"] == "vllm-server")
-    args = container.get("args", [])
-    spec = json.loads(args[args.index("--speculative-config") + 1]) if "--speculative-config" in args else None
-    status = next(s for s in pod["status"]["containerStatuses"] if s["name"] == "vllm-server")
-    flags = {f: args[args.index(f) + 1] for f in ("--max-model-len", "--max-num-seqs", "--kv-cache-dtype",
-                                                  "--gpu-memory-utilization") if f in args}
-    flags["--enable-prefix-caching"] = "--enable-prefix-caching" in args
-    return {"pod": pod["metadata"]["name"], "image_id": status["imageID"], "model_path": args[0],
-            "speculative_config": spec, "flags": flags}
+        raise SystemExit(f"Refusing to record: expected exactly one Ready vllm-server pod, found {len(pods)}")
+    return pod_identity(pods[0])
+
+
+def gate(arm_name, ident, models, snapshot):
+    """Problems binding the arm, the inspected pod and the queried server together; empty means record."""
+    arm = ARMS[arm_name]
+    problems = identity_problems(ident)
+    model = (models or [{}])[0]
+    root, length = model.get("root"), model.get("max_model_len")
+    if root != ident.get("model_path"):
+        problems.append(f"served root {root} contradicts the pod's model path {ident.get('model_path')}")
+    if root != "/models/" + arm["dir"]:
+        problems.append(f"served root {root} is not arm {arm_name}'s /models/{arm['dir']}")
+    if length != CONTEXT or ident.get("max_model_len") != CONTEXT:
+        problems.append(f"max_model_len served {length}, pod {ident.get('max_model_len')}, expected {CONTEXT}")
+    if ident.get("mtp_depth") != arm["mtp"]:
+        problems.append(f"live MTP depth {ident.get('mtp_depth')} is not arm {arm_name}'s {arm['mtp']}")
+    if snapshot is None:
+        problems.append("/metrics unreadable")
+        return problems
+    depth = ident.get("mtp_depth") or 0
+    if sorted(snapshot["per_pos"], key=int) != [str(i) for i in range(depth)]:
+        problems.append(f"/metrics draft positions {sorted(snapshot['per_pos'])} contradict pod MTP depth {depth}")
+    if snapshot["model_names"] != [ident.get("served_model_name")]:
+        problems.append(f"/metrics model {snapshot['model_names']} is not the pod's {ident.get('served_model_name')}")
+    if snapshot["prefix_caching"] is not True:
+        problems.append(f"/metrics prefix caching is {snapshot['prefix_caching']}, pod says enabled")
+    return problems
+
+
+def comparable(ident):
+    """The identity with only the intentional A/B/C/D differences (model path, MTP depth) and pod name removed."""
+    ident = copy.deepcopy(ident)
+    for key in ("pod", "uid", "model_path", "mtp_depth"):
+        ident.pop(key, None)
+    if isinstance(ident.get("speculative_config"), dict):
+        ident["speculative_config"].pop("num_speculative_tokens", None)
+    argv = ident.get("argv") or []
+    if argv:
+        argv[0] = "<model>"
+    if "--speculative-config" in argv and argv.index("--speculative-config") + 1 < len(argv):
+        argv[argv.index("--speculative-config") + 1] = json.dumps(ident.get("speculative_config"), sort_keys=True)
+    return ident
 
 
 def single(args, n):
@@ -113,22 +243,16 @@ def med(rows, key):
 
 def run(args):
     arm = ARMS[args.arm]
+    server = args.base_url.rsplit("/v1", 1)[0]
+    ident = live_pod()
     models = json.loads(get(args.base_url + "/models"))["data"]
-    root, length = models[0].get("root"), models[0].get("max_model_len")
-    pod = live_pod() if not args.no_kubectl else {"speculative_config": {"num_speculative_tokens": args.expect_mtp}}
-    problems = []
-    if root != "/models/" + arm["dir"]:
-        problems.append(f"served root {root} is not arm {args.arm}'s /models/{arm['dir']}")
-    if length != CONTEXT:
-        problems.append(f"max_model_len {length} != {CONTEXT}")
-    if (pod["speculative_config"] or {}).get("num_speculative_tokens") != arm["mtp"]:
-        problems.append(f"live MTP depth {pod['speculative_config']} != {arm['mtp']}")
+    problems = gate(args.arm, ident, models, metrics(server))
     if problems:
         raise SystemExit("Refusing to record: " + "; ".join(problems))
 
-    server = args.base_url.rsplit("/v1", 1)[0]
-    result = {"arm": args.arm, "expected": arm, "served_root": root, "max_model_len": length, "pod": pod,
-              "started": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "errors": []}
+    result = {"arm": args.arm, "expected": arm, "served_root": models[0]["root"],
+              "max_model_len": models[0]["max_model_len"], "identity": ident,
+              "started": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "errors": [], "problems": []}
     single(args, 2)  # warmup: CUDA graphs, prefix cache paths; not recorded
 
     before = metrics(server)
@@ -183,36 +307,68 @@ def run(args):
     for part in rows + [x for rd in rounds for x in rd["requests"]] + tool_runs + quality + [result["long_context"]]:
         if part.get("error"):
             result["errors"].append(part["error"])
-    missing = result["single_stream"]["spec_decode"] is None
-    result["status"] = "INCOMPLETE" if result["errors"] or missing or not result["long_context"]["needle_found"] else "OK"
+    for phase in ("single_stream", "concurrent_8"):
+        result["problems"] += spec_problems(phase, result[phase]["spec_decode"], ident["mtp_depth"])
+    if not result["long_context"]["needle_found"]:
+        result["problems"].append("200K needle not found")
+    try:
+        after = live_pod()
+    except SystemExit as e:
+        after = {"pod": f"unreadable: {e}"}
+    if comparable(after) != comparable(ident) or after.get("uid") != ident.get("uid"):
+        result["problems"].append(f"vllm-server pod changed during the run ({ident['pod']} -> {after.get('pod')})")
+    result["status"] = "INCOMPLETE" if result["errors"] or result["problems"] else "OK"
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     Path(args.out).write_text(json.dumps(result, indent=2) + "\n")
-    print(json.dumps({k: result[k] for k in ("arm", "status", "errors")}
+    print(json.dumps({k: result[k] for k in ("arm", "status", "errors", "problems")}
                      | {"single": {k: v for k, v in result["single_stream"].items() if k != "runs"},
-                        "c8_tps": result["concurrent_8"]["aggregate_tps_median"],
+                        "c8": {k: v for k, v in result["concurrent_8"].items() if k != "rounds"},
                         "long": result["long_context"], "tool": f"{tool_ok}/{args.tool_repeats}"}, indent=2))
     return 0 if result["status"] == "OK" else 1
 
 
+def compare_problems(arms):
+    problems = []
+    for a in arms:
+        ident, name = a.get("identity") or {}, a.get("arm")
+        if a.get("status") != "OK":
+            problems.append(f"arm {name} is {a.get('status')}")
+        problems += [f"arm {name}: {p}" for p in identity_problems(ident)]
+        expected = ARMS.get(name)
+        if expected is None or ident.get("model_path") != "/models/" + expected["dir"] \
+                or ident.get("mtp_depth") != expected["mtp"] or a.get("served_root") != ident.get("model_path"):
+            problems.append(f"arm {name}: recorded model {ident.get('model_path')} / MTP {ident.get('mtp_depth')} "
+                            f"is not the arm's")
+        for phase in ("single_stream", "concurrent_8"):
+            problems += [f"arm {name}: {p}" for p in
+                         spec_problems(phase, (a.get(phase) or {}).get("spec_decode"), ident.get("mtp_depth") or 0)]
+    keys = {json.dumps(comparable(a.get("identity") or {}), sort_keys=True) for a in arms}
+    if len(keys) != 1:
+        base = comparable(arms[0].get("identity") or {})
+        for a in arms[1:]:
+            other = comparable(a.get("identity") or {})
+            diff = sorted(k for k in base.keys() | other.keys() if base.get(k) != other.get(k))
+            if diff:
+                problems.append(f"arm {a.get('arm')} differs from arm {arms[0].get('arm')} in {', '.join(diff)}")
+    return problems
+
+
 def compare(paths):
     arms = [json.loads(Path(p).read_text()) for p in paths]
-    images = {a["pod"].get("image_id") for a in arms}
-    flags = {json.dumps(a["pod"].get("flags"), sort_keys=True) for a in arms}
-    verdict = "OK"
-    if len(images) != 1 or len(flags) != 1:
-        verdict = "INCOMPLETE: arms ran on different images or flags"
-    if any(a["status"] != "OK" for a in arms):
-        verdict = "INCOMPLETE: an arm has errors"
-    print(f"| Arm | MTP | 1-stream tok/s | TTFT s | Accept | Mean accepted | 8-conc tok/s | 200K TTFT s | needle | tools |")
-    print("|---|---:|---:|---:|---:|---:|---:|---:|---|---|")
+    problems = compare_problems(arms)
+    print("| Arm | MTP | 1-stream tok/s | TTFT s | Accept | Mean accepted | 8-conc tok/s | 8-conc accept | 200K TTFT s | needle | tools |")
+    print("|---|---:|---:|---:|---:|---:|---:|---:|---:|---|---|")
     for a in arms:
-        s, sd = a["single_stream"], a["single_stream"]["spec_decode"] or {}
-        print(f"| {a['arm']} | {a['expected']['mtp']} | {s['decode_tps_median']} | {s['ttft_s_median']} | "
-              f"{sd.get('acceptance_rate')} | {sd.get('mean_accepted_per_draft')} | "
-              f"{a['concurrent_8']['aggregate_tps_median']} | {a['long_context']['ttft_s']} | "
-              f"{a['long_context']['needle_found']} | {a['tool_call']['correct']}/{a['tool_call']['total']} |")
-    print(f"\nVerdict: {verdict}")
-    return 0 if verdict == "OK" else 1
+        s = a.get("single_stream") or {}
+        sd = s.get("spec_decode") or {}
+        c = a.get("concurrent_8") or {}
+        lc, tc = a.get("long_context") or {}, a.get("tool_call") or {}
+        print(f"| {a.get('arm')} | {(a.get('identity') or {}).get('mtp_depth')} | {s.get('decode_tps_median')} | "
+              f"{s.get('ttft_s_median')} | {sd.get('acceptance_rate')} | {sd.get('mean_accepted_per_draft')} | "
+              f"{c.get('aggregate_tps_median')} | {(c.get('spec_decode') or {}).get('acceptance_rate')} | "
+              f"{lc.get('ttft_s')} | {lc.get('needle_found')} | {tc.get('correct')}/{tc.get('total')} |")
+    print("\nVerdict: " + ("OK" if not problems else "INCOMPLETE\n- " + "\n- ".join(problems)))
+    return 0 if not problems else 1
 
 
 def main():
@@ -221,7 +377,7 @@ def main():
     r = sub.add_parser("run")
     r.add_argument("--arm", required=True, choices=sorted(ARMS))
     r.add_argument("--base-url", default="http://vllm-service.vllm.svc.cluster.local:8080/v1",
-                   help="vLLM directly, not LiteLLM: /metrics must be the same server")
+                   help="vLLM directly, not a gateway: /metrics must be the same server as the inspected pod")
     r.add_argument("--model", default="qwen4-35b-a3b")
     r.add_argument("--api-key", default="benchmark")
     r.add_argument("--repeats", type=int, default=5)
@@ -229,8 +385,6 @@ def main():
     r.add_argument("--long-tokens", type=int, default=200000)
     r.add_argument("--tool-repeats", type=int, default=5)
     r.add_argument("--timeout", type=int, default=1800)
-    r.add_argument("--no-kubectl", action="store_true", help="only when kubectl cannot reach the API")
-    r.add_argument("--expect-mtp", type=int, help="with --no-kubectl: the MTP depth you deployed")
     r.add_argument("--out", required=True)
     c = sub.add_parser("compare")
     c.add_argument("results", nargs="+")

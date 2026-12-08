@@ -252,11 +252,15 @@ node (`/var/mnt/ai-model-cache/vllm/<directory>`, 158 GB free on 2026-12-08) bef
 ### Benchmark (owner-approved window only)
 
 `benchmarks/ai-realworld-load/tools/mtp_ab_bench.py` records one arm per run against `vllm-service` directly (not LiteLLM, so
-`/metrics` is the same server). It refuses to record unless `/v1/models` reports the arm's model path and 262144, and a read-only
-`kubectl get pods` shows exactly one Ready pod with the arm's MTP depth. It measures single-stream decode tok/s and TTFT, MTP
-acceptance (`vllm:spec_decode_*` deltas, per draft position), 8-concurrent throughput, a ~200K needle prompt, 5 tool calls and the
-fixed `compare-prompts.json` set (#4260 hardbench was not merged). Any error marks the arm INCOMPLETE; `compare` refuses arms on
-different images or flags. Live traffic also moves the counters, so run when Hermes, Pi and the agents are idle.
+`/metrics` is the same server). Identity comes only from live state; there is no operator override. A read-only `kubectl get pods`
+must show exactly one Ready pod with a sha256 image digest, TP, max-model-len, max-num-seqs, explicit prefix caching, an MTP
+speculative config and no looped plugin; the arm's MTP depth must match the pod's and the `/metrics` draft positions. `/v1/models`
+must serve the pod's model path at 262144, and `/metrics` must carry the pod's served name and prefix caching. It measures
+single-stream decode tok/s and TTFT, MTP acceptance (`vllm:spec_decode_*` deltas, per draft position), 8-concurrent throughput, a
+~200K needle prompt, 5 tool calls and the fixed `compare-prompts.json` set (#4260 hardbench was not merged). A request error, a pod
+change during the run, or a missing, reset or draft-less spec-decode delta in either phase marks the arm INCOMPLETE. `compare`
+refuses INCOMPLETE arms and any identity difference other than the model path and `num_speculative_tokens` (full argv, env, image
+digest). Live traffic also moves the counters, so run when Hermes, Pi and the agents are idle.
 
 | Arm | Picker / change | GPU downtime |
 |---|---|---|
