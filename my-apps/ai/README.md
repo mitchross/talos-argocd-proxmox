@@ -11,10 +11,10 @@ or high through `chat_template_kwargs.reasoning_effort`; reasoning and answer sh
 canonical runtime, source references and acceptance checks.
 
 ComfyUI is parked while vLLM owns both cards. The API model is
-`qwen4-35b-a3b`; vLLM also serves the `inkling-2-mini*` and `qwen3.8-27b*` names as aliases.
+`qwen4-35b-a3b`; vLLM also answers to the old `inkling-2-mini*` and `qwen3.8-27b*` names.
 
 [Strata](strata/README.md) is parked. vLLM uses both cards with 8 sequence slots.
-There is no cloud fallback: when vLLM is busy or down, requests wait or fail.
+Nothing falls back to the cloud: when vLLM is busy or down, requests wait or fail.
 LiteLLM is archived in `_archive/litellm`. [Langfuse](langfuse/README.md) is parked at 0 replicas with its data kept.
 
 For coding, follow the [Pi.dev setup guide](../../docs/domains/ai-gpu/pi-agent-local-dev.md).
@@ -25,8 +25,8 @@ separates historical memory measurements from current operating guidance.
 
 ### Using with OpenClaw / other tools
 
-Clients call vLLM's OpenAI-compatible API directly. vLLM has no auth (LAN only), so
-any non-empty key works:
+Applications call vLLM's OpenAI-compatible API directly at
+`/v1/chat/completions`. vLLM needs no key. On a LAN workstation:
 
 ```bash
 export OPENAI_BASE_URL="https://vllm.vanillax.me/v1"
@@ -34,7 +34,7 @@ export OPENAI_API_KEY="no-key"
 ```
 
 Select `qwen4-35b-a3b`. See the
-[model catalog](../../docs/domains/ai-gpu/model-catalog.md) for route boundaries.
+[model catalog](../../docs/domains/ai-gpu/model-catalog.md) for client wiring.
 
 ## Image generation (ComfyUI)
 

@@ -13,17 +13,16 @@ runtime flags, reasoning/sampling controls and rollback.
   vLLM maps top-level `reasoning_effort`: `minimal` to no thinking, `medium` to `high`, `max` to `xhigh`. The server default is high.
 - Sampler comes from the checkpoint: temperature 1.0, top_p 0.95, top_k 20.
 - Keep `max_tokens` at 1024 or more: reasoning shares the budget and small caps return empty content.
-- Every client calls the direct vLLM service below with model `qwen4-35b-a3b` and no key.
-  LiteLLM is archived in `_archive/litellm`; Langfuse is parked at 0 replicas with its PVCs and backups kept.
-- Direct vLLM URL: `http://vllm-service.vllm.svc.cluster.local:8080/v1`.
+- Application URL: `http://vllm-service.vllm.svc.cluster.local:8080/v1`, model `qwen4-35b-a3b`, no key. Every client in this repo calls vLLM directly.
+- Do not point an app at LiteLLM or Langfuse: `scripts/validate-llm-direct.py` rejects those URLs. LiteLLM is archived in `_archive/litellm`; Langfuse is parked at 0 replicas with its PVCs and backups kept.
 - Both LAN hostnames (`vllm.vanillax.me`, `llama.vanillax.me`) route to the vLLM
   selector Service.
 - Historical capacity and current client guidance: `docs/domains/ai-gpu/3090-llm-optimization.md`.
   A configured ceiling is not proof of concurrent near-ceiling vision capacity.
 - Strata is parked (`replicas: 0`); vLLM serves Qwen4 with `max-num-seqs=8`.
-- No cloud fallback. Every client shares vLLM's 8 slots and fails while the GPU node is down.
-  Clients in this repo ask for `qwen4-35b-a3b`. vLLM keeps the `-local`, `-auto`, `inkling-2-mini*` and `qwen3.8-27b*`
-  names as served aliases for clients outside this repo.
+- Nothing falls back to the cloud. Hermes helpers, Hindsight, Pi and the apps share vLLM's 8 slots and fail while the GPU node is down.
+  vLLM caps output at 16,384 tokens for every request (`--override-generation-config`); a request that asks for more still gets 16,384.
+  vLLM serves `qwen4-35b-a3b` plus the old names (`-local`, `-auto`, `inkling-2-mini*`, `qwen3.8-27b*`), so a client that was not renamed keeps working.
 
 Pi's direct-local settings and launcher are managed in `mitchross/dotfiles`;
 keep their explicit high preference unchanged unless requested. Explicit client efforts still win.
