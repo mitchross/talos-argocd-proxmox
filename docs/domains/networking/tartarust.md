@@ -6,13 +6,13 @@ This page explains how TartaRUST filters public `redlib` traffic, how operators 
 
 ## Request path and blast radius
 
-TartaRUST sits behind `redlib`'s Anubis pod on port `8080`. Anubis sends each request to the gate (`tartarust-gate`), and the gate sends it to a `tartarust` pod. The `tartarust` pod reads `CF-Connecting-IP`, `CF-IPCity`, `CF-IPCountry`, `Accept-Language`, `User-Agent`, the Anubis cookie hash, and an optional HMAC-signed sticky cookie. It evaluates rules in memory using `ArcSwap` and proxies matching visitors to a configured pit (`redlib-sfw` or future honeypots) or returns a local ban response.
+TartaRUST sits behind `redlib`'s Anubis pod on port `8080`. Anubis sends each request to the gate (`tartarust-gate`), and the gate sends it to a `tartarust` pod. The `tartarust` pod reads `CF-Connecting-IP`, `CF-IPCity`, `CF-IPCountry`, `Accept-Language`, `User-Agent`, the Anubis cookie hash, and an optional HMAC-signed sticky cookie. It evaluates rules in memory using `ArcSwap` and proxies matching visitors to a configured pit (`redlib-sfw` or the `redlib-decoy` decoy) or returns a local ban response.
 
 Only `redlib` routes through TartaRUST. The Nginx `analytics-injector` stays unchanged in front of `gateway-external`, and all other public apps continue to route straight from `gateway-external` to their pods.
 
 ## Public visitors get SFW
 
-`hosts.yaml` sets `default` to `redlib-sfw`, so every public visitor gets the SFW redlib. Normal `redlib` has no public route.
+`hosts.yaml` sets `default` to `redlib-sfw`, so a public visitor gets the SFW redlib unless a rule sends that visitor to the decoy or bans them. Normal `redlib` has no public route.
 
 LAN and Tailscale clients reach normal `redlib` through the `redlib-internal` route on `gateway-internal-technitium` (`my-apps/media/redlib/httproute.yaml`). Technitium answers `redlib.vanillax.me` with the internal gateway for those clients, pods included. That path skips Cloudflare, the Umami injector, Anubis and TartaRUST.
 
@@ -20,7 +20,30 @@ Technitium overrides only the `A` record. A client with IPv6 internet access, fo
 
 The `fail_safe` pit, which `hosts.yaml` sets to `sfw` (`redlib-sfw`), keeps the result the same when no rule is active or no `tartarust` pod answers. Needs TartaRUST `v0.1.10` or later.
 
-A `route:sfw` rule now gives the same pages as no rule. Use `ban` to block a visitor.
+A `route:sfw` rule now gives the same pages as no rule. Use `ban` to block a visitor, or `route:decoy` to send the visitor to the decoy pit.
+
+### The decoy pit
+
+`hosts.yaml` maps the `decoy` pit to `redlib-decoy` (`my-apps/media/redlib/decoy`). A `route:decoy` rule sends a visitor there. No rule uses the pit until an operator adds one in the console.
+
+- `redlib-decoy` runs the redlib image with `REDLIB_DECOY=on`. It looks like `redlib-sfw` but serves mock PG text posts from a corpus inside the image. Needs redlib `2.3.19` or later.
+- It makes no request to Reddit. The `redlib-decoy-deny-egress` policy also denies all egress from its pods.
+- Only the communities in the corpus exist. Other community names look banned, private or missing. Media paths return `404`.
+- Every response has `X-Robots-Tag: noindex, nofollow`.
+- When no `redlib-decoy` pod accepts a connection, TartaRUST returns `502` to the pitted visitor. A timeout returns `504`. It does not fall back to `redlib-sfw`.
+- Add a `route:decoy` rule only after both `tartarust` pods run the new `hosts.yaml` and `redlib-decoy` has ready pods.
+
+Check the decoy backend. The port-forward skips TartaRUST, so it does not test the pit route:
+
+```bash
+kubectl -n redlib get pods -l app.kubernetes.io/name=redlib-decoy
+kubectl -n redlib port-forward svc/redlib-decoy 18080:8080
+# Expected: 200 and mock posts. r/pics is not in the corpus, so it returns 404.
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:18080/r/popular
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:18080/r/pics
+```
+
+To test the pit route, add a `route:decoy` rule for your own visitor ID in the console, then open `redlib.vanillax.me` on the public path. Remove the rule after the test.
 
 | Condition | Who decides | Result |
 |---|---|---|
