@@ -11,11 +11,10 @@ or high through `chat_template_kwargs.reasoning_effort`; reasoning and answer sh
 canonical runtime, source references and acceptance checks.
 
 ComfyUI is parked while vLLM owns both cards. The API model is
-`qwen4-35b-a3b`; the `inkling-2-mini*` and `qwen3.8-27b*` names are LiteLLM aliases to it.
+`qwen4-35b-a3b`; vLLM also answers to the old `inkling-2-mini*` and `qwen3.8-27b*` names.
 
 [Strata](strata/README.md) is parked. vLLM uses both cards with 8 sequence slots.
-No LiteLLM route falls back to the cloud: when vLLM is busy or down, requests wait or fail.
-`deepseek-flash` stays defined but unused.
+Nothing falls back to the cloud: when vLLM is busy or down, requests wait or fail.
 
 For coding, follow the [Pi.dev setup guide](../../docs/domains/ai-gpu/pi-agent-local-dev.md).
 Pi's local defaults and launcher also need the companion dotfiles update.
@@ -25,18 +24,16 @@ separates historical memory measurements from current operating guidance.
 
 ### Using with OpenClaw / other tools
 
-Applications use the authenticated LiteLLM gateway's OpenAI-compatible API at
-`/v1/chat/completions`. On a workstation with `LITELLM_API_KEY` provisioned
-outside Git:
+Applications call vLLM's OpenAI-compatible API directly at
+`/v1/chat/completions`. vLLM needs no key. On a LAN workstation:
 
 ```bash
-export OPENAI_BASE_URL="https://litellm.vanillax.me/v1"
-export OPENAI_API_KEY="${LITELLM_API_KEY:?Set the gateway key outside Git first}"
+export OPENAI_BASE_URL="https://vllm.vanillax.me/v1"
+export OPENAI_API_KEY="no-key"
 ```
 
-Select `qwen4-35b-a3b-local` for local-only requests. Direct vLLM endpoints are for
-diagnostics and bypass gateway telemetry. See the
-[model catalog](../../docs/domains/ai-gpu/model-catalog.md) for route boundaries.
+Select `qwen4-35b-a3b`. See the
+[model catalog](../../docs/domains/ai-gpu/model-catalog.md) for client wiring.
 
 ## Image generation (ComfyUI)
 
