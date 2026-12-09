@@ -47,7 +47,7 @@ The map is about 40 lines. An agent reads it only when a job crosses repos, so a
 | Agent | Where it runs | How it loads `home` rules and shared skills |
 |---|---|---|
 | Claude Code, Codex, Antigravity (`agy`), Pi | Mac & CachyOS | [chezmoi](https://www.chezmoi.io/) clones `home` to `~/programming/home` (`.chezmoiexternal.toml`) and `run_after_link-home-skills.sh` symlinks every skill in `~/programming/home/.agents/skills/*` into `~/.agents/skills/` and `~/.claude/skills/`, so every tool sees them regardless of which repo you open. |
-| Local Hermes (peer spokes) | Mac & CachyOS | `dot_hermes/modify_config.yaml` adds `~/programming/home/.agents/skills` to `skills.external_dirs`. |
+| Local Hermes (peer spokes) | Mac & CachyOS | `private_dot_hermes/modify_config.yaml` adds `~/programming/home/.agents/skills` to `skills.external_dirs`. |
 | K8s Hermes | Pod in this cluster | `SOUL.md` points at `/opt/data/workspace/home`, `config/config.yaml` loads `/opt/data/workspace/home/.agents/skills` via `skills.external_dirs`, `seed.sh` clones/pulls on start, and `cron/home-pull.py` fast-forwards hourly. |
 | Claude Code, Codex, Antigravity (`agy`) | Inside the K8s Hermes pod | `config/agent-rules.md` gives the global rules; `seed.sh` and `cron/home-pull.py` symlink `/opt/data/workspace/home/.agents/skills` into `/opt/data/home/.agents/skills` and `/opt/data/.claude/skills/`. |
 
