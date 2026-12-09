@@ -227,13 +227,13 @@ Expect `"gateway_state": "running"` and a kopiur `Snapshot` that reached `Succee
 Run these in the Hermes dashboard terminal:
 
 ```bash
-hermes peer list
+/opt/hermes/bin/hermes peer list
 curl -s -o /dev/null -w '%{http_code}\n' http://192.168.10.186:8642/health
 curl -s -o /dev/null -w '%{http_code}\n' http://192.168.100.100:8642/health
 python3 /opt/data/scripts/home-pull.py
 ```
 
-Expect `mac` and `cachy` with `[key set]`, `200` from each peer, and `home-pull: ok (linked=37, ...)`.
+Expect `mac` and `cachy` with `[key set]`, `200` from each peer, and `home-pull: ok`. The `linked` count only counts new or repaired links, so a repeat run prints `linked=0`. `ls /opt/data/workspace/home/.agents/skills | wc -l` shows the total (37 today).
 To set up a peer, follow the Hermes peer spokes section of the `dotfiles` README.
 
 ## Change Hermes
