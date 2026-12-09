@@ -104,7 +104,7 @@ spec:
             summary: radar-ng worker memory above 85 percent of its limit
             description: Nowcast, HRRR and air-quality renders are overlapping; an OOM kill is likely without a slot or limit change.
         - alert: RadarNgWorkerRestarting
-          expr: increase(kube_pod_container_status_restarts_total{namespace="radar-ng", container="worker"}[1h]) > 1
+          expr: increase(kube_pod_container_status_restarts_total{namespace="radar-ng", container="worker"}[1h]) > 1.5
           for: 0m
           labels:
             severity: warning
