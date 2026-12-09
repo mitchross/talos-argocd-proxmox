@@ -1,0 +1,94 @@
+# Disk benchmark: every disk, one method — December 8
+
+**Status:** measured 2026-12-09 00:51 to 02:03 UTC (December 8, local time). Raw data:
+[`results.jsonl`](../assets/disk-bench/2026-12-08/results.jsonl), medians in
+[`summary.json`](../assets/disk-bench/2026-12-08/summary.json), driver
+[`run.py`](../assets/disk-bench/2026-12-08/run.py).
+
+The [November 11 benchmark](2026-11-11-storage-bench.md) measured storage classes (Longhorn, NFS).
+This page measures each physical disk where it is mounted, with no Longhorn or network hop.
+
+## Method
+
+- The same five fio 3.39 profiles as November 11 (`my-apps/system/storage-bench/fio/`). Each
+  profile runs three times on an 8 GiB scratch file. The tables show the median.
+
+| # | Profile | fio | Answers |
+|---|---|---|---|
+| A | Database commit | 4k random write, iodepth 1, `fsync` after each, 30 s | commits per second, p50/p99 |
+| B | Random read | 4k random read, iodepth 32, direct, 30 s | read IOPS on a cache miss |
+| C | Bulk write | 1M sequential write, iodepth 8, direct, 8 GiB, `end_fsync` | MB/s |
+| D | Bulk read | 1M sequential read, iodepth 8, direct, 8 GiB | MB/s |
+| E | Small files | 20,000 × 16 KiB files, `fsync` on close, 64 open | files per second |
+
+- **Talos nodes:** one pod per disk in `storage-bench` (`ghcr.io/mitchross/fio:3.39`, 0.5-2 CPU,
+  1-2 GiB). A disk with a Talos mount gets a hostPath scratch folder on that mount. The node's
+  system disk gets an `emptyDir`, which sits on `/var`.
+- **Proxmox hosts:** fio over SSH in `/var/tmp` on the host root (ext4 on LVM).
+- **NAS:** one scratch dataset per pool, made with `midclt`: compression off, `sync=standard`,
+  `primarycache=metadata`, 12 GiB quota. Each dataset was deleted after its run.
+- Lanes ran in parallel, one per physical box. Two targets on the same disk never ran at once.
+- Each run has a 180 s cap. A run over the cap ends that profile, so its later runs are missing.
+  Before each run the driver stopped on a new faulted Longhorn volume or a disk at 60 °C.
+  Disk temperatures were read on Proxmox hosts and the NAS only. The bare-metal minis have no
+  temperature check.
+
+## Results
+
+| Target | Disk | Where | A fsync/s (p50 / p99 ms) | B read IOPS | C write MB/s | D read MB/s | E files/s |
+|---|---|---|---|---|---|---|---|
+| GPU worker `ssd-flash` | 2× HPE MK000480GWCEV, mdadm mirror (PLP) | pod, `/var/mnt/longhorn-ssd-flash` | 3,552 (0.2 / 0.6) | 63,043 | 525 | 622 | 1,158 |
+| GPU worker `gpu-bulk` | PNY CS900 1 TB (`…1BD`) | pod, `/var/mnt/longhorn-gpu-bulk` | 545 (1.7 / 3.7) | 53,047 | 144 | 499 | 298 |
+| GPU worker model cache | EDILOCA EN605 512 GB (`nvme1`) | pod, `/var/mnt/ai-model-cache` | 1,441 (0.4 / 4.2) | 8,299 | 204 | 612 | 688 |
+| GPU worker `/var` | EDILOCA EN605 512 GB (`nvme0`) | pod, `emptyDir` | 2,072 (0.4 / 1.0) | 65,051 | 1,977 | 633 | 669 |
+| Threadripper `.14` root | PNY CS900 1 TB (`…1BD`) | host, `/var/tmp` | 375 (1.9 / 30.0) | 47,793 | 233 | 473 | 266 |
+| hp-sff `hp-sff-ssd` | PNY CS900 1 TB (`…01C1`) | pod, `/var/mnt/longhorn-hp-sff-ssd` | 535 (1.7 / 4.8) | 59,842 | 120 | 479 | 318 |
+| hp-sff `hp-sff-ssd2` | PNY CS900 1 TB (`…01C5`) | pod, `/var/mnt/longhorn-hp-sff-ssd2` | 559 (1.7 / 4.7) | 59,134 | 238 | 496 | 330 |
+| HP SFF `.21` root | PNY CS900 1 TB (`…01C1`) | host, `/var/tmp` | 423 (1.9 / 7.6) | 65,079 | 91 | 476 | 317 |
+| Shed `hp-micro-ssd` | PNY CS900 1 TB (`…01C6`) | pod, `/var/mnt/longhorn-hp-micro-ssd` | 764 (1.5 / 2.9) | 65,864 | 479 | 516 | 428 |
+| Shed `/var` | SK hynix BC501 256 GB | pod, `emptyDir` | stopped at 61 °C | — | 425 | 1,081 | — |
+| Shed `.20` root | SK hynix BC501 256 GB | host, `/var/tmp` | stopped at 60 °C | 119,587 (n=1) | 420 | 1,085 | — |
+| asus-nuc-gen13 `asus-nuc-ssd` | Intel DC S3700 400 GB (PLP) | pod, `/var/mnt/longhorn-asus-nuc-ssd` | 4,105 (0.2 / 0.6) | 74,132 | 462 | 501 | 1,021 |
+| asus-nuc-gen13 `/var` | Kingston OM8TAP4512K1 512 GB | pod, `emptyDir` | 1,104 (0.8 / 2.2) | 267,006 | 3,695 | 5,777 | 814 |
+| dell-ultra `dell-ultra-ssd` | APPLE SSD SM0256 (AHCI over PCIe) | pod, `/var/mnt/longhorn-dell-ultra-ssd` | 159 (6.8 / 8.6) | 160,828 | 1,308 | 2,226 | 139 |
+| dell-ultra `/var` | KIOXIA BG7 256 GB | pod, `emptyDir` | 2,768 (0.3 / 0.7) | 247,053 | 4,341 | 6,325 | 1,114 |
+| hp-elite-gen12 `/var` | Samsung MZVL2256 256 GB | pod, `emptyDir` | 203 (4.9 / 5.9) | 292,943 | 2,658 | 6,349 | 183 |
+| hp-elite-gen13 `/var` | WD PC SN530 256 GB | pod, `emptyDir` | 2,276 (0.3 / 1.1) | 126,936 | 302 | 2,033 | 1,036 |
+| truenas-worker-01 `truenas-ssd` | `vm-ssd` zvol (850 EVO + P3-512 mirror) | pod, `/var/mnt/longhorn-truenas-ssd` | 108 (8.0 / 27.9) | 115,645 (NAS ARC) | over 180 s | 8,438 (NAS ARC) | over 180 s |
+| NAS `vm-ssd` | Samsung 850 EVO 500 GB + P3-512, mirror | host, scratch dataset | 102 (3.3 / 139.5) | 1,312 | 20 | 352 | over 180 s |
+| NAS `ai-pool` | 3 consumer SATA SSDs, stripe | host, scratch dataset | 313 (2.6 / 14.4) | 1,598 | 351 | 506 | 357 |
+| NAS `BigTank` | 4× 10 TB HDD, two mirrors | host, scratch dataset | 75 (6.8 / 46.9) | 131 | 161 | 186 | over 180 s |
+| NAS `Backup10T` | 1× 10 TB HDD | host, scratch dataset | 187 (0.4 / 0.7), see limits | 146 | 179 | 216 | 638 |
+
+Not measured:
+
+- The control plane's Intel S3610: it holds etcd for the only control plane.
+- The hp-elite-gen13 Intel 660p: it is past its rated writes and is out of scheduling.
+- The NAS boot pool, and the free NAS bays.
+
+## What the numbers say
+
+- **Power-loss protection sets the commit rate.** The S3700 (4,105/s) and the HPE mirror
+  (3,552/s) commit at 0.2 ms. The consumer SATA PNYs do 375-764/s. The Apple SSD and the
+  Samsung in gen12 do about 160-200/s, even though they read at 2-6 GB/s.
+- **The NAS pools are slow for random reads with the cache off.** With `primarycache=metadata`,
+  random 4k reads reach 1,300-1,600 IOPS on the SSD pools and about 140 on the HDD pools. Every
+  pod-side read is faster, because the NAS RAM cache (ARC) usually absorbs those reads.
+- **`vm-ssd` is the weakest pool for writes.** It writes 20 MB/s in bulk and has a 140 ms commit
+  p99. The worker VM on it could not write 8 GiB in 180 s. This matches #3935, where the
+  `truenas-ssd` disk was taken out of scheduling.
+- **The GPU worker's model-cache NVMe reads 4k at only 8,299 IOPS.** Its twin `nvme0` does
+  65,051. Both are EN605 drives on thin LVM. The cause is not known yet.
+- **The PNY CS900s are uniform.** All four do 47,000-66,000 read IOPS and about 470-520 MB/s
+  reads. Bulk writes vary from 91 to 479 MB/s with how full each drive's cache is.
+
+## Limits
+
+- One evening, three runs per profile. Production load stayed on, so busy disks read low.
+- Bulk-write MB/s on consumer NVMe (2-4 GB/s) is the SLC cache speed. 8 GiB does not fill it.
+- **Backup10T commits are suspect.** 0.4 ms per `fsync` is faster than one HDD can seek. The
+  drive's write cache probably absorbs the flush. Do not use this row to place a database.
+- The shed's BC501 reached 60-61 °C in its first profiles, so the driver stopped its lane. Only
+  its bulk numbers exist. Its A, B and E rows need a cooler run.
+- The worker-VM rows include the NAS ARC for reads, so they are not disk speeds.
+- The driver read only temperatures from SMART, not full SMART before and after.
