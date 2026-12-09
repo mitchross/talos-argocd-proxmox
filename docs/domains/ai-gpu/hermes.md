@@ -222,6 +222,20 @@ kubectl -n hermes get snapshot
 Expect `Synced` and `Healthy`, one `3/3 Running` Hermes pod, `hermes-data` `Bound`, both ExternalSecrets `SecretSynced`, and `[seed] done`.
 Expect `"gateway_state": "running"` and a kopiur `Snapshot` that reached `Succeeded` within the last six hours.
 
+### Verify the peers and shared skills
+
+Run these in the Hermes dashboard terminal:
+
+```bash
+hermes peer list
+curl -s -o /dev/null -w '%{http_code}\n' http://192.168.10.186:8642/health
+curl -s -o /dev/null -w '%{http_code}\n' http://192.168.100.100:8642/health
+python3 /opt/data/scripts/home-pull.py
+```
+
+Expect `mac` and `cachy` with `[key set]`, `200` from each peer, and `home-pull: ok (linked=37, ...)`.
+To set up a peer, follow the Hermes peer spokes section of the `dotfiles` README.
+
 ## Change Hermes
 
 Git is the source of truth. Never edit `config.yaml` or the skill in the pod, because the next start overwrites them.
@@ -697,6 +711,8 @@ These failures do not block the init container.
 | The seed init container fails | Run `kubectl -n hermes logs deploy/hermes -c seed`. Clone and plugin failures only warn. A config copy failure stops the pod |
 | `hermes-data` stays `Pending` | Check the `Restore` status and the storage events. Never delete the PVC |
 | Agent tools fail with `[Errno 28] No space left on device` | Run `kubectl -n hermes exec deploy/hermes -- df -h /opt/data`. Coding agents keep whole Rust `target/` trees under `/opt/data/home/.local/share/agent-worktrees`. Seven of them wrote 79Gi in one hour, which is why the volume is 200Gi. The `worktree-gc` sidecar deletes build output that no build touched for 6 hours, including nested `rust/target` and `web/node_modules`. Read its log with `kubectl -n hermes logs deploy/hermes -c worktree-gc`. Caches and Rust intermediates live on the scratch ephemeral volume (`df -h /opt/scratch`) |
+| `hermes peer list` shows `[NO KEY]` | `peer_mac_key` or `peer_cachy_key` is missing from the 1Password `hermes` item, or the pod started before the key synced. Check that `hermes-secrets` is `SecretSynced`, then restart the pod when no agent work runs |
+| A peer health check returns `000` | Curl exit 7 (refused) means the gateway is down on that machine or its firewall rejects `8642`. Exit 28 (timeout) usually means `ufw` or Firewalla drops it. Run `hubble observe --server hubble-relay.kube-system.svc:80 --namespace hermes --port 8642`: `FORWARDED` means Cilium allowed it and the block is outside the cluster |
 | Readiness flaps while a build runs | The process that serves `/api/status` also runs Cargo and Jest. The readiness probe allows 5 s. Do not shorten it, because a shorter timeout removes the endpoint during heavy work |
 
 ## Backups and rollback
