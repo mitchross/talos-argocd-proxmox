@@ -9,7 +9,7 @@ unlisted() { for e in "$1"/*; do [ -e "$e" ] && ! printf '%s\n' "${e##*/}" | gre
 
 # Keep these lists equal to what seed.sh installs. Caches and Hermes's own tool store (facts.json) are not drift.
 report "tools outside the image" "$(unlisted "$H/tools" '^(rustup|cargo|venvs|facts\.json|agent-browser-.*|craft-anything-.*)$')"
-report "plugins the seed does not install" "$(unlisted "$H/plugins" '^(hindsight|homeassistant|advanced-delegation)$')"
+report "plugins the seed does not install" "$(unlisted "$H/plugins" '^(hindsight|homeassistant|advanced-delegation|conduit_push)$')"
 report "cron scripts missing from Git" "$(for f in "$H"/scripts/*; do
   [ -f "$f" ] && [ ! -f "$G/cron-${f##*/}" ] && [ ! -f "$G/${f##*/}" ] && printf '%s ' "${f##*/}"; done)"
 report "cron scripts that differ from Git" "$(for f in "$G"/cron-*.py; do

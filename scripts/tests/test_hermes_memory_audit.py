@@ -66,6 +66,25 @@ def test_backup_line_only_when_the_last_good_backup_is_late():
     assert audit.backup_line(failed_today + [snapshot('2026-12-07T00:28:00Z', 'Succeeded')], NOW) is None
     assert '28 hours old' in audit.backup_line(failed_today + [snapshot('2026-12-06T00:28:00Z', 'Succeeded')], NOW)
     assert 'no good backup' in audit.backup_line(failed_today + [snapshot('2026-12-07T00:28:00Z', 'Succeeded', 'other')], NOW)
+    assert audit.backup_line([snapshot('2026-12-07T00:28:00Z', 'Succeeded', 'hindsight-db-19-pvc')], NOW, policy='hindsight-db-19-pvc') is None
+    assert 'hindsight-db-19-pvc has no good backup' in audit.backup_line([], NOW, policy='hindsight-db-19-pvc')
+
+
+def test_backup_checks_both_hermes_and_hindsight(monkeypatch):
+    seen = []
+
+    def kc(*args):
+        seen.append(args)
+        ns = args[1]
+        if ns == 'hermes':
+            return json.dumps({'items': [snapshot('2026-12-07T00:28:00Z', 'Succeeded', 'hermes-data')]})
+        return json.dumps({'items': [snapshot('2026-12-05T00:28:00Z', 'Succeeded', 'hindsight-db-19-pvc')]})
+
+    monkeypatch.setattr(audit, 'kc', kc)
+    out = []
+    audit.backup(NOW, out)
+    assert [c[1] for c in seen] == ['hermes', 'hindsight']
+    assert len(out) == 1 and 'hindsight-db-19-pvc' in out[0]
 
 
 def test_trim_sets_the_field_again_only_on_hermes_data(monkeypatch):

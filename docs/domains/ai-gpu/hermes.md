@@ -27,20 +27,38 @@ Hermes remembers across sessions through Hindsight, the memory service in this c
 Hermes is the coordinator.
 It reads the cluster without asking.
 It does day-to-day fixes such as restart, scale and cordon only after your explicit yes.
-For a code or config change, it runs Claude Code or Codex inside its own pod to open a pull request.
+For a code or config change, it runs Claude Code, Codex, or Antigravity CLI (`agy`) inside its own pod to open a pull request, routes diffs through the read-only `codex-reviewer` profile, and delegates native macOS/iOS or local workstation builds to Tier 2 LAN peer spokes (`mac` and `cachy`).
 You merge the pull request, and Argo CD deploys it.
 
 ```mermaid
 flowchart LR
-    Client[Browser or phone] --> TS[Tailscale via TrueNAS] --> GW[gateway-internal-technitium] --> Dash[Hermes dashboard :9119]
-    Dash --> Gateway[Hermes gateway :8642]
-    Gateway -->|brain: claude-opus-5-5| Anthropic[Claude subscription]
-    Gateway -.->|picker: qwen3.8-27b| LiteLLM --> vLLM
-    Gateway --> Hindsight[(Hindsight memory)]
-    Gateway -->|claude -p / codex exec| Agents[Claude Code / Codex in the pod] --> GitHub[Pull request]
-    Gateway -->|kubectl| K8s[Cluster API]
-    Git[my-apps/development/hermes] --> Argo[Argo CD] --> Gateway
-    Gateway --> Vol[(hermes-data 200Gi)] --> Kopiur[Kopiur 6-hourly backup]
+    subgraph Clients["Thin Clients (1 URL: hermes.vanillax.me)"]
+        CachyUI["CachyOS Hermes Desktop"]
+        MacUI["Mac Hermes Desktop"]
+        Conduit["Conduit Mobile (Tailscale VPN)"]
+    end
+
+    subgraph Cluster["Talos K8s Cluster (Argo CD)"]
+        GW["gateway-internal-technitium"] --> Dash["Hermes Dashboard :9119"]
+        Dash --> Hub["Default Hermes (v1.0 · Opus 5.5)\nclaude -p · codex exec · agy -p\nFable 5.2 plan · Qwen4 compaction/aux"]
+        Hub <--> Rev["Codex Reviewer Profile\ngpt-6.1-sol · read-only\nponytail-review"]
+        QLab["Qwen Lab (5 profiles)\nLocal vLLM sandbox"]
+        HS[("Hindsight DB (PG 19)\nbank: hermes · 6h kopiur\nLocal Qwen4 extraction")]
+        VLLM["vLLM (2x 3090 · 8 slots)\nqwen4-35b-a3b (262K · 32 imgs)"]
+        Vol[("hermes-data PVC · 6h kopiur")]
+    end
+
+    subgraph Peers["Tier 2 LAN Peer Spokes (:8642 · qwen4-35b-a3b + local LLM)"]
+        MacPeer["Mac Peer (192.168.100.100:8642)\nXcode · Expo iOS · Simulator\nBlocks ~/programming/work"]
+        CachyPeer["CachyOS Peer (192.168.10.186:8642)\nROCm · Linux · Android\nBlocks ~/programming/work"]
+    end
+
+    CachyUI & MacUI & Conduit --> GW
+    Hub <--> HS
+    Hub & HS & QLab --> VLLM
+    Hub --> Vol
+    Hub <-->|"Cilium :8642 + Bearer key"| MacPeer & CachyPeer
+    MacPeer & CachyPeer -.->|"vllm.vanillax.me (free)"| VLLM
 ```
 
 ## Connect
@@ -80,8 +98,10 @@ The brain only navigates and coordinates. Other models do the delegated work:
 | Work | Model | Set in |
 |---|---|---|
 | Subagents (`delegate_task`) | Route `opus` (Opus 5.5, medium) by default. `plan` (Fable 5.2) writes plans. `codex` takes exploratory work and second opinions. Hermes scales the rest up to `deep` (Opus high) or down to `balanced` (Sonnet) or `local` (Qwen4-35B-A3B on vLLM). It states each pick in one line before it starts | `config/config.yaml`, `delegation`; `config/SOUL.md` |
-| Code changes | A Fable 5.2 planning pass for multi-step changes, then Claude Code on Opus 5.5 at high effort. Sonnet 5.5 for spelled-out fixes. Codex `gpt-6.1-sol` for exploratory spikes, second opinions and backup when Claude is rate-limited. Inside a run, Claude Code picks each of its own subagents' models and prints the pick | `skills/homelab-ops/SKILL.md`, `config/agent-rules.md` |
-| Small helper calls, such as chat titles | `qwen4-35b-a3b` on vLLM directly, low or minimal effort; they share vLLM's 8 slots and fail while the GPU node is down | `config/config.yaml`, `auxiliary` |
+| Code changes | A Fable 5.2 planning pass for multi-step changes, then Claude Code on Opus 5.5 at high effort. Sonnet 5.5 for spelled-out fixes. Codex `gpt-6.1-sol` for exploratory spikes and rate-limit backup, plus `agy -p` as a Gemini-family third backend. Inside a run, Claude Code picks each of its own subagents' models and prints the pick | `skills/homelab-ops/SKILL.md`, `config/agent-rules.md` |
+| Second-model PR review | Dedicated read-only `codex-reviewer` profile (`openai-codex/gpt-6.1-sol`, high effort, fresh context, `ponytail-review`) | `codex-reviewer/`, `scripts/seed-codex-reviewer.py` |
+| Compaction and internal helpers | `qwen4-35b-a3b` on vLLM directly (`low` or `"off"` via `chat_template_kwargs`), including `compression`, `background_review`, `session_search`, `memory_query_rewrite`, `curator`, `profile_describer`, `group_router`, and titles; `approval` stays on the main model | `config/config.yaml`, `auxiliary` |
+| Native Mac / CachyOS builds | Tier 2 LAN peer spokes (`mac` at `192.168.100.100:8642`, `cachy` at `192.168.10.186:8642`), configured via `dotfiles` (chezmoi) on `homelab-vllm` (`qwen4-35b-a3b`) | `config/config.yaml` (`bot_peers`), `peers-egress.yaml` |
 
 Kanban workers run the profile's main model (Opus) unless the card names another one.
 To send a card to Codex, create it with `--provider openai-codex --model gpt-6.1-sol`.
@@ -106,9 +126,11 @@ Do each login once from the dashboard terminal (bottom bar, terminal icon):
     gh auth setup-git
     ```
 
-It worked when `codex login status` and `gh auth status` both report a signed-in account.
+4. Log in to Antigravity CLI (`agy`). Launch `agy` once in the dashboard terminal, open the printed Google sign-in URL in your browser, and paste the auth code back. State stays in `/opt/data/.gemini` (symlinked into `/opt/data/home/.gemini`).
 
-Then ask Hermes in a chat: "run `command -v claude codex; gh auth status; codex login status` in the terminal".
+It worked when `codex login status`, `gh auth status`, and `agy --version` all succeed.
+
+Then ask Hermes in a chat: "run `command -v claude codex agy; gh auth status; codex login status; agy --version` in the terminal".
 Hermes's terminal uses its own home directory, `/opt/data/home`, and the seed links the logins into it.
 This chat check proves that Hermes itself can see the logins.
 
@@ -122,6 +144,7 @@ After a rebuild without a backup, log in again for each account you use:
 - Claude Code: `claude auth login`
 - Codex: `codex login --device-auth`
 - GitHub: `gh auth login --web --git-protocol https`
+- Antigravity CLI: `agy` (complete the printed Google sign-in URL)
 
 Claude Code does not need an interactive login while `CLAUDE_CODE_OAUTH_TOKEN` from 1Password is valid.
 
@@ -142,19 +165,22 @@ A plan, skill, Kanban card, memory or earlier conversation never authorizes a me
 
 ```mermaid
 sequenceDiagram
-    participant Y as You
-    participant H as Hermes
-    participant A as Codex or Claude Code (in the pod)
-    participant G as GitHub
-    participant R as ArgoCD
-    Y->>H: "open a PR that fixes X"
-    H->>A: task plus read-only evidence
-    A->>G: branch, commit, pull request
-    A-->>H: PR link
-    H-->>Y: PR link, agent, model, effort
+    participant Y as You (Mac / CachyOS / Conduit)
+    participant H as K8s Hermes Hub
+    participant A as Coding Agent (claude / codex / agy)
+    participant P as Peer Spoke (mac :8642 / cachy :8642)
+    participant R as Codex Reviewer (gpt-6.1-sol)
+    participant G as GitHub & Argo CD
+    Y->>H: "implement feature X and test on iOS"
+    H->>A: branch + implement + unit tests
+    A->>G: push feature branch
+    H->>P: hermes peer run mac (Xcode / Expo iOS build)
+    P-->>H: native build + simulator result
+    H->>R: review feature branch diff (read-only)
+    R-->>H: APPROVE / REQUEST CHANGES verdict
+    H->>G: open PR with verdict & build summary
     Y->>G: review and merge
-    G->>R: main changes
-    R->>R: sync the cluster
+    G->>G: Argo CD syncs cluster changes
 ```
 
 Hermes ends each hand-off report with `Agent: …, model: …, effort: …`, copied from the agent's own output.
@@ -295,19 +321,17 @@ flowchart LR
 
 `/opt/agents/bin` comes first on `PATH`, so the pinned CLIs win over anything on the volume.
 `DISABLE_AUTOUPDATER=1` stops Claude Code from updating itself.
-The build runs `hermes-image-smoke` as uid 10000. It fails if `hermes`, `claude`, `codex`, `git`, `gh`, `kubectl`, `tmux`, `jq`, `rg`, `node`, `npm`, `python3` or `ssh` is missing.
+The build runs `hermes-image-smoke` as uid 10000. It fails if `hermes`, `claude`, `codex`, `agy`, `git`, `gh`, `kubectl`, `tmux`, `jq`, `rg`, `node`, `npm`, `python3` or `ssh` is missing.
 The image stays root at the end, because s6-overlay needs root to start. It then drops to `hermes` (10000:10000).
 Current versions are in the [Dockerfile](https://github.com/mitchross/homelab-images/blob/main/images/hermes-dev/Dockerfile).
 
 ### How CI builds it
 
-[`build-hermes-dev.yml`](https://github.com/mitchross/homelab-images/blob/main/.github/workflows/build-hermes-dev.yml) runs on a push or pull request that touches `images/hermes-dev/**`, `scripts/**` or the workflow itself.
-It also runs on manual dispatch and every Monday at 05:17 UTC.
-The Monday run skips the cache, so base-image security fixes land.
+[`build-hermes-dev.yml`](https://github.com/mitchross/homelab-images/blob/main/.github/workflows/build-hermes-dev.yml) runs on a push or pull request that touches `images/hermes-dev/**`, `scripts/test-hermes.sh`, or the workflow itself, plus manual `workflow_dispatch`.
 
 1. Build for `linux/amd64` only. There is no `arm64` image.
-2. Test with [`scripts/test-hermes.sh`](https://github.com/mitchross/homelab-images/blob/main/scripts/test-hermes.sh). The script runs the smoke script as uid 10000 on an empty `/opt/data`, like a fresh PVC. It then boots the container as root and checks that `--version` prints `Hermes Agent v0.x`.
-3. Push the tested image as `sha-<commit>-<run>-<attempt>`. On `main` it is also tagged `main`.
+2. Test with [`scripts/test-hermes.sh`](https://github.com/mitchross/homelab-images/blob/main/scripts/test-hermes.sh). The script runs the smoke script as uid 10000 on an empty `/opt/data`, like a fresh PVC. It then boots the container as root and checks that `--version` prints `Hermes Agent v1.x`.
+3. Push the tested image as `sha-<commit>-<run>-<attempt>`. On `main` it is also tagged `<hermes-version>` and `main`.
 4. Print the digest in the job summary.
 
 Pull requests from forks build and test but push nothing.
@@ -316,9 +340,10 @@ Pull requests from forks build and test but push nothing.
 
 | Change | Who | Then |
 |---|---|---|
-| Base image digest, Claude Code, Codex | Renovate in homelab-images opens a PR. The two agent CLIs are grouped as "coding agents" on Monday mornings | Merge it. CI publishes a new `main` |
-| `gh`, `kubectl` | By hand. Bump the version and the SHA-256 together in the Dockerfile | Same |
-| New `main` digest in this repo | Renovate's `kubernetes` manager watches `hermes-dev:main@sha256:…` in `deployment.yaml` and adds it to the "all container digests" PR | Merge it. Argo CD restarts the pod |
+| Base image digest, Claude Code, Codex, `gh`, Go, Rust | Renovate in homelab-images opens a PR (weekly routine updates on Monday mornings) | Merge it. CI publishes `<hermes-version>` and `main` |
+| `agy` | By hand. Bump `AGY_VERSION`, `AGY_URL`, and `AGY_SHA512` from the Antigravity CLI `linux_amd64.json` manifest | Same |
+| `omnictl`, `talosctl`, `kubectl` | Renovate "cluster CLIs" PR (manual approval after cluster upgrade) | Same |
+| New digest in this repo | Renovate's `kubernetes` manager watches `hermes-dev:v1.0.0@sha256:…` in `deployment.yaml` | Merge it. Argo CD restarts the pod |
 
 To pin a digest by hand, read it from the job summary or run:
 
@@ -381,7 +406,7 @@ The whole team shares the GPUs, about 68 output tokens a second in total. A smal
 | Workers have no subagents | Stop in the desktop app does not reach a running subagent |
 | Best-of-3 only after a failure | Three tries cost three times the GPU time |
 | No approval prompts in the lab | A waiting prompt stalls the board. The deny list still blocks cluster tools, pushes, merges and cloud coding agents |
-| Each image is read in its own call | vLLM takes one image per request; a second screenshot in one chat fails with HTTP 400 |
+| Multimodal image budget | vLLM allows up to 32 images per prompt (`--limit-mm-per-prompt '{"image":32,"video":0}'`), keeping screenshots fast and bounded |
 
 Don't restart the Hermes pod to stop one chat: it kills every running card. The doctor restarts them within 5 minutes, but each bot starts its card over.
 
@@ -389,7 +414,7 @@ To change it, edit `my-apps/development/hermes/qwen-lab/` and open a PR.
 The seed rewrites each lab profile's `config.yaml`, `SOUL.md` and lab skills on every start.
 
 The lab talks to vLLM directly, so it has no key and no cloud fallback.
-Memory is Hermes's built-in `MEMORY.md`, not Hindsight, because Hindsight extracts facts with a cloud model.
+Memory is Hermes's built-in `MEMORY.md`, not Hindsight, so sandbox experiments stay isolated from the main `hermes` Hindsight bank.
 Search is SearXNG.
 `web_extract` has no local backend, so the lab reads pages with the browser tool.
 
@@ -709,6 +734,6 @@ Availability comes from fast failover, not from a second pod.
 - The dashboard terminal is a shell with every login in the pod: Claude, Codex, GitHub and Gitea. Treat the password like an SSH key.
 - The pod's GitHub login can reach every repo of the account.
 - Coding agents run with their approval prompts off. The pod is the sandbox. `kubectl` cannot read Secrets through the API or edit app resources, but cluster-wide exec can read Secrets mounted in any pod.
-- The pod holds LiteLLM's master key, so an agent can spend OpenRouter credit through LiteLLM.
+- The pod holds Tier 2 peer bearer keys (`HERMES_PEER_MAC_KEY`, `HERMES_PEER_CACHY_KEY`) for `:8642` access to the Mac and CachyOS spokes; each spoke enforces its own `approvals.deny` globs blocking `~/programming/work`, main-branch pushes, and PR merges.
 - The Omni Operator key, `ssh pi` (passwordless sudo) and coding agents with approvals off share one trust boundary. The ask-first rules are agent instructions, not enforced controls.
 - Proxmox hosts and Longhorn evictions are not available in the pod. Hermes hands them to you.

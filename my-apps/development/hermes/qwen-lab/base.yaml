@@ -36,8 +36,7 @@ web:
 browser:
   chromium_args: ["--no-sandbox", "--disable-dev-shm-usage"]
 
-# Built-in memory only (MEMORY.md/USER.md in each profile). Hindsight extracts facts with a cloud
-# model and has no per-bank model setting, so the lab skips it to stay fully local (#3603).
+# Built-in memory only (MEMORY.md/USER.md in each profile) so Qwen Lab stays isolated from the main hermes Hindsight bank.
 memory:
   provider: ""
   memory_enabled: true
@@ -119,4 +118,4 @@ mcp_servers:
       X-Deal-Scout-Mode: "operator"
     timeout: 60
 
-_config_version: 52
+_config_version: 57

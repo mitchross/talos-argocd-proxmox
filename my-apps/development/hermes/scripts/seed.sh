@@ -79,7 +79,7 @@ fi
 # Hermes runs its terminal tool with HOME=/opt/data/home and a login-shell PATH. Point that home at the
 # real tool state and put /opt/agents/bin on PATH, or claude, codex and the gh/codex logins are invisible to it.
 TERM_HOME="$HERMES_HOME/home"
-mkdir -p "$TERM_HOME/.config" "$HERMES_HOME/.config/gh" "$HERMES_HOME/.codex" "$HERMES_HOME/.claude"
+mkdir -p "$TERM_HOME/.config" "$HERMES_HOME/.config/gh" "$HERMES_HOME/.codex" "$HERMES_HOME/.claude" "$HERMES_HOME/.gemini"
 touch "$HERMES_HOME/.claude.json" "$HERMES_HOME/.gitconfig"
 # Global rules for claude and codex; the pod has no workstation dotfiles.
 for f in .codex/AGENTS.md .claude/CLAUDE.md; do install -o 10000 -g 10000 -m 0644 /etc/hermes-config/agent-rules.md "$HERMES_HOME/$f"; done
@@ -88,7 +88,7 @@ mkdir -p "$HERMES_HOME/.ssh"
 if [ ! -f "$HERMES_HOME/.ssh/id_ed25519" ] && [ -f "$TERM_HOME/.ssh/id_ed25519" ] && [ ! -L "$TERM_HOME/.ssh" ]; then
   mv "$TERM_HOME/.ssh/id_ed25519" "$TERM_HOME/.ssh/id_ed25519.pub" "$HERMES_HOME/.ssh/"
 fi
-for d in .codex .claude .hindsight .claude.json .gitconfig .ssh; do
+for d in .codex .claude .gemini .hindsight .claude.json .gitconfig .ssh; do
   [ -L "$TERM_HOME/$d" ] || { rm -rf "${TERM_HOME:?}/$d"; ln -s "$HERMES_HOME/$d" "$TERM_HOME/$d"; }
 done
 [ -L "$TERM_HOME/.config/gh" ] || { rm -rf "${TERM_HOME:?}/.config/gh"; ln -s "$HERMES_HOME/.config/gh" "$TERM_HOME/.config/gh"; }
@@ -139,7 +139,7 @@ fi
 rm -f "$HERMES_HOME/.talos/omni/config"; rmdir "$HERMES_HOME/.talos/omni" "$HERMES_HOME/.talos" 2>/dev/null || true
 step chown agent state
 # Only what this script writes as root. Never -R on $TERM_HOME, .claude or .codex: thousands of files, minutes on a busy disk.
-chown 10000:10000 "$TERM_HOME" "$TERM_HOME/.profile" "$HERMES_HOME/.codex" "$HERMES_HOME/.claude" "$HERMES_HOME/.claude.json" "$HERMES_HOME/.gitconfig"
+chown 10000:10000 "$TERM_HOME" "$TERM_HOME/.profile" "$HERMES_HOME/.codex" "$HERMES_HOME/.claude" "$HERMES_HOME/.gemini" "$HERMES_HOME/.claude.json" "$HERMES_HOME/.gitconfig"
 chown -R 10000:10000 "$TERM_HOME/.config" "$TERM_HOME/.talos" "$HERMES_HOME/.ssh" "$HERMES_HOME/.config"
 
 step git config and repo fetch
@@ -195,6 +195,10 @@ step qwen-lab
 # Qwen Lab profiles (qwen-lab, qwen-worker, ...) and their Kanban board; never writes the default profile.
 as_hermes /opt/hermes/.venv/bin/python /etc/hermes-scripts/seed-qwen-lab.py \
   || echo "[seed] qwen-lab seed failed; default profile unaffected"
+step codex-reviewer
+# Read-only Codex reviewer profile; never writes the default profile.
+as_hermes /opt/hermes/.venv/bin/python /etc/hermes-scripts/seed-codex-reviewer.py \
+  || echo "[seed] codex-reviewer seed failed; default profile unaffected"
 step drift report
 # Hermes reads this file to see what a rebuild from Git would lose.
 /bin/sh /etc/hermes-scripts/report-drift.sh | tee "$HERMES_HOME/logs/seed-drift.log" || true

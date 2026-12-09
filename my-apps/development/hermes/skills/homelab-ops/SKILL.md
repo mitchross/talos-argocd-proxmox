@@ -92,7 +92,7 @@ Suggested next step: <one line, or "none">
 
 ## When a fix is needed: run a coding agent in this pod
 
-You cannot change the cluster. Claude Code (`claude`) and Codex (`codex`) are installed here, with the talos repo checked out at `/opt/data/workspace/talos-argocd-proxmox` and a GitHub login (`gh`) that opens pull requests.
+You cannot change the cluster. Claude Code (`claude`), Codex (`codex`), and Antigravity CLI (`agy`) are installed here, with the talos repo checked out at `/opt/data/workspace/talos-argocd-proxmox` and a GitHub login (`gh`) that opens pull requests. For native macOS/iOS builds delegate to peer `mac` (`hermes peer run mac`), and for local Linux/ROCm/Android builds delegate to peer `cachy` (`hermes peer run cachy`).
 
 Only start a coding agent when the user asks for a fix, or when the digest prompt says so. Steps:
 
@@ -104,6 +104,7 @@ Only start a coding agent when the user asks for a fix, or when the digest promp
 claude -p "<prompt>" --model claude-opus-5-5 --effort high --dangerously-skip-permissions --max-turns 60 --output-format json
 claude -p "<prompt>" --model claude-sonnet-5-5 --effort high --dangerously-skip-permissions --max-turns 60 --output-format json
 codex exec -m gpt-6.1-sol -c model_reasoning_effort=high --dangerously-bypass-approvals-and-sandbox --skip-git-repo-check "<prompt>"
+agy -p "<prompt>" --dangerously-skip-permissions --print-timeout 20m
 ```
    Pick the model by the task. Fable 5.2 plans. Opus 5.5 high builds most work and every focused investigation. Scale down to Sonnet 5.5 for spelled-out fixes. Codex (GPT-6.1-sol, high effort) explores, reviews or backs up. When unsure, use Opus. Never drop `--model` or `--effort`. Claude's JSON output ends with a `modelUsage` object; the keys are the models that ran. Codex prints `model:` and `reasoning effort:` lines at the top of its output.
    Agents here also inherit the Omni Operator key and `ssh pi`. Tell them not to use Omni, Talos or the Pi; never pass the bypass flags anywhere else.
