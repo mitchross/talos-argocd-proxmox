@@ -371,8 +371,10 @@ mcp_servers:
     enabled: true
     timeout: 300
 
-# Repo-local skills (.agents/skills, .hermes/skills) load in sessions started inside these checkouts.
+# Shared skills come from the private home repo (read-only external_dirs); repo-local skills load inside trusted checkouts.
 skills:
+  external_dirs:
+    - /opt/data/workspace/home/.agents/skills
   trusted_project_dirs:
     - /opt/data/workspace/talos-argocd-proxmox
     - /opt/data/workspace/radar-ng

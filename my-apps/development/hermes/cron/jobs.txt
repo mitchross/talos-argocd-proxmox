@@ -6,3 +6,4 @@ radar-ng kanban unlock on merge|every 15m|radar-kanban-unlock.py|Complete blocke
 alertmanager-watch|every 15m|alertmanager-watch.py|Script-only: open a Kanban triage card for each new actionable Alertmanager alert group, and once a day check the restore-canary drill is a pass under 35 days old.
 restore-canary-drill|0 10 3 * *|restore-canary-drill.py|Script-only monthly kopiur restore drill on namespace restore-canary only: sentinel, forced snapshot, delete PVC and Restore, Argo recreates, verify bytes, record last-drill-* annotations.
 memory-audit|30 23 * * 0|memory-audit.py|Script-only weekly audit: repair Hindsight failed saves, consolidations and stale pages, keep the hermes-data trim setting, report bloated volumes and a late hermes-data backup, then open one Kanban card to check page claims.
+home-pull|0 * * * *|home-pull.py|Script-only hourly fast-forward pull of /opt/data/workspace/home so shared skills and repo-map updates land without restarting Hermes.

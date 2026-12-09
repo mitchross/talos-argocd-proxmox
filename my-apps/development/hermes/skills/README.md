@@ -5,9 +5,14 @@ Existing library and registry copies retain local edits. Pinned skills reinstall
 The snapshot records identifiers, not immutable content or secrets.
 See [the operator guide](../../../../docs/domains/ai-gpu/hermes.md#skill-recovery) for fallback and login recovery.
 
+## Shared desktop + Hermes skills (`home` repo)
+
+Shared skills used across Mac, CachyOS, and K8s Hermes live in `mitchross/home` under `.agents/skills/` (cloned to `/opt/data/workspace/home/.agents/skills` by `seed.sh` and refreshed hourly by `cron/home-pull.py`).
+K8s Hermes reads them read-only through `skills.external_dirs` in `config/config.yaml`, and `home-pull.py` symlinks them into `/opt/data/home/.agents/skills` (for pod `codex` and `agy`) and `/opt/data/.claude/skills/` (for pod `claude -p`).
+
 ## Native snapshot
 
-6 active registry entries have no external pin (including `antigravity-cli` for `agy`).
+6 active official Hermes Hub entries stay in `skills/snapshot.json` (including `antigravity-cli` for `agy`).
 
 | Category | Snapshot names |
 |---|---|
@@ -16,22 +21,10 @@ See [the operator guide](../../../../docs/domains/ai-gpu/hermes.md#skill-recover
 | research | `llm-wiki` |
 | software-development | `inspecting-hermes-desktop-dom` |
 
-## Commit-pinned skills
+## Commit-pinned cluster skills
 
-`external-skills.txt` keeps the 35 active commit-pinned external skills (unused permanently-disabled pins were pruned).
+`external-skills.txt` is reserved for cluster-only GitHub skill pins (currently empty because shared skills moved to `home/.agents/skills/`).
 The seed skips snapshot entries whose names are also installed by a pin.
-
-| Source | Pinned entries | Installed names |
-|---|---|---|
-| DietrichGebert/ponytail | 6 | `ponytail`, `ponytail-audit`, `ponytail-debt`, `ponytail-gain`, `ponytail-help`, `ponytail-review` |
-| ayghri/i-have-adhd | 1 | `i-have-adhd` |
-| backnotprop/pstack | 7 | `bro`, `interrogate`, `no-comments`, `principle-prove-it-works`, `reflect`, `swarm`, `unslop` |
-| cloudflare/security-audit-skill | 1 | `security-audit` |
-| expo/skills | 6 | `expo-router`, `expo-native-ui`, `expo-data-fetching`, `expo-dev-client`, `expo-animation`, `expo-module` |
-| mattpocock/skills | 8 | `code-review`, `diagnosing-bugs`, `implement`, `pr`, `research`, `tdd`, `to-tickets`, `wayfinder` |
-| pbakaus/impeccable | 1 | `impeccable` |
-| shadcn-ui/ui | 1 | `shadcn` |
-| vercel-labs/agent-skills | 4 | `react-best-practices`, `react-native-skills`, `composition-patterns`, `web-design-guidelines` |
 
 ## Library additions
 

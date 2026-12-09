@@ -165,6 +165,10 @@ if [ ! -e "$HOME_REPO_DIR/.git" ]; then
 else
   as_hermes git -C "$HOME_REPO_DIR" pull --quiet --ff-only || echo "[seed] home pull skipped, continuing"
 fi
+# Link home/.agents/skills into pod claude, codex, and agy homes so coding hand-offs see the same skills.
+if [ -d "$HOME_REPO_DIR/.agents/skills" ]; then
+  as_hermes /opt/hermes/.venv/bin/python "$HERMES_HOME/scripts/home-pull.py" || echo "[seed] home skill link failed, continuing"
+fi
 step claude hindsight plugin
 if ! grep -qs hindsight-memory "$HERMES_HOME/.claude/plugins/installed_plugins.json"; then
   echo "[seed] installing Claude Code plugin hindsight-memory"
