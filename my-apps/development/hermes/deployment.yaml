@@ -68,6 +68,9 @@ spec:
             - name: hermes-qwen-lab
               mountPath: /etc/hermes-qwen-lab
               readOnly: true
+            - name: hermes-codex-reviewer
+              mountPath: /etc/hermes-codex-reviewer
+              readOnly: true
             - name: scratch
               mountPath: /opt/scratch
       containers:
@@ -254,6 +257,9 @@ spec:
         - name: hermes-qwen-lab
           configMap:
             name: hermes-qwen-lab
+        - name: hermes-codex-reviewer
+          configMap:
+            name: hermes-codex-reviewer
         - name: hermes-secrets-files
           secret:
             secretName: hermes-secrets

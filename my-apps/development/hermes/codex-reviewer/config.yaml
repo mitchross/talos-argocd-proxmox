@@ -1,0 +1,76 @@
+# Git owns this file: my-apps/development/hermes/codex-reviewer, seeded on every start.
+# Read-only second-model reviewer pinned to OpenAI Codex (uses shared /opt/data/auth.json fallback).
+model:
+  provider: openai-codex
+  default: gpt-6.1-sol
+
+providers:
+  homelab-vllm:
+    name: homelab-vllm
+    base_url: http://vllm-service.vllm.svc.cluster.local:8080/v1
+    api_key: no-key
+    models:
+      qwen4-35b-a3b:
+        supports_vision: true
+
+fallback_providers: []
+
+terminal:
+  backend: local
+  cwd: /opt/data/workspace
+  timeout: 180
+
+# Fresh context per review; never writes to Hindsight or profile memory.
+memory:
+  provider: ""
+  memory_enabled: false
+  user_profile_enabled: false
+
+timezone: "America/Detroit"
+
+agent:
+  max_turns: 40
+  reasoning_effort: high
+  disabled_toolsets: [tts, connections, image_gen, video_gen, x_search, computer_use, browser]
+
+compression:
+  threshold_tokens: 160000
+
+auxiliary:
+  compression: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: low, timeout: 300, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
+  title_generation: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: none, timeout: 120, extra_body: {chat_template_kwargs: {reasoning_effort: "off"}}}
+  background_review: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: low, timeout: 300, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
+
+sessions:
+  auto_archive: true
+  auto_archive_days: 7
+
+# No prompts (works unattended from Kanban review dispatch); deny globs enforce read-only behavior.
+approvals:
+  mode: "off"
+  deny:
+    - "git commit*"
+    - "git push*"
+    - "git merge*"
+    - "git checkout*"
+    - "git switch*"
+    - "git reset*"
+    - "git clean*"
+    - "gh pr create*"
+    - "gh pr merge*"
+    - "gh pr close*"
+    - "kubectl *"
+    - "talosctl *"
+    - "omnictl *"
+    - "helm *"
+    - "claude *"
+    - "rm *"
+    - "mv *"
+    - "cp *"
+    - "tee *"
+
+plugins:
+  enabled: []
+  disabled: [hindsight]
+
+_config_version: 57

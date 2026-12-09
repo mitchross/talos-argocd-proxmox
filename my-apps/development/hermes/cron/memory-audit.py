@@ -178,24 +178,28 @@ def trim(dry, out):
     out.extend(bloated(volumes, used))
 
 
-def backup_line(snapshots, now):
-    """A line when hermes-data has no Succeeded kopiur Snapshot newer than BACKUP_MAX_AGE_H, else None."""
+BACKUP_POLICIES = (("hermes", "hermes-data"), ("hindsight", "hindsight-db-19-pvc"))
+
+
+def backup_line(snapshots, now, policy="hermes-data"):
+    """A line when `policy` has no Succeeded kopiur Snapshot newer than BACKUP_MAX_AGE_H, else None."""
     good = [ts(s["metadata"]["creationTimestamp"]) for s in snapshots
-            if (s.get("spec", {}).get("policyRef") or {}).get("name") == "hermes-data"
+            if (s.get("spec", {}).get("policyRef") or {}).get("name") == policy
             and (s.get("status") or {}).get("phase") == "Succeeded"]
     if not good:
-        return "- Backup: hermes-data has no good backup."
+        return f"- Backup: {policy} has no good backup."
     hours = (now - max(good)).total_seconds() / 3600
     if hours > BACKUP_MAX_AGE_H:
-        return f"- Backup: the last good hermes-data backup is {hours:.0f} hours old."
+        return f"- Backup: the last good {policy} backup is {hours:.0f} hours old."
     return None
 
 
 def backup(now, out):
-    items = json.loads(kc("-n", "hermes", "get", "snapshots.kopiur.home-operations.com", "-o", "json"))["items"]
-    line = backup_line(items, now)
-    if line:
-        out.append(line)
+    for ns, policy in BACKUP_POLICIES:
+        items = json.loads(kc("-n", ns, "get", "snapshots.kopiur.home-operations.com", "-o", "json"))["items"]
+        line = backup_line(items, now, policy=policy)
+        if line:
+            out.append(line)
 
 
 def write_pages(pages, week):

@@ -58,6 +58,15 @@ memory:
 dashboard:
   public_url: https://hermes.vanillax.me
 
+# Tier 2 LAN peer spokes (:8642); keys come from HERMES_PEER_MAC_KEY and HERMES_PEER_CACHY_KEY via secrets.command.
+bot_peers:
+  mac:
+    url: http://192.168.100.100:8642
+    note: "MacBook on VLAN 100 — native Xcode, Expo iOS, and Simulator builds. Never touch ~/programming/work."
+  cachy:
+    url: http://192.168.10.186:8642
+    note: "CachyOS workstation on LAN — ROCm, Android, and local Linux runs. Never touch ~/programming/work."
+
 # Pod secrets and service URLs, mounted as files, for the default profile only. With a second
 # profile the gateway multiplexes, and then only this source and .env reach default turns.
 secrets:
@@ -162,41 +171,102 @@ moa:
         model: claude-opus-5-5
         reasoning_effort: medium
 
-# Small internal helper calls run on the local model (vLLM qwen4-35b-a3b) instead of Opus.
-# Qwen4 reads xhigh/high/low/off in chat_template_kwargs; titles need no thinking.
-# Compression and the approval classifier stay on the main model on purpose.
-# background_review (the post-turn memory/skill review fork) runs on Codex: it was ~$75/week of Opus.
+# Internal helper calls and compaction run on local vLLM (qwen4-35b-a3b) instead of cloud quota.
+# Qwen4 reads xhigh/high/low/off in chat_template_kwargs; approval stays on the main model.
 auxiliary:
+  compression:
+    provider: homelab-vllm
+    model: qwen4-35b-a3b
+    reasoning_effort: low
+    timeout: 300
+    extra_body:
+      chat_template_kwargs:
+        reasoning_effort: low
   background_review:
-    provider: openai-codex
-    model: gpt-6.1-sol
+    provider: homelab-vllm
+    model: qwen4-35b-a3b
+    reasoning_effort: low
+    timeout: 300
+    extra_body:
+      chat_template_kwargs:
+        reasoning_effort: low
+  session_search:
+    provider: homelab-vllm
+    model: qwen4-35b-a3b
+    reasoning_effort: none
+    timeout: 120
+    extra_body:
+      chat_template_kwargs:
+        reasoning_effort: "off"
+  memory_query_rewrite:
+    provider: homelab-vllm
+    model: qwen4-35b-a3b
+    reasoning_effort: low
+    timeout: 60
+    extra_body:
+      chat_template_kwargs:
+        reasoning_effort: low
+  curator:
+    provider: homelab-vllm
+    model: qwen4-35b-a3b
+    reasoning_effort: low
+    timeout: 900
+    extra_body:
+      chat_template_kwargs:
+        reasoning_effort: low
+  profile_describer:
+    provider: homelab-vllm
+    model: qwen4-35b-a3b
+    reasoning_effort: none
+    timeout: 120
+    extra_body:
+      chat_template_kwargs:
+        reasoning_effort: "off"
+  group_router:
+    provider: homelab-vllm
+    model: qwen4-35b-a3b
+    reasoning_effort: none
+    timeout: 120
+    extra_body:
+      chat_template_kwargs:
+        reasoning_effort: "off"
   title_generation:
     provider: homelab-vllm
     model: qwen4-35b-a3b
+    reasoning_effort: none
+    timeout: 120
     extra_body:
       chat_template_kwargs:
         reasoning_effort: "off"
   skills_hub:
     provider: homelab-vllm
     model: qwen4-35b-a3b
+    reasoning_effort: none
+    timeout: 120
     extra_body:
       chat_template_kwargs:
         reasoning_effort: "off"
   mcp:
     provider: homelab-vllm
     model: qwen4-35b-a3b
+    reasoning_effort: none
+    timeout: 120
     extra_body:
       chat_template_kwargs:
         reasoning_effort: "off"
   triage_specifier:
     provider: homelab-vllm
     model: qwen4-35b-a3b
+    reasoning_effort: none
+    timeout: 120
     extra_body:
       chat_template_kwargs:
         reasoning_effort: "off"
   kanban_decomposer:
     provider: homelab-vllm
     model: qwen4-35b-a3b
+    reasoning_effort: none
+    timeout: 120
     extra_body:
       chat_template_kwargs:
         reasoning_effort: "off"
@@ -218,9 +288,9 @@ approvals:
   mode: smart
   smart_policy: >-
     APPROVE without asking: git add, commit and push to a feature branch; gh pr create, view and comment;
-    gh issue create, view and comment; launching claude -p or codex exec coding hand-offs that disallow
-    gh pr merge and pushes to main or master; git merge of one feature branch into another feature or
-    integration branch, and the push of that branch.
+    gh issue create, view and comment; launching claude -p, codex exec or agy -p coding hand-offs that disallow
+    gh pr merge and pushes to main or master; hermes peer dm, run and status calls to mac or cachy;
+    git merge of one feature branch into another feature or integration branch, and the push of that branch.
     Always ESCALATE: any push to main or master (including git push while the current branch is main or
     master), force pushes, any merge into main or master by any command (gh pr merge, gh api, or a pushed
     local git merge), and deleting remote branches.
@@ -253,7 +323,7 @@ plugins:
   disabled: []
 
 # Match the image's config schema so each start does not repeat migration.
-_config_version: 52
+_config_version: 57
 
 _left_core_installed:
   - homeassistant
@@ -310,8 +380,7 @@ skills:
     - /opt/data/workspace/news-reader
     - /opt/data/workspace/mobichan-ng
     - /opt/data/workspace/home
-  # Installed but never loaded (session data 19 Oct - 5 Nov 2026). Off so the
-  # skill list sent on every turn stays short. Remove a name to turn it back on.
+  # Bundled skills left off so the prompt skill list stays short; unused external pins were dropped from external-skills.txt.
   disabled:
     - apple-notes
     - apple-reminders
@@ -321,29 +390,17 @@ skills:
     - ascii-video
     - baoyu-infographic
     - claude-design
-    - design-md
     - manim-video
     - p5js
     - popular-web-designs
     - songwriting-and-ai-music
     - email-inbox-triage
     - himalaya
-    - ask-matt
-    - git-guardrails-claude-code
-    - migrate-to-shoehorn
-    - scaffold-exercises
-    - setup-matt-pocock-skills
-    - setup-pre-commit
-    - wizard
     - obsidian
     - airtable
-    - box
     - document-to-action-items
     - docx
     - google-workspace
-    - grill-me
-    - grilling
-    - handoff
     - maps
     - meeting-action-items
     - microsoft-office
@@ -351,76 +408,11 @@ skills:
     - pdf
     - powerpoint
     - product-price-monitor
-    - teach
     - teams-meeting-pipeline
-    - to-questionnaire
-    - wait-what
     - weekly-review-planning
-    - writing-for-agents
     - xlsx
-    - architect
-    - arena
-    - automate-me
-    - benchmark-checklist
-    - blast-radius
-    - correct
-    - create-formal-verification-skill
-    - create-verification-skill
-    - figure-it-out
-    - how
-    - in-your-own-words
-    - ketchup-video
-    - ketchup
-    - maintain-formal-verification-skill
-    - maintain-verification-skill
-    - poteto-help
-    - poteto-mode
-    - principle-attack-the-premise
-    - principle-boundary-discipline
-    - principle-build-the-lever
-    - principle-encode-lessons-in-structure
-    - principle-exhaust-the-design-space
-    - principle-experience-first
-    - principle-explain-the-number
-    - principle-fix-root-causes
-    - principle-foundational-thinking
-    - principle-guard-the-context-window
-    - principle-laziness-protocol
-    - principle-make-operations-idempotent
-    - principle-migrate-callers-then-delete-legacy-apis
-    - principle-minimize-reader-load
-    - principle-model-the-domain
-    - principle-never-block-on-the-human
-    - principle-outcome-oriented-execution
-    - principle-redesign-from-first-principles
-    - principle-separate-before-serializing-shared-state
-    - principle-sequence-verifiable-units
-    - principle-subtract-before-you-add
-    - principle-test-behavior-not-implementation
-    - principle-type-system-discipline
-    - pstack-tdd
-    - pstack-teach
-    - recall
-    - setup-pstack
-    - sharpen
-    - show-me-your-work
-    - technical-writing
-    - why
     - xurl
-    - codebase-design
-    - codebase-inspection
-    - domain-modeling
-    - grill-with-docs
     - hermes-agent-skill-authoring
-    - implement-spec
-    - improve-codebase-architecture
-    - node-inspect-debugger
-    - prototype
-    - python-debugpy
     - requesting-code-review
-    - retro
     - simplify-code
-    - spike
     - test-driven-development
-    - to-spec
-    - triage
