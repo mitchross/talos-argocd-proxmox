@@ -45,7 +45,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: tartarust-gate
-          image: registry.vanillax.me/tartarust/tartarust:v0.1.12@sha256:3957627a64903e59b83b9d7098ffc01ce0d0ae1aab04f322c481597afec300b6
+          image: registry.vanillax.me/tartarust/tartarust:v0.1.13@sha256:bbd97ebc079a327e9e89cda362b498f96d947afc86aedfc35dd17ad1f8bf6fae
           imagePullPolicy: IfNotPresent
           env:
             - name: POD_NAME
