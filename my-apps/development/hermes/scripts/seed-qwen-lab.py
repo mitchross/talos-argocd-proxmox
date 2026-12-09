@@ -105,11 +105,15 @@ def seed_profile(name, spec, base, soul, skills_src):
         if source.exists():
             write(target / "SKILL.md", source.read_text())
         else:
-            # Link the whole default-profile skill so its references and scripts stay available.
-            matches = list((ROOT / "skills").glob(f"**/{skill}/SKILL.md"))
+            # Prefer shared skills in home/.agents/skills, falling back to the default profile's skills tree.
+            matches = list((ROOT / "workspace/home/.agents/skills").glob(f"{skill}/SKILL.md"))
+            if not matches:
+                matches = list((ROOT / "skills").glob(f"**/{skill}/SKILL.md"))
             if len(matches) != 1:
-                raise ValueError(f"expected one default-profile skill for {skill}, found {len(matches)}")
+                raise ValueError(f"expected one shared skill for {skill}, found {len(matches)}")
             target.parent.mkdir(parents=True, exist_ok=True)
+            if target.is_symlink() and target.resolve() != matches[0].parent.resolve():
+                target.unlink()
             if not target.is_symlink():
                 target.symlink_to(matches[0].parent)
 

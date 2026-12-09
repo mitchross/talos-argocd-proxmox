@@ -266,8 +266,9 @@ Paths without a prefix are under `my-apps/development/hermes/`.
 | Pi SSH | `config/ssh_config`, `config/known_hosts`, `pi-egress.yaml` | `ssh pi` reaches the rpi5 as `vanillax` (Docker, sudo). Files live in `/opt/data/.ssh`, because OpenSSH uses the passwd home, not `$HOME`. The key is never regenerated. Its public half is in the Pi's `authorized_keys` |
 | Personality | `config/SOUL.md` is copied to `/opt/data/SOUL.md` on every start | Tone and hard rules. Edit it in Git, never in the pod |
 | Coding agent rules | `config/agent-rules.md` is installed as `~/.codex/AGENTS.md` and `~/.claude/CLAUDE.md` on every start | Git, code, comment and writing rules for `codex` and `claude` in the pod. Edit it in Git |
-| Registry skills | `skills/snapshot.json` | 9 unpinned registry entries. `scripts/seed-skills.py` imports missing skills as uid 10000. Identifiers track registry contents, not immutable versions |
-| Commit-pinned skills | `scripts/external-skills.txt` | All 105 pins stay pinned, including two stale registry paths and Matt Pocock's `tdd`/`teach` name collisions |
+| Shared skills (`home` repo) | `/opt/data/workspace/home/.agents/skills` (`config.yaml` `skills.external_dirs`, `cron/home-pull.py`) | Single source of truth for skills shared with Mac and CachyOS. Loaded read-only by Hermes, symlinked into pod `claude -p`, `codex exec`, and `agy -p`, and fast-forwarded hourly without restarting the pod |
+| Registry skills | `skills/snapshot.json` | 6 active official Hermes Hub entries (including `antigravity-cli`). `scripts/seed-skills.py` imports missing skills as uid 10000 |
+| Commit-pinned cluster skills | `scripts/external-skills.txt` | Reserved for cluster-only GitHub skill pins (shared pins live in `home/.agents/skills/`) |
 | Local and edited skills | `skills/library/<category>/<name>/` | Authored skills, saved local copies and the six modified bundled skills. The seed restores them before the snapshot import, only if missing. Refresh Git through a PR |
 | Cloudflare | `config.yaml` `mcp_servers.cloudflare` points at `https://mcp.cloudflare.com/mcp`. 1Password `cloudflared-proxmox/api-token` feeds `CLOUDFLARE_API_TOKEN` | Cloudflare's OAuth login needs a browser in the pod, so Hermes sends an API token instead |
 | Ops skill | `skills/homelab-ops/SKILL.md` | Six read-only checks, the digest format, and risk-based rules for Omni, Talos and the Pi. Copied to the volume on every start |
@@ -643,11 +644,12 @@ It reads these files from the checkout's fetched `origin/main`:
 
 | Recovery source | What it restores |
 |---|---|
-| `skills/snapshot.json` | 9 registry skills with no external pin |
-| `scripts/external-skills.txt` | All 105 commit pins, including the four registry exceptions |
-| `skills/library/` | 31 saved skill directories, including local edits and archived copies |
+| `home/.agents/skills/` (`skills.external_dirs`) | Shared skills used across Mac, CachyOS, and K8s Hermes (cloned in `seed.sh`, refreshed hourly by `cron/home-pull.py`) |
+| `skills/snapshot.json` | 6 active official Hermes Hub entries (including `antigravity-cli`) |
+| `scripts/external-skills.txt` | Cluster-only GitHub pins (empty while shared skills live in `home`) |
+| `skills/library/` | Saved cluster-specific skill directories, including local edits and archived copies |
 
-The [skill inventory](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/development/hermes/skills/README.md) lists the skills and the four exceptions.
+The [skill inventory](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/development/hermes/skills/README.md) lists the active split between `home` and cluster-only skills.
 
 The seed works in this order:
 

@@ -100,7 +100,9 @@ def seed_profile() -> None:
         bots.setdefault(k, v)
     write(meta_path, dump(meta))
 
-    matches = list((ROOT / "skills").glob("**/ponytail-review/SKILL.md"))
+    matches = list((ROOT / "workspace/home/.agents/skills").glob("ponytail-review/SKILL.md"))
+    if not matches:
+        matches = list((ROOT / "skills").glob("**/ponytail-review/SKILL.md"))
     if len(matches) == 1:
         ensure_symlink(home / "skills" / "review" / "ponytail-review", matches[0].parent)
 

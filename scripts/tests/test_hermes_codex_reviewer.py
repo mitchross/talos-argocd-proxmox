@@ -41,7 +41,7 @@ def test_configmap_and_deployment_ship_codex_reviewer():
 
 def test_seed_codex_reviewer_never_writes_default_profile(tmp_path):
     root = tmp_path / "root"
-    skill = root / "skills/software-development/ponytail-review"
+    skill = root / "workspace/home/.agents/skills/ponytail-review"
     skill.mkdir(parents=True)
     (skill / "SKILL.md").write_text("ponytail-review")
     (root / ".codex").mkdir()
