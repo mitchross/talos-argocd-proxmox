@@ -16,8 +16,8 @@ New to the stack? Read [Local AI starter kit](index.md) first.
 The KV cache is the GPU memory that holds the tokens of requests in progress.
 vLLM allocates it once at start as one pool, measured in tokens.
 
-**262,144 tokens is the ceiling for one request.** vLLM runs up to 16 requests
-at once (`--max-num-seqs 16`). They share the pool. Each one does not get its
+**262,144 tokens is the ceiling for one request.** vLLM runs up to 8 requests
+at once (`--max-num-seqs 8`). They share the pool. Each one does not get its
 own 262K.
 
 Two words describe speed. Prefill is the model reading the prompt. Decode is
@@ -25,8 +25,10 @@ the model writing the answer. Long prompts cost prefill time.
 
 ## Current capacity
 
-vLLM now serves Inkling 2 Mini on two cards with `--gpu-memory-utilization 0.90` and 8 slots;
-its settings and measurements are in the [vLLM runbook](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/ai/vllm/README.md).
+vLLM serves Qwen4-35B-A3B (Tech2wild W4A16-FP8PLE) on the stock `vllm/vllm-openai:qwen4` image.
+It runs TP=2 on two cards with `--gpu-memory-utilization 0.94` and 8 slots.
+The recipe gives a 386K-token BF16 KV pool, with a peak of 22.4 of 24 GiB per card at 250K.
+Its settings are in the [vLLM runbook](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/ai/vllm/README.md).
 The values below are for the Qwen3.8-27B INT4 AutoRound rollback with 16 slots, from the vLLM startup on 2026-11-08.
 
 | Measurement | Value |
@@ -35,7 +37,7 @@ The values below are for the Qwen3.8-27B INT4 AutoRound rollback with 16 slots, 
 | Full-length requests that fit | 2.3 × 262,144, so two |
 | Aggregate speed, thinking off | 56 / 185 / 326 / 512 tok/s at 1 / 4 / 8 / 16 concurrent requests |
 
-Keep `--gpu-memory-utilization` at 0.90 unless startup reports fewer than
+On the Qwen3.8 rollback, keep `--gpu-memory-utilization` at 0.90 unless startup reports fewer than
 262,144 KV tokens. In that case raise it to 0.92 through Git. Do not reduce the
 context ceiling to make the model fit.
 
@@ -54,6 +56,9 @@ extrapolation (RoPE or YaRN) and a separate quality evaluation.
 Raising `--max-model-len` adds no capacity. The pool is one shared token
 budget, and the flag only raises the ceiling for one request. Each
 `--max-num-seqs` slot also reserves a fixed recurrent-state set from that pool.
+
+This arithmetic is for the Qwen3.8 rollback with FP8 KV only. It does not
+apply to Qwen4, which uses BF16 KV.
 
 The KV cost per token explains the pool size. Only 16 full-attention layers
 build KV that grows with tokens. With four KV heads, head dimension 256 and one
@@ -82,26 +87,27 @@ enlarge the KV pool, which lives on the GPUs.
 | On a new quantization or card layout, boot at `--max-model-len 150000` first | Read the pool, then set the real ceiling. Too high a ceiling fails start with a `ValueError` |
 | Keep `--max-num-batched-tokens` at 2048 on a single card | Larger prefill chunks shrink the pool; 8192 measurably costs capacity |
 | Set `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True` above ~0.975 utilisation | DeltaNet prefill fragments the allocator without it. Do not add `max_split_size_mb` |
-| Never drop `--enable-auto-tool-choice` or `--tool-call-parser qwen3_coder` | Perplexica sends `tool_choice=auto` and fails silently without them |
+| Never drop `--enable-auto-tool-choice` or `--tool-call-parser` (`qwen4` on Qwen4) | Perplexica sends `tool_choice=auto` and fails silently without them |
 | Watch prefix-cache hit rate, not only peak context | A collapsed hit rate shows up as multi-minute stalls on 100K+ prompts |
 
 ## Everyday operation
 
 | Do | Why |
 |---|---|
-| Use high reasoning by default | Inkling's server default; minimal/low/medium/high only, and reasoning shares `max_tokens` |
-| Keep one image in submitted history | Qwen's one-image limit; Inkling takes more, but each image costs prefill |
+| Use high reasoning by default | Qwen4's server default; `chat_template_kwargs` takes only low/high/xhigh/off |
+| Keep few images in submitted history | Qwen4 takes up to 32 per prompt, but each image costs prefill |
 | Keep tool outputs bounded | dumping unrelated files burns context and triggers expensive prefill |
-| Run at most two full-length sessions at once | the measured pool holds 2.3 × 262,144 tokens; a third waits or causes preemption |
+| Run one full-length session at a time | the recipe's 386K-token pool holds one 262,144-token request; a second waits or causes preemption |
 | Leave image generation parked | vLLM owns both cards; use [scale-swap](gpu-scale-swap.md) to change that |
 
 Prefer browser DOM or text output over screenshots. Keep preserved reasoning on
-for agents. A stateless chat can turn it off. Inkling cannot turn reasoning
-off; the lowest effort is minimal. The WebUI policy and the Pi hook send the
-Thinking Machines sampler for every effort.
+for agents. A stateless chat can turn it off. Qwen4 turns reasoning off with
+`off` in `chat_template_kwargs`, or with top-level `minimal`.
+Sampling comes from the checkpoint: temperature 1.0, top_p 0.95, top_k 20.
 
 Pi uses the 262K window, a 32K output budget, and automatic compaction that
-reserves 49,152 tokens. High effort can use more of that output allowance. It does
+reserves 49,152 tokens. The server caps output at 16,384 tokens, so Pi gets at
+most 16,384 per answer. High effort can use more of that output allowance. It does
 not expand context or guarantee better answers. See the
 [Pi and Hermes guide](pi-agent-local-dev.md).
 
@@ -126,7 +132,7 @@ curl -fsS http://127.0.0.1:18000/metrics | \
   rg 'cache_config_info|num_requests_running|num_requests_waiting|num_preemptions|kv_cache_usage'
 ```
 
-Expect two cards, a Ready deployment, the model id `inkling-2-mini`, and a pool
+Expect two cards, a Ready deployment, the model id `qwen4-35b-a3b`, and a pool
 that admits at least one maximum-length request.
 
 **Stop** on an out-of-memory error, a CUDA or Xid error, broken output, or
@@ -137,7 +143,7 @@ change needs a PR.
 
 This section records an earlier configuration: official Qwen3.8-27B FP8, stock
 vLLM, TP=2, FP8 E4M3 KV, native vision, speculation off. It is **not** the
-active INT4/W4A8 configuration. Do not use these numbers as current capacity.
+active Qwen4 configuration or the Qwen3.8 INT4/W4A8 rollback. Do not use these numbers as current capacity.
 
 ### Capacity audit, 2026-09-06
 

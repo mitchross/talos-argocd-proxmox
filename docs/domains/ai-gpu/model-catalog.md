@@ -53,36 +53,40 @@ callers and goes away when LiteLLM is retired.
 Both cards belong to vLLM. Other GPU workloads stay parked. To give the cards
 to another app, follow the [GPU scale-swap runbook](gpu-scale-swap.md).
 
-## Local: Inkling 2 Mini
+## Local: Qwen4-35B-A3B
 
 | Property | Value |
 |---|---|
-| Engine | club-3090 Inkling vLLM image, pinned by digest in the Inkling model component |
-| Weights | `thinkingmachines/Inkling-2-Mini` (26B MoE, 3.5B active), pinned revision |
-| Placement | TP=2, two RTX 3090s, no CPU offload |
+| Engine | stock `vllm/vllm-openai:qwen4` image, pinned by digest in the `tech2wild-qwen4-35b-a3b-w4a16` component |
+| Weights | `Tech2wild/Qwen4-35B-A3B-W4A16-FP8PLE`, pinned revision: INT4 experts, Qwen's FP8 n-gram table, BF16 for the rest |
+| Placement | TP=2, two RTX 3090s, no NVLink. The n-gram table stays on local NVMe (Engram `disk_offload`) |
 | KV | BF16 |
 | Context ceiling | 262,144 tokens |
 | Concurrency | up to 8 sequences sharing the KV pool |
-| Vision | native image input |
-| Reasoning | always on: minimal / low / medium / high. The server default is high |
-| Sampler | Thinking Machines: temperature 1.0, top_p 1.0, top_k 0, min_p 0 |
-| Speculation | DSpark |
+| Vision | up to 32 images per prompt, no video |
+| Reasoning | `xhigh` / `high` / `low` / `off`. The server default is the checkpoint's `high` |
+| Sampler | from the checkpoint: temperature 1.0, top_p 0.95, top_k 20 |
+| Speculation | MTP, 1 token, with index sharing |
+| Prefix caching | on |
+| Output cap | 16,384 tokens, default and ceiling |
 | Power | 200 W per card |
-| Measured | about 128-157 tok/s decode; first token 47 s at 128K, 107 s at 250K |
+| Measured | 126 tok/s single stream, 489 at 8 concurrent, on a quiet run ([#4329](https://github.com/mitchross/talos-argocd-proxmox/pull/4329), [#4333](https://github.com/mitchross/talos-argocd-proxmox/pull/4333)) |
 
 The KV pool is the GPU memory that holds the tokens of requests in progress.
 All running requests share it. The 262,144-token ceiling is therefore a limit
 for one request. It does not promise several full-length sessions at once.
 
-Reasoning effort sets how long the model thinks before it answers. Inkling
-reads it only from `chat_template_kwargs.reasoning_effort`; `none` does not turn
-reasoning off. There is no separate thinking cap, so reasoning and answer share
-`max_tokens`. LiteLLM gives the Inkling routes a 16,384-token default that a
-client's own `max_tokens` overrides. Below about 1,024 tokens the answer can come
-back empty because reasoning used the budget.
+Reasoning effort sets how long the model thinks before it answers. vLLM maps
+top-level `reasoning_effort`: `minimal` becomes `none` (no thinking), `medium`
+becomes `high`, and `max` becomes `xhigh`. Effort in `chat_template_kwargs` is
+not mapped. Send only `low`, `high`, `xhigh` or `off` there; `minimal` or
+`medium` returns an error. A request with no `max_tokens` gets 16,384 tokens.
+A request that asks for more still gets 16,384.
 
-Qwen3.8-27B INT4 stays in Git as the rollback model (`models/` components,
-commented out in the vLLM kustomization).
+Inkling 2 Mini and Qwen3.8-27B INT4 stay in Git as rollback components
+(`models/` components, commented out in the vLLM kustomization).
+The `-mtp1207` component is an opt-in test component with Qwen's December 7
+MTP weights. It ran 114 tok/s single stream under live load, slower than production ([#4329](https://github.com/mitchross/talos-argocd-proxmox/pull/4329), [#4333](https://github.com/mitchross/talos-argocd-proxmox/pull/4333)).
 
 The exact flags, rollout checks and rollback are in the
 [vLLM runbook](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/ai/vllm/README.md).
@@ -135,8 +139,8 @@ split one answer across two models.
 sequenceDiagram
     participant C as Client (Pi)
     participant L as LiteLLM pi-auto
-    participant K as Classifier (local Inkling)
-    participant Q as Inkling (free)
+    participant K as Classifier (local Qwen4)
+    participant Q as Qwen4 (free)
     C->>L: request, model = pi-auto
     L->>K: last 4 turns
     K-->>L: SIMPLE / MEDIUM / COMPLEX / REASONING
@@ -158,21 +162,25 @@ sequenceDiagram
 | `REASONING` | `qwen4-35b-a3b-auto` | `high` (pinned) | the two RTX 3090s, free |
 | classifier failed | `qwen4-35b-a3b-auto` | server default: high | the two RTX 3090s, free |
 
-Every tier stays on local Inkling. `COMPLEX` and `REASONING` work, such as
-debugging, root-cause hunts and architecture, pins Inkling's top effort,
-`high`, because the template ignores top-level `reasoning_effort`. Before the local-only switch these tiers and classifier failures went to
+Every tier stays on local Qwen4. `COMPLEX` and `REASONING` work, such as
+debugging, root-cause hunts and architecture, pins `high` in
+`chat_template_kwargs`. Qwen4's top effort there is `xhigh`. Before the local-only switch these tiers and classifier failures went to
 paid DeepSeek. To restore that, point the two tiers and
 `complexity_router_default_model` back at `deepseek-flash`.
 
 ### How it decides
 
-Local Inkling grades each request through the `pi-classifier` route, with low
-reasoning effort, greedy decoding and a 1,024-token budget. Inkling cannot turn
-reasoning off: Qwen's 64-token setting returned an empty reply for 20 of 20
-test prompts. With low effort it gave a verdict for 20 of 20, matched the
-expected tier for 18, repeated its answer on every rerun, and took 0.97 s at the
-median and 3.6 s at worst. Minimal effort with sampling flipped 2 of 10 answers
-between runs and once took 9.5 s, so keep it greedy.
+Local Qwen4 grades each request through the `pi-classifier` route, with `low`
+effort in `chat_template_kwargs`, greedy decoding and a 1,024-token budget.
+Reasoning shares that budget. Low effort fits a verdict in it.
+
+!!! note "Historical (Inkling)"
+    These measurements come from the Inkling classifier, not Qwen4.
+    Inkling could not turn reasoning off: Qwen's 64-token setting returned an
+    empty reply for 20 of 20 test prompts. With low effort it gave a verdict for
+    20 of 20, matched the expected tier for 18, repeated its answer on every
+    rerun, and took 0.97 s at the median and 3.6 s at worst. Minimal effort with
+    sampling flipped 2 of 10 answers between runs and once took 9.5 s, so keep it greedy.
 
 `classification_mode: every_request` grades every request. It does not hold one
 grade through a tool loop. LiteLLM rejects `stall_escalation_enabled` together
@@ -180,7 +188,7 @@ with `classification_mode: user_turn` or `session_affinity`, because a held
 grade hides the tool calls that stall detection watches.
 
 `stall_escalation_enabled` moves a task up one tier when its newest tool call
-repeats, or fails, three times in the last six. With every tier on Inkling this
+repeats, or fails, three times in the last six. With every tier on Qwen4 this
 only raises the effort pin; it no longer hands the task to another model.
 
 Include `LITELLM ESCALATE` in a message to force a one-tier bump. It picks a
@@ -210,7 +218,7 @@ To see traffic live, read [AI observability](ai-observability.md).
 |---|---|---|
 | Apps → vLLM | `http://vllm-service.vllm.svc.cluster.local:8080/v1` | none |
 | Workstation → gateway | `https://litellm.vanillax.me/v1` | LiteLLM key in `~/.pi/agent/litellm-api-key` |
-| Gateway → Inkling | `http://vllm-service.vllm.svc.cluster.local:8080/v1` | local placeholder |
+| Gateway → Qwen4 | `http://vllm-service.vllm.svc.cluster.local:8080/v1` | local placeholder |
 | Gateway → DeepSeek (unused) | OpenRouter | `litellm-secrets` `ExternalSecret` |
 | Gateway → Langfuse | `http://langfuse-web.langfuse.svc.cluster.local:3000` | project keys |
 | LAN hostnames | `llama.vanillax.me`, `vllm.vanillax.me` | none; both route to vLLM |
