@@ -36,12 +36,16 @@ W=/opt/data/cache/scratch/yt-<video-id>; mkdir -p $W; curl -sf -o "$W/in.mp3" "$
 ffmpeg -nostdin -loglevel error -i "<input>" -vn -ac 1 -ar 16000 -c:a libmp3lame -b:a 48k \
   -f segment -segment_time 600 -reset_timestamps 1 "$W/chunk%04d.mp3"
 for c in "$W"/chunk*.mp3; do
-  curl -s http://whisper.whisper.svc.cluster.local:8000/v3/audio/transcriptions \
+  curl --fail-with-body --silent --show-error --max-time 600 \
+    http://whisper.whisper.svc.cluster.local:8000/v3/audio/transcriptions \
     -F model=whisper-large-v3-turbo -F file=@"$c" \
-    -F response_format=verbose_json -F 'timestamp_granularities[]=segment' > "$c.json"
+    -F response_format=verbose_json -F 'timestamp_granularities[]=segment' \
+    -o "$c.json" || exit 1
 done
 ```
-Chunk N's segment times start at N×600 s; build `[hh:mm:ss] text` lines in Python. Speed: ~6x realtime (14-min speech in 135 s). Run long jobs with `background=true, notify_on_complete=true`.
+Load every chunk's JSON before you build the transcript. If any chunk has an `error` key, empty `text` or no `segments`, stop and say Whisper is down (see above).
+
+Chunk N's segment times start at N×600 s; build `[hh:mm:ss] text` lines in Python. Speed: about 5x realtime. Run long jobs with `background=true, notify=true`.
 
 ## 3. Deliver
 - **Mitch's own recordings** (meetings, voice notes, files he attached): write the transcript to `/opt/data/workspace/transcripts/<title>.md` and hand it over with `MEDIA:`. Lead with a short summary that cites timestamps.
@@ -68,7 +72,7 @@ Chunk N's segment times start at N×600 s; build `[hh:mm:ss] text` lines in Pyth
 
 - YouTube `HTTP 429` / "Sign in to confirm you're not a bot" in MeTube's `msg` means the home IP is rate-limited (TubeSync shares it and was paused for this). PO tokens alone don't fix it; it needs cookies.txt or a wait. Say so; other sites work. Mitch's VPN shares the home exit IP; once he turned the VPN off, the block cleared right away (2026-11-01). Ask him to try that first.
 - OVMS (the Whisper server) accepts only mp3 and wav. Always convert with ffmpeg first.
-- Call Whisper directly at its own Service; LiteLLM is being retired and Hermes has no key for it.
-- `curl -s` can succeed even when Whisper is down, and the chunk JSON then holds `{"error":...}`. Grep the chunk files for `"error"` before you build the transcript, because otherwise you get timestamps with empty text. A Pending whisper pod (FailedScheduling, Insufficient memory) causes this.
+- Call Whisper directly at its own Service, with no key. The LiteLLM route is gone, and Hermes strips LiteLLM's key from its terminal (that caused the 401s on 2026-11-17).
+- Whisper only runs on gen12 (iGPU), which is about 90% reserved. If the pod is Pending (FailedScheduling, Insufficient memory), requests return `{"error":...}` instead of text. Report it with the pod events; don't retry in a loop.
 - Leave files on the NAS alone; they are Mitch's.
 - Open WebUI voice still uses its own CPU Whisper (browser webm mic input).
