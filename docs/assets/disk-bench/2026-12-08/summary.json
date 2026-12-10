@@ -603,5 +603,67 @@
   "notes": [],
   "max_temp_c": 33,
   "fio_version": "fio-3.39"
+ },
+ "gen13-660p": {
+  "lane": "gen13",
+  "node": "hp-elite-gen13",
+  "host": null,
+  "path": "/var/mnt/longhorn-hp-elite-nvme",
+  "via": "pod",
+  "disk": "Intel 660p 512GB (worn QLC)",
+  "cls": "consumer QLC NVMe",
+  "pool": null,
+  "n": {
+   "a-commit": 3,
+   "b-randread": 3,
+   "c-bulkwrite": 3,
+   "d-bulkread": 3,
+   "e-smallfiles": 3
+  },
+  "commit_iops": 1306.989767,
+  "commit_p50_ms": 0.428032,
+  "commit_p99_ms": 14.7456,
+  "randread_iops": 49479.401373,
+  "write_MBs": 61.282698,
+  "read_MBs": 1646.527619,
+  "files_s": 545.0928020495489,
+  "notes": [],
+  "max_temp_c": null,
+  "fio_version": "fio-3.39"
+ },
+ "sff-s3610": {
+  "lane": "hp-sff",
+  "node": null,
+  "host": "192.168.10.21",
+  "path": "/mnt/disk-bench (scratch LV in hp-sff-cp, ext4)",
+  "via": "ssh",
+  "disk": "Intel DC S3610 400GB (etcd disk)",
+  "cls": "enterprise PLP",
+  "pool": null,
+  "n": {
+   "a-commit": 3,
+   "b-randread": 3,
+   "c-bulkwrite": 1,
+   "d-bulkread": 1,
+   "e-smallfiles": 3
+  },
+  "commit_iops": 5935.335489,
+  "commit_p50_ms": 0.103936,
+  "commit_p99_ms": 0.749568,
+  "randread_iops": 84554.648178,
+  "write_MBs": 393.726662,
+  "read_MBs": 532.016263,
+  "files_s": 1619.039909333765,
+  "notes": [
+   "c-bulkwrite: ['ssh', '-o', 'BatchMode=yes', 'root@192.168.10.21'] rc=128:   \"write_sectors\" : 8214213,\n      \"read_merges\" : 0,\n     ",
+   "d-bulkread: ['ssh', '-o', 'BatchMode=yes', 'root@192.168.10.21'] rc=128:     \"write_sectors\" : 3599,\n      \"read_merges\" : 0,\n      ",
+   "b-randread: ['ssh', '-o', 'BatchMode=yes', 'root@192.168.10.21'] rc=128:     \"write_sectors\" : 3184,\n      \"read_merges\" : 0,\n      ",
+   "a-commit: ['ssh', '-o', 'BatchMode=yes', 'root@192.168.10.21'] rc=128:       \"write_sectors\" : 347564,\n      \"read_merges\" : 0,\n  ",
+   "e-smallfiles: ['ssh', '-o', 'BatchMode=yes', 'root@192.168.10.21'] rc=128:     \"write_sectors\" : 1321197,\n      \"read_merges\" : 0,\n   ",
+   "c-bulkwrite: ['ssh', '-o', 'BatchMode=yes', 'root@192.168.10.21'] rc=128: \"write_sectors\" : 16004477,\n      \"read_merges\" : 0,\n      ",
+   "d-bulkread: ['ssh', '-o', 'BatchMode=yes', 'root@192.168.10.21'] rc=128:      \"write_sectors\" : 3331,\n      \"read_merges\" : 0,\n     "
+  ],
+  "max_temp_c": 30,
+  "fio_version": "fio-3.39"
  }
 }
