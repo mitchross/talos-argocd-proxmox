@@ -57,6 +57,9 @@ Raising `--max-model-len` adds no capacity. The pool is one shared token
 budget, and the flag only raises the ceiling for one request. Each
 `--max-num-seqs` slot also reserves a fixed recurrent-state set from that pool.
 
+This arithmetic is for the Qwen3.8 rollback with FP8 KV only. It does not
+apply to Qwen4, which uses BF16 KV.
+
 The KV cost per token explains the pool size. Only 16 full-attention layers
 build KV that grows with tokens. With four KV heads, head dimension 256 and one
 byte per element:
@@ -103,7 +106,8 @@ for agents. A stateless chat can turn it off. Qwen4 turns reasoning off with
 Sampling comes from the checkpoint: temperature 1.0, top_p 0.95, top_k 20.
 
 Pi uses the 262K window, a 32K output budget, and automatic compaction that
-reserves 49,152 tokens. High effort can use more of that output allowance. It does
+reserves 49,152 tokens. The server caps output at 16,384 tokens, so Pi gets at
+most 16,384 per answer. High effort can use more of that output allowance. It does
 not expand context or guarantee better answers. See the
 [Pi and Hermes guide](pi-agent-local-dev.md).
 
@@ -139,7 +143,7 @@ change needs a PR.
 
 This section records an earlier configuration: official Qwen3.8-27B FP8, stock
 vLLM, TP=2, FP8 E4M3 KV, native vision, speculation off. It is **not** the
-active INT4/W4A8 configuration. Do not use these numbers as current capacity.
+active Qwen4 configuration or the Qwen3.8 INT4/W4A8 rollback. Do not use these numbers as current capacity.
 
 ### Capacity audit, 2026-09-06
 
