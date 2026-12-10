@@ -41,7 +41,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: web
-          image: registry.vanillax.me/homelab-rack-planner:v0.1.45@sha256:0df40ce169228742820bef87559ec93a28db517086f921d9f026a9fff7ec10d4
+          image: registry.vanillax.me/homelab-rack-planner:v0.1.46@sha256:98ae40419d165a91018278d21a08d2b53724a082a648c89e36ac577b46828c9c
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8080
