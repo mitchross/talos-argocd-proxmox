@@ -1,9 +1,11 @@
 # Disk benchmark: every disk, one method — December 8
 
-**Status:** measured 2026-12-09 00:51 to 02:03 UTC (December 8, local time). Raw data:
+**Status:** measured 2026-12-09 00:51 to 02:03 UTC (December 8, local time). The Intel 660p and
+the etcd disk (Intel S3610) followed on 2026-12-09 and 2026-12-10. Raw data:
 [`results.jsonl`](../assets/disk-bench/2026-12-08/results.jsonl), medians in
 [`summary.json`](../assets/disk-bench/2026-12-08/summary.json), driver
-[`run.py`](../assets/disk-bench/2026-12-08/run.py).
+[`run.py`](../assets/disk-bench/2026-12-08/run.py), S3610 driver
+[`s3610.py`](../assets/disk-bench/2026-12-08/s3610.py).
 
 The [November 11 benchmark](2026-11-11-storage-bench.md) measured storage classes (Longhorn, NFS).
 This page measures each physical disk where it is mounted, with no Longhorn or network hop.
@@ -27,6 +29,9 @@ This page measures each physical disk where it is mounted, with no Longhorn or n
 - **Proxmox hosts:** fio over SSH in `/var/tmp` on the host root (ext4 on LVM).
 - **NAS:** one scratch dataset per pool, made with `midclt`: compression off, `sync=standard`,
   `primarycache=metadata`, 12 GiB quota. Each dataset was deleted after its run.
+- **etcd disk (S3610):** fio over SSH on a 20 GiB scratch LV in the `hp-sff-cp` volume group, next
+  to the control-plane VM disk, then removed. A watchdog read the etcd WAL fsync p99 (1-minute
+  window) every 5 s and stopped fio above 25 ms. Each run started only after p99 was under 10 ms.
 - Lanes ran in parallel, one per physical box. Two targets on the same disk never ran at once.
 - Each run has a 180 s cap. A run over the cap ends that profile, so its later runs are missing.
   Before each run the driver stopped on a new faulted Longhorn volume or a disk at 60 °C.
@@ -54,22 +59,20 @@ This page measures each physical disk where it is mounted, with no Longhorn or n
 | dell-ultra `/var` | KIOXIA BG7 256 GB | pod, `emptyDir` | 2,768 (0.3 / 0.7) | 247,053 | 4,341 | 6,325 | 1,114 |
 | hp-elite-gen12 `/var` | Samsung MZVL2256 256 GB | pod, `emptyDir` | 203 (4.9 / 5.9) | 292,943 | 2,658 | 6,349 | 183 |
 | hp-elite-gen13 `/var` | WD PC SN530 256 GB | pod, `emptyDir` | 2,276 (0.3 / 1.1) | 126,936 | 302 | 2,033 | 1,036 |
+| hp-elite-gen13 `hp-elite-nvme` | Intel 660p 512 GB (QLC, past rated writes) | pod, `/var/mnt/longhorn-hp-elite-nvme` | 1,307 (0.4 / 14.7) | 49,479 | 61 | 1,647 | 545 |
+| HP SFF `.21` etcd disk | Intel DC S3610 400 GB (PLP) | host, scratch LV in `hp-sff-cp` | 5,935 (0.1 / 0.7) | 84,555 | 394 (n=1), see limits | 532 (n=1) | 1,619 |
 | truenas-worker-01 `truenas-ssd` | `vm-ssd` zvol (850 EVO + P3-512 mirror) | pod, `/var/mnt/longhorn-truenas-ssd` | 108 (8.0 / 27.9) | 115,645 (NAS ARC) | over 180 s | 8,438 (NAS ARC) | over 180 s |
 | NAS `vm-ssd` | Samsung 850 EVO 500 GB + P3-512, mirror | host, scratch dataset | 102 (3.3 / 139.5) | 1,312 | 20 | 352 | over 180 s |
 | NAS `ai-pool` | 3 consumer SATA SSDs, stripe | host, scratch dataset | 313 (2.6 / 14.4) | 1,598 | 351 | 506 | 357 |
 | NAS `BigTank` | 4× 10 TB HDD, two mirrors | host, scratch dataset | 75 (6.8 / 46.9) | 131 | 161 | 186 | over 180 s |
 | NAS `Backup10T` | 1× 10 TB HDD | host, scratch dataset | 187 (0.4 / 0.7), see limits | 146 | 179 | 216 | 638 |
 
-Not measured:
-
-- The control plane's Intel S3610: it holds etcd for the only control plane.
-- The hp-elite-gen13 Intel 660p: it is past its rated writes and is out of scheduling.
-- The NAS boot pool, and the free NAS bays.
+Not measured: the NAS boot pool, and the free NAS bays.
 
 ## What the numbers say
 
-- **Power-loss protection sets the commit rate.** The S3700 (4,105/s) and the HPE mirror
-  (3,552/s) commit at 0.2 ms. The consumer SATA PNYs do 375-764/s. The Apple SSD and the
+- **Power-loss protection sets the commit rate.** The S3610 (5,935/s), the S3700 (4,105/s) and
+  the HPE mirror (3,552/s) commit at 0.1-0.2 ms. The consumer SATA PNYs do 375-764/s. The Apple SSD and the
   Samsung in gen12 do about 160-200/s, even though they read at 2-6 GB/s.
 - **The NAS pools are slow for random reads with the cache off.** With `primarycache=metadata`,
   random 4k reads reach 1,300-1,600 IOPS on the SSD pools and about 140 on the HDD pools. Every
@@ -79,6 +82,11 @@ Not measured:
   `truenas-ssd` disk was taken out of scheduling.
 - **The GPU worker's model-cache NVMe reads 4k at only 8,299 IOPS.** Its twin `nvme0` does
   65,051. Both are EN605 drives on thin LVM. The cause is not known yet.
+- **A bulk write on the etcd disk hurts etcd at once.** Every 8 GiB write raised the etcd WAL
+  fsync p99 from about 5 ms to 116-127 ms within 20 s, and the watchdog stopped it. The commit,
+  random-read and small-file profiles stayed under the limit. Keep bulk writers off this disk.
+- **The worn 660p still reads well but writes slowly.** It reads at 1.6 GB/s, but bulk writes
+  fall to 61 MB/s once its cache fills. This supports replacing it first.
 - **The PNY CS900s are uniform.** All four do 47,000-66,000 read IOPS and about 470-520 MB/s
   reads. Bulk writes vary from 91 to 479 MB/s with how full each drive's cache is.
 
@@ -91,4 +99,6 @@ Not measured:
 - The shed's BC501 reached 60-61 °C in its first profiles, so the driver stopped its lane. Only
   its bulk numbers exist. Its A, B and E rows need a cooler run.
 - The worker-VM rows include the NAS ARC for reads, so they are not disk speeds.
+- S3610 bulk write and bulk read are single runs. Every other bulk-write attempt, and the second
+  bulk-read run while fio rebuilt the file, tripped the etcd watchdog.
 - The driver read only temperatures from SMART, not full SMART before and after.

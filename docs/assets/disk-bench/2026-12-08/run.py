@@ -185,7 +185,8 @@ LANES = {
    pod_target("dell-emptydir", "mini-pc-dell-ultra-worker", None, dict(disk="KIOXIA BG7 256GB", cls="consumer NVMe")),
  ],
  "gen12": [pod_target("gen12-emptydir", "hp-elite-gen12", None, dict(disk="Samsung MZVL2256 256GB", cls="consumer NVMe"))],
- "gen13": [pod_target("gen13-emptydir", "hp-elite-gen13", None, dict(disk="WD PC SN530 256GB", cls="consumer NVMe"))],
+ "gen13": [pod_target("gen13-emptydir", "hp-elite-gen13", None, dict(disk="WD PC SN530 256GB", cls="consumer NVMe")),
+            pod_target("gen13-660p", "hp-elite-gen13", "/var/mnt/longhorn-hp-elite-nvme", dict(disk="Intel 660p 512GB (worn QLC)", cls="consumer QLC NVMe"))],
  "nas": [
    nas_target("vm-ssd", dict(disk="mirror: Samsung 850 EVO 500GB + P3-512", cls="consumer SATA")),
    nas_target("ai-pool", dict(disk="stripe: 3 consumer SATA SSDs", cls="consumer SATA")),
