@@ -117,14 +117,24 @@ spec:
     - name: applications.health
       interval: 60s
       rules:
+        # kiwix excluded: its working set is mostly reclaimable page cache for the ZIM library; KiwixHighMemoryRss below catches real leaks.
         - alert: ApplicationHighMemoryUsage
-          expr: max by (namespace,pod,container)(container_memory_working_set_bytes{container!="",container!="POD"}) / on (namespace,pod,container) max by (namespace,pod,container)(kube_pod_container_resource_limits{resource="memory",unit="byte"}) * 100 > 90
+          expr: max by (namespace,pod,container)(container_memory_working_set_bytes{container!="",container!="POD",container!="kiwix"}) / on (namespace,pod,container) max by (namespace,pod,container)(kube_pod_container_resource_limits{resource="memory",unit="byte"}) * 100 > 90
           for: 5m
           labels:
             severity: warning
           annotations:
             summary: "Container {{ $labels.container }} in {{ $labels.namespace }}/{{ $labels.pod }} has high memory usage"
             description: "Container {{ $labels.container }} memory usage is above 90% of its limit (current value: {{ printf \"%.2f\" $value }}%)"
+        # kiwix RSS guard: page cache is normal for it, so only RSS growth (a real leak) alerts.
+        - alert: KiwixHighMemoryRss
+          expr: sum(container_memory_rss{namespace="kiwix",container="kiwix"}) > 4 * 1024 * 1024 * 1024
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "kiwix RSS is above 4 GiB (current value: {{ printf \"%.2f\" $value }} bytes)"
+            description: "kiwix container RSS is above 4 GiB, which suggests a real memory leak rather than normal page cache."
 
     # Home Assistant power meters
     - name: home-assistant.power
