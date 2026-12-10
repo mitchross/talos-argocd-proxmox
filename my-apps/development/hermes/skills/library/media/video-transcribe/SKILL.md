@@ -17,7 +17,7 @@ Flow: MeTube downloads the link (yt-dlp lives there, not in Hermes) -> Hermes pu
 
 Apps: `my-apps/media/metube`, `my-apps/ai/whisper` in talos-argocd-proxmox. If one isn't running (`kubectl get pods -n metube`, `-n whisper`), say so, then use the captions fallback below.
 
-**Captions fallback (YouTube only, also the fastest path when the video has captions):** `/opt/hermes/.venv/bin/python /opt/data/skills/media/youtube-content/scripts/fetch_transcript.py <id> --text-only --timestamps > $W/yt.txt`. It needs no Whisper or MeTube and returns in seconds. Say which path produced the transcript.
+**Captions fallback (YouTube only, only when MeTube or Whisper is down):** `/opt/hermes/.venv/bin/python /opt/data/skills/media/youtube-content/scripts/fetch_transcript.py <id> --text-only --timestamps > $W/yt.txt`. MeTube + Whisper is the default every time, even when captions exist. Say which path produced the transcript.
 
 **Several videos:** queue them all in MeTube at once (one `/add` per id). Then hand each long transcript to a `codex` or `local` subagent with Mitch's setup in the context, asking for timestamped points plus an "idea | already have it? | worth adopting?" table. This keeps 100k+ characters of transcript out of the Opus main chat.
 
