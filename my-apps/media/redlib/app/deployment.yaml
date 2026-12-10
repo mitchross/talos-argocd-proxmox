@@ -42,7 +42,7 @@ spec:
         fsGroup: 1000
       containers:
       - name: redlib
-        image: registry.vanillax.me/redlib/redlib:2.3.20@sha256:0e5a04f31cb611499e860f4c5574cba52759f4954d0bb4d18e17c4774831f40d
+        image: registry.vanillax.me/redlib/redlib:2.3.21@sha256:f250adec26c5a6389b27f4ec2983a8388436ed6d50a3a7859b6c6d1e59350633
         imagePullPolicy: IfNotPresent
         envFrom:
         - configMapRef:
