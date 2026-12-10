@@ -53,36 +53,40 @@ callers and goes away when LiteLLM is retired.
 Both cards belong to vLLM. Other GPU workloads stay parked. To give the cards
 to another app, follow the [GPU scale-swap runbook](gpu-scale-swap.md).
 
-## Local: Inkling 2 Mini
+## Local: Qwen4-35B-A3B
 
 | Property | Value |
 |---|---|
-| Engine | club-3090 Inkling vLLM image, pinned by digest in the Inkling model component |
-| Weights | `thinkingmachines/Inkling-2-Mini` (26B MoE, 3.5B active), pinned revision |
-| Placement | TP=2, two RTX 3090s, no CPU offload |
+| Engine | stock `vllm/vllm-openai:qwen4` image, pinned by digest in the `tech2wild-qwen4-35b-a3b-w4a16` component |
+| Weights | `Tech2wild/Qwen4-35B-A3B-W4A16-FP8PLE`, pinned revision: INT4 experts, Qwen's FP8 n-gram table, BF16 for the rest |
+| Placement | TP=2, two RTX 3090s, no NVLink. The n-gram table stays on local NVMe (Engram `disk_offload`) |
 | KV | BF16 |
 | Context ceiling | 262,144 tokens |
 | Concurrency | up to 8 sequences sharing the KV pool |
-| Vision | native image input |
-| Reasoning | always on: minimal / low / medium / high. The server default is high |
-| Sampler | Thinking Machines: temperature 1.0, top_p 1.0, top_k 0, min_p 0 |
-| Speculation | DSpark |
+| Vision | up to 32 images per prompt, no video |
+| Reasoning | `xhigh` / `high` / `low` / `off`. The server default is the checkpoint's `high` |
+| Sampler | from the checkpoint: temperature 1.0, top_p 0.95, top_k 20 |
+| Speculation | MTP, 1 token, with index sharing |
+| Prefix caching | on |
+| Output cap | 16,384 tokens, default and ceiling |
 | Power | 200 W per card |
-| Measured | about 128-157 tok/s decode; first token 47 s at 128K, 107 s at 250K |
+| Measured | 126 tok/s single-stream decode on a quiet run |
 
 The KV pool is the GPU memory that holds the tokens of requests in progress.
 All running requests share it. The 262,144-token ceiling is therefore a limit
 for one request. It does not promise several full-length sessions at once.
 
-Reasoning effort sets how long the model thinks before it answers. Inkling
-reads it only from `chat_template_kwargs.reasoning_effort`; `none` does not turn
-reasoning off. There is no separate thinking cap, so reasoning and answer share
-`max_tokens`. LiteLLM gives the Inkling routes a 16,384-token default that a
-client's own `max_tokens` overrides. Below about 1,024 tokens the answer can come
-back empty because reasoning used the budget.
+Reasoning effort sets how long the model thinks before it answers. vLLM maps
+top-level `reasoning_effort`: `minimal` becomes `none` (no thinking), `medium`
+becomes `high`, and `max` becomes `xhigh`. Effort in `chat_template_kwargs` is
+not mapped. Send only `low`, `high`, `xhigh` or `off` there; `minimal` or
+`medium` returns an error. A request with no `max_tokens` gets 16,384 tokens.
+A request that asks for more still gets 16,384.
 
-Qwen3.8-27B INT4 stays in Git as the rollback model (`models/` components,
-commented out in the vLLM kustomization).
+Inkling 2 Mini and Qwen3.8-27B INT4 stay in Git as rollback components
+(`models/` components, commented out in the vLLM kustomization).
+The `-mtp1207` component is an opt-in test component with Qwen's December 7
+MTP weights. It benchmarked slower: 114 vs 126 tok/s single stream on a quiet run.
 
 The exact flags, rollout checks and rollback are in the
 [vLLM runbook](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/ai/vllm/README.md).
