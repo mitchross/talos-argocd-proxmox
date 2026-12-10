@@ -44,7 +44,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: redlib
-          image: registry.vanillax.me/redlib/redlib:2.3.18@sha256:c623a8350361a7883e2fa43b91d2e91ac059945879455dae798cd2d24d5f4bad
+          image: registry.vanillax.me/redlib/redlib:2.3.21@sha256:f250adec26c5a6389b27f4ec2983a8388436ed6d50a3a7859b6c6d1e59350633
           imagePullPolicy: IfNotPresent
           envFrom:
             - configMapRef:
