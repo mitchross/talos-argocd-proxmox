@@ -15,9 +15,7 @@ Flow: MeTube downloads the link (yt-dlp lives there, not in Hermes) -> Hermes pu
 | Downloaded files | `$M/download/<filename>` (also on the NAS at `\\192.168.10.133\k8s\media-inbox\metube`) |
 | Whisper | `http://whisper.whisper.svc.cluster.local:8000/v3`, model `whisper-large-v3-turbo`, no key |
 
-Apps: `my-apps/media/metube`, `my-apps/ai/whisper` in talos-argocd-proxmox. If one isn't running (`kubectl get pods -n metube`, `-n whisper`), say so, then use the captions fallback below.
-
-**Captions fallback (YouTube only, only when MeTube or Whisper is down):** `/opt/hermes/.venv/bin/python /opt/data/skills/media/youtube-content/scripts/fetch_transcript.py <id> --text-only --timestamps > $W/yt.txt`. MeTube + Whisper is the default every time, even when captions exist. Say which path produced the transcript.
+Apps: `my-apps/media/metube`, `my-apps/ai/whisper` in talos-argocd-proxmox. If one isn't running (`kubectl get pods -n metube`, `-n whisper`), or a chunk comes back with an error, stop and reply: "Sorry, Whisper is down" (or MeTube), with the pod status. No fallback: never use YouTube captions or any other transcript source.
 
 **Several videos:** queue them all in MeTube at once (one `/add` per id). Then hand each long transcript to a `codex` or `local` subagent with Mitch's setup in the context, asking for timestamped points plus an "idea | already have it? | worth adopting?" table. This keeps 100k+ characters of transcript out of the Opus main chat.
 
