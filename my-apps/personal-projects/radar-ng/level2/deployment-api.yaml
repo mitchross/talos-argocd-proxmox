@@ -33,7 +33,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: api
-          image: ghcr.io/mitchross/radar-ng-tile-server:v2.0.84@sha256:15fd25e07e16db903e268862e08e995e3c931662ccf4bcce26106bef33ed6099
+          image: ghcr.io/mitchross/radar-ng-tile-server:v2.0.85@sha256:64af23f895c4dca5bccc089894e6a59ac69a7ae6122ee5d1214572a4441a6e68
           imagePullPolicy: IfNotPresent
           args: [api]
           securityContext:
