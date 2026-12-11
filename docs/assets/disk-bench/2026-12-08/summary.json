@@ -63,22 +63,20 @@
   "cls": "consumer NVMe",
   "pool": null,
   "n": {
-   "a-commit": 0,
-   "b-randread": 1,
+   "a-commit": 3,
+   "b-randread": 3,
    "c-bulkwrite": 3,
    "d-bulkread": 3,
-   "e-smallfiles": 0
+   "e-smallfiles": 3
   },
-  "commit_iops": null,
-  "commit_p50_ms": null,
-  "commit_p99_ms": null,
-  "randread_iops": 119587.480417,
+  "commit_iops": 1489.883671,
+  "commit_p50_ms": 0.741376,
+  "commit_p99_ms": 2.277376,
+  "randread_iops": 117797.940069,
   "write_MBs": 420.312892,
   "read_MBs": 1085.272848,
-  "files_s": null,
-  "notes": [
-   "target: disk at 60 C or more: {'nvme0n1': 60}"
-  ],
+  "files_s": 1091.2265386294196,
+  "notes": [],
   "max_temp_c": 59,
   "fio_version": "fio-3.39"
  },
@@ -366,22 +364,20 @@
   "cls": "consumer NVMe",
   "pool": null,
   "n": {
-   "a-commit": 0,
-   "b-randread": 0,
+   "a-commit": 3,
+   "b-randread": 3,
    "c-bulkwrite": 3,
    "d-bulkread": 3,
-   "e-smallfiles": 0
+   "e-smallfiles": 3
   },
-  "commit_iops": null,
-  "commit_p50_ms": null,
-  "commit_p99_ms": null,
-  "randread_iops": null,
+  "commit_iops": 1368.721043,
+  "commit_p50_ms": 0.456704,
+  "commit_p99_ms": 4.489216,
+  "randread_iops": 104627.41242,
   "write_MBs": 425.497057,
   "read_MBs": 1081.038836,
-  "files_s": null,
-  "notes": [
-   "target: disk at 60 C or more: {'nvme0n1': 61}"
-  ],
+  "files_s": 652.2731720044354,
+  "notes": [],
   "max_temp_c": 59,
   "fio_version": "fio-3.39"
  },

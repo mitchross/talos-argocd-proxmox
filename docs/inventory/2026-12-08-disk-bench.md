@@ -1,11 +1,13 @@
 # Disk benchmark: every disk, one method — December 8
 
 **Status:** measured 2026-12-09 00:51 to 02:03 UTC (December 8, local time). The Intel 660p and
-the etcd disk (Intel S3610) followed on 2026-12-09 and 2026-12-10. Raw data:
+the etcd disk (Intel S3610) followed on 2026-12-09 and 2026-12-10, the BC501 reruns on 2026-12-11.
+Raw data:
 [`results.jsonl`](../assets/disk-bench/2026-12-08/results.jsonl), medians in
 [`summary.json`](../assets/disk-bench/2026-12-08/summary.json), driver
 [`run.py`](../assets/disk-bench/2026-12-08/run.py), S3610 driver
-[`s3610.py`](../assets/disk-bench/2026-12-08/s3610.py).
+[`s3610.py`](../assets/disk-bench/2026-12-08/s3610.py), cooldown wrapper
+[`cool.py`](../assets/disk-bench/2026-12-08/cool.py).
 
 The [November 11 benchmark](2026-11-11-storage-bench.md) measured storage classes (Longhorn, NFS).
 This page measures each physical disk where it is mounted, with no Longhorn or network hop.
@@ -51,8 +53,8 @@ This page measures each physical disk where it is mounted, with no Longhorn or n
 | hp-sff `hp-sff-ssd2` | PNY CS900 1 TB (`…01C5`) | pod, `/var/mnt/longhorn-hp-sff-ssd2` | 559 (1.7 / 4.7) | 59,134 | 238 | 496 | 330 |
 | HP SFF `.21` root | PNY CS900 1 TB (`…01C1`) | host, `/var/tmp` | 423 (1.9 / 7.6) | 65,079 | 91 | 476 | 317 |
 | Shed `hp-micro-ssd` | PNY CS900 1 TB (`…01C6`) | pod, `/var/mnt/longhorn-hp-micro-ssd` | 764 (1.5 / 2.9) | 65,864 | 479 | 516 | 428 |
-| Shed `/var` | SK hynix BC501 256 GB | pod, `emptyDir` | stopped at 61 °C | — | 425 | 1,081 | — |
-| Shed `.20` root | SK hynix BC501 256 GB | host, `/var/tmp` | stopped at 60 °C | 119,587 (n=1) | 420 | 1,085 | — |
+| Shed `/var` | SK hynix BC501 256 GB | pod, `emptyDir` | 1,369 (0.5 / 4.5) | 104,627 | 425 | 1,081 | 652 |
+| Shed `.20` root | SK hynix BC501 256 GB | host, `/var/tmp` | 1,490 (0.7 / 2.3) | 117,798 | 420 | 1,085 | 1,091 |
 | asus-nuc-gen13 `asus-nuc-ssd` | Intel DC S3700 400 GB (PLP) | pod, `/var/mnt/longhorn-asus-nuc-ssd` | 4,105 (0.2 / 0.6) | 74,132 | 462 | 501 | 1,021 |
 | asus-nuc-gen13 `/var` | Kingston OM8TAP4512K1 512 GB | pod, `emptyDir` | 1,104 (0.8 / 2.2) | 267,006 | 3,695 | 5,777 | 814 |
 | dell-ultra `dell-ultra-ssd` | APPLE SSD SM0256 (AHCI over PCIe) | pod, `/var/mnt/longhorn-dell-ultra-ssd` | 159 (6.8 / 8.6) | 160,828 | 1,308 | 2,226 | 139 |
@@ -96,8 +98,11 @@ Not measured: the NAS boot pool, and the free NAS bays.
 - Bulk-write MB/s on consumer NVMe (2-4 GB/s) is the SLC cache speed. 8 GiB does not fill it.
 - **Backup10T commits are suspect.** 0.4 ms per `fsync` is faster than one HDD can seek. The
   drive's write cache probably absorbs the flush. Do not use this row to place a database.
-- The shed's BC501 reached 60-61 °C in its first profiles, so the driver stopped its lane. Only
-  its bulk numbers exist. Its A, B and E rows need a cooler run.
+- **The shed's BC501 heats itself.** On December 8 it reached 60-61 °C and the driver stopped
+  its lane after the bulk profiles. On December 11 the A, B and E profiles ran again. One 30 s
+  read run took it from 28 °C to 52 °C at a cold idle, so the heat comes from the drive, not the
+  shed. The `.20` root rerun (`cool.py`) waited for the drive to fall under 45 °C before each run.
+  The `/var` rerun had no wait and started runs at up to 57 °C. The drive warns at 81 °C.
 - The worker-VM rows include the NAS ARC for reads, so they are not disk speeds.
 - S3610 bulk write and bulk read are single runs. Every other bulk-write attempt, and the second
   bulk-read run while fio rebuilt the file, tripped the etcd watchdog.
