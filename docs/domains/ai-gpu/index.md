@@ -32,7 +32,7 @@ flowchart LR
     end
     Proxy[Proxy: LiteLLM]
     Router{{Router: pi-auto<br/>picks effort}}
-    Local[Model server: vLLM<br/>Inkling 2 Mini on 2x RTX 3090<br/>free, private]
+    Local[Model server: vLLM<br/>Qwen4-35B-A3B on 2x RTX 3090<br/>free, private]
     Metrics[Metrics: Prometheus + Grafana]
     Traces[Traces: Langfuse]
     Chat --> Proxy
@@ -51,11 +51,11 @@ flowchart LR
 | Part | What it does | Here | Lives in |
 |---|---|---|---|
 | GPUs | Do the math that runs the model | 2x RTX 3090, 24 GB each, 200 W cap | GPU worker node |
-| Model | The weights: a large file of numbers that produces answers | Inkling 2 Mini (Qwen3.8 27B INT4 is the rollback) | NAS, copied to local disk |
+| Model | The weights: a large file of numbers that produces answers | Qwen4-35B-A3B W4A16 | NAS, copied to local disk |
 | Model server | Loads the model on the GPUs and answers over an OpenAI-style API | vLLM | [`my-apps/ai/vllm/`](https://github.com/mitchross/talos-argocd-proxmox/tree/main/my-apps/ai/vllm) |
 | Proxy | One URL and key for every client; maps model names to backends; holds cloud keys; records requests | LiteLLM | [`my-apps/ai/litellm/`](https://github.com/mitchross/talos-argocd-proxmox/tree/main/my-apps/ai/_archive/litellm) |
 | Cloud model | Defined but unused: nothing routes to it by default | DeepSeek Flash via OpenRouter | OpenRouter account, key in 1Password |
-| Router | Grades each request; every tier runs on local Inkling | LiteLLM `pi-auto` route | [`litellm/config.yaml`](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/ai/_archive/litellm/config.yaml) |
+| Router | Grades each request; every tier runs on local Qwen4 | LiteLLM `pi-auto` route | [`litellm/config.yaml`](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/ai/_archive/litellm/config.yaml) |
 | Chat UI | A ChatGPT-style web page for people | Open WebUI | [`my-apps/ai/open-webui/`](https://github.com/mitchross/talos-argocd-proxmox/tree/main/my-apps/ai/open-webui) |
 | Desk agent | Codes with you in a terminal: reads files, runs commands, edits | Pi | `~/.pi/agent/` on each PC |
 | Background agent | Runs without you: checks, daily digest, chat, opens PRs | Hermes | [`my-apps/development/hermes/`](https://github.com/mitchross/talos-argocd-proxmox/tree/main/my-apps/development/hermes) |
@@ -109,8 +109,8 @@ flowchart LR
 
 Track your progress:
 
-- [ ] 1. `curl …/v1/models` prints `inkling-2-mini`
-- [ ] 2. The proxy answers an `inkling-2-mini` request
+- [ ] 1. `curl …/v1/models` prints `qwen4-35b-a3b`
+- [ ] 2. The proxy answers a `qwen4-35b-a3b` request
 - [ ] 3. Open WebUI answers a chat message
 - [ ] 4. That message shows in Grafana and Langfuse
 - [ ] 5. One easy and one hard request go to different models
@@ -123,12 +123,12 @@ Put the model server on the GPUs and load the model.
 
 | Choice | Why |
 |---|---|
-| 26B MoE model, 3.5B active | Fits two 24 GB cards with a 262,144-token context window |
+| 35B MoE model, 3B active | Fits two 24 GB cards with a 262,144-token context window |
 | vLLM | Serves many requests at once; speaks the OpenAI API every tool expects |
 | Two cards (TP=2) | One card works; two read long prompts faster ([one card or two](3090-llm-optimization.md#one-card-or-two)) |
 | 200 W per card | Less heat and noise for a small speed loss |
 
-The step is done when this command prints `inkling-2-mini`:
+The step is done when this command prints `qwen4-35b-a3b`:
 
 ```bash
 curl -s https://vllm.vanillax.me/v1/models | jq -r '.data[].id'
@@ -145,7 +145,7 @@ calls vLLM directly.
 Apps in the cluster use the internal service URL. People's PCs use
 `https://litellm.vanillax.me/v1`. For every URL and key, see [model catalog § Wiring](model-catalog.md#wiring).
 
-The step is done when a request with `"model":"inkling-2-mini"` to the proxy URL
+The step is done when a request with `"model":"qwen4-35b-a3b"` to the proxy URL
 answers.
 
 A client that calls vLLM directly still works, but it skips every record in
@@ -177,7 +177,7 @@ in Langfuse. For details, see [AI observability](ai-observability.md).
 
 Add the cloud model to the proxy, then the `pi-auto` route. A short local
 call, named the classifier, grades each request. This lab currently sends every
-grade, stuck tool loops and classifier failures to local Inkling, with hard grades
+grade, stuck tool loops and classifier failures to local Qwen4, with hard grades
 pinned to high effort. The cloud model stays defined but unused; to use it, point
 the hard tiers or the fallbacks at it. For how it decides, see
 [model catalog § The router](model-catalog.md#the-router).
