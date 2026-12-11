@@ -45,7 +45,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: rustpit-gate
-          image: registry.vanillax.me/rustpit/rustpit:v0.2.0@sha256:29d717f035071f3b885d6bd55960fe088608219feb76d82f362be6086f73339e
+          image: registry.vanillax.me/rustpit/rustpit:v0.2.1@sha256:83d423280bad14547f2836dbe1c0a1624ffd149a66b2101a5f7402efdd44fe9c
           imagePullPolicy: IfNotPresent
           env:
             - name: POD_NAME
