@@ -96,6 +96,19 @@ spec:
                   name: rustpit-secrets
                   key: RUSTPIT_WRITE_TOKEN
                   optional: false
+            # Console Audit tab: reads Umami page views and asks local Qwen. It only reports; it never changes rules.
+            - name: RUSTPIT_AUDIT_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: rustpit-audit
+                  key: RUSTPIT_AUDIT_DB_PASSWORD
+                  optional: true
+            - name: RUSTPIT_AUDIT_DATABASE_URL
+              value: "postgres://rustpit_audit:$(RUSTPIT_AUDIT_DB_PASSWORD)@umami-postgres-19.umami.svc.cluster.local:5432/umami"
+            - name: RUSTPIT_AUDIT_LLM_URL
+              value: "http://vllm-service.vllm.svc.cluster.local:8080/v1"
+            - name: RUSTPIT_AUDIT_LLM_MODEL
+              value: "qwen4-35b-a3b"
           ports:
             - name: http
               containerPort: 8080

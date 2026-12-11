@@ -119,6 +119,26 @@ From `v0.1.3`, rustpit gives every browser a visitor ID so one person can be fol
 
 Visitor rows, like the live feed, are per pod.
 
+### Audit tab
+
+The console's **Audit** tab sends each visitor's Umami page history to local Qwen (`qwen4-35b-a3b` on `vllm-service`) and lists the visitors it flags. It only reports; pit a finding yourself. It shares vLLM's slots with Hermes and Hindsight, 4 requests at a time.
+
+It reads Umami's Postgres as `rustpit_audit`, a role that can read only the columns it needs. The password is `audit_db_password` in the 1Password item `rustpit`. Make it hex (`openssl rand -hex 32`), because it goes into a URL unescaped. The role lives in the database, not in Git. Create it once, and again after a restore that lost it:
+
+```bash
+PW=$(kubectl -n rustpit get secret rustpit-audit -o jsonpath='{.data.RUSTPIT_AUDIT_DB_PASSWORD}' | base64 -d)
+kubectl -n umami exec -i deploy/umami-postgres-19 -- psql -U umami -d umami -v ON_ERROR_STOP=1 -v pw="$PW" <<'SQL'
+CREATE ROLE rustpit_audit LOGIN PASSWORD :'pw';
+GRANT CONNECT ON DATABASE umami TO rustpit_audit;
+GRANT USAGE ON SCHEMA public TO rustpit_audit;
+GRANT SELECT (website_id, domain, deleted_at) ON website TO rustpit_audit;
+GRANT SELECT (session_id, distinct_id) ON session TO rustpit_audit;
+GRANT SELECT (website_id, session_id, created_at, url_path, url_query, event_type) ON website_event TO rustpit_audit;
+SQL
+```
+
+Without the 1Password field or the role, rustpit still runs; only an audit run fails. The `rustpit-audit` ExternalSecret then shows a sync error. The secret syncs in wave 1, after the pods start, so the pods read it only on their next start. After the first sync, run `kubectl -n rustpit rollout restart deploy/rustpit` once.
+
 ## Authentication and network boundary
 
 Port `8080` serves proxy traffic only and never exposes admin endpoints. Port `8081` serves the LAN-only Web Console (`/`, routed via `gateway-internal-technitium`), Kubernetes health probes (`/healthz`, `/readyz`), Prometheus metrics (`/metrics`), and the JSON/SSE API (`/api/*`).
