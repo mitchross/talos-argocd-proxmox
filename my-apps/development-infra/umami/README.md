@@ -67,7 +67,7 @@ so `CLIENT_IP_HEADER` stays unset.
 ## Known limits (source-verified against the 3.5.0 tag)
 
 - Upstream never purges replays on self-hosted Postgres. The fork deletes replays
-  older than 30 days each hour (`REPLAY_RETENTION_DAYS`), except replays saved in
+  older than 7 days each hour (`REPLAY_RETENTION_DAYS`), except replays saved in
   the UI, and caps each visit at 1000 chunks / 50 MB.
 - The recorder does not honour `localStorage['umami.disabled']` mid-session, so
   opt-out during a session needs a reload that does not load the scripts.

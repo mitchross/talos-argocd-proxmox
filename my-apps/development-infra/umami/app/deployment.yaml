@@ -66,6 +66,9 @@ spec:
                   key: TWO_FACTOR_ENCRYPTION_KEY
             - name: TZ
               value: UTC
+            # Fork setting: delete replays older than this, hourly; saved replays stay.
+            - name: REPLAY_RETENTION_DAYS
+              value: "7"
             - name: DISABLE_TELEMETRY
               value: "1"
             - name: DISABLE_UPDATES
