@@ -12,7 +12,7 @@ This is a production-grade GitOps Kubernetes cluster running on **Talos OS** wit
 
 **AI/LLM Backend**: **vLLM** is the GPU inference backend; never Ollama.
 **Active backend:** vLLM (stock `vllm-openai:qwen4` image) serves Qwen4-35B-A3B (W4A16) on both 3090s (TP=2, 8 sequences).
-Inkling 2 Mini and Qwen3.8-27B stay in Git as rollback components. Strata is parked at 0. Nothing falls back to the cloud: when vLLM is busy or down, requests wait or fail.
+Huihui Qwen3.8-27B abliterated stays in Git as the only other model component. Strata is parked at 0. Nothing falls back to the cloud: when vLLM is busy or down, requests wait or fail.
 
 - API model: `qwen4-35b-a3b`. Apps call vLLM directly at `http://vllm-service.vllm.svc.cluster.local:8080/v1` with no key.
   vLLM also serves the old names (`inkling-2-mini*`, `qwen3.8-27b*`, `-local`, `-auto`) for clients not yet renamed.

@@ -1,6 +1,6 @@
 # vLLM: Qwen4-35B-A3B on two RTX 3090s
 
-This page describes the Git-declared inference configuration and how to verify the running service. Qwen4 is the production model; other model components are rollbacks or experiments.
+This page describes the Git-declared inference configuration and how to verify the running service. Qwen4 is the production model; other model components are experiments.
 
 ## Start here: active inference
 
@@ -15,7 +15,7 @@ This page describes the Git-declared inference configuration and how to verify t
 | Prefix cache / Engram | Enabled / local NVMe offload |
 | Application endpoint | vLLM directly, `http://vllm-service.vllm.svc.cluster.local:8080/v1`, no key |
 
-The [model picker](kustomization.yaml) selects the [active Qwen4 component](models/tech2wild-qwen4-35b-a3b-w4a16/kustomization.yaml). Kustomize applies that component over the [base Deployment](server/deployment.yaml), replacing its image, arguments and environment. The base's custom Qwen3.8 image is a rollback default, not the active engine.
+The [model picker](kustomization.yaml) selects the [active Qwen4 component](models/tech2wild-qwen4-35b-a3b-w4a16/kustomization.yaml). Kustomize applies that component over the [base Deployment](server/deployment.yaml), replacing its image, arguments and environment. Only the Huihui abliterated component uses the base's custom Qwen3.8 image.
 
 vLLM serves the old `inkling-2-mini*` and `qwen3.8-27b*` names as aliases for Qwen4, so a client can call it with its old name. Use `qwen4-35b-a3b` for new clients. The aliases do not start additional models.
 
@@ -46,44 +46,11 @@ Two active lines fail the build on purpose. A model with a different served name
 
 | Folder in `models/` | Model | Notes |
 |---|---|---|
-| `frozenlock-qwen3.8-27b-int4-autoround` | [INT4 AutoRound](https://huggingface.co/Frozenlock/Qwen3.8-27B-int4-AutoRound) | Qwen rollback. 19 GB. Serves `qwen3.8-27b`. |
-| `qwen-qwen3.8-27b-fp8` | [Official FP8](https://huggingface.co/Qwen/Qwen3.8-27B-FP8) | Rollback. 29 GB. |
 | `huihui-qwen3.8-27b-abliterated-fp8` | [Abliterated FP8](https://huggingface.co/munekazu/Huihui-Qwen3.8-27B-abliterated-FP8) | Uncensored. 31 GB. Not booted on this image yet. |
-| `thinkingmachines-inkling-2-mini` | [Inkling 2 Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini) | OFF, rollback (weights, image and compile cache stay). 20 GB. Serves `inkling-2-mini`. |
 | `tech2wild-qwen4-35b-a3b-w4a16` | [Qwen4-35B-A3B W4A16 + FP8 n-gram](https://huggingface.co/Tech2wild/Qwen4-35B-A3B-W4A16-FP8PLE) | ON. 46 GB. Serves `qwen4-35b-a3b`; LiteLLM keeps the `inkling-2-mini*` and `qwen3.8-27b*` names as aliases. See below. |
 | `tech2wild-qwen4-35b-a3b-w4a16-mtp1207` | The same with Qwen's 1207 MTP weights, built locally | OFF. A/B candidate; stage it on the NAS first. See [MTP 1207 candidate](#mtp-1207-candidate-opt-in-off). |
 
 To add a model, copy a folder. Then pin the new repo revision and file checksums in its `manifest-patch.yaml`.
-
-## Inkling 2 Mini (rollback)
-
-The `thinkingmachines-inkling-2-mini` component runs club-3090's `vllm/inkling-2-mini-dual-fast` recipe
-([compose](https://github.com/noonghunna/club-3090/blob/master/models/inkling-2-mini/vllm-inkling/compose/dual/nvfp4-mxfp8/dspark.yml)).
-It swaps the image to `ghcr.io/noonghunna/vllm-inkling-club3090:r2`, a community sm_86 build of an unreleased vLLM commit,
-and replaces every flag and env var. Changes from the compose: TP=2 with `--disable-custom-all-reduce` always on (no NVLink),
-our offline env, and its own compile-cache folders so Qwen's stay for a rollback.
-
-It was staged before the swap by the same Sync hooks that now stage Qwen4 (see [Qwen4-35B-A3B](#qwen4-35b-a3b-active)).
-`tiktoken/tokenizer.model` is left out because `model_cache.py` takes flat names only; `tokenizer.json` was enough.
-
-### Inkling settings for clients
-
-| Setting | Value | Why |
-|---|---|---|
-| Effort | `chat_template_kwargs.reasoning_effort`: minimal, low, medium or high | The only effort field Inkling reads. The server default is high. `none` is not off. |
-| Reasoning | always on | `enable_thinking` and `preserve_thinking` do nothing. |
-| Sampler | `temperature` 1.0, `top_p` 1.0, `top_k` 0, `min_p` 0 | Thinking Machines' values. No Qwen samplers. |
-| `max_tokens` | 1,024 or more | Reasoning shares the budget; at 64-160 tokens the answer came back empty. |
-| Slots | 8 | `--max-num-seqs 8`. |
-
-Measured live on 2026-11-30: decode about 128-157 tok/s, first token 47 s at 128K and 107 s at 250K,
-needle recall correct to 250K, one and two images answered.
-Inkling always reasons and can loop, so cap `max_tokens` on agent traffic.
-
-Rollback to Qwen: flip the picker back to the INT4 line, point the LiteLLM `inkling-2-mini*` routes back at
-`openai/qwen3.8-27b` (or revert the PRs that moved clients), and restore Qwen's classifier settings.
-Qwen's image, weights and compile cache stay on the node.
-To remove the parked hooks, revert the PR that added them; the files on the NAS and NVMe stay until deleted by hand.
 
 ## Qwen4-35B-A3B (active)
 
@@ -115,7 +82,7 @@ Flags that differ from Inkling:
 | `--gpu-memory-utilization 0.94` | The recipe value: a 386K-token BF16 KV pool, peak 22.4 of 24 GiB per card with a 250K request. |
 | `--speculative-config` MTP, 1 token | Fastest without NVLink: 151 tok/s at 1 stream vs 147 at MTP=3 and 113 with MTP off. |
 | `--reasoning-effort-map` | Qwen4 knows only `xhigh`, `high`, `low` and `off` and rejects anything else. Top-level `minimal` becomes `none` (no thinking: titles, routers), `medium` becomes `high`, `max` becomes `xhigh`. |
-| `--served-model-name qwen4-35b-a3b inkling-2-mini ...` | Nine names: the canonical one first, then every old LiteLLM route name (`-local`, `-auto`, `inkling-2-mini*`, `qwen3.8-27b*`), so clients can drop LiteLLM without renaming. Metrics carry only the first name. The rollback components serve the same nine. |
+| `--served-model-name qwen4-35b-a3b inkling-2-mini ...` | Nine names: the canonical one first, then every old LiteLLM route name (`-local`, `-auto`, `inkling-2-mini*`, `qwen3.8-27b*`), so clients can drop LiteLLM without renaming. Metrics carry only the first name. The other components serve the same nine. |
 | `--override-generation-config {"max_new_tokens":16384}` | Output cap for clients that send no `max_tokens`, replacing LiteLLM's default. On this build it is also a ceiling: a request asking for more still gets 16,384 (`get_max_tokens` takes the minimum). Merged with the checkpoint's samplers. |
 | `--enable-prefix-caching` | On by default; stated so it stays on. The hybrid layers checkpoint per block, and Hermes resends long system prompts. |
 | `--default-chat-template-kwargs {"preserve_thinking":false}` | Hermes replays `reasoning_content`. This keeps it inside the current tool loop and drops older turns'. No default effort: the checkpoint's `high` applies, and a default effort would clash with `enable_thinking=false`. |
@@ -130,7 +97,7 @@ Clients must send `low`, `high`, `xhigh` or `off` there (`low` and `high` work o
 
 To swap, flip the picker line and point every LiteLLM route on `vllm-service` (the `inkling-2-mini*` and `qwen3.8-27b*`
 aliases and `pi-classifier`) at `openai/qwen4-35b-a3b` in the same PR; the picker test checks them all.
-Rollback is reverting that PR, client hooks included; Inkling's image, weights and compile cache stay on the node.
+The Inkling and Qwen3.8 rollback components and their NAS weights were removed on 2026-12-11; Git history keeps the components.
 At cutover, refresh the Pi hook on every workstation and `/reload` Pi: a cached copy still sends Inkling's `minimal`/`medium`.
 
 ## MTP-only checkpoint refresh (experimental, not deployed)
@@ -369,9 +336,9 @@ The extra served name (`qwen4-35b-a3b-control` or `qwen4-35b-a3b-looped`) tells 
 
 Client wiring: [model catalog](../../../docs/domains/ai-gpu/model-catalog.md).
 
-## Qwen (rollback)
+## Qwen3.8 abliterated (off)
 
-These settings apply only to the Qwen3.8 rollback components. The base `server/deployment.yaml` holds them; the active Qwen4 component replaces the image, arguments and environment.
+These settings apply only to the `huihui-qwen3.8-27b-abliterated-fp8` component. The base `server/deployment.yaml` holds them; the active Qwen4 component replaces the image, arguments and environment.
 
 ### Settings that bite
 
