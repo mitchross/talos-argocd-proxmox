@@ -100,7 +100,7 @@ spec:
             - name: RUSTPIT_AUDIT_DB_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: rustpit-secrets
+                  name: rustpit-audit
                   key: RUSTPIT_AUDIT_DB_PASSWORD
                   optional: true
             - name: RUSTPIT_AUDIT_DATABASE_URL

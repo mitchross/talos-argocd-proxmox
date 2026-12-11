@@ -123,10 +123,10 @@ Visitor rows, like the live feed, are per pod.
 
 The console's **Audit** tab sends each visitor's Umami page history to local Qwen (`qwen4-35b-a3b` on `vllm-service`) and lists the visitors it flags. It only reports; pit a finding yourself. It shares vLLM's slots with Hermes and Hindsight, 4 requests at a time.
 
-It reads Umami's Postgres as `rustpit_audit`, a role that can read only the columns it needs. The password is `audit_db_password` in the 1Password item `rustpit`. The role lives in the database, not in Git. Create it once, and again after a restore that lost it:
+It reads Umami's Postgres as `rustpit_audit`, a role that can read only the columns it needs. The password is `audit_db_password` in the 1Password item `rustpit`. Make it hex (`openssl rand -hex 32`), because it goes into a URL unescaped. The role lives in the database, not in Git. Create it once, and again after a restore that lost it:
 
 ```bash
-PW=$(kubectl -n rustpit get secret rustpit-secrets -o jsonpath='{.data.RUSTPIT_AUDIT_DB_PASSWORD}' | base64 -d)
+PW=$(kubectl -n rustpit get secret rustpit-audit -o jsonpath='{.data.RUSTPIT_AUDIT_DB_PASSWORD}' | base64 -d)
 kubectl -n umami exec -i deploy/umami-postgres-19 -- psql -U umami -d umami -v ON_ERROR_STOP=1 -v pw="$PW" <<'SQL'
 CREATE ROLE rustpit_audit LOGIN PASSWORD :'pw';
 GRANT CONNECT ON DATABASE umami TO rustpit_audit;
@@ -137,7 +137,7 @@ GRANT SELECT (website_id, session_id, created_at, url_path, url_query, event_typ
 SQL
 ```
 
-Without the 1Password field or the role, rustpit still runs; only an audit run fails.
+Without the 1Password field or the role, rustpit still runs; only an audit run fails. The `rustpit-audit` ExternalSecret then shows a sync error.
 
 ## Authentication and network boundary
 
