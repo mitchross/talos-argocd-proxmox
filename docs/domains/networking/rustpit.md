@@ -1,6 +1,6 @@
 # rustpit L7 bouncer and pit router
 
-rustpit was formerly TartaRUST. The 1Password items keep their old names, `tartarust` and `tartarust-rules`. The old console hostname `tartarust.vanillax.me` redirects to `rustpit.vanillax.me`.
+rustpit was formerly TartaRUST. The old console hostname `tartarust.vanillax.me` redirects to `rustpit.vanillax.me`.
 
 This page explains how rustpit filters public `redlib` traffic, how operators manage rules from the LAN console, and how to verify the service before cutting over live traffic. The deployment lives in `my-apps/personal-projects/rustpit`; the redlib backends live in `my-apps/media/redlib`.
 
@@ -123,7 +123,7 @@ Visitor rows, like the live feed, are per pod.
 
 Port `8080` serves proxy traffic only and never exposes admin endpoints. Port `8081` serves the LAN-only Web Console (`/`, routed via `gateway-internal-technitium`), Kubernetes health probes (`/healthz`, `/readyz`), Prometheus metrics (`/metrics`), and the JSON/SSE API (`/api/*`).
 
-From `v0.1.9`, `deployment.yaml` sets `RUSTPIT_WRITE_TOKEN` (1Password item `tartarust`, field `write_token`). Every `/api/*` endpoint needs `Authorization: Bearer <token>` or the console's session cookie. `/healthz`, `/readyz` and `/metrics` need neither.
+From `v0.1.9`, `deployment.yaml` sets `RUSTPIT_WRITE_TOKEN` (1Password item `rustpit`, field `write_token`). Every `/api/*` endpoint needs `Authorization: Bearer <token>` or the console's session cookie. `/healthz`, `/readyz` and `/metrics` need neither.
 
 - **Console:** it asks for the token once per browser. rustpit then sets the cookie `rustpit_admin` (HttpOnly, Secure, `SameSite=Strict`, 365 days). `POST /api/session` sets it and needs the Bearer token. **Clear** in the token dialog (`DELETE /api/session`) signs that browser out and needs no token. A new `write_token` or `hmac_key` signs every browser out.
 - **Hermes and scripts:** send the Bearer header. Hermes has the token as `RUSTPIT_WRITE_TOKEN` (`my-apps/development/hermes/externalsecret.yaml`).
@@ -136,7 +136,7 @@ Requests without `X-Forwarded-For` skip the allow-list check. `networkpolicy-den
 
 ## Rules backup and restore
 
-The PushSecret `rustpit-rules-backup` (`my-apps/personal-projects/rustpit/pushsecret.yaml`) copies the Secret key `rules.json` to the 1Password item `tartarust-rules`, field `rules_json`, in vault `homelab-prod`. It runs every hour, because External Secrets does not watch the source Secret, so a rule edit reaches 1Password within an hour. It reads the Secret and never writes it. With `deletionPolicy: None`, deleting the Secret, the PushSecret, or the namespace leaves the 1Password item in place.
+The PushSecret `rustpit-rules-backup` (`my-apps/personal-projects/rustpit/pushsecret.yaml`) copies the Secret key `rules.json` to the 1Password item `rustpit-rules`, field `rules_json`, in vault `homelab-prod`. It runs every hour, because External Secrets does not watch the source Secret, so a rule edit reaches 1Password within an hour. It reads the Secret and never writes it. With `deletionPolicy: None`, deleting the Secret, the PushSecret, or the namespace leaves the 1Password item in place.
 
 Restoring is a manual step. An ExternalSecret writing `rustpit-rules` would fight rustpit: its first sync replaces the live rules with the 1Password copy (up to an hour old), and it does that again whenever Argo CD recreates the ExternalSecret. `kubectl create` refuses to overwrite a Secret that already exists.
 
@@ -148,7 +148,7 @@ After a cluster rebuild or app reinstall, follow these steps in order:
 
 ```bash
 set -o pipefail
-rules="$(op read --no-newline "op://homelab-prod/tartarust-rules/rules_json")" &&
+rules="$(op read --no-newline "op://homelab-prod/rustpit-rules/rules_json")" &&
   printf '%s' "$rules" | jq -e '.rules | length > 0' >/dev/null &&
   printf '%s' "$rules" | kubectl -n rustpit create secret generic rustpit-rules \
     --from-file=rules.json=/dev/stdin &&
@@ -172,7 +172,7 @@ To compare the two copies without printing either one:
 ```bash
 set -o pipefail
 a="$(kubectl -n rustpit get secret rustpit-rules -o jsonpath='{.data.rules\.json}' | base64 -d | shasum -a 256)" &&
-  b="$(op read --no-newline "op://homelab-prod/tartarust-rules/rules_json" | shasum -a 256)" &&
+  b="$(op read --no-newline "op://homelab-prod/rustpit-rules/rules_json" | shasum -a 256)" &&
   [ "$a" = "$b" ] && echo match || echo "mismatch or read failed"
 ```
 
@@ -180,7 +180,7 @@ Expected result: `match`, once the PushSecret has synced after the last rule edi
 
 ## Prerequisites
 
-1. Verify 1Password item `tartarust` in vault `homelab-prod` has both `hmac_key` (64 hex chars from `openssl rand -hex 32`) and `write_token` fields. `write_token` is the console password. rustpit accepts any value; use one that is hard to guess, because no limit applies to failed attempts.
+1. Verify 1Password item `rustpit` in vault `homelab-prod` has both `hmac_key` (64 hex chars from `openssl rand -hex 32`) and `write_token` fields. `write_token` is the console password. rustpit accepts any value; use one that is hard to guess, because no limit applies to failed attempts.
 2. Confirm both `rustpit` pods and the `redlib-sfw` pod are `Ready`:
 
 ```bash
