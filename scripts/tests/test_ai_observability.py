@@ -45,9 +45,8 @@ class AIObservabilityTests(unittest.TestCase):
         blocks = [json.loads(b) for b in re.findall(r'```json\n(.*?)\n```', guide, re.S)]
         providers = next(b['providers'] for b in blocks if 'providers' in b)
         provider = providers['vanillax-vllm']
-        # /login cannot configure a custom provider, so the key is supplied
-        # here; it must stay an indirection, never a literal secret.
-        self.assertRegex(provider['apiKey'], r'^[$!]')
+        # vLLM takes no key; anything else here would be a literal secret in a doc.
+        self.assertEqual(provider['apiKey'], 'not-needed')
         model = provider['models'][0]
         args = active_args()
         start = args.index('--served-model-name') + 1

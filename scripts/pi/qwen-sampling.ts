@@ -19,7 +19,7 @@ function newestImageOnly(payload: Record<string, unknown>): Record<string, unkno
       }
       content[j] = {
         type: "text",
-        text: "[Earlier image omitted from this request: the local/pi-auto route sends one image. Only the newest image is visible; use prior text observations or re-read the needed image.]",
+        text: "[Earlier image omitted from this request: the local route sends one image. Only the newest image is visible; use prior text observations or re-read the needed image.]",
       };
       changed = true;
     }
@@ -51,10 +51,9 @@ function inklingKwargs(payload: Record<string, unknown>): Record<string, unknown
 export default function (pi: ExtensionAPI) {
   pi.on("before_provider_request", (event, ctx) => {
     const local = ctx.model?.provider === "vanillax-vllm" && LOCAL_MODELS.has(ctx.model.id);
-    const auto = ctx.model?.provider === "vanillax-auto" && ctx.model.id === "pi-auto";
     const original = event.payload as Record<string, unknown>;
-    const payload = local || auto ? newestImageOnly(original) : original;
-    if (!local) return payload;
+    if (!local) return original;
+    const payload = newestImageOnly(original);
     const { chat_template_kwargs: _kwargs, reasoning_effort: _effort, ...rest } = payload;
     const kwargs = inklingKwargs(payload);
     // Qwen4's generation_config.json sampler; zero penalties reset any stale client value.

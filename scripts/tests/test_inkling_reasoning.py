@@ -151,28 +151,26 @@ class DeclaredPolicyTests(unittest.TestCase):
         for flag, value in expected.items():
             self.assertEqual(args[args.index(flag) + 1], value)
 
-    def test_pi_mapping_exposes_only_inkling_efforts(self):
+    def test_pi_guide_matches_the_qwen4_hook(self):
         doc = (ROOT / 'docs/domains/ai-gpu/pi-agent-local-dev.md').read_text()
         configs = [json.loads(block) for block in re.findall(r'```json\n(.*?)\n```', doc, re.S)]
         provider = next(c['providers']['vanillax-vllm'] for c in configs if 'providers' in c)
         compat = provider['compat']
         self.assertEqual(compat['thinkingFormat'], 'chat-template')
         self.assertFalse(compat['supportsReasoningEffort'])
-        # Inkling reads only reasoning_effort; Qwen's switches must not come back.
-        self.assertEqual(set(compat['chatTemplateKwargs']), {'reasoning_effort'})
         self.assertTrue(compat['chatTemplateKwargs']['reasoning_effort']['omitWhenOff'])
         model = provider['models'][0]
-        self.assertEqual(model['id'], 'inkling-2-mini')
-        mapping = model['thinkingLevelMap']
-        # Off would omit the effort and silently get the server's high.
-        self.assertIsNone(mapping['off'])
-        self.assertEqual({v for v in mapping.values() if v is not None}, {'minimal', 'low', 'medium', 'high'})
+        self.assertEqual(model['id'], 'qwen4-35b-a3b')
+        # Pi may send any of these; scripts/pi/qwen-sampling.ts maps each to an effort Qwen4 accepts.
+        hook = (ROOT / 'scripts/pi/qwen-sampling.ts').read_text()
+        for level in {v for v in model['thinkingLevelMap'].values() if v is not None}:
+            self.assertRegex(hook, rf'\b{level}: "(off|low|high|xhigh)"')
         settings = next(c for c in configs if 'defaultThinkingLevel' in c)
-        self.assertEqual(settings['defaultModel'], 'inkling-2-mini')
-        self.assertEqual(settings['defaultThinkingLevel'], 'high')
-        self.assertEqual(settings['modelThinkingLevels']['vanillax-vllm/inkling-2-mini'], 'high')
-        self.assertIn('alias pi-inkling-only="pi --model $LOCAL --thinking high --models $LOCAL"', doc)
-
+        self.assertEqual(settings['defaultModel'], 'qwen4-35b-a3b')
+        self.assertEqual(settings['defaultThinkingLevel'], 'xhigh')
+        self.assertEqual(settings['modelThinkingLevels']['vanillax-vllm/qwen4-35b-a3b'], 'xhigh')
+        self.assertIn("alias pi-qwen-only='pi --model vanillax-vllm/qwen4-35b-a3b --thinking xhigh", doc)
+        self.assertNotIn('litellm.vanillax.me', doc)
 
 if __name__ == '__main__':
     unittest.main()

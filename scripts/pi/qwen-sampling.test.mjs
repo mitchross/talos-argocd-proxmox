@@ -7,7 +7,7 @@ install({ on: (event, callback) => {
   assert.equal(event, "before_provider_request");
   handler = callback;
 } });
-const context = { sessionManager: { getSessionId: () => "session-test" }, model: { provider: "vanillax-vllm", id: "inkling-2-mini" } };
+const context = { sessionManager: { getSessionId: () => "session-test" }, model: { provider: "vanillax-vllm", id: "qwen4-35b-a3b" } };
 const SAMPLER = [1, 0.95, 20, 0, 0, 1];
 const sampler = (r) => [r.temperature, r.top_p, r.top_k, r.min_p, r.presence_penalty, r.repetition_penalty];
 
@@ -101,7 +101,7 @@ function freeze(value) {
   return value;
 }
 
-for (const model of [context.model, { provider: "vanillax-auto", id: "pi-auto" }]) {
+for (const model of [context.model]) {
   test(`${model.id}: resumed screenshot/tool history keeps newest image without altering session`, () => {
     const newest = image("newest");
     const payload = freeze({
@@ -129,7 +129,6 @@ for (const model of [context.model, { provider: "vanillax-auto", id: "pi-auto" }
     assert.equal(result.stream_options, payload.stream_options);
     assert.match(result.messages[1].content[0].text, /Only the newest image is visible/);
     assert.deepEqual(handler({ payload: result }, { ...context, model }), result);
-    if (model.id === "pi-auto") assert.equal(result.temperature, 0.2);
   });
 
   test(`${model.id}: repeated reads of one attachment send it once`, () => {
@@ -151,6 +150,7 @@ test("explicit cloud and unrelated routes retain multiple images", () => {
     { provider: "vanillax-openrouter", id: "deepseek-flash" },
     { provider: "vanillax-direct-openrouter", id: "~deepseek/deepseek-flash-latest" },
     { provider: "other", id: "pi-auto" },
+    { provider: "vanillax-auto", id: "pi-auto" },
     { provider: "vanillax-vllm", id: "other" },
   ]) {
     const payload = { messages: [{ role: "user", content: [image("a"), image("b")] }] };
