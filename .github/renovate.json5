@@ -218,6 +218,12 @@
       automerge: false,
     },
     {
+      description: 'Frigate go2rtc builder bumps restart Frigate, so they get their own PR. Bump go2rtc-image/VERSION and the init image tag in app/deployment.yaml by hand before merging.',
+      matchFileNames: ['my-apps/home-automation/frigate/go2rtc-image/**'],
+      groupName: 'frigate go2rtc builder',
+      automerge: false,
+    },
+    {
       description: 'Postgres images: never propose the next major. A data directory works with one major only; a major needs a planned dump and restore (docs/domains/postgres/run-postgres-plain-english.md).',
       matchPackageNames: ['postgres', 'docker.io/library/postgres', 'postgis/postgis', 'docker.io/postgis/postgis', 'ghcr.io/immich-app/postgres'],
       matchFileNames: ['**/postgres-19/**', 'my-apps/media/immich/server/deployment.yaml'],
