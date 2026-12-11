@@ -38,7 +38,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: recorder
-          image: ghcr.io/mitchross/radar-ng-temporal-worker:v2.0.85@sha256:6807aacf0343430e05a85668ff1ccb14cf6f7b61b183983d10c7c78321c75436
+          image: ghcr.io/mitchross/radar-ng-temporal-worker:v2.0.86@sha256:1b8bb3693c200fe9c05012d21e7bda35e0b1374f5e22bc0ae5c2db25f85047fd
           imagePullPolicy: IfNotPresent
           args: [level2-shadow, record]
           securityContext:
