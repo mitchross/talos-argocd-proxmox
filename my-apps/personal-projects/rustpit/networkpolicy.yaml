@@ -1,19 +1,19 @@
-# Allow list for TartaRUST; networkpolicy-deny.yaml blocks other pods, because a cluster-wide allow voids this one.
+# Allow list for rustpit; networkpolicy-deny.yaml blocks other pods, because a cluster-wide allow voids this one.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: tartarust-ingress
-  namespace: tartarust
+  name: rustpit-ingress
+  namespace: rustpit
 spec:
   endpointSelector:
     matchLabels:
-      app.kubernetes.io/name: tartarust
+      app.kubernetes.io/name: rustpit
   ingress:
     # Anubis stays allowed so a revert of its TARGET to this Service works at once.
     - fromEndpoints:
         - matchLabels:
-            k8s:io.kubernetes.pod.namespace: tartarust
-            app.kubernetes.io/name: tartarust-gate
+            k8s:io.kubernetes.pod.namespace: rustpit
+            app.kubernetes.io/name: rustpit-gate
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: redlib
             app.kubernetes.io/name: anubis
@@ -34,8 +34,8 @@ spec:
     # Pods call each other on :8081 to merge per-pod visitor data in the console.
     - fromEndpoints:
         - matchLabels:
-            k8s:io.kubernetes.pod.namespace: tartarust
-            app.kubernetes.io/name: tartarust
+            k8s:io.kubernetes.pod.namespace: rustpit
+            app.kubernetes.io/name: rustpit
       toPorts:
         - ports:
             - port: "8081"
@@ -54,12 +54,12 @@ spec:
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: tartarust-gate-ingress
-  namespace: tartarust
+  name: rustpit-gate-ingress
+  namespace: rustpit
 spec:
   endpointSelector:
     matchLabels:
-      app.kubernetes.io/name: tartarust-gate
+      app.kubernetes.io/name: rustpit-gate
   ingress:
     - fromEndpoints:
         - matchLabels:

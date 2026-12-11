@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1280" role="img" aria-labelledby="t1-title t1-desc">
-  <title id="t1-title">How TartaRUST filters redlib traffic and isolates operator controls</title>
-  <desc id="t1-desc">Four-band architecture diagram of TartaRUST. Band 1 shows external visitors crossing Cloudflare Free Edge into cloudflared, the unchanged Nginx analytics-injector on port 8080, and Cilium gateway-external on port 443. Band 2 shows redlib Anubis forwarding through the two-pod tartarust-gate to two HA tartarust pods on port 8080, which evaluate rules in ArcSwap and route to redlib-sfw by default, to the egress-denied redlib-decoy pit, or to a ban response. Normal redlib has no public path; LAN and Tailscale clients reach it through the redlib-internal route on gateway-internal. Band 3 shows the LAN-only operator plane through Umami, Cilium gateway-internal, token-authenticated tartarust port 8081, and an unmanaged Kubernetes Secret updated via resourceVersion PUT and watched via ArcSwap with 1Password secrets. Band 4 shows Cilium eBPF SocketLB, app-layer auth plus intended namespace CiliumNetworkPolicy, Hubble UI, and two-replica HA.</desc>
+  <title id="t1-title">How rustpit filters redlib traffic and isolates operator controls</title>
+  <desc id="t1-desc">Four-band architecture diagram of rustpit. Band 1 shows external visitors crossing Cloudflare Free Edge into cloudflared, the unchanged Nginx analytics-injector on port 8080, and Cilium gateway-external on port 443. Band 2 shows redlib Anubis forwarding through the two-pod rustpit-gate to two HA rustpit pods on port 8080, which evaluate rules in ArcSwap and route to redlib-sfw by default, to the egress-denied redlib-decoy pit, or to a ban response. Normal redlib has no public path; LAN and Tailscale clients reach it through the redlib-internal route on gateway-internal. Band 3 shows the LAN-only operator plane through Umami, Cilium gateway-internal, token-authenticated rustpit port 8081, and an unmanaged Kubernetes Secret updated via resourceVersion PUT and watched via ArcSwap with 1Password secrets. Band 4 shows Cilium eBPF SocketLB, app-layer auth plus intended namespace CiliumNetworkPolicy, Hubble UI, and two-replica HA.</desc>
   <defs>
     <filter id="sh" x="-20%" y="-20%" width="140%" height="140%">
       <feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#17212b" flood-opacity="0.10"/>
@@ -38,7 +38,7 @@
   </defs>
 
   <rect width="1600" height="1280" fill="#ffffff"/>
-  <text x="50" y="48" class="t">How TartaRUST filters redlib traffic and isolates operator controls</text>
+  <text x="50" y="48" class="t">How rustpit filters redlib traffic and isolates operator controls</text>
   <text x="50" y="78" class="st">Public visitors get redlib-sfw by default. Normal redlib is LAN and Tailscale only. Two HA pods, a gate, and a token-gated LAN console.</text>
 
   <!-- BAND 1: EXTERNAL + CLUSTER INGRESS -->
@@ -107,11 +107,11 @@
   <path id="b1-h5" class="connector" d="M1384 292 V334 H210 V398" stroke="#70bcc4" marker-end="url(#at)"/>
   <circle class="packet" r="5.5" fill="#087e8b" opacity="0"><set attributeName="opacity" to="1" begin=".01s" fill="freeze"/><animateMotion dur="3.0s" repeatCount="indefinite"><mpath href="#b1-h5"/></animateMotion></circle>
   <rect x="525" y="321" width="510" height="26" rx="5" fill="#344250"/>
-  <text x="780" y="339" text-anchor="middle" class="badge-t">H5 · redlib HTTP :8923 (eBPF SocketLB)  |  other apps skip tartarust</text>
+  <text x="780" y="339" text-anchor="middle" class="badge-t">H5 · redlib HTTP :8923 (eBPF SocketLB)  |  other apps skip rustpit</text>
 
-  <!-- BAND 2: REDLIB GATE, TARTARUST DATA PLANE & PITS -->
+  <!-- BAND 2: REDLIB GATE, RUSTPIT DATA PLANE & PITS -->
   <rect x="50" y="362" width="1500" height="386" rx="10" fill="#f3f6f8" stroke="#cbd6dd" stroke-width="1.8"/>
-  <text x="70" y="390" class="sec" fill="#344250">TALOS CLUSTER — REDLIB GATE, TARTARUST DATA PLANE &amp; UPSTREAM PITS (HOPS 5 TO 7)</text>
+  <text x="70" y="390" class="sec" fill="#344250">TALOS CLUSTER — REDLIB GATE, RUSTPIT DATA PLANE &amp; UPSTREAM PITS (HOPS 5 TO 7)</text>
 
   <rect x="70" y="410" width="282" height="314" rx="8" fill="#ffffff" stroke="#9fd3da" filter="url(#sh)"/>
   <text x="88" y="442" class="h">Anubis (redlib PoW)</text>
@@ -121,13 +121,13 @@
   <text x="88" y="546" class="b">• Reads CF-Connecting-IP</text>
   <text x="88" y="570" class="b">• Receives gzip from injector</text>
   <rect x="88" y="598" width="246" height="58" rx="6" fill="#dff4f6" stroke="#9fd3da"/>
-  <text x="100" y="622" class="mono">TARGET=http://tartarust-gate</text>
-  <text x="100" y="642" class="mono">.tartarust.svc:8080</text>
+  <text x="100" y="622" class="mono">TARGET=http://rustpit-gate</text>
+  <text x="100" y="642" class="mono">.rustpit.svc:8080</text>
   <text x="88" y="688" class="sm">Gate: 2 pods, no rules, no Secret</text>
-  <text x="88" y="707" class="sm">Serves redlib-sfw if tartarust is down</text>
+  <text x="88" y="707" class="sm">Serves redlib-sfw if rustpit is down</text>
 
   <rect x="424" y="410" width="540" height="314" rx="8" fill="#dff4f6" stroke="#087e8b" stroke-width="2" filter="url(#sh)"/>
-  <text x="444" y="440" class="h" style="fill:#065f69">tartarust — Data Plane (:8080)</text>
+  <text x="444" y="440" class="h" style="fill:#065f69">rustpit — Data Plane (:8080)</text>
   <text x="444" y="463" class="sm">Rust / Axum + Hyper · 2 HA replicas · lock-free RAM eval · 0 DB hops</text>
 
   <rect x="444" y="478" width="500" height="70" rx="6" fill="#ffffff" stroke="#9fd3da"/>
@@ -158,7 +158,7 @@
   <text x="1102" y="626" class="b">Mock PG posts · REDLIB_DECOY=on · Cilium egressDeny: all</text>
 
   <rect x="1084" y="656" width="446" height="68" rx="8" fill="#fde8e8" stroke="#dc5f5f" filter="url(#sh)"/>
-  <text x="1102" y="684" class="h" style="fill:#a43b3b">Ban / Stealth Reject (at tartarust)</text>
+  <text x="1102" y="684" class="h" style="fill:#a43b3b">Ban / Stealth Reject (at rustpit)</text>
   <text x="1102" y="708" class="b">403 / 418 / 429 / fake 200 · 0 Cloudflare WAF rules used</text>
 
   <path id="b2-h6" class="connector" d="M352 567 H412" stroke="#087e8b" marker-end="url(#at)"/>
@@ -211,9 +211,9 @@
 
   <rect x="1192" y="838" width="338" height="156" rx="8" fill="#e9edf0" stroke="#9aa8b4" filter="url(#sh)"/>
   <text x="1210" y="868" class="h">4. Private State (No PVC / DB)</text>
-  <text x="1210" y="892" class="mono-dark">Secret: tartarust-rules</text>
+  <text x="1210" y="892" class="mono-dark">Secret: rustpit-rules</text>
   <text x="1210" y="920" class="b">• Unmanaged Secret (CAS PUT + 409 retry)</text>
-  <text x="1210" y="942" class="b">• RBAC scoped to tartarust-rules</text>
+  <text x="1210" y="942" class="b">• RBAC scoped to rustpit-rules</text>
   <text x="1210" y="968" class="sm">• HMAC + Token &lt;- 1Password ESO</text>
 
   <path id="b3-o1" class="connector" d="M376 916 H418" stroke="#7b8995" marker-end="url(#ad)"/>
@@ -253,5 +253,5 @@
 
   <!-- BOTTOM INVARIANT BAR -->
   <rect x="50" y="1214" width="1500" height="48" rx="6" fill="#17212b"/>
-  <text x="800" y="1244" text-anchor="middle" style="font:600 16.5px Inter,ui-sans-serif,system-ui,sans-serif;fill:#ffffff">Public redlib is SFW and routes through tartarust. Normal redlib is LAN and Tailscale only. Rules live in an unmanaged Secret off Git.</text>
+  <text x="800" y="1244" text-anchor="middle" style="font:600 16.5px Inter,ui-sans-serif,system-ui,sans-serif;fill:#ffffff">Public redlib is SFW and routes through rustpit. Normal redlib is LAN and Tailscale only. Rules live in an unmanaged Secret off Git.</text>
 </svg>

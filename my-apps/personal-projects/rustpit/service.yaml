@@ -1,11 +1,11 @@
 apiVersion: v1
 kind: Service
 metadata:
-  name: tartarust
-  namespace: tartarust
+  name: rustpit
+  namespace: rustpit
 spec:
   selector:
-    app.kubernetes.io/name: tartarust
+    app.kubernetes.io/name: rustpit
   ports:
     - name: http
       port: 8080

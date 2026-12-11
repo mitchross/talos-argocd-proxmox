@@ -1,11 +1,11 @@
-# Gate tier: forwards redlib traffic to the tartarust pods and serves the fail_safe pit when they are down.
+# Gate tier: forwards redlib traffic to the rustpit pods and serves the fail_safe pit when they are down.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: tartarust-gate
-  namespace: tartarust
+  name: rustpit-gate
+  namespace: rustpit
   labels:
-    app.kubernetes.io/name: tartarust-gate
+    app.kubernetes.io/name: rustpit-gate
 spec:
   replicas: 2
   strategy:
@@ -15,11 +15,11 @@ spec:
       maxUnavailable: 0
   selector:
     matchLabels:
-      app.kubernetes.io/name: tartarust-gate
+      app.kubernetes.io/name: rustpit-gate
   template:
     metadata:
       labels:
-        app.kubernetes.io/name: tartarust-gate
+        app.kubernetes.io/name: rustpit-gate
     spec:
       # A gate reads no Secret and calls no Kubernetes API.
       automountServiceAccountToken: false
@@ -31,7 +31,7 @@ spec:
           matchLabelKeys: [pod-template-hash]
           labelSelector:
             matchLabels:
-              app.kubernetes.io/name: tartarust-gate
+              app.kubernetes.io/name: rustpit-gate
       tolerations:
         - key: node.vanillax.dev/link
           operator: Equal
@@ -44,26 +44,26 @@ spec:
         seccompProfile:
           type: RuntimeDefault
       containers:
-        - name: tartarust-gate
-          image: registry.vanillax.me/tartarust/tartarust:v0.1.15@sha256:d2b17edb8cc4510f77641b1ddc17d7bc49eb633e9be57ec0179d2ff9a70f11b6
+        - name: rustpit-gate
+          image: registry.vanillax.me/rustpit/rustpit:v0.2.0@sha256:29d717f035071f3b885d6bd55960fe088608219feb76d82f362be6086f73339e
           imagePullPolicy: IfNotPresent
           env:
             - name: POD_NAME
               valueFrom:
                 fieldRef:
                   fieldPath: metadata.name
-            - name: TARTARUST_MODE
+            - name: RUSTPIT_MODE
               value: "gate"
-            - name: TARTARUST_GATE_UPSTREAM
-              value: "http://tartarust.tartarust.svc.cluster.local:8080"
-            - name: TARTARUST_PROXY_BIND
+            - name: RUSTPIT_GATE_UPSTREAM
+              value: "http://rustpit.rustpit.svc.cluster.local:8080"
+            - name: RUSTPIT_PROXY_BIND
               value: "0.0.0.0:8080"
-            - name: TARTARUST_ADMIN_BIND
+            - name: RUSTPIT_ADMIN_BIND
               value: "0.0.0.0:8081"
-            - name: TARTARUST_HOSTS_FILE
+            - name: RUSTPIT_HOSTS_FILE
               value: "/config/hosts.yaml"
             - name: RUST_LOG
-              value: "tartarust=info"
+              value: "rustpit=info"
           ports:
             - name: http
               containerPort: 8080
@@ -104,4 +104,4 @@ spec:
       volumes:
         - name: hosts
           configMap:
-            name: tartarust-hosts
+            name: rustpit-hosts

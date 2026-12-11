@@ -46,8 +46,8 @@ A full download is not required for the existing Wikipedia archive to become rea
 ## Bots and memory
 
 Anubis sits in front of Kiwix on the public route, with the same policy as redlib. Browsers solve a one-time check; Meta and AI crawlers are denied.
-Anubis sends visitors on to the TartaRUST gate (`my-apps/personal-projects/tartarust/hosts.yaml`), so TartaRUST rules can pit or ban crawlers that pass Anubis.
-Kiwix's `fail_safe` pit is Kiwix itself, so Kiwix stays public when TartaRUST is down or has no rule.
+Anubis sends visitors on to the rustpit gate (`my-apps/personal-projects/rustpit/hosts.yaml`), so rustpit rules can pit or ban crawlers that pass Anubis.
+Kiwix's `fail_safe` pit is Kiwix itself, so Kiwix stays public when rustpit is down or has no rule.
 In-cluster clients such as `mcpo-kiwix` call `kiwix:8080` directly and skip Anubis.
 The Kiwix memory limit is 16Gi because page cache counts against it. At 2Gi a crawler kept the ZIM index evicted, and the NAS re-read it at about 75 MB/s around the clock.
 

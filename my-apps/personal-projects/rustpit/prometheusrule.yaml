@@ -1,0 +1,49 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: rustpit
+  namespace: rustpit
+  labels:
+    app: rustpit
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: rustpit
+      rules:
+        - alert: RustpitNoRulesLoaded
+          expr: rustpit_rules_active{namespace="rustpit"} == 0
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: rustpit pod {{ $labels.pod }} has no active rules
+            description: With 0 rules the pod sends every redlib visitor to the fail_safe pit (redlib-sfw). Check that the rules Secret loads and is not empty.
+        - alert: RustpitGateFailSafe
+          # One retried GET during a rustpit rollout must not fire this; an outage moves all traffic.
+          expr: sum by (host) (rate(rustpit_requests_total{namespace="rustpit", action="gate_fail_safe"}[5m])) > 0.02
+          for: 2m
+          labels:
+            severity: warning
+          annotations:
+            summary: The rustpit gate serves the fail-safe pit for {{ $labels.host }}
+            description: The gate cannot connect to a rustpit pod, so visitors get the fail_safe pit and no rule applies. Check the rustpit pods.
+        - alert: RustpitGateErrors
+          expr: sum by (host) (rate(rustpit_requests_total{namespace="rustpit", action="gate_error"}[5m])) > 0.05
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: The rustpit gate returns errors for {{ $labels.host }}
+            description: The gate got no answer from a rustpit pod, and the fail_safe pit gave none or the request could not be sent again. Check the rustpit pods and redlib-sfw.
+        - alert: RustpitMemoryHigh
+          expr: |
+            max by (pod) (container_memory_working_set_bytes{namespace="rustpit", container="rustpit"})
+              / on (pod)
+            max by (pod) (kube_pod_container_resource_limits{namespace="rustpit", container="rustpit", resource="memory"})
+              > 0.8
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: rustpit pod {{ $labels.pod }} is above 80% of its memory limit
+            description: Both pods can OOM together and take redlib down. Check the visitor table and peer dump size.
