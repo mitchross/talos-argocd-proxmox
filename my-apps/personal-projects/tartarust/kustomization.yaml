@@ -27,3 +27,4 @@ configMapGenerator:
   - name: tartarust-hosts
     files:
       - hosts.yaml
+      - flag-words.txt

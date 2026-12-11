@@ -22,6 +22,13 @@ The `fail_safe` pit, which `hosts.yaml` sets to `sfw` (`redlib-sfw`), keeps the 
 
 A `route:sfw` rule now gives the same pages as no rule. Use `ban` to block a visitor, or `route:decoy` to send the visitor to the decoy pit.
 
+### The endless challenge and flag words
+
+TartaRUST `0.1.15` adds two tools for a visitor a rule caught:
+
+- A `challenge` rule answers every page with a fake browser check and captcha that never pass. Pick "Endless fake challenge" in the Pit dialog. Add one only after every `tartarust` and `tartarust-gate` pod runs `0.1.15`; an older pod skips the rule.
+- `flag-words.txt` (in the `tartarust-hosts` ConfigMap, read through `TARTARUST_FLAG_WORDS_FILE`) lists words and phrases. TartaRUST checks the pages and searches of a caught visitor only, and shows hits as red tags in the Visitors tab. It never acts on a hit. Add your own terms at the top of the file. A change rolls the pods.
+
 ### The decoy pit
 
 `hosts.yaml` maps the `decoy` pit to `redlib-decoy` (`my-apps/media/redlib/decoy`). A `route:decoy` rule sends a visitor there. No rule uses the pit until an operator adds one in the console.
