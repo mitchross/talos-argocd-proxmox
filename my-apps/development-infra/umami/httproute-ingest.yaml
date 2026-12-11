@@ -36,6 +36,9 @@ spec:
               # Sites that send COEP require-corp (it-tools) block cross-origin scripts without it.
               - name: Cross-Origin-Resource-Policy
                 value: cross-origin
+              # Short cache so a new Umami release reaches browsers and Cloudflare within minutes, no purge.
+              - name: Cache-Control
+                value: "public, max-age=300"
       backendRefs:
         - group: ""
           kind: Service
@@ -58,7 +61,7 @@ spec:
           name: umami
           port: 3000
           weight: 1
-    # Session replay: recorder script and chunk upload.
+    # Session replay recorder script.
     - matches:
         - path:
             type: Exact
@@ -68,6 +71,23 @@ spec:
             type: Exact
             value: /recorder.js
           method: HEAD
+      filters:
+        - type: ResponseHeaderModifier
+          responseHeaderModifier:
+            set:
+              - name: Cross-Origin-Resource-Policy
+                value: cross-origin
+              # Short cache so a new Umami release reaches browsers and Cloudflare within minutes, no purge.
+              - name: Cache-Control
+                value: "public, max-age=300"
+      backendRefs:
+        - group: ""
+          kind: Service
+          name: umami
+          port: 3000
+          weight: 1
+    # Session replay chunk upload.
+    - matches:
         - path:
             type: Exact
             value: /api/record

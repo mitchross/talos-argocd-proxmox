@@ -1,0 +1,21 @@
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  name: tartarust-gate
+  namespace: tartarust
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: tartarust-gate
+  updatePolicy:
+    updateMode: InPlaceOrRecreate
+    minReplicas: 1
+  resourcePolicy:
+    containerPolicies:
+      - containerName: tartarust-gate
+        controlledResources: ["cpu", "memory"]
+        controlledValues: RequestsOnly
+        maxAllowed:
+          cpu: 500m
+          memory: 128Mi

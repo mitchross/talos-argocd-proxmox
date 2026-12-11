@@ -1,21 +1,17 @@
 # Perplexica / Vane
 
 The OpenAI-compatible provider keeps its stable `llama-cpp-cluster` ID. This ID is a key,
-not a backend name, so saved selections keep working while `qwen3.8-27b` routes
-through LiteLLM.
+not a backend name, so saved selections keep working while `qwen4-35b-a3b` is served
+by vLLM directly.
 The bootstrap merges the Git-owned provider/search catalog into the persistent
-configuration. It preserves user preferences and unrelated UI-added providers and search fields. It also moves additional saved providers that use either legacy local backend URL to LiteLLM. It injects the gateway credential
-from the namespace-local `perplexica-litellm` External Secret and writes the
-configuration with mode 0600. The committed seed has no credential.
+configuration. It preserves user preferences and unrelated UI-added providers and search fields. It also moves additional saved providers that use the llama.cpp or LiteLLM URL to vLLM. vLLM has no auth,
+so the key is the placeholder `no-key`. The configuration is written with mode 0600.
 
 Vane reads the persisted provider configuration; changing only `OPENAI_BASE_URL`
 and `OPENAI_API_KEY` would leave the saved endpoint active. Rerunning the init
-container updates the persisted key/endpoint on every rollout. Secret rotation
-requires a Git-declared pod rollout because the application reads its config at
-startup. Local Transformers embeddings and SearXNG remain unchanged.
+container updates the persisted key/endpoint on every rollout. Local Transformers embeddings and SearXNG remain unchanged.
 
-After rollout, run a search and check its calls in
-[AI observability](../../../docs/domains/ai-gpu/ai-observability.md).
+After rollout, run a search and confirm an answer comes back.
 
 ## Backup permissions
 

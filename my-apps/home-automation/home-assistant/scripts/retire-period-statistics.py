@@ -25,6 +25,9 @@ RETIRED = tuple('sensor.' + name for name in (
     'macbook_cost_last_month', 'macbook_energy_last_month', 'shed_lab_energy_last_month',
     'homelab_total_energy_yesterday', 'combined_total_energy_yesterday',
 ))
+# Templates whose config moved to a new unique_id; their old statistics stay retired under the old ID.
+RENAMED = {'sensor.hp_elite_cost_last_month': 'sensor.mini_pcs_cost_last_month',
+           'sensor.hp_elite_energy_last_month': 'sensor.mini_pcs_energy_last_month'}
 TABLES = ('statistics_meta', 'statistics', 'statistics_short_term')
 MARKERS = ','.join('?' for _ in RETIRED)
 
@@ -40,8 +43,9 @@ def verify_config(config):
                     sensors.setdefault('sensor.' + sensor['unique_id'], []).append(sensor)
     custom = yaml.load((root / 'customize.yaml').read_text(), Loader=yaml.BaseLoader) or {}
     for entity in RETIRED:
-        matches = sensors.get(entity, [])
-        if len(matches) != 1 or 'state_class' in matches[0] or 'state_class' in custom.get(entity, {}):
+        current = RENAMED.get(entity, entity)
+        matches = sensors.get(current, [])
+        if len(matches) != 1 or 'state_class' in matches[0] or 'state_class' in custom.get(current, {}):
             raise ValueError(f'{entity} is not an unambiguous retired template; refusing cleanup')
 
 

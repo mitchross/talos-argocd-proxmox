@@ -18,7 +18,7 @@ For work across repos, or to find a repo, read `/opt/data/workspace/home/AGENTS.
 - Stage only the files your task changed.
 - Never commit secrets. Secrets live in 1Password and reach pods through ExternalSecrets.
 - Change config only through Git. Reads and diagnostics need no approval.
-- Get Mitch's explicit yes before any action that changes the cluster or a host: restart, scale, delete, Argo sync.
+- Get Mitch's explicit yes before any action that changes the cluster, a host or Home Assistant: restart, scale, delete, Argo sync, HA service calls, registry edits and statistics writes.
 - Never install a tool onto the `/opt/data` volume. Add it to the `hermes-dev` Dockerfile in `homelab-images` through a pull request.
 
 ## Subagents

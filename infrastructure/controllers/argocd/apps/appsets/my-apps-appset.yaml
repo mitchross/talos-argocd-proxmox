@@ -45,7 +45,6 @@ spec:
         app.kubernetes.io/part-of: applications
         platform.vanillax.dev/category: '{{ index .path.segments 1 }}'
       annotations:
-        argocd.argoproj.io/manifest-generate-paths: '{{ .path.path }}'
         argocd.argoproj.io/sync-wave: "6"
         # Server-side diff, so a field deleted from Git is removed live.
         # With SSA and the old client-side diff, removed fields never showed
@@ -106,12 +105,10 @@ spec:
         - /spec/dataSource
         - /spec/dataSourceRef
         - /spec/volumeName
-      # imagePullPolicy may differ from Git due to previous Kyverno admission mutation
+      # Kubernetes fills volumeClaimTemplates apiVersion/kind on live StatefulSets.
       - group: apps
         kind: StatefulSet
         jqPathExpressions:
-        - .spec.template.spec.containers[].imagePullPolicy
-        - .spec.template.spec.initContainers[].imagePullPolicy
         - .spec.volumeClaimTemplates[].apiVersion
         - .spec.volumeClaimTemplates[].kind
       # kopiur controller defaults these spec fields after apply → cosmetic

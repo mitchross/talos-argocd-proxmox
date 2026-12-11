@@ -14,9 +14,9 @@ configMapGenerator:
 
 resources:
   - vpa.yaml
-  - ns.yaml
+  - namespace.yaml
   - pvc.yaml
-  - svc.yaml
+  - service.yaml
   - jellyfin-media-pvc.yaml
   - deployment.yaml
   - httproute.yaml

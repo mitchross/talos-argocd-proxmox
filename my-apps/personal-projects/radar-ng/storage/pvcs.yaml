@@ -1,0 +1,39 @@
+# Remaining radar-ng PVCs after RFC #389 (state -> Postgres, grids/tiles -> RustFS).
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: openmeteo-data
+  namespace: radar-ng
+  labels:
+    backup-exempt: "true"
+  annotations:
+    storage.vanillax.dev/backup-exempt-reason: "Open-Meteo numerical weather data cache; re-fetchable from open-meteo.com API"
+spec:
+  # Must be Longhorn RWO (ext4): Open-Meteo's .om writer fails with errno 95 on NFS (truenas-nfs and Longhorn RWX alike).
+  # RWO = single-node attach, so the sync worker runs as a sidecar in the serve pod.
+  # Flash, next to tile-server: cold forecasts read GBs, and remote Longhorn reads made them time out.
+  accessModes: [ReadWriteOnce]
+  storageClassName: longhorn-flash
+  resources:
+    requests:
+      # Raw GFS/HRRR fields are ~15Gi; the rest is headroom for chunk turnover. Longhorn expands online.
+      storage: 60Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: basemap-pmtiles
+  namespace: radar-ng
+  labels:
+    backup-exempt: "true"
+  annotations:
+    storage.vanillax.dev/backup-exempt-reason: "Protomaps basemap extract; the basemap pod's fetch-basemap init container rebuilds it from a build.protomaps.com daily build"
+spec:
+  # Two copies on two hosts: the basemap keeps serving through any one node reboot, with no copy at drain.
+  accessModes: [ReadWriteMany]
+  storageClassName: longhorn
+  resources:
+    requests:
+      # 18 GiB file; a re-extract holds the old file and the .tmp at once.
+      storage: 40Gi

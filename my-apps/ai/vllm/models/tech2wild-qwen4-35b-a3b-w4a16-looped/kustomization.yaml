@@ -1,0 +1,182 @@
+# B′ test (#4219): the active Qwen4 component plus the LoopedQwen-next vLLM plugin and the A3B loop adapter.
+# Same image, checkpoint and flags as tech2wild-qwen4-35b-a3b-w4a16, except: no MTP, 131072 context, a third served name, compile mode 0.
+# Opt-in only; needs looped-prestage on (it mounts vllm-looped) and both GPUs, so it replaces the stock pod (README: Looped Qwen4).
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+
+patches:
+  # Byte-identical to the stock component's, so the staged checkpoint marker stays valid (tested).
+  - path: manifest-patch.yaml
+    target:
+      kind: ConfigMap
+      name: vllm-scripts
+  - target:
+      kind: Deployment
+      name: vllm-server
+    patch: |
+      - op: test
+        path: /spec/template/spec/containers/0/args/0
+        value: /models/SET-BY-MODEL-COMPONENT
+      - op: replace
+        path: /spec/template/spec/containers/0/image
+        value: vllm/vllm-openai:qwen4@sha256:63a160daa7b2c7eac713d2097c6d84d52d4ccf9a935788acdd610a563d39d286
+      - op: replace
+        path: /spec/template/spec/containers/0/args
+        value:
+          - /models/Qwen4-35B-A3B-W4A16-FP8PLE-ee8dacf40c7a
+          # Metrics carry only the first name; the third proves the looped build; the rest are old route names.
+          - --served-model-name
+          - qwen4-35b-a3b
+          - inkling-2-mini
+          - qwen4-35b-a3b-looped
+          - qwen4-35b-a3b-local
+          - qwen4-35b-a3b-auto
+          - inkling-2-mini-local
+          - inkling-2-mini-auto
+          - qwen3.8-27b
+          - qwen3.8-27b-local
+          - qwen3.8-27b-auto
+          - --host
+          - 0.0.0.0
+          - --port
+          - "8000"
+          - --trust-remote-code
+          - --tensor-parallel-size
+          - "2"
+          - --disable-custom-all-reduce
+          - --engram-config.disk_offload
+          - "true"
+          # #4219: T=3 keeps ~1.8x KV per token (estimate), so 262144 would not boot. Both arms and the stock control use 131072.
+          - --max-model-len
+          - "131072"
+          - --gpu-memory-utilization
+          - "0.94"
+          - --max-num-seqs
+          - "8"
+          - --kv-cache-dtype
+          - auto
+          - --limit-mm-per-prompt
+          - '{"image":32,"video":0}'
+          - --enable-auto-tool-choice
+          - --tool-call-parser
+          - qwen4
+          - --reasoning-parser
+          - qwen4
+          # No --speculative-config: MTP stays off until T=1 matches stock.
+          - --reasoning-effort-map
+          - '{"minimal":"none","medium":"high","max":"xhigh"}'
+          - --enable-prefix-caching
+          - --default-chat-template-kwargs
+          - '{"preserve_thinking":false}'
+          # Default and server-wide ceiling: a request asking for more still gets 16384 (vLLM get_max_tokens).
+          - --override-generation-config
+          - '{"max_new_tokens":16384}'
+          - --enable-prompt-tokens-details
+          - --enable-force-include-usage
+          # Plugin README: no Dynamo trace (T=3 is 72 layers) and one whole-model decode CUDA graph.
+          - --compilation-config
+          - '{"mode": 0, "cudagraph_mode": "FULL_DECODE_ONLY"}'
+      - op: replace
+        path: /spec/template/spec/containers/0/env
+        value:
+          - name: NVIDIA_DRIVER_CAPABILITIES
+            value: compute,utility
+          - name: HF_HUB_OFFLINE
+            value: "1"
+          - name: TRANSFORMERS_OFFLINE
+            value: "1"
+          - name: VLLM_NO_USAGE_STATS
+            value: "1"
+          - name: VLLM_WORKER_MULTIPROC_METHOD
+            value: spawn
+          - name: NCCL_P2P_DISABLE
+            value: "1"
+          - name: NCCL_CUMEM_ENABLE
+            value: "0"
+          - name: OMP_NUM_THREADS
+            value: "1"
+          - name: TRITON_CACHE_DIR
+            value: /root/.triton/cache
+          # Plugin package from the NVMe cache plus a dist-info, so vLLM finds its entry point with no pip install.
+          - name: PYTHONPATH
+            value: /opt/looped/pkg:/opt/looped/meta
+          - name: VLLM_LOOPED_CKPT
+            value: /models/Looped-Qwen4-35B-A3B-7b08957d6bf3/ckpt_best_alesha_v3.safetensors
+          # T=1 builds no extra layers (parity run); the T=3 arm changes only this value to "3".
+          - name: VLLM_LOOPED_NUM_PASSES
+            value: "1"
+          - name: VLLM_LOOPED_CD_OMEGA
+            value: "0.0"
+          # Re-registers Qwen4MoeForConditionalGeneration as the looped class; no --hf-overrides, vLLM keys Qwen4 paths on that name.
+          - name: VLLM_LOOPED_OVERRIDE_DEFAULT_ARCH
+            value: "1"
+      # The plugin moves VLLM_CACHE_ROOT to ~/.cache/vllm/loop_T<n>_ctrl0, so persist all of ~/.cache/vllm.
+      - op: test
+        path: /spec/template/spec/containers/0/volumeMounts/2/subPath
+        value: torch_compile
+      - op: replace
+        path: /spec/template/spec/containers/0/volumeMounts/2/mountPath
+        value: /root/.cache/vllm
+      - op: replace
+        path: /spec/template/spec/containers/0/volumeMounts/2/subPath
+        value: qwen4-looped/vllm
+      - op: test
+        path: /spec/template/spec/containers/0/volumeMounts/3/subPath
+        value: triton
+      - op: replace
+        path: /spec/template/spec/containers/0/volumeMounts/3/subPath
+        value: qwen4-looped/triton
+      - op: add
+        path: /spec/template/spec/containers/0/volumeMounts/-
+        value:
+          name: models
+          mountPath: /opt/looped/pkg/vllm_looped_qwen4_exp
+          subPath: vllm/loopedqwen-next-4345f54100f7
+          readOnly: true
+      - op: add
+        path: /spec/template/spec/containers/0/volumeMounts/-
+        value:
+          name: looped-dist-info
+          mountPath: /opt/looped/meta/loopedqwen_next-0.1.0.dist-info
+          readOnly: true
+      - op: add
+        path: /spec/template/spec/initContainers/-
+        value:
+          name: wait-for-looped-plugin
+          image: python:3.15-alpine@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd
+          command: [python3, /opt/repo-scripts/model_cache.py, wait, --manifest, /opt/looped-prestage/plugin.json]
+          resources:
+            requests: { cpu: 10m, memory: 16Mi }
+            limits: { memory: 128Mi }
+          volumeMounts:
+            - { name: repo-scripts, mountPath: /opt/repo-scripts, readOnly: true }
+            - { name: looped-prestage, mountPath: /opt/looped-prestage, readOnly: true }
+            - { name: models, mountPath: /models, subPath: vllm, readOnly: true }
+      - op: add
+        path: /spec/template/spec/initContainers/-
+        value:
+          name: wait-for-looped-adapter
+          image: python:3.15-alpine@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd
+          command: [python3, /opt/repo-scripts/model_cache.py, wait, --manifest, /opt/looped-prestage/adapter.json]
+          resources:
+            requests: { cpu: 10m, memory: 16Mi }
+            limits: { memory: 128Mi }
+          volumeMounts:
+            - { name: repo-scripts, mountPath: /opt/repo-scripts, readOnly: true }
+            - { name: looped-prestage, mountPath: /opt/looped-prestage, readOnly: true }
+            - { name: models, mountPath: /models, subPath: vllm, readOnly: true }
+      - op: add
+        path: /spec/template/spec/volumes/-
+        value:
+          name: looped-prestage
+          configMap:
+            name: vllm-looped
+      - op: add
+        path: /spec/template/spec/volumes/-
+        value:
+          name: looped-dist-info
+          configMap:
+            name: vllm-looped
+            items:
+              - { key: entry_points.txt, path: entry_points.txt }
+              - { key: METADATA, path: METADATA }

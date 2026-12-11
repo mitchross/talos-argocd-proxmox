@@ -3,7 +3,7 @@ kind: Kustomization
 namespace: loki-stack
 resources:
   - vpa.yaml
-  - ns.yaml
+  - namespace.yaml
   - loki-http-route.yaml
   - write-lan-service.yaml
   - externalsecret.yaml
@@ -13,7 +13,7 @@ resources:
 helmCharts:
   - name: loki
     repo: https://grafana-community.github.io/helm-charts
-    version: 21.6.2
+    version: 21.6.6
     releaseName: loki
     namespace: loki-stack
     valuesFile: values.yaml

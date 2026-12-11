@@ -47,6 +47,7 @@ jobs:
       - run: python3 -m pip install pytest==9.2.0 hindsight-client==0.10.3 PyYAML==6.0.3
       - run: python3 scripts/test-hermes-recall.py
       - run: python3 -m pytest -q scripts/tests/test_hermes_qwen_lab_doctor.py
+      - run: python3 -m pytest -q scripts/tests/test_hermes_alertmanager_watch.py
 
   analytics-injector-proxy:
     name: Umami injector proxy regression tests
@@ -145,6 +146,9 @@ jobs:
           sudo mv /tmp/kubeconform /usr/local/bin/kubeconform
           kubeconform -v
 
+      - name: Test Helm download fallback
+        run: python3 -m unittest discover -s scripts/tests -p test_helm_ci.py -v
+
       - name: Render all kustomizations
         run: |
           set -euo pipefail
@@ -158,10 +162,11 @@ jobs:
 
           # Render four directories at a time into one file each, then join them in sorted order.
           work="$(mktemp -d)"
+          # shellcheck disable=SC2016
           printf '%s\n' "${dirs[@]}" | xargs -P 4 -I{} sh -c '
             echo "Rendering $1"
-            kustomize build "$1" --enable-helm > "$2/$(printf %s "$1" | tr / _).yaml" || { echo "ERROR: render failed: $1" >&2; exit 255; }
-          ' _ {} "${work}"
+            kustomize build "$1" --enable-helm --helm-command "$3" > "$2/$(printf %s "$1" | tr / _).yaml" || { echo "ERROR: render failed: $1" >&2; exit 255; }
+          ' _ {} "${work}" "$PWD/scripts/helm-ci.sh"
 
           : > /tmp/all-manifests.yaml
           for dir in "${dirs[@]}"; do
@@ -178,6 +183,11 @@ jobs:
                 echo "ERROR: ${dir} rendered zero Kubernetes objects"
                 exit 1
               fi
+            fi
+
+            if ! grep -q '^kind: Component$' "${dir}/kustomization.yaml" && grep -q 'REPLACE_ME' "${rendered}"; then
+              echo "ERROR: ${dir} rendered an unpatched REPLACE_ME placeholder"
+              exit 1
             fi
 
             cat "${rendered}" >> /tmp/all-manifests.yaml
@@ -275,9 +285,9 @@ jobs:
           python3 -m unittest discover -s scripts/tests -p test_ai_observability.py -v
           python3 -m unittest discover -s my-apps/ai/presenton/scripts -p 'test_*.py' -v
           python3 -m unittest discover -s my-apps/ai/comfyui/scripts -p 'test_*.py' -v
-          python3 -m unittest discover -s my-apps/personal-projects/news-reader/tests -v
-          python3 -m unittest discover -s scripts/tests -p test_qwen_reasoning.py -v
+          python3 -m unittest discover -s scripts/tests -p test_inkling_reasoning.py -v
           kustomize build infrastructure/controllers/argocd --enable-helm \
+            --helm-command "$PWD/scripts/helm-ci.sh" \
             --helm-kube-version "${KUBERNETES_VERSION}" \
             --helm-api-versions monitoring.coreos.com/v1 > /tmp/argocd-with-monitoring.yaml
           python3 scripts/validate-monitoring-contract.py /tmp/all-manifests.yaml \

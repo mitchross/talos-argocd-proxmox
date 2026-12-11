@@ -3,37 +3,37 @@
 ## LLM Backend
 
 The Git-declared production backend is **vLLM**, never Ollama. See
-[`vllm/README.md`](vllm/README.md) for the pinned AutoRound INT4 checkpoint,
-staging order, runtime flags, reasoning/sampling controls and rollback.
+[`vllm/README.md`](vllm/README.md) for the pinned checkpoint, staging order,
+runtime flags, reasoning/sampling controls and rollback.
 
-- Model ID: `qwen3.8-27b`; `Frozenlock/Qwen3.8-27B-int4-AutoRound`.
-- vLLM (version: `my-apps/ai/vllm/deployment.yaml`), two RTX 3090s with TP=2, FP8 KV, vision, 262,144-token ceiling.
-- **MTP/speculation stays off** pending the long-session fixes and validation.
-- Server default: `xhigh`, preservation true; thinking budgets low=4096, medium=16384, xhigh=16384.
-  The baked template maps high/max to xhigh and minimal to low; explicit client efforts still win.
-- Off requests use `enable_thinking=false`, `preserve_thinking=false`, and
-  the separate non-thinking sampler in the vLLM runbook. Preserve the server's
-  thinking sampler; do not globally disable preserved thinking.
-- Application URL: `http://litellm-service.litellm.svc.cluster.local:4000/v1`; authenticate with an ExternalSecret from `litellm/master_key`.
-- Direct diagnostic / gateway upstream URL: `http://vllm-service.vllm.svc.cluster.local:8080/v1`.
+- Model ID: `qwen4-35b-a3b`; `Tech2wild/Qwen4-35B-A3B-W4A16-FP8PLE` in the
+  `models/tech2wild-qwen4-35b-a3b-w4a16` component. Inkling 2 Mini and Qwen3.8-27B components stay as rollback.
+- Stock `vllm/vllm-openai:qwen4` image, two RTX 3090s with TP=2, BF16 KV, 262,144-token ceiling, MTP speculation (1 token).
+- Effort in `chat_template_kwargs.reasoning_effort` must be `low`, `high`, `xhigh` or `off`; `minimal` and `medium` there return an error.
+  vLLM maps top-level `reasoning_effort`: `minimal` to no thinking, `medium` to `high`, `max` to `xhigh`. The server default is high.
+- Sampler comes from the checkpoint: temperature 1.0, top_p 0.95, top_k 20.
+- Keep `max_tokens` at 1024 or more: reasoning shares the budget and small caps return empty content.
+- Application URL: `http://vllm-service.vllm.svc.cluster.local:8080/v1`, model `qwen4-35b-a3b`, no key. Every client in this repo calls vLLM directly.
+- Do not point an app at LiteLLM or Langfuse: `scripts/validate-llm-direct.py` rejects those URLs. LiteLLM is archived in `_archive/litellm`; Langfuse is parked at 0 replicas with its PVCs and backups kept.
 - Both LAN hostnames (`vllm.vanillax.me`, `llama.vanillax.me`) route to the vLLM
   selector Service.
 - Historical capacity and current client guidance: `docs/domains/ai-gpu/3090-llm-optimization.md`.
   A configured ceiling is not proof of concurrent near-ceiling vision capacity.
-- Strata is parked (`replicas: 0`); vLLM serves INT4/W4A8 with `max-num-seqs=16`.
-- LiteLLM default/auto routes keep paid DeepSeek overflow; `qwen3.8-27b-local` is private-only.
-  Each deployment cap is 16 per LiteLLM pod, not a shared engine-wide admission cap.
+- Strata is parked (`replicas: 0`); vLLM serves Qwen4 with `max-num-seqs=8`.
+- Nothing falls back to the cloud. Hermes helpers, Hindsight, Pi and the apps share vLLM's 8 slots and fail while the GPU node is down.
+  vLLM caps output at 16,384 tokens for every request (`--override-generation-config`); a request that asks for more still gets 16,384.
+  vLLM serves `qwen4-35b-a3b` plus the old names (`-local`, `-auto`, `inkling-2-mini*`, `qwen3.8-27b*`), so a client that was not renamed keeps working.
 
-Pi's direct-Qwen settings and launcher are managed in `mitchross/dotfiles`;
-keep their explicit xhigh preference unchanged unless requested. Explicit client efforts still win.
-`pi-auto` inherits the local server default without forwarding Qwen effort;
-its classifier stays thinking-off and its DeepSeek high/max routes are unchanged.
+Pi's direct-local settings and launcher are managed in `mitchross/dotfiles`;
+keep their explicit high preference unchanged unless requested. Explicit client efforts still win.
+`pi-auto` inherits the local server default without forwarding an effort;
+its classifier runs the local model at low effort, greedy, 1024 tokens; every tier is the local model, `COMPLEX`/`REASONING` pinned to high.
 
 ## GPU Topology
 
 Whole-card allocations, time-slicing disabled, `Recreate` strategy. vLLM
 requests both RTX 3090s; Strata is parked;
-ComfyUI and SwarmUI remain at zero replicas.
+ComfyUI remains at zero replicas.
 Use committed replica counts and the
 [scale-swap runbook](../../docs/domains/ai-gpu/gpu-scale-swap.md).
 

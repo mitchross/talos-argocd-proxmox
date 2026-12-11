@@ -1,9 +1,10 @@
-# Strata — Qwen3.8-Flash-Next on both RTX 3090s (test)
+# Strata — Qwen3.8-Flash-Next on both RTX 3090s (parked)
 
 [Strata](https://github.com/Niko1221/Strata) serves Qwen3.8-Flash-Next (a MoE
 model): dense layers, KV and a cache of hot experts on the GPUs, all experts in
-host RAM. For this test it gets **both** cards and vLLM (`../vllm/`) is parked
-at `replicas: 0`; meanwhile LiteLLM sends `qwen3.8-27b` to `deepseek-flash`.
+host RAM. It is parked at `replicas: 0`; vLLM (`../vllm/`) owns both cards and
+serves Inkling 2 Mini (`inkling-2-mini`). When Strata ran, it got **both** cards
+and vLLM was parked, so this page describes that test layout.
 
 With two cards Strata splits the model by layers ([upstream
 `docs/MULTI_GPU.md`](https://github.com/Niko1221/Strata/blob/d5ea7133741e67743c0e886bb426c0ce8d69cf6c/docs/MULTI_GPU.md)):
@@ -113,8 +114,8 @@ total. This 2-card split is in between and unmeasured. The slots buy waiting tim
 measured here, 4 requests at once wait up to 11 s for their first token and 8
 up to 23 s ([baseline](../../../benchmarks/ai-realworld-load/baselines/2026-11-03-strata-concurrency-parallel1/results.md)).
 
-LiteLLM's `qwen3.8-27b` (every app's model name) is capped at the same number
-with `max_parallel_requests`; one more gets LiteLLM's 429 and falls back to
+During the test, LiteLLM's shared app route was capped at the same number with
+`max_parallel_requests`; one more got LiteLLM's 429 and fell back to
 `deepseek-flash`. `qwen3.8-flash-next` stays local-only and queues here.
 
 ## Image updates

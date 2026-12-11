@@ -7,5 +7,5 @@ resources:
   - pvc.yaml
   - deployment.yaml
   - service.yaml
-  - http-route.yaml
+  - httproute.yaml
   - vpa.yaml

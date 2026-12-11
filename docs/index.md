@@ -38,7 +38,7 @@ The [disaster recovery runbook](disaster-recovery.md) has the full procedure.
 | Add an app or learn how Argo CD finds it | [How ArgoCD deploys this repo](domains/argocd/argocd.md) |
 | Choose where an app's data lives | [Pick a StorageClass](domains/storage/storage-tiers.md) |
 | Add or fix a backup | [How kopiur backup and restore work](domains/storage/kopiur-backup-architecture.md) |
-| Run a Postgres database | [Run Postgres here](domains/cnpg/run-postgres-plain-english.md) |
+| Run a Postgres database | [Run Postgres here](domains/postgres/run-postgres-plain-english.md) |
 | Rebuild the cluster | [Disaster recovery runbook](disaster-recovery.md) |
 | Run a local LLM on your own GPUs | [Local AI starter kit](domains/ai-gpu/index.md) |
 
@@ -69,7 +69,7 @@ The sidebar has eight sections. Read them top to bottom the first time.
 | Databases | Plain Postgres Deployments, backed up by kopiur |
 | Secrets | 1Password Connect and External Secrets Operator |
 | Observability | kube-prometheus-stack, Loki, Tempo, and OpenTelemetry |
-| Local AI | vLLM serves `qwen3.8-27b` on two RTX 3090s. LiteLLM is the gateway for apps. |
+| Local AI | vLLM serves Qwen4-35B-A3B on two RTX 3090s. Apps call vLLM directly; `qwen4-35b-a3b` is the model name. |
 | Hosts | Ansible configures the Proxmox hosts and the Pi. Argo CD does not manage them. |
 
 The [fleet inventory](inventory/2026-11-03-fleet-inventory.md) lists the machines.

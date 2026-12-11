@@ -1,0 +1,83 @@
+# Allow list for TartaRUST; networkpolicy-deny.yaml blocks other pods, because a cluster-wide allow voids this one.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: tartarust-ingress
+  namespace: tartarust
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: tartarust
+  ingress:
+    # Anubis stays allowed so a revert of its TARGET to this Service works at once.
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: tartarust
+            app.kubernetes.io/name: tartarust-gate
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: redlib
+            app.kubernetes.io/name: anubis
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+    - fromEntities:
+        - ingress
+        - host
+      toPorts:
+        - ports:
+            - port: "8081"
+              protocol: TCP
+    # Pods call each other on :8081 to merge per-pod visitor data in the console.
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: tartarust
+            app.kubernetes.io/name: tartarust
+      toPorts:
+        - ports:
+            - port: "8081"
+              protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: hermes
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: prometheus-stack
+            app.kubernetes.io/name: prometheus
+      toPorts:
+        - ports:
+            - port: "8081"
+              protocol: TCP
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: tartarust-gate-ingress
+  namespace: tartarust
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: tartarust-gate
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: redlib
+            app.kubernetes.io/name: anubis
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+    # Probes come from the node; metrics from Prometheus.
+    - fromEntities:
+        - host
+      toPorts:
+        - ports:
+            - port: "8081"
+              protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: prometheus-stack
+            app.kubernetes.io/name: prometheus
+      toPorts:
+        - ports:
+            - port: "8081"
+              protocol: TCP

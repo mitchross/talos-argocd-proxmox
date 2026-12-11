@@ -1,7 +1,8 @@
 # The Qwen Lab team. scripts/seed-qwen-lab.py creates each profile once, then rewrites its
 # config.yaml (base.yaml + config here), SOUL.md and lab skills on every start.
 # title/color/section only seed profile.yaml when it is missing, so desktop edits survive.
-# The whole team shares ~68 output tok/s, so thinking is the budget: helpers think at medium.
+# The whole team shares one local model, so thinking is the budget: helpers think at low (Qwen4 has no medium).
+# Effort rides in extra_body; keep agent.reasoning_effort equal to it.
 qwen-lab:
   title: Qwen Lead
   color: "#7c3aed"
@@ -30,9 +31,13 @@ qwen-worker:
   skills: []
   config:
     agent:
-      reasoning_effort: medium
+      reasoning_effort: low
       # No subagents: Stop cannot reach a running subagent, and it takes GPU time from the cards.
       disabled_toolsets: [tts, connections, image_gen, video_gen, x_search, computer_use, delegation]
+    providers:
+      homelab-vllm:
+        extra_body:
+          chat_template_kwargs: {reasoning_effort: low}
   role: |-
     You do one Kanban card at a time in its git worktree. Read the card's goal and done-when first,
     then the spec file it names. Make the smallest change that meets it and prove it with a real
@@ -64,7 +69,11 @@ qwen-researcher:
   skills: [research, grounded-citations]
   config:
     agent:
-      reasoning_effort: medium
+      reasoning_effort: low
+    providers:
+      homelab-vllm:
+        extra_body:
+          chat_template_kwargs: {reasoning_effort: low}
   role: |-
     Load research and grounded-citations before researching.
     You research. Search with web_search, then open the best 2-4 results with the browser tool and
@@ -81,7 +90,11 @@ qwen-designer:
   skills: []
   config:
     agent:
-      reasoning_effort: medium
+      reasoning_effort: low
+    providers:
+      homelab-vllm:
+        extra_body:
+          chat_template_kwargs: {reasoning_effort: low}
   role: |-
     You do UI work. After every change, open the page in the browser tool, take a screenshot and look
     at it with vision. Check: layout at desktop and phone width, readable contrast, no overlaps or

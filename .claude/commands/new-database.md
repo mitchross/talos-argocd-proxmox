@@ -6,7 +6,7 @@ New databases are **ordinary Postgres Deployments inside the owning app's
 directory**, backed up by kopiur like every other PVC. Zero-touch DR
 (restore-before-bind), no operator, no overlay dance. Reference
 implementation: `my-apps/development/gitea/postgres-19/`. Full pattern +
-rationale: `docs/domains/cnpg/run-postgres-plain-english.md`.
+rationale: `docs/domains/postgres/run-postgres-plain-english.md`.
 
 ### Steps
 
@@ -59,6 +59,6 @@ explicitly rather than resurrecting the old manifests.
 ## Reference
 
 - **Plain Postgres reference:** `my-apps/development/gitea/postgres-19/`
-- **Pattern doc:** [`docs/domains/cnpg/run-postgres-plain-english.md`](../../docs/domains/cnpg/run-postgres-plain-english.md)
-- **Operator guide (plain English):** [`docs/domains/cnpg/run-postgres-plain-english.md`](../../docs/domains/cnpg/run-postgres-plain-english.md)
+- **Pattern doc:** [`docs/domains/postgres/run-postgres-plain-english.md`](../../docs/domains/postgres/run-postgres-plain-english.md)
+- **Operator guide (plain English):** [`docs/domains/postgres/run-postgres-plain-english.md`](../../docs/domains/postgres/run-postgres-plain-english.md)
 - Two-database example (initdb script + schema-hook sync waves): `my-apps/development-infra/temporal/postgres-19/`

@@ -1,5 +1,6 @@
 """compare_models.py --baseline: a saved run shows beside a live one, against a mock OpenAI server."""
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -45,14 +46,14 @@ class CompareBaselineTests(unittest.TestCase):
     def test_saved_run_is_a_column_and_not_rerun(self):
         old = self.run_compare('old', '--models', 'qwen3.8-27b')
         self.assertEqual(old.returncode, 0, old.stderr)
-        new = self.run_compare('new', '--models', 'qwen3.8-flash-next',
+        new = self.run_compare('new', '--models', 'inkling-2-mini',
                                '--baseline', str(self.tmp / 'old/results.json'))
         self.assertEqual(new.returncode, 0, new.stderr)
         doc = json.loads((self.tmp / 'new/results.json').read_text())
-        self.assertEqual([r['model'] for r in doc['results']], ['qwen3.8-flash-next'])
+        self.assertEqual([r['model'] for r in doc['results']], ['inkling-2-mini'])
         self.assertEqual([r['model'] for r in doc['baseline_results']], ['qwen3.8-27b (baseline)'])
         self.assertEqual(set(doc['side_by_side']['short-chat']),
-                         {'qwen3.8-27b (baseline)', 'qwen3.8-flash-next'})
+                         {'qwen3.8-27b (baseline)', 'inkling-2-mini'})
         self.assertEqual(doc['meta']['baselines'][0]['problems'], [])
         md = (self.tmp / 'new/results.md').read_text()
         self.assertIn('| short-chat | qwen3.8-27b (baseline) |', md)
@@ -64,6 +65,26 @@ class CompareBaselineTests(unittest.TestCase):
                                '--baseline', str(self.tmp / 'old/results.json'))
         self.assertNotEqual(new.returncode, 0)
         self.assertIn('pass the same --thinking', new.stderr)
+
+
+class ProfileTests(unittest.TestCase):
+    def setUp(self):
+        spec = importlib.util.spec_from_file_location('compare_models', SCRIPT)
+        self.cm = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.cm)
+
+    def test_inkling_gets_its_effort_and_sampler(self):
+        body = self.cm.build_body('inkling-2-mini', 'hi', 64, 'off', 1)
+        self.assertEqual(body['chat_template_kwargs'], {'reasoning_effort': 'minimal'})
+        self.assertEqual((body['temperature'], body['top_p'], body['top_k']), (1.0, 1.0, 0))
+        self.assertNotIn('repetition_penalty', body)
+        self.assertEqual(self.cm.build_body('inkling-2-mini', 'hi', 64, 'medium', 1)['chat_template_kwargs'],
+                         {'reasoning_effort': 'medium'})
+
+    def test_qwen_body_is_unchanged(self):
+        body = self.cm.build_body('qwen3.8-27b', 'hi', 64, 'off', 1)
+        self.assertEqual(body['chat_template_kwargs'], {'enable_thinking': False, 'preserve_thinking': False})
+        self.assertEqual(body['repetition_penalty'], 1.0)
 
 
 if __name__ == '__main__':

@@ -6,14 +6,13 @@ import sqlite3
 import tempfile
 
 
-def reconcile(directory: Path, api_key: str) -> None:
-    if not api_key:
-        raise ValueError("LiteLLM credential must not be empty")
+def reconcile(directory: Path) -> None:
     policy = {
         "LLM": "custom",
-        "CUSTOM_LLM_URL": "http://litellm-service.litellm.svc.cluster.local:4000/v1",
-        "CUSTOM_MODEL": "qwen3.8-27b",
-        "CUSTOM_LLM_API_KEY": api_key,
+        "CUSTOM_LLM_URL": "http://vllm-service.vllm.svc.cluster.local:8080/v1",
+        "CUSTOM_MODEL": "qwen4-35b-a3b",
+        # vLLM has no auth; a placeholder replaces the saved LiteLLM key.
+        "CUSTOM_LLM_API_KEY": "no-key",
     }
     directory.mkdir(parents=True, exist_ok=True)
     path = directory / "userConfig.json"
@@ -51,4 +50,4 @@ def reconcile(directory: Path, api_key: str) -> None:
 
 
 if __name__ == "__main__":
-    reconcile(Path(os.environ.get("APP_DATA_DIRECTORY", "/app_data")), os.environ["LITELLM_API_KEY"])
+    reconcile(Path(os.environ.get("APP_DATA_DIRECTORY", "/app_data")))

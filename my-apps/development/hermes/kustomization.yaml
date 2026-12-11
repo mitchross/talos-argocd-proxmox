@@ -7,13 +7,13 @@ resources:
   - rbac.yaml
   - pvc.yaml
   - deployment.yaml
-  - image-prepull.yaml
   - service.yaml
   - httproute.yaml
   - vpa.yaml
   - servicemonitor.yaml
   - kopiur/hermes-data.yaml
   - pi-egress.yaml
+  - peers-egress.yaml
   - ingress-policy.yaml
 configMapGenerator:
   # Non-secret service URLs for the default profile; env vars plus files read by secrets.command.
@@ -42,15 +42,19 @@ configMapGenerator:
       - reconcile-kanban.py=scripts/reconcile-kanban.py
       - external-skills.txt=scripts/external-skills.txt
       - seed-qwen-lab.py=scripts/seed-qwen-lab.py
+      - seed-codex-reviewer.py=scripts/seed-codex-reviewer.py
       - report-drift.sh=scripts/report-drift.sh
       - project-status.py=scripts/project-status.py
       - projects.txt=scripts/projects.txt
       - cron-jobs.txt=cron/jobs.txt
       - cron-upstream-watch.py=cron/upstream-watch.py
-      - cron-strata-v31-watch.py=cron/strata-v31-watch.py
       - cron-argo-rid-watch.py=cron/argo-rid-watch.py
       - cron-radar-kanban-unlock.py=cron/radar-kanban-unlock.py
       - cron-qwen-lab-doctor.py=cron/qwen-lab-doctor.py
+      - cron-alertmanager-watch.py=cron/alertmanager-watch.py
+      - cron-restore-canary-drill.py=cron/restore-canary-drill.py
+      - cron-memory-audit.py=cron/memory-audit.py
+      - cron-home-pull.py=cron/home-pull.py
   - name: hermes-skills
     files:
       - SKILL.md=skills/homelab-ops/SKILL.md
@@ -64,6 +68,11 @@ configMapGenerator:
       - skill-qwen-ticket-template.md=qwen-lab/skills/qwen-ticket-template.md
       - skill-qwen-reviewer-checklist.md=qwen-lab/skills/qwen-reviewer-checklist.md
       - skill-qwen-best-of-n.md=qwen-lab/skills/qwen-best-of-n.md
+  # Read-only Codex reviewer profile seeded by scripts/seed-codex-reviewer.py.
+  - name: hermes-codex-reviewer
+    files:
+      - config.yaml=codex-reviewer/config.yaml
+      - SOUL.md=codex-reviewer/SOUL.md
   - name: cluster-config
     files:
       - kubeconfig=config/kube-in-cluster.yaml

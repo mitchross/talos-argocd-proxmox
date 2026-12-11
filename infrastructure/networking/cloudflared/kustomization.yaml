@@ -4,14 +4,14 @@ configMapGenerator:
   - name: config
     namespace: cloudflared
     files:
-      - config.yaml
+      - tunnel/config.yaml
 generatorOptions:
   disableNameSuffixHash: true
 resources:
-  - ns.yaml
-  - external-secret.yaml
-  - deployment.yaml
-  - pdb.yaml
-  - restart-cronjob.yaml
-  - metrics-service.yaml
-  - servicemonitor.yaml
+  - namespace.yaml
+  - externalsecret.yaml
+  - tunnel/deployment.yaml
+  - tunnel/pdb.yaml
+  - restart/cronjob.yaml
+  - tunnel/metrics-service.yaml
+  - tunnel/servicemonitor.yaml

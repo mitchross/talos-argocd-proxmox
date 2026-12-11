@@ -37,6 +37,11 @@ gitea:
       SSH_DOMAIN: gitea.vanillax.me
     service:
       DISABLE_REGISTRATION: true
+    # 30-day sessions; PROVIDER is set by env below because the chart forces redis here.
+    session:
+      SESSION_LIFE_TIME: "2592000"
+    security:
+      LOGIN_REMEMBER_DAYS: "90"
     database:
       DB_TYPE: postgres
       HOST: gitea-postgres-19.gitea.svc.cluster.local:5432
@@ -44,6 +49,9 @@ gitea:
       USER: gitea
       SCHEMA: public
   additionalConfigFromEnvs:
+    # Sessions in Postgres survive valkey restarts (valkey has no persistence); env beats the chart's inline redis.
+    - name: GITEA__session__PROVIDER
+      value: db
     - name: GITEA__database__PASSWD
       valueFrom:
         secretKeyRef:

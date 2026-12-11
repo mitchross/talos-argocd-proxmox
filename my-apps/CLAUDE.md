@@ -173,7 +173,7 @@ Never put databases on network-attached block storage: the NVMe/TCP flash-pool e
 Follow `.claude/commands/add-backup.md` (kopiur stub, shared component, namespace label, PVC `dataSourceRef`, mover uid). Reference app: `my-apps/ai/open-webui/`.
 
 - Restore-before-bind: on recreate the PVC stays `Pending` while the populator hydrates it. A new PVC with no snapshot binds **empty** and backs up forward (`onMissingSnapshot: Continue`), so confirm `kubectl -n <ns> get snapshot` shows one before relying on restore.
-- Multi-PVC apps: one stub + `dataSourceRef` per PVC, mover uid per PVC (`my-apps/knowledge/_archive/project-nomad/`); backed-up and `backup-exempt` PVCs mix freely (`my-apps/home-automation/frigate/`).
+- Multi-PVC apps: one stub + `dataSourceRef` per PVC, mover uid per PVC (`my-apps/development/gitea/`); backed-up and `backup-exempt` PVCs mix freely (`my-apps/home-automation/frigate/`).
 
 ## Configuration Patterns
 

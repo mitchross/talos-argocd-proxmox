@@ -124,10 +124,10 @@ wait for all the Applications it generates. Those reconcile independently. See
 | Omni server + `omnictl` | `v1.12.4` | `omni/omni/omni.env.example` |
 | Talos Linux | set in the template | `omni/cluster-template/cluster-template-prod-v2.yaml` |
 | Kubernetes | set in the template | `omni/cluster-template/cluster-template-prod-v2.yaml` |
-| Cilium | `1.20.1` | `infrastructure/networking/cilium/kustomization.yaml` |
+| Cilium | `1.20.5` | `infrastructure/networking/cilium/kustomization.yaml` |
 | Gateway API CRDs | `v1.6.1` | bootstrap commands below |
-| ArgoCD Helm chart | `10.12.1` + Argo CD `v3.6.1` image/CRDs | `infrastructure/controllers/argocd/` |
-| Proxmox provider | `v0.3.0@sha256:ff59ae…` | `omni/proxmox-providers/docker-compose.yml` |
+| ArgoCD Helm chart | `10.20.0` + Argo CD `v3.6.1` image/CRDs | `infrastructure/controllers/argocd/` |
+| Proxmox provider | `v0.4.0@sha256:9d12ce…` | `omni/proxmox-providers/docker-compose.yml` |
 
 Keep the Omni server and local `omnictl` on the **same** release. Mismatched versions fail with obscure gRPC errors.
 
@@ -140,7 +140,7 @@ Keep the Omni server and local `omnictl` on the **same** release. Mismatched ver
 > **The active cluster is `talos-prod-cluster-v2`**, defined by
 > `omni/cluster-template/cluster-template-prod-v2.yaml`. Machine classes: `hp-sff-control-plane.yaml`,
 > `hp-sff-worker.yaml`, `threadripper-gpu-worker.yaml`, and `hp-micro-worker.yaml`.
-> Topology: HP SFF (house, wired) has 1 control plane and 1 worker. Threadripper has 1 GPU worker. HP micro (shed, wifi) has 1 worker. 3 bare-metal mini workers and 1 TrueNAS VM worker PXE-boot via booter.
+> Topology: HP SFF (house, wired) has 1 control plane and 1 worker. Threadripper has 1 GPU worker. HP micro (shed, wifi) has 1 worker. 4 bare-metal mini workers and 1 TrueNAS VM worker PXE-boot via booter.
 
 The HP SFF hosts the control plane and one worker; the Threadripper hosts the
 100 GiB GPU VM; the shed HP hosts one worker. Four bare-metal minis
@@ -262,7 +262,7 @@ else
 fi
 
 "$CILIUM_CMD" install \
-    --version 1.20.1 \
+    --version 1.20.5 \
     --set cluster.name=talos-prod-cluster-v2 \
     --set ipam.mode=kubernetes \
     --set kubeProxyReplacement=true \
@@ -446,11 +446,11 @@ Normal application PVC backups use **[kopiur](https://github.com/home-operations
 - **Restore-before-bind DR.** A restore against an **unreachable** Kopia repository leaves the PVC `Pending` (never binds an empty volume). A brand-new PVC against a **reachable** Kopia repository with no snapshot binds empty and backs up forward (`onMissingSnapshot: Continue` is deploy-or-restore).
 - **Mover permissions.** The mover runs as the **data owner's uid:gid**, not root. Under baseline Pod Security, root can't read non-root data. See [docs/domains/storage/kopiur-mover-permissions.md](docs/domains/storage/kopiur-mover-permissions.md).
 - **Databases included.** Every Postgres is a plain Deployment on the same kopiur pipeline (daily by default, every 6 hours for data that can't be re-created). Redis is backup-exempt and disposable.
-- **Read first.** [docs/domains/storage/kopiur-backup-architecture.md](docs/domains/storage/kopiur-backup-architecture.md), then [docs/disaster-recovery.md](docs/disaster-recovery.md) and [docs/domains/cnpg/run-postgres-plain-english.md](docs/domains/cnpg/run-postgres-plain-english.md) (the database operator guide).
+- **Read first.** [docs/domains/storage/kopiur-backup-architecture.md](docs/domains/storage/kopiur-backup-architecture.md), then [docs/disaster-recovery.md](docs/disaster-recovery.md) and [docs/domains/postgres/run-postgres-plain-english.md](docs/domains/postgres/run-postgres-plain-english.md) (the database operator guide).
 
 ## Cluster upgrades & Talos 1.14 notes
 
-The prod template pins Talos **1.14.5** and Kubernetes **1.37.2**. The kopiur
+The prod template pins Talos **1.14.7** and Kubernetes **1.37.3**. The kopiur
 rendering target and Cluster CI schema stay at 1.37.0. `kubectl get nodes -o wide` shows what
 each node runs, since Omni rolls an upgrade out one node at a time.
 
@@ -500,7 +500,7 @@ Run Omni and `omnictl` **on the same release** (currently `v1.12.4`, pinned in `
 
 ## Hardware
 
-Three Proxmox hosts and three bare-metal minis run the cluster. All are wired except the
+Three Proxmox hosts and four bare-metal minis run the cluster. All are wired except the
 HP micro, which sits in the shed behind a Wi-Fi media bridge.
 
 | Host | Address | CPU / RAM | Role |
@@ -510,9 +510,9 @@ HP micro, which sits in the shed behind a Wi-Fi media bridge.
 | HP SFF (ProDesk) | 192.168.10.21 | i5-8500 6c · 63 GB | Control plane + CPU worker |
 | Dell Pro Micro QCM1250 (bare metal) | DHCP | Core Ultra 5 245T 14c · 32 GB | CPU worker `mini-pc-dell-ultra-worker`, iGPU + NPU, SATA Longhorn disk |
 | HP Elite Mini 800 G9 (bare metal) | DHCP | i5-12500T 12t · 16 GB | CPU worker `hp-elite-gen12`, Zigbee (Home Assistant), compute-only |
-| HP Elite Mini 600 G9 (bare metal) | DHCP | i5-13500T 20t · 16 GB | CPU worker `hp-elite-gen13`, NVMe Longhorn disk |
-| ASUS NUC 13 Pro NUC13ANH (bare metal) | .188 (DHCP) | i5-13420H 12t · 16 GB | CPU worker `asus-nuc-gen13`, compute-only |
-| TrueNAS DL360 (VM `talosnas1`) | DHCP | 8 vCPU · 64 GiB | CPU worker `truenas-worker-01`, SATA Longhorn disk with power-loss protection |
+| HP Elite Mini 600 G9 (bare metal) | DHCP | i5-13500T 20t · 16 GB | CPU worker `hp-elite-gen13`, NVMe Longhorn disk (unschedulable, worn 660p) |
+| ASUS NUC 13 Pro NUC13ANH (bare metal) | DHCP | i5-13420H 12t · 16 GB | CPU worker `asus-nuc-gen13`, Intel S3700 SATA `flash` Longhorn disk |
+| TrueNAS DL360 (VM `talosnas1`) | DHCP | 8 vCPU · 64 GiB | CPU worker `truenas-worker-01`, compute (Longhorn disk unschedulable) |
 
 ```
 Storage

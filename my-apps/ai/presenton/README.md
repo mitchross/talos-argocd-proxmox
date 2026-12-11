@@ -1,9 +1,9 @@
 # Presenton
 
-Presentation generation and Mem0 call the authenticated LiteLLM gateway using
-`qwen3.8-27b`. CPU embeddings and Pexels image search keep their existing
-configuration. `presenton-litellm` reads the gateway key from `litellm/master_key`
-in 1Password; credentials never enter the ConfigMap.
+Presentation generation and Mem0 call vLLM directly using `qwen4-35b-a3b`.
+vLLM has no auth, so the key fields hold the placeholder `no-key`. CPU embeddings
+and Pexels image search keep their existing configuration. Presenton sends no
+output cap of its own; vLLM applies its 16,384-token default.
 
 The pinned application saves provider settings in SQLite's `provider_settings`
 row and mirrors them to `/app_data/userConfig.json`. Environment variables alone

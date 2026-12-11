@@ -58,11 +58,11 @@ flowchart TB
 
   SURVIVE context@-.-> RECOVERY
 
-  classDef survivor fill:#f3f6f8,stroke:#9aa8b3,color:#17212b
-  classDef failure fill:#fde8e8,stroke:#dc8c8c,color:#17212b
-  classDef controller fill:#dff4f6,stroke:#70bcc4,color:#17212b
-  classDef desired fill:#e1f3e8,stroke:#7bc397,color:#17212b
-  classDef external fill:#fff3df,stroke:#d8ad55,color:#17212b
+  classDef survivor fill:#9aa8b333,stroke:#9aa8b3
+  classDef failure fill:#dc8c8c33,stroke:#dc8c8c
+  classDef controller fill:#70bcc433,stroke:#70bcc4
+  classDef desired fill:#7bc39733,stroke:#7bc397
+  classDef external fill:#d8ad5533,stroke:#d8ad55
   class SURVIVE survivor
   class FAIL failure
   class TALOS controller
@@ -454,6 +454,9 @@ Record all four checks with evidence from the live cluster.
       describe compatible data.
     - Compare the restored credentials with 1Password before you treat an
       authentication failure as data corruption.
+    - Restore the TartaRUST rules Secret from 1Password before anyone edits
+      rules in its console. See
+      [rules backup and restore](domains/networking/tartarust.md#rules-backup-and-restore).
 4. **Second replicas.** Restored `longhorn` and `longhorn-wired-ha` volumes get
    two replicas from their StorageClass. Confirm that they reach `2 healthy`. See
    [two copies for data that can't be re-created](storage-architecture.md#two-copies-for-data-that-cant-be-re-created).
@@ -472,7 +475,10 @@ stub `kopiur/restore-canary-data.yaml` holds the `SnapshotPolicy`, the
 
 Two things run automatically. The `SnapshotSchedule` makes a daily backup. A
 weekly quick verification checks the blobs in the Kopia repository. Neither one
-proves a restore. Only the drill does, and you run the drill by hand.
+proves a restore. Only the drill does. A monthly Hermes cron job
+(`restore-canary-drill`, 10:00 on the 3rd) runs it with
+`my-apps/development/hermes/cron/restore-canary-drill.py`, scoped to the
+namespace `restore-canary` only. Run the same script by hand to drill now.
 
 ### Run the drill
 
@@ -529,8 +535,11 @@ restored data. Test those separately when they matter.
 
 Treat a missing or old `last-drill-*` annotation as "restore not recently
 proven", even when the backups and the quick verification are green. The
-deletion of the PVC is not automated. Automation waits for a reviewed drill
-helper that is native to kopiur and stays inside the namespace.
+drill script deletes only `restore-canary-data` and `restore-canary-data-restore`
+in the namespace `restore-canary`, and records a fail with its reason when any
+step fails. The Hermes `alertmanager-watch` job runs
+`restore-canary-drill.py --check` once a day and opens one Kanban card per
+month when the last drill failed or is older than 35 days.
 
 ## Failure-mode catalog
 

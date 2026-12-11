@@ -18,7 +18,6 @@ metadata:
   namespace: argocd
   annotations:
     argocd.argoproj.io/sync-wave: "1"
-    argocd.argoproj.io/manifest-generate-paths: infrastructure/networking/cert-manager
   labels:
     app.kubernetes.io/part-of: infrastructure
 spec:

@@ -4,12 +4,26 @@ on:
     paths:
       - 'my-apps/ai/vllm/**'
       - 'scripts/tests/test_vllm_model_cache.py'
+      - 'scripts/tests/test_vllm_model_picker.py'
+      - 'scripts/tests/test_vllm_model_prestage.py'
+      - 'scripts/tests/test_vllm_model_looped.py'
+      - 'benchmarks/ai-realworld-load/tools/looped_quality_gate.py'
+      - 'benchmarks/ai-realworld-load/tools/openai_probe.py'
+      - 'benchmarks/ai-realworld-load/tools/mtp_ab_bench.py'
+      - 'scripts/tests/test_vllm_model_mtp1207*.py'
       - '.github/workflows/vllm-model-cache-tests.yml'
   push:
     branches: [main]
     paths:
       - 'my-apps/ai/vllm/**'
       - 'scripts/tests/test_vllm_model_cache.py'
+      - 'scripts/tests/test_vllm_model_picker.py'
+      - 'scripts/tests/test_vllm_model_prestage.py'
+      - 'scripts/tests/test_vllm_model_looped.py'
+      - 'benchmarks/ai-realworld-load/tools/looped_quality_gate.py'
+      - 'benchmarks/ai-realworld-load/tools/openai_probe.py'
+      - 'benchmarks/ai-realworld-load/tools/mtp_ab_bench.py'
+      - 'scripts/tests/test_vllm_model_mtp1207*.py'
       - '.github/workflows/vllm-model-cache-tests.yml'
 permissions:
   contents: read
@@ -21,4 +35,5 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
-      - run: python -m unittest discover -s scripts/tests -p test_vllm_model_cache.py -v
+      - run: python -m pip install PyYAML==6.0.3
+      - run: python -m unittest discover -s scripts/tests -p 'test_vllm_model_*.py' -v

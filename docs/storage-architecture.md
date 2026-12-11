@@ -42,10 +42,10 @@ flowchart LR
   SNAP backup@-- "Kopia mover" --> KOPIA
   KOPIA hydrate@-- "restore" --> MOVER
 
-  classDef workload fill:#fde8e8,stroke:#dc8c8c,color:#17212b
-  classDef runtime fill:#dff4f6,stroke:#70bcc4,color:#17212b
-  classDef restore fill:#e1f3e8,stroke:#7bc397,color:#17212b
-  classDef external fill:#fff3df,stroke:#d8ad55,color:#17212b
+  classDef workload fill:#dc8c8c33,stroke:#dc8c8c
+  classDef runtime fill:#70bcc433,stroke:#70bcc4
+  classDef restore fill:#7bc39733,stroke:#7bc397
+  classDef external fill:#d8ad5533,stroke:#d8ad55
   class APP workload
   class PVC,SNAP runtime
   class REPLACE,MOVER,BOUND restore
@@ -110,14 +110,15 @@ lists the other rules that limit SSD wear.
 ### Two copies for data that can't be re-created
 
 The default `longhorn` class and `longhorn-wired-ha` both make two replicas on
-different `wired-storage` nodes. Replica anti-affinity is hard, so Longhorn never puts both
-replicas on one node. A volume created or restored from either class gets two copies, and
-the loss of one node does not stop it.
+different `wired-storage` nodes (both use `dataLocality: disabled` so pod moves
+never re-copy whole volumes). `longhorn-flash` and `longhorn-flash-ha` both make
+two replicas on disks tagged `flash` (`gpu-worker` + `asus-nuc-gen13`, `dataLocality: disabled`).
+Replica anti-affinity is hard, so Longhorn never puts both replicas on one node.
+A volume created or restored from these classes gets two copies, and the loss of
+one node does not stop it.
 
-Three kinds of volume keep one copy:
+Two kinds of volume keep one copy:
 
-- **`longhorn-flash` volumes.** The class uses one disk on one host. Its users (radar-ng,
-  product-bench) stop when the Threadripper stops.
 - **Volumes created before the classes made two copies.** The replica count is stored on
   the live Longhorn Volume, not read again from the class. Caches and data that an app can
   re-create stay at one copy on purpose.
@@ -405,7 +406,6 @@ in [disaster recovery](disaster-recovery.md).
 | Shared backup component | `my-apps/common/kopiur-backup/` |
 | App PVCs and per-PVC stubs | `my-apps/<category>/<app>/pvc.yaml` and `…/kopiur/<pvc>.yaml` |
 | Simple example (single UID 568) | `my-apps/ai/open-webui/` |
-| Daemon-drop example (uid 999:568) | `my-apps/knowledge/_archive/project-nomad/mysql/` |
 | Root-owned example (uid 0) | `my-apps/home-automation/home-assistant/kopiur/` |
 | Restore canary | `my-apps/system/restore-canary/` |
 | kopiur source | [`home-operations/kopiur`](https://github.com/home-operations/kopiur) |

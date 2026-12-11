@@ -1,0 +1,165 @@
+# Rust `radar api` (one process): stateless (RFC #389: state in Postgres, grids & RTB1 tiles in RustFS, /basemap proxied).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tile-server
+  namespace: radar-ng
+  labels:
+    app: tile-server
+spec:
+  # Stateless HA (RFC #389): no RWO Longhorn PVCs mounted.
+  replicas: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: tile-server
+  template:
+    metadata:
+      labels:
+        app: tile-server
+      annotations:
+        # Bump to force a ReplicaSet roll when only env changes — a stale field-manager can mask env diffs under SSA.
+        config-rev: "2026-11-29-rfc389-no-volumes"
+    spec:
+      priorityClassName: app-critical
+      # No gpu-worker preference: after a drain moves workers off the GPU node, preferring gpu-worker
+      # pulls tile-server back onto it on restart and triggers Multi-Attach (#384 / #389).
+      # ScheduleAnyway so the pod still schedules when only one node matches.
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app: tile-server
+      # Satisfies the namespace's PodSecurity "restricted" profile; the image runs as UID 1000.
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: tile-server
+          image: ghcr.io/mitchross/radar-ng-tile-server:v2.0.84@sha256:15fd25e07e16db903e268862e08e995e3c931662ccf4bcce26106bef33ed6099
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          ports:
+            - containerPort: 8080
+              name: http
+          env:
+            - name: TILE_DIR
+              value: /data/tiles
+            - name: GRID_DIR
+              value: /data/grids
+            - name: STATE_DIR
+              value: /data/state
+            - name: OPEN_METEO_BASE
+              value: http://open-meteo:8080/v1/forecast
+            - name: MRMS_MAX_AGE_S
+              value: "600"
+            # 5 min: polite to Open-Meteo upstream, short enough that pull-to-refresh shows new data.
+            - name: FORECAST_TTL_S
+              value: "300"
+            - name: API_RATE_LIMIT_RPS
+              value: "20"
+            - name: API_RATE_LIMIT_BURST
+              value: "60"
+            # /api/alerts and /api/geocode fetch upstream data server-side so the app only ever talks to this cluster.
+            - name: NWS_USER_AGENT
+              value: "(radar-ng, mitch@vanillax.me)"
+            # Our geocoder (GeoNames places) answers /api/geocode and /api/reverse-geocode.
+            - name: GEOCODER_URL
+              value: http://geocoder-api.geocoder.svc.cluster.local:8000
+            # Shared by the NWS alert proxy; api.weather.gov can take several seconds.
+            - name: PLACES_UPSTREAM_TIMEOUT_S
+              value: "12"
+            # Optional AI narration; a missing key or a down LLM only hides the briefing card.
+            - name: LLM_BASE_URL
+              value: http://vllm-service.vllm.svc.cluster.local:8080/v1
+            - name: LLM_MODEL
+              value: qwen4-35b-a3b
+            # vLLM has no auth; a placeholder keeps the briefing card on.
+            - name: LLM_API_KEY
+              value: no-key
+            # Push/watch routes stay closed until the mobile identity provider
+            # can issue the per-user HMAC session tokens the API now requires.
+            - name: DISABLE_WORKFLOW_ROUTES
+              value: "1"
+            # Temporal client — used by /v1/push-tokens, /v1/watches, /v1/workflows.
+            # See backend/api/api/routes_workflows.py in the radar-ng repo.
+            - name: TEMPORAL_ADDRESS
+              value: temporal-frontend.temporal.svc.cluster.local:7233
+            - name: TEMPORAL_NAMESPACE
+              value: radar-ng
+            - name: TEMPORAL_ALERTS_TASK_QUEUE
+              value: radar-ng-alerts
+            # App telemetry relay (/api/telemetry/v1/*) to the in-cluster collector; inert on images without the relay.
+            - name: OTLP_UPSTREAM
+              value: http://otel-gateway-collector.opentelemetry.svc:4318
+            - name: TELEMETRY_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: radar-ng-telemetry
+                  key: TELEMETRY_TOKEN
+            # RFC #389 Phases 1-3 live: state on Postgres (`radar` schema), grids and RTB1 tiles on RustFS (`core/`).
+            - name: RADAR_STATE_DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: radar-ng-level2
+                  key: LEVEL2_PG_URL
+            - name: RADAR_STATE_SCHEMA
+              value: radar
+            - name: RADAR_STATE_READ_PG
+              value: "1"
+            - name: RADAR_S3_ENDPOINT
+              value: http://192.168.10.133:30292
+            - name: RADAR_S3_BUCKET
+              value: radar-ng-level2
+            - name: RADAR_S3_PREFIX
+              value: core
+            - name: RADAR_S3_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  name: radar-ng-level2
+                  key: LEVEL2_S3_ACCESS_KEY
+            - name: RADAR_S3_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: radar-ng-level2
+                  key: LEVEL2_S3_SECRET_KEY
+            - name: RADAR_GRIDS_READ_S3
+              value: "1"
+            - name: RADAR_TILES_READ_S3
+              value: "1"
+          # /api/livez, never /api/health (degrades on stale NOAA data). ~60 s of failures before restart:
+          # a busy API is not a dead one, and a restart also takes the tiles down.
+          livenessProbe:
+            httpGet:
+              path: /api/livez
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 4
+          # TCP only: an HTTP readiness check empties the Service whenever the API is slow.
+          readinessProbe:
+            tcpSocket:
+              port: 8080
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 250m
+              # Burst path OOMKilled at a 1Gi limit; keep request >=512Mi with the 2Gi limit.
+              memory: 512Mi
+            limits:
+              # Sized for the former Python api; the Rust api uses far less (see radar-ng benchmark-results.md).
+              cpu: "3"
+              memory: 2Gi

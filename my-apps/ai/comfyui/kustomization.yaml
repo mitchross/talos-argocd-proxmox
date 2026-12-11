@@ -4,22 +4,21 @@ kind: Kustomization
 namespace: comfyui
 
 resources:
-- litellm-externalsecret.yaml
 - namespace.yaml
 - pvc.yaml
-- deployment.yaml
-- service.yaml
+- app/deployment.yaml
+- app/service.yaml
 - httproute.yaml
 - externalsecret.yaml
-- download-models-job.yaml
+- download/job.yaml
 
 configMapGenerator:
   - name: comfyui-manager-config
     files:
-      - config.ini
+      - app/config.ini
   - name: comfyui-pre-start
     files:
-      - pre-start.sh
+      - scripts/pre-start.sh
   - name: comfyui-custom-nodes
     files:
       - image_to_llamacpp_base64.py

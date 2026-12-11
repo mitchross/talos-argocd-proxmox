@@ -42,7 +42,7 @@ class PowerSummarySensorTest(unittest.IsolatedAsyncioTestCase):
         self.module.dt_util.utcnow.return_value = self.now
         self.entity.hass = SimpleNamespace(
             states={}, config=SimpleNamespace(path=lambda name: name, time_zone='America/Detroit'),
-            async_add_executor_job=AsyncMock(side_effect=['test-key', {'sample_days': 0}]),
+            async_add_executor_job=AsyncMock(side_effect=[{'sample_days': 0}]),
         )
         self.response = SimpleNamespace(raise_for_status=Mock(), json=AsyncMock(return_value={}))
         self.context = AsyncMock()
@@ -57,22 +57,21 @@ class PowerSummarySensorTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.entity._attr_native_value, 'ready')
         self.assertEqual(self.entity._attr_extra_state_attributes['source_date'], '2026-09-29')
         self.assertEqual(self.entity._attr_extra_state_attributes['today'], self.valid['today'])
-        self.assertNotIn('test-key', str(self.entity._attr_extra_state_attributes))
         self.assertEqual(self.session.post.call_count, 1)
         self.assertEqual(self.session.post.call_args.kwargs['timeout'].total, 60)
 
-    async def test_missing_secret_does_not_request_or_keep_old_text(self):
-        self.entity._attr_extra_state_attributes = self.valid
-        self.entity.hass.async_add_executor_job.side_effect = FileNotFoundError()
-        await self.entity.async_update()
-        self.assertEqual(self.entity._attr_native_value, 'not_configured')
-        self.assertEqual(self.entity._attr_extra_state_attributes, {})
-        self.session.post.assert_not_called()
+    async def test_calls_vllm_directly_without_credentials(self):
+        with patch.dict(self.module.os.environ, {}, clear=True), \
+                patch.object(self.module, 'parse_response', return_value=self.valid):
+            await self.entity.async_update()
+        self.assertEqual(self.session.post.call_args.args[0],
+                         'http://vllm-service.vllm.svc.cluster.local:8080/v1/chat/completions')
+        self.assertNotIn('headers', self.session.post.call_args.kwargs)
 
     async def test_http_failure_timeout_and_invalid_output_clear_old_text(self):
         for failure in (self.module.ClientError('HTTP failure'), TimeoutError(), ValueError()):
             with self.subTest(failure=failure):
-                self.entity.hass.async_add_executor_job.side_effect = ['test-key', {}]
+                self.entity.hass.async_add_executor_job.side_effect = [{}]
                 self.entity._attr_extra_state_attributes = self.valid
                 self.response.raise_for_status.side_effect = failure
                 await self.entity.async_update()
@@ -85,7 +84,7 @@ class PowerSummarySensorTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.entity._attr_extra_state_attributes, {})
 
     async def test_recorder_failure_keeps_live_meter_summary_available(self):
-        self.entity.hass.async_add_executor_job.side_effect = ['test-key', OSError()]
+        self.entity.hass.async_add_executor_job.side_effect = [OSError()]
         with patch.object(self.module, 'parse_response', return_value=self.valid):
             await self.entity.async_update()
         self.assertEqual(self.entity._attr_native_value, 'ready')
@@ -96,14 +95,6 @@ class PowerSummarySensorTest(unittest.IsolatedAsyncioTestCase):
             await self.entity.async_update()
         self.assertEqual(self.entity._attr_native_value, 'expired')
         self.assertEqual(self.entity._attr_extra_state_attributes, {})
-
-    async def test_late_secret_recovers_on_next_poll(self):
-        self.entity.hass.async_add_executor_job.side_effect = [FileNotFoundError(), 'test-key', {}]
-        await self.entity.async_update()
-        self.assertEqual(self.entity._attr_native_value, 'not_configured')
-        with patch.object(self.module, 'parse_response', return_value=self.valid):
-            await self.entity.async_update()
-        self.assertEqual(self.entity._attr_native_value, 'ready')
 
 
 if __name__ == '__main__':

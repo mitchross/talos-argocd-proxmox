@@ -157,43 +157,231 @@ switch.hp_sff:
   friendly_name: HP SFF (read-only)
   hidden: true
 
-# ---------- All Mini PCs (hp_elite_*) ----------
-sensor.hp_elite_current_consumption:
-  friendly_name: All Mini PCs Power
-sensor.hp_elite_voltage:
-  friendly_name: All Mini PCs Voltage
-sensor.hp_elite_current:
-  friendly_name: All Mini PCs Current
-sensor.hp_elite_energy:
-  friendly_name: All Mini PCs Energy
-sensor.hp_elite_cost:
-  friendly_name: All Mini PCs Cost
-sensor.hp_elite_cost_rate:
-  friendly_name: All Mini PCs Cost Rate
-sensor.hp_elite_power_share:
-  friendly_name: All Mini PCs Power Share
-sensor.hp_elite_cost_last_month:
-  friendly_name: All Mini PCs Cost Last Month
-sensor.hp_elite_energy_last_month:
-  friendly_name: All Mini PCs Energy Last Month
-sensor.hp_elite_energy_daily:
-  friendly_name: All Mini PCs Energy Daily
-sensor.hp_elite_energy_weekly:
-  friendly_name: All Mini PCs Energy Weekly
-sensor.hp_elite_energy_monthly:
-  friendly_name: All Mini PCs Energy Monthly
-sensor.hp_elite_energy_yearly:
-  friendly_name: All Mini PCs Energy Yearly
-sensor.hp_elite_cost_daily:
-  friendly_name: All Mini PCs Cost Daily
-sensor.hp_elite_cost_weekly:
-  friendly_name: All Mini PCs Cost Weekly
-sensor.hp_elite_cost_monthly:
-  friendly_name: All Mini PCs Cost Monthly
-sensor.hp_elite_cost_yearly:
-  friendly_name: All Mini PCs Cost Yearly
-switch.hp_elite:
-  friendly_name: All Mini PCs (read-only)
+# ---------- Network Switches (network_switches_*): the old Tapo P115 plug ----------
+sensor.network_switches_current_consumption:
+  friendly_name: Network Switches Power
+sensor.network_switches_voltage:
+  friendly_name: Network Switches Voltage
+sensor.network_switches_current:
+  friendly_name: Network Switches Current
+sensor.network_switches_energy:
+  friendly_name: Network Switches Energy
+sensor.network_switches_cost:
+  friendly_name: Network Switches Cost
+sensor.network_switches_cost_rate:
+  friendly_name: Network Switches Cost Rate
+sensor.network_switches_power_share:
+  friendly_name: Network Switches Power Share
+sensor.network_switches_cost_last_month:
+  friendly_name: Network Switches Cost Last Month
+sensor.network_switches_energy_last_month:
+  friendly_name: Network Switches Energy Last Month
+sensor.network_switches_energy_daily:
+  friendly_name: Network Switches Energy Daily
+sensor.network_switches_energy_weekly:
+  friendly_name: Network Switches Energy Weekly
+sensor.network_switches_energy_monthly:
+  friendly_name: Network Switches Energy Monthly
+sensor.network_switches_energy_yearly:
+  friendly_name: Network Switches Energy Yearly
+sensor.network_switches_cost_daily:
+  friendly_name: Network Switches Cost Daily
+sensor.network_switches_cost_weekly:
+  friendly_name: Network Switches Cost Weekly
+sensor.network_switches_cost_monthly:
+  friendly_name: Network Switches Cost Monthly
+sensor.network_switches_cost_yearly:
+  friendly_name: Network Switches Cost Yearly
+switch.network_switches:
+  friendly_name: Network Switches (read-only)
+  hidden: true
+
+# ---------- Mini PCs (mini_pcs_*): sum of the four strip outlets ----------
+sensor.mini_pcs_total_power:
+  friendly_name: Mini PCs Power
+sensor.mini_pcs_energy:
+  friendly_name: Mini PCs Energy
+sensor.mini_pcs_cost:
+  friendly_name: Mini PCs Cost
+sensor.mini_pcs_cost_rate:
+  friendly_name: Mini PCs Cost Rate
+sensor.mini_pcs_power_share:
+  friendly_name: Mini PCs Power Share
+sensor.mini_pcs_cost_last_month:
+  friendly_name: Mini PCs Cost Last Month
+sensor.mini_pcs_energy_last_month:
+  friendly_name: Mini PCs Energy Last Month
+sensor.mini_pcs_energy_daily:
+  friendly_name: Mini PCs Energy Daily
+sensor.mini_pcs_energy_weekly:
+  friendly_name: Mini PCs Energy Weekly
+sensor.mini_pcs_energy_monthly:
+  friendly_name: Mini PCs Energy Monthly
+sensor.mini_pcs_energy_yearly:
+  friendly_name: Mini PCs Energy Yearly
+sensor.mini_pcs_cost_daily:
+  friendly_name: Mini PCs Cost Daily
+sensor.mini_pcs_cost_weekly:
+  friendly_name: Mini PCs Cost Weekly
+sensor.mini_pcs_cost_monthly:
+  friendly_name: Mini PCs Cost Monthly
+sensor.mini_pcs_cost_yearly:
+  friendly_name: Mini PCs Cost Yearly
+
+# ---------- Mini Elite G13 (mini_elite_g13_*): HP Elite 600 G9, strip outlet ----------
+sensor.mini_elite_g13_current_consumption:
+  friendly_name: Mini Elite G13 Power
+sensor.mini_elite_g13_voltage:
+  friendly_name: Mini Elite G13 Voltage
+sensor.mini_elite_g13_current:
+  friendly_name: Mini Elite G13 Current
+sensor.mini_elite_g13_energy:
+  friendly_name: Mini Elite G13 Energy
+sensor.mini_elite_g13_cost:
+  friendly_name: Mini Elite G13 Cost
+sensor.mini_elite_g13_cost_rate:
+  friendly_name: Mini Elite G13 Cost Rate
+sensor.mini_elite_g13_power_share:
+  friendly_name: Mini Elite G13 Power Share
+sensor.mini_elite_g13_cost_last_month:
+  friendly_name: Mini Elite G13 Cost Last Month
+sensor.mini_elite_g13_energy_last_month:
+  friendly_name: Mini Elite G13 Energy Last Month
+sensor.mini_elite_g13_energy_daily:
+  friendly_name: Mini Elite G13 Energy Daily
+sensor.mini_elite_g13_energy_weekly:
+  friendly_name: Mini Elite G13 Energy Weekly
+sensor.mini_elite_g13_energy_monthly:
+  friendly_name: Mini Elite G13 Energy Monthly
+sensor.mini_elite_g13_energy_yearly:
+  friendly_name: Mini Elite G13 Energy Yearly
+sensor.mini_elite_g13_cost_daily:
+  friendly_name: Mini Elite G13 Cost Daily
+sensor.mini_elite_g13_cost_weekly:
+  friendly_name: Mini Elite G13 Cost Weekly
+sensor.mini_elite_g13_cost_monthly:
+  friendly_name: Mini Elite G13 Cost Monthly
+sensor.mini_elite_g13_cost_yearly:
+  friendly_name: Mini Elite G13 Cost Yearly
+switch.mini_elite_g13:
+  friendly_name: Mini Elite G13 (read-only)
+  hidden: true
+
+# ---------- Mini Elite G12 (mini_elite_g12_*): HP Elite 800 G9, strip outlet ----------
+sensor.mini_elite_g12_current_consumption:
+  friendly_name: Mini Elite G12 Power
+sensor.mini_elite_g12_voltage:
+  friendly_name: Mini Elite G12 Voltage
+sensor.mini_elite_g12_current:
+  friendly_name: Mini Elite G12 Current
+sensor.mini_elite_g12_energy:
+  friendly_name: Mini Elite G12 Energy
+sensor.mini_elite_g12_cost:
+  friendly_name: Mini Elite G12 Cost
+sensor.mini_elite_g12_cost_rate:
+  friendly_name: Mini Elite G12 Cost Rate
+sensor.mini_elite_g12_power_share:
+  friendly_name: Mini Elite G12 Power Share
+sensor.mini_elite_g12_cost_last_month:
+  friendly_name: Mini Elite G12 Cost Last Month
+sensor.mini_elite_g12_energy_last_month:
+  friendly_name: Mini Elite G12 Energy Last Month
+sensor.mini_elite_g12_energy_daily:
+  friendly_name: Mini Elite G12 Energy Daily
+sensor.mini_elite_g12_energy_weekly:
+  friendly_name: Mini Elite G12 Energy Weekly
+sensor.mini_elite_g12_energy_monthly:
+  friendly_name: Mini Elite G12 Energy Monthly
+sensor.mini_elite_g12_energy_yearly:
+  friendly_name: Mini Elite G12 Energy Yearly
+sensor.mini_elite_g12_cost_daily:
+  friendly_name: Mini Elite G12 Cost Daily
+sensor.mini_elite_g12_cost_weekly:
+  friendly_name: Mini Elite G12 Cost Weekly
+sensor.mini_elite_g12_cost_monthly:
+  friendly_name: Mini Elite G12 Cost Monthly
+sensor.mini_elite_g12_cost_yearly:
+  friendly_name: Mini Elite G12 Cost Yearly
+switch.mini_elite_g12:
+  friendly_name: Mini Elite G12 (read-only)
+  hidden: true
+
+# ---------- Mini Dell Ultra (mini_dell_ultra_*): Dell Pro Micro, strip outlet ----------
+sensor.mini_dell_ultra_current_consumption:
+  friendly_name: Mini Dell Ultra Power
+sensor.mini_dell_ultra_voltage:
+  friendly_name: Mini Dell Ultra Voltage
+sensor.mini_dell_ultra_current:
+  friendly_name: Mini Dell Ultra Current
+sensor.mini_dell_ultra_energy:
+  friendly_name: Mini Dell Ultra Energy
+sensor.mini_dell_ultra_cost:
+  friendly_name: Mini Dell Ultra Cost
+sensor.mini_dell_ultra_cost_rate:
+  friendly_name: Mini Dell Ultra Cost Rate
+sensor.mini_dell_ultra_power_share:
+  friendly_name: Mini Dell Ultra Power Share
+sensor.mini_dell_ultra_cost_last_month:
+  friendly_name: Mini Dell Ultra Cost Last Month
+sensor.mini_dell_ultra_energy_last_month:
+  friendly_name: Mini Dell Ultra Energy Last Month
+sensor.mini_dell_ultra_energy_daily:
+  friendly_name: Mini Dell Ultra Energy Daily
+sensor.mini_dell_ultra_energy_weekly:
+  friendly_name: Mini Dell Ultra Energy Weekly
+sensor.mini_dell_ultra_energy_monthly:
+  friendly_name: Mini Dell Ultra Energy Monthly
+sensor.mini_dell_ultra_energy_yearly:
+  friendly_name: Mini Dell Ultra Energy Yearly
+sensor.mini_dell_ultra_cost_daily:
+  friendly_name: Mini Dell Ultra Cost Daily
+sensor.mini_dell_ultra_cost_weekly:
+  friendly_name: Mini Dell Ultra Cost Weekly
+sensor.mini_dell_ultra_cost_monthly:
+  friendly_name: Mini Dell Ultra Cost Monthly
+sensor.mini_dell_ultra_cost_yearly:
+  friendly_name: Mini Dell Ultra Cost Yearly
+switch.mini_dell_ultra:
+  friendly_name: Mini Dell Ultra (read-only)
+  hidden: true
+
+# ---------- Mini NUC 13 (mini_nuc_13_*): ASUS NUC 13, strip outlet ----------
+sensor.mini_nuc_13_current_consumption:
+  friendly_name: Mini NUC 13 Power
+sensor.mini_nuc_13_voltage:
+  friendly_name: Mini NUC 13 Voltage
+sensor.mini_nuc_13_current:
+  friendly_name: Mini NUC 13 Current
+sensor.mini_nuc_13_energy:
+  friendly_name: Mini NUC 13 Energy
+sensor.mini_nuc_13_cost:
+  friendly_name: Mini NUC 13 Cost
+sensor.mini_nuc_13_cost_rate:
+  friendly_name: Mini NUC 13 Cost Rate
+sensor.mini_nuc_13_power_share:
+  friendly_name: Mini NUC 13 Power Share
+sensor.mini_nuc_13_cost_last_month:
+  friendly_name: Mini NUC 13 Cost Last Month
+sensor.mini_nuc_13_energy_last_month:
+  friendly_name: Mini NUC 13 Energy Last Month
+sensor.mini_nuc_13_energy_daily:
+  friendly_name: Mini NUC 13 Energy Daily
+sensor.mini_nuc_13_energy_weekly:
+  friendly_name: Mini NUC 13 Energy Weekly
+sensor.mini_nuc_13_energy_monthly:
+  friendly_name: Mini NUC 13 Energy Monthly
+sensor.mini_nuc_13_energy_yearly:
+  friendly_name: Mini NUC 13 Energy Yearly
+sensor.mini_nuc_13_cost_daily:
+  friendly_name: Mini NUC 13 Cost Daily
+sensor.mini_nuc_13_cost_weekly:
+  friendly_name: Mini NUC 13 Cost Weekly
+sensor.mini_nuc_13_cost_monthly:
+  friendly_name: Mini NUC 13 Cost Monthly
+sensor.mini_nuc_13_cost_yearly:
+  friendly_name: Mini NUC 13 Cost Yearly
+switch.mini_nuc_13:
+  friendly_name: Mini NUC 13 (read-only)
   hidden: true
 
 # ---------- Gaming PC (gaming_pc_*) ----------

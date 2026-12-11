@@ -4,7 +4,7 @@ kind: Kustomization
 namespace: monitoring
 resources:
 - vpa.yaml
-- ns.yaml
+- namespace.yaml
 - externalsecret.yaml
 helmCharts:
 - name: tempo

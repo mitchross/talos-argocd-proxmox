@@ -27,20 +27,38 @@ Hermes remembers across sessions through Hindsight, the memory service in this c
 Hermes is the coordinator.
 It reads the cluster without asking.
 It does day-to-day fixes such as restart, scale and cordon only after your explicit yes.
-For a code or config change, it runs Claude Code or Codex inside its own pod to open a pull request.
+For a code or config change, it runs Claude Code, Codex, or Antigravity CLI (`agy`) inside its own pod to open a pull request, routes diffs through the read-only `codex-reviewer` profile, and delegates native macOS/iOS or local workstation builds to Tier 2 LAN peer spokes (`mac` and `cachy`).
 You merge the pull request, and Argo CD deploys it.
 
 ```mermaid
 flowchart LR
-    Client[Browser or phone] --> TS[Tailscale via TrueNAS] --> GW[gateway-internal-technitium] --> Dash[Hermes dashboard :9119]
-    Dash --> Gateway[Hermes gateway :8642]
-    Gateway -->|brain: claude-opus-5-5| Anthropic[Claude subscription]
-    Gateway -.->|picker: qwen3.8-27b| LiteLLM --> vLLM
-    Gateway --> Hindsight[(Hindsight memory)]
-    Gateway -->|claude -p / codex exec| Agents[Claude Code / Codex in the pod] --> GitHub[Pull request]
-    Gateway -->|kubectl| K8s[Cluster API]
-    Git[my-apps/development/hermes] --> Argo[Argo CD] --> Gateway
-    Gateway --> Vol[(hermes-data 200Gi)] --> Kopiur[Kopiur 6-hourly backup]
+    subgraph Clients["Thin Clients (1 URL: hermes.vanillax.me)"]
+        CachyUI["CachyOS Hermes Desktop"]
+        MacUI["Mac Hermes Desktop"]
+        Conduit["Conduit Mobile (Tailscale VPN)"]
+    end
+
+    subgraph Cluster["Talos K8s Cluster (Argo CD)"]
+        GW["gateway-internal-technitium"] --> Dash["Hermes Dashboard :9119"]
+        Dash --> Hub["Default Hermes (v1.0 · Opus 5.5)\nclaude -p · codex exec · agy -p\nFable 5.2 plan · Qwen4 compaction/aux"]
+        Hub <--> Rev["Codex Reviewer Profile\ngpt-6.1-sol · read-only\nponytail-review"]
+        QLab["Qwen Lab (5 profiles)\nLocal vLLM sandbox"]
+        HS[("Hindsight DB (PG 19)\nbank: hermes · 6h kopiur\nLocal Qwen4 extraction")]
+        VLLM["vLLM (2x 3090 · 8 slots)\nqwen4-35b-a3b (262K · 32 imgs)"]
+        Vol[("hermes-data PVC · 6h kopiur")]
+    end
+
+    subgraph Peers["Tier 2 LAN Peer Spokes (:8642 · qwen4-35b-a3b + local LLM)"]
+        MacPeer["Mac Peer (192.168.100.100:8642)\nXcode · Expo iOS · Simulator\nBlocks ~/programming/work"]
+        CachyPeer["CachyOS Peer (192.168.10.186:8642)\nROCm · Linux · Android\nBlocks ~/programming/work"]
+    end
+
+    CachyUI & MacUI & Conduit --> GW
+    Hub <--> HS
+    Hub & HS & QLab --> VLLM
+    Hub --> Vol
+    Hub <-->|"Cilium :8642 + Bearer key"| MacPeer & CachyPeer
+    MacPeer & CachyPeer -.->|"vllm.vanillax.me (free)"| VLLM
 ```
 
 ## Connect
@@ -66,21 +84,24 @@ The model picker sits at the bottom right of the chat box.
 Click "Refresh models" once after a new login.
 
 New sessions, the daily digest and Kanban workers on the default profile start on Claude Opus 5.5 (`claude-opus-5-5`) at medium effort, under the Anthropic provider.
-The `litellm` provider lists `qwen3.8-27b` and `qwen3.8-27b-local`. Both run on the cluster's GPUs at no cost.
-`qwen3.8-27b-local` never falls back to a cloud model. `qwen3.8-27b` can overflow to paid DeepSeek.
+The `homelab-vllm` provider lists `qwen4-35b-a3b`, which runs on the cluster's GPUs at no cost.
+It calls vLLM directly and never falls back to a cloud model; when vLLM is down, it fails.
+A temporary `litellm` provider also points at vLLM, only so Kanban cards queued under `inkling-2-mini-local` still run.
 GitHub Copilot comes from the `gh` login.
 The choice holds for that session.
 
-When Claude rate-limits or returns an error, the chat moves to Codex (`gpt-6.1-sol`), then to DeepSeek Flash.
+When Claude rate-limits or returns an error, the chat moves to Codex (`gpt-6.1-sol`), then to Claude Sonnet 5.5.
 Hermes waits instead of switching when the limit resets within 2 minutes.
 
 The brain only navigates and coordinates. Other models do the delegated work:
 
 | Work | Model | Set in |
 |---|---|---|
-| Subagents (`delegate_task`) | Route `opus` (Opus 5.5, medium) by default. `plan` (Fable 5.2) writes plans. `codex` takes exploratory work and second opinions. Hermes scales the rest up to `deep` (Opus high) or down to `balanced` (Sonnet), `fast` (DeepSeek) or `local` (Qwen). It states each pick in one line before it starts | `config/config.yaml`, `delegation`; `config/SOUL.md` |
-| Code changes | A Fable 5.2 planning pass for multi-step changes, then Claude Code on Opus 5.5 at high effort. Sonnet 5.5 for spelled-out fixes. Codex `gpt-6.1-sol` for exploratory spikes, second opinions and backup when Claude is rate-limited. Inside a run, Claude Code picks each of its own subagents' models and prints the pick | `skills/homelab-ops/SKILL.md`, `config/agent-rules.md` |
-| Small helper calls, such as chat titles | `deepseek-flash` through LiteLLM | `config/config.yaml`, `auxiliary` |
+| Subagents (`delegate_task`) | Route `opus` (Opus 5.5, medium) by default. `plan` (Fable 5.2) writes plans. `codex` takes exploratory work and second opinions. Hermes scales the rest up to `deep` (Opus high) or down to `balanced` (Sonnet) or `local` (Qwen4-35B-A3B on vLLM). It states each pick in one line before it starts | `config/config.yaml`, `delegation`; `config/SOUL.md` |
+| Code changes | A Fable 5.2 planning pass for multi-step changes, then Claude Code on Opus 5.5 at high effort. Sonnet 5.5 for spelled-out fixes. Codex `gpt-6.1-sol` for exploratory spikes and rate-limit backup, plus `agy -p` as a Gemini-family third backend. Inside a run, Claude Code picks each of its own subagents' models and prints the pick | `skills/homelab-ops/SKILL.md`, `config/agent-rules.md` |
+| Second-model PR review | Dedicated read-only `codex-reviewer` profile (`openai-codex/gpt-6.1-sol`, high effort, fresh context, `ponytail-review`) | `codex-reviewer/`, `scripts/seed-codex-reviewer.py` |
+| Compaction and internal helpers | `qwen4-35b-a3b` on vLLM directly (`low` or `"off"` via `chat_template_kwargs`), including `compression`, `background_review`, `session_search`, `memory_query_rewrite`, `curator`, `profile_describer`, `group_router`, and titles; `approval` stays on the main model | `config/config.yaml`, `auxiliary` |
+| Native Mac / CachyOS builds | Tier 2 LAN peer spokes (`mac` at `192.168.100.100:8642`, `cachy` at `192.168.10.186:8642`), configured via `dotfiles` (chezmoi) on `homelab-vllm` (`qwen4-35b-a3b`) | `config/config.yaml` (`bot_peers`), `peers-egress.yaml` |
 
 Kanban workers run the profile's main model (Opus) unless the card names another one.
 To send a card to Codex, create it with `--provider openai-codex --model gpt-6.1-sol`.
@@ -105,9 +126,11 @@ Do each login once from the dashboard terminal (bottom bar, terminal icon):
     gh auth setup-git
     ```
 
-It worked when `codex login status` and `gh auth status` both report a signed-in account.
+4. Log in to Antigravity CLI (`agy`). Launch `agy` once in the dashboard terminal, open the printed Google sign-in URL in your browser, and paste the auth code back. State stays in `/opt/data/.gemini` (symlinked into `/opt/data/home/.gemini`).
 
-Then ask Hermes in a chat: "run `command -v claude codex; gh auth status; codex login status` in the terminal".
+It worked when `codex login status`, `gh auth status`, and `agy --version` all succeed.
+
+Then ask Hermes in a chat: "run `command -v claude codex agy; gh auth status; codex login status; agy --version` in the terminal".
 Hermes's terminal uses its own home directory, `/opt/data/home`, and the seed links the logins into it.
 This chat check proves that Hermes itself can see the logins.
 
@@ -121,6 +144,7 @@ After a rebuild without a backup, log in again for each account you use:
 - Claude Code: `claude auth login`
 - Codex: `codex login --device-auth`
 - GitHub: `gh auth login --web --git-protocol https`
+- Antigravity CLI: `agy` (complete the printed Google sign-in URL)
 
 Claude Code does not need an interactive login while `CLAUDE_CODE_OAUTH_TOKEN` from 1Password is valid.
 
@@ -141,19 +165,22 @@ A plan, skill, Kanban card, memory or earlier conversation never authorizes a me
 
 ```mermaid
 sequenceDiagram
-    participant Y as You
-    participant H as Hermes
-    participant A as Codex or Claude Code (in the pod)
-    participant G as GitHub
-    participant R as ArgoCD
-    Y->>H: "open a PR that fixes X"
-    H->>A: task plus read-only evidence
-    A->>G: branch, commit, pull request
-    A-->>H: PR link
-    H-->>Y: PR link, agent, model, effort
+    participant Y as You (Mac / CachyOS / Conduit)
+    participant H as K8s Hermes Hub
+    participant A as Coding Agent (claude / codex / agy)
+    participant P as Peer Spoke (mac :8642 / cachy :8642)
+    participant R as Codex Reviewer (gpt-6.1-sol)
+    participant G as GitHub & Argo CD
+    Y->>H: "implement feature X and test on iOS"
+    H->>A: branch + implement + unit tests
+    A->>G: push feature branch
+    H->>P: hermes peer run mac (Xcode / Expo iOS build)
+    P-->>H: native build + simulator result
+    H->>R: review feature branch diff (read-only)
+    R-->>H: APPROVE / REQUEST CHANGES verdict
+    H->>G: open PR with verdict & build summary
     Y->>G: review and merge
-    G->>R: main changes
-    R->>R: sync the cluster
+    G->>G: Argo CD syncs cluster changes
 ```
 
 Hermes ends each hand-off report with `Agent: …, model: …, effort: …`, copied from the agent's own output.
@@ -195,6 +222,20 @@ kubectl -n hermes get snapshot
 Expect `Synced` and `Healthy`, one `3/3 Running` Hermes pod, `hermes-data` `Bound`, both ExternalSecrets `SecretSynced`, and `[seed] done`.
 Expect `"gateway_state": "running"` and a kopiur `Snapshot` that reached `Succeeded` within the last six hours.
 
+### Verify the peers and shared skills
+
+Run these in the Hermes dashboard terminal:
+
+```bash
+/opt/hermes/bin/hermes peer list
+curl -s -o /dev/null -w '%{http_code}\n' http://192.168.10.186:8642/health
+curl -s -o /dev/null -w '%{http_code}\n' http://192.168.100.100:8642/health
+python3 /opt/data/scripts/home-pull.py
+```
+
+Expect `mac` and `cachy` with `[key set]`, `200` from each peer, and `home-pull: ok`. The `linked` count only counts new or repaired links, so a repeat run prints `linked=0`. `ls /opt/data/workspace/home/.agents/skills | wc -l` shows the total (37 today).
+To set up a peer, follow the Hermes peer spokes section of the `dotfiles` README.
+
 ## Change Hermes
 
 Git is the source of truth. Never edit `config.yaml` or the skill in the pod, because the next start overwrites them.
@@ -222,7 +263,7 @@ Paths without a prefix are under `my-apps/development/hermes/`.
 | Settings | `config/config.yaml` becomes a ConfigMap, and `scripts/seed.sh` copies it to `/opt/data/config.yaml` on every start | Model, providers, memory, dashboard URL, plugins, timezone |
 | Plugins | `scripts/seed.sh` | Installs `hindsight`, `homeassistant` and `advanced-delegation` into the volume on first start, plus `conduit_push` (Conduit iOS app) at a pinned commit |
 | Coding agents | `scripts/seed.sh`, `skills/homelab-ops/SKILL.md` | The seed clones the talos repo into `/opt/data/workspace`, writes the Hindsight hook configs, and installs the Claude Code and Codex hooks. The skill runs `claude -p` or `codex exec` in the background |
-| Brain | `claude-opus-5-5`, medium reasoning effort, through the Claude Code token (`config.yaml`) | Qwen (`providers.litellm`, local, no cost) and GitHub Copilot (`gh` login) stay selectable per session |
+| Brain | `claude-opus-5-5`, medium reasoning effort, through the Claude Code token (`config.yaml`) | Qwen (`providers.homelab-vllm`, local, no cost) and GitHub Copilot (`gh` login) stay selectable per session |
 | Coding agents' models | `ANTHROPIC_MODEL=claude-opus-5-5` + `--effort high`; `.codex/config.toml` `gpt-6.1-sol` + `high` | The skill passes the model and the effort on every run and reports both on every hand-off. See [Pick the brain](#pick-the-brain) |
 | Claude login | 1Password `claude-code/oauth_token` feeds `CLAUDE_CODE_OAUTH_TOKEN` | From `claude setup-token` on the Max plan. No browser login in the pod |
 | Gitea login | 1Password `gitea/git_token` feeds `GITEA_TOKEN` | Git credential helper for `https://gitea.vanillax.me`. Clone and push work. There is no `tea` CLI |
@@ -233,19 +274,22 @@ Paths without a prefix are under `my-apps/development/hermes/`.
 | Volume | `pvc.yaml` | `hermes-data`, 200Gi Longhorn, restore-before-bind |
 | Scratch volume | `deployment.yaml` (`scratch` volume) | 150Gi generic ephemeral volume on the one-copy `longhorn-scratch` class, mounted at `/opt/scratch`, backup-exempt. Kubernetes creates it with each pod and deletes it with the pod, so it starts empty after every restart and a dead replica node never strands Hermes. Holds caches and Rust intermediates, so backups of `hermes-data` hold only state worth restoring. The `worktree-gc` sidecar deletes Cargo build dirs idle for 12 hours, or for 1 hour once the volume is 85% full |
 | Backups | `kopiur/hermes-data.yaml` | Every 6 hours at :28. Keeps 8 hourly, 14 daily, 8 weekly, no monthly. The mover runs as 10000:10000. Longhorn also keeps 6 hourly CSI snapshots on the volume, and they do not survive loss of the volume |
+| Trim | Longhorn volume field `spec.unmapMarkSnapChainRemoved: enabled`, set live and not in Git | Lets the daily `fstrim-daily` job (02:45 UTC) free deleted blocks. Without it the hourly snapshots block the trim, the volume grows to its full 200 GiB, and each backup copies all of it. Each trim removes the hourly snapshots. A recreated volume loses the field. Set it again: `kubectl -n longhorn-system patch volumes.longhorn.io <volume> --type merge -p '{"spec":{"unmapMarkSnapChainRemoved":"enabled"}}'` |
 | Cluster access | `rbac.yaml`, `config/kube-in-cluster.yaml` | `kubectl` from the image runs as ServiceAccount `hermes`. `hermes-viewer` reads, with no Secrets or ConfigMaps except `kube-system/cilium-config` through `hermes-cilium-config-reader`. `hermes-operator` restarts, deletes and evicts pods, scales, cordons, deletes PVCs, and execs in every namespace. `storage-bench` and `restore-canary` add Roles for the storage benchmark and the restore drill. Exec can read any Secret mounted in a pod. `hermes-cluster-admin` binds the built-in `cluster-admin` role on top, by design, so Hermes can fix anything while Mitch is away |
 | Omni and Talos | 1Password `hermes-omni-sa` (`OMNI_ENDPOINT`, `OMNI_SERVICE_ACCOUNT_KEY`) feeds `hermes-secrets`. The seed writes `~/.talos/config` | Omni Operator role, which manages clusters and machines but not users or service accounts |
 | Pi SSH | `config/ssh_config`, `config/known_hosts`, `pi-egress.yaml` | `ssh pi` reaches the rpi5 as `vanillax` (Docker, sudo). Files live in `/opt/data/.ssh`, because OpenSSH uses the passwd home, not `$HOME`. The key is never regenerated. Its public half is in the Pi's `authorized_keys` |
 | Personality | `config/SOUL.md` is copied to `/opt/data/SOUL.md` on every start | Tone and hard rules. Edit it in Git, never in the pod |
 | Coding agent rules | `config/agent-rules.md` is installed as `~/.codex/AGENTS.md` and `~/.claude/CLAUDE.md` on every start | Git, code, comment and writing rules for `codex` and `claude` in the pod. Edit it in Git |
-| Registry skills | `skills/snapshot.json` | 9 unpinned registry entries. `scripts/seed-skills.py` imports missing skills as uid 10000. Identifiers track registry contents, not immutable versions |
-| Commit-pinned skills | `scripts/external-skills.txt` | All 105 pins stay pinned, including two stale registry paths and Matt Pocock's `tdd`/`teach` name collisions |
+| Shared skills (`home` repo) | `/opt/data/workspace/home/.agents/skills` (`config.yaml` `skills.external_dirs`, `cron/home-pull.py`) | Single source of truth for skills shared with Mac and CachyOS. Loaded read-only by Hermes, symlinked into pod `claude -p`, `codex exec`, and `agy -p`, and fast-forwarded hourly without restarting the pod |
+| Registry skills | `skills/snapshot.json` | 6 active official Hermes Hub entries (including `antigravity-cli`). `scripts/seed-skills.py` imports missing skills as uid 10000 |
+| Commit-pinned cluster skills | `scripts/external-skills.txt` | Reserved for cluster-only GitHub skill pins (shared pins live in `home/.agents/skills/`) |
 | Local and edited skills | `skills/library/<category>/<name>/` | Authored skills, saved local copies and the six modified bundled skills. The seed restores them before the snapshot import, only if missing. Refresh Git through a PR |
 | Cloudflare | `config.yaml` `mcp_servers.cloudflare` points at `https://mcp.cloudflare.com/mcp`. 1Password `cloudflared-proxmox/api-token` feeds `CLOUDFLARE_API_TOKEN` | Cloudflare's OAuth login needs a browser in the pod, so Hermes sends an API token instead |
 | Ops skill | `skills/homelab-ops/SKILL.md` | Six read-only checks, the digest format, and risk-based rules for Omni, Talos and the Pi. Copied to the volume on every start |
 | Placement skill | `skills/hermes-change-placement/SKILL.md` | Tells Hermes which repo owns a change to itself: image, talos Git, 1Password or the volume. Copied to the volume on every start |
 | Daily digest | `scripts/seed.sh` | Cron job `homelab-digest` at 08:00 (America/Detroit), skill `homelab-ops`. Output goes under `cron/output/` until a chat platform exists |
 | Watch jobs | `cron/jobs.txt`, `cron/*.py`, `scripts/seed.sh` | Four script-only cron jobs. The seed restores a missing script and creates a missing job. It never overwrites a live copy |
+| Memory audit | `cron/memory-audit.py` (job `memory-audit`, Sunday 23:30 local) | Script-only. It re-queues failed Hindsight consolidations, retries failed saves, refreshes pages that failed, and rebuilds a page from scratch when its last rebuild is 14 days old. It sets the `hermes-data` trim field again when a rebuilt volume lost it. It reports a volume that holds 20 GiB and 2x more than its files, and a `hermes-data` backup older than 24 hours. It then opens one Kanban card a week: an agent checks the page claims against Git and the cluster and saves `Correction: <topic>` documents |
 | Project continuity | `scripts/projects.txt`, `scripts/project-status.py`, `config.yaml` `hooks` | The seed registers each listed project. The hook adds live Kanban and PR status to a chat's first turn. See [Project continuity](#project-continuity) |
 | Drift report | `scripts/report-drift.sh` | Runs at the end of the seed. Lists volume content that Git and the image do not install, in `/opt/data/logs/seed-drift.log` |
 
@@ -292,19 +336,17 @@ flowchart LR
 
 `/opt/agents/bin` comes first on `PATH`, so the pinned CLIs win over anything on the volume.
 `DISABLE_AUTOUPDATER=1` stops Claude Code from updating itself.
-The build runs `hermes-image-smoke` as uid 10000. It fails if `hermes`, `claude`, `codex`, `git`, `gh`, `kubectl`, `tmux`, `jq`, `rg`, `node`, `npm`, `python3` or `ssh` is missing.
+The build runs `hermes-image-smoke` as uid 10000. It fails if `hermes`, `claude`, `codex`, `agy`, `git`, `gh`, `kubectl`, `tmux`, `jq`, `rg`, `node`, `npm`, `python3` or `ssh` is missing.
 The image stays root at the end, because s6-overlay needs root to start. It then drops to `hermes` (10000:10000).
 Current versions are in the [Dockerfile](https://github.com/mitchross/homelab-images/blob/main/images/hermes-dev/Dockerfile).
 
 ### How CI builds it
 
-[`build-hermes-dev.yml`](https://github.com/mitchross/homelab-images/blob/main/.github/workflows/build-hermes-dev.yml) runs on a push or pull request that touches `images/hermes-dev/**`, `scripts/**` or the workflow itself.
-It also runs on manual dispatch and every Monday at 05:17 UTC.
-The Monday run skips the cache, so base-image security fixes land.
+[`build-hermes-dev.yml`](https://github.com/mitchross/homelab-images/blob/main/.github/workflows/build-hermes-dev.yml) runs on a push or pull request that touches `images/hermes-dev/**`, `scripts/test-hermes.sh`, or the workflow itself, plus manual `workflow_dispatch`.
 
 1. Build for `linux/amd64` only. There is no `arm64` image.
-2. Test with [`scripts/test-hermes.sh`](https://github.com/mitchross/homelab-images/blob/main/scripts/test-hermes.sh). The script runs the smoke script as uid 10000 on an empty `/opt/data`, like a fresh PVC. It then boots the container as root and checks that `--version` prints `Hermes Agent v0.x`.
-3. Push the tested image as `sha-<commit>-<run>-<attempt>`. On `main` it is also tagged `main`.
+2. Test with [`scripts/test-hermes.sh`](https://github.com/mitchross/homelab-images/blob/main/scripts/test-hermes.sh). The script runs the smoke script as uid 10000 on an empty `/opt/data`, like a fresh PVC. It then boots the container as root and checks that `--version` prints `Hermes Agent v1.x`.
+3. Push the tested image as `sha-<commit>-<run>-<attempt>`. On `main` it is also tagged `<hermes-version>` and `main`.
 4. Print the digest in the job summary.
 
 Pull requests from forks build and test but push nothing.
@@ -313,9 +355,10 @@ Pull requests from forks build and test but push nothing.
 
 | Change | Who | Then |
 |---|---|---|
-| Base image digest, Claude Code, Codex | Renovate in homelab-images opens a PR. The two agent CLIs are grouped as "coding agents" on Monday mornings | Merge it. CI publishes a new `main` |
-| `gh`, `kubectl` | By hand. Bump the version and the SHA-256 together in the Dockerfile | Same |
-| New `main` digest in this repo | Renovate's `kubernetes` manager watches `hermes-dev:main@sha256:…` in `deployment.yaml` and adds it to the "all container digests" PR | Merge it. Argo CD restarts the pod |
+| Base image digest, Claude Code, Codex, `gh`, Go, Rust | Renovate in homelab-images opens a PR (weekly routine updates on Monday mornings) | Merge it. CI publishes `<hermes-version>` and `main` |
+| `agy` | By hand. Bump `AGY_VERSION`, `AGY_URL`, and `AGY_SHA512` from the Antigravity CLI `linux_amd64.json` manifest | Same |
+| `omnictl`, `talosctl`, `kubectl` | Renovate "cluster CLIs" PR (manual approval after cluster upgrade) | Same |
+| New digest in this repo | Renovate's `kubernetes` manager watches `hermes-dev:v1.0.0@sha256:…` in `deployment.yaml` | Merge it. Argo CD restarts the pod |
 
 To pin a digest by hand, read it from the job summary or run:
 
@@ -324,7 +367,7 @@ docker buildx imagetools inspect ghcr.io/mitchross/hermes-dev:main | grep Digest
 ```
 
 Put the digest in every `hermes-dev` reference in one PR.
-The references are the four containers in `deployment.yaml` (`seed`, `hermes`, `worktree-gc`, `usage-exporter`) and `image-prepull.yaml`.
+The references are the four containers in `deployment.yaml` (`seed`, `hermes`, `worktree-gc`, `usage-exporter`).
 Check with `git grep -n hermes-dev@ my-apps/development/hermes`.
 
 ### Build and test it yourself
@@ -378,7 +421,7 @@ The whole team shares the GPUs, about 68 output tokens a second in total. A smal
 | Workers have no subagents | Stop in the desktop app does not reach a running subagent |
 | Best-of-3 only after a failure | Three tries cost three times the GPU time |
 | No approval prompts in the lab | A waiting prompt stalls the board. The deny list still blocks cluster tools, pushes, merges and cloud coding agents |
-| Each image is read in its own call | vLLM takes one image per request; a second screenshot in one chat fails with HTTP 400 |
+| Multimodal image budget | vLLM allows up to 32 images per prompt (`--limit-mm-per-prompt '{"image":32,"video":0}'`), keeping screenshots fast and bounded |
 
 Don't restart the Hermes pod to stop one chat: it kills every running card. The doctor restarts them within 5 minutes, but each bot starts its card over.
 
@@ -386,7 +429,7 @@ To change it, edit `my-apps/development/hermes/qwen-lab/` and open a PR.
 The seed rewrites each lab profile's `config.yaml`, `SOUL.md` and lab skills on every start.
 
 The lab talks to vLLM directly, so it has no key and no cloud fallback.
-Memory is Hermes's built-in `MEMORY.md`, not Hindsight, because Hindsight extracts facts with a cloud model.
+Memory is Hermes's built-in `MEMORY.md`, not Hindsight, so sandbox experiments stay isolated from the main `hermes` Hindsight bank.
 Search is SearXNG.
 `web_extract` has no local backend, so the lab reads pages with the browser tool.
 
@@ -404,7 +447,7 @@ Extraction depends on that tier's availability and rate limits.
 Hindsight uses `/health/live` for liveness and `/health/ready` for readiness.
 A database outage removes traffic without restarting memory work.
 Native inference uses two threads per pool, with one embedding call and one reranking call at a time.
-The [Hindsight Deployment](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/knowledge/hindsight/deployment.yaml) caps recalls and background tasks separately.
+The [Hindsight Deployment](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/knowledge/hindsight/app/deployment.yaml) caps recalls and background tasks separately.
 The asynchronous recall path can wait 120 seconds for saved memories before its background prefetch continues.
 The default profile uses synchronous recall, described below, without this retain-drain wait.
 These limits reduce contention. They do not guarantee that every save is visible at once.
@@ -615,11 +658,12 @@ It reads these files from the checkout's fetched `origin/main`:
 
 | Recovery source | What it restores |
 |---|---|
-| `skills/snapshot.json` | 9 registry skills with no external pin |
-| `scripts/external-skills.txt` | All 105 commit pins, including the four registry exceptions |
-| `skills/library/` | 31 saved skill directories, including local edits and archived copies |
+| `home/.agents/skills/` (`skills.external_dirs`) | Shared skills used across Mac, CachyOS, and K8s Hermes (cloned in `seed.sh`, refreshed hourly by `cron/home-pull.py`) |
+| `skills/snapshot.json` | 6 active official Hermes Hub entries (including `antigravity-cli`) |
+| `scripts/external-skills.txt` | Cluster-only GitHub pins (empty while shared skills live in `home`) |
+| `skills/library/` | Saved cluster-specific skill directories, including local edits and archived copies |
 
-The [skill inventory](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/development/hermes/skills/README.md) lists the skills and the four exceptions.
+The [skill inventory](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/development/hermes/skills/README.md) lists the active split between `home` and cluster-only skills.
 
 The seed works in this order:
 
@@ -667,6 +711,8 @@ These failures do not block the init container.
 | The seed init container fails | Run `kubectl -n hermes logs deploy/hermes -c seed`. Clone and plugin failures only warn. A config copy failure stops the pod |
 | `hermes-data` stays `Pending` | Check the `Restore` status and the storage events. Never delete the PVC |
 | Agent tools fail with `[Errno 28] No space left on device` | Run `kubectl -n hermes exec deploy/hermes -- df -h /opt/data`. Coding agents keep whole Rust `target/` trees under `/opt/data/home/.local/share/agent-worktrees`. Seven of them wrote 79Gi in one hour, which is why the volume is 200Gi. The `worktree-gc` sidecar deletes build output that no build touched for 6 hours, including nested `rust/target` and `web/node_modules`. Read its log with `kubectl -n hermes logs deploy/hermes -c worktree-gc`. Caches and Rust intermediates live on the scratch ephemeral volume (`df -h /opt/scratch`) |
+| `hermes peer list` shows `[NO KEY]` | `peer_mac_key` or `peer_cachy_key` is missing from the 1Password `hermes` item, or the pod started before the key synced. Check that `hermes-secrets` is `SecretSynced`, then restart the pod when no agent work runs |
+| A peer health check returns `000` | Curl exit 7 (refused) means the gateway is down on that machine or its firewall rejects `8642`. Exit 28 (timeout) usually means `ufw` or Firewalla drops it. Run `hubble observe --server hubble-relay.kube-system.svc:80 --namespace hermes --port 8642`: `FORWARDED` means Cilium allowed it and the block is outside the cluster |
 | Readiness flaps while a build runs | The process that serves `/api/status` also runs Cargo and Jest. The readiness probe allows 5 s. Do not shorten it, because a shorter timeout removes the endpoint during heavy work |
 
 ## Backups and rollback
@@ -690,7 +736,7 @@ Availability comes from fast failover, not from a second pod.
 
 - The volume must keep 2 Longhorn copies on different nodes. An older volume can still have 1. Check with `kubectl -n longhorn-system get volumes.longhorn.io <pvc> -o jsonpath='{.spec.numberOfReplicas}'` and raise it to 2.
 - The pod tolerates `not-ready` and `unreachable` for 30 s (the default is 300 s), then reschedules. Longhorn's `node-down-pod-deletion-policy` detaches the volume. Expect 1 to 2 minutes for eviction, attach and start.
-- `image-prepull.yaml` keeps the ~7 GB `hermes-dev` image on every amd64 node, so a failover does not wait for a pull. Bump its digest together with `deployment.yaml`.
+- A failover to a node without the image pulls the ~7 GB `hermes-dev` image first. Expect a few extra minutes.
 - The `hermes-data` volume has offline rebuilding disabled. With it on, Longhorn attaches a degraded, detached volume to another node to rebuild it and holds it there, so the new Hermes pod cannot attach. The global setting stays on for kopiur clones. Longhorn stores this setting per volume, not in Git. Apply it again after the volume is recreated:
 
     ```bash
@@ -706,6 +752,6 @@ Availability comes from fast failover, not from a second pod.
 - The dashboard terminal is a shell with every login in the pod: Claude, Codex, GitHub and Gitea. Treat the password like an SSH key.
 - The pod's GitHub login can reach every repo of the account.
 - Coding agents run with their approval prompts off. The pod is the sandbox. `kubectl` cannot read Secrets through the API or edit app resources, but cluster-wide exec can read Secrets mounted in any pod.
-- The pod holds LiteLLM's master key, so an agent can spend OpenRouter credit through LiteLLM.
+- The pod holds Tier 2 peer bearer keys (`HERMES_PEER_MAC_KEY`, `HERMES_PEER_CACHY_KEY`) for `:8642` access to the Mac and CachyOS spokes; each spoke enforces its own `approvals.deny` globs blocking `~/programming/work`, main-branch pushes, and PR merges.
 - The Omni Operator key, `ssh pi` (passwordless sudo) and coding agents with approvals off share one trust boundary. The ask-first rules are agent instructions, not enforced controls.
 - Proxmox hosts and Longhorn evictions are not available in the pod. Hermes hands them to you.

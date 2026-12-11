@@ -42,7 +42,6 @@ spec:
     metadata:
       name: 'database-{{ .path.basename }}'
       annotations:
-        argocd.argoproj.io/manifest-generate-paths: '{{ .path.path }}'
         argocd.argoproj.io/sync-wave: "4"
       labels:
         app.kubernetes.io/part-of: database
@@ -60,12 +59,12 @@ spec:
         automated:
           enabled: true
           prune: true
-          selfHeal: false
+          selfHeal: true
           allowEmpty: false
         syncOptions:
         - CreateNamespace=true
         - ServerSideApply=true
-        - RespectIgnoreDifferences=true
+        - ApplyOutOfSyncOnly=true
         - FailOnSharedResource=true
         retry:
           # Bounded retry — see root.yaml. Unbounded -1 plus a misbehaving

@@ -123,7 +123,7 @@ def main():
     body = "**Hermes upstream watch**\n" + "\n".join(lines)
     if any(now[f"{a}_latest"]["tag"] != now[f"{a}_running"] for a in ("hermes", "hindsight")):
         body += ("\n\nTo upgrade Hermes: merge Renovate's base-image PR in homelab-images, then bump the "
-                 "hermes-dev digest in talos `deployment.yaml` and `image-prepull.yaml`.")
+                 "hermes-dev digest in talos `deployment.yaml`.")
     print(body)
     num = tracking_issue()
     if num and "--no-comment" not in sys.argv:

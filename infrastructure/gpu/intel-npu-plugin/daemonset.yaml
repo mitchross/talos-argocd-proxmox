@@ -22,7 +22,7 @@ spec:
       - operator: Exists
       containers:
       - name: intel-npu-plugin
-        image: intel/intel-npu-plugin:0.37.2@sha256:573435b6e44b22bd1f2a7493ad89ae910d9096d3f5cdedb4f242b71372ba1729
+        image: intel/intel-npu-plugin:0.37.3@sha256:47bbafc5c69b68969bede561041ac7dc3bec23fb5a70000a33c6c50ddb3b9b97
         securityContext:
           allowPrivilegeEscalation: false
           readOnlyRootFilesystem: true

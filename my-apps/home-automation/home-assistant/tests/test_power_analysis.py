@@ -38,7 +38,7 @@ class PowerAnalysisTest(unittest.TestCase):
         self.assertEqual(report['sample_days'], 8)
         self.assertEqual(report['devices'][0]['average_w'], 100)
         self.assertEqual(report['devices'][0]['cost_30d'], 14.4)
-        self.assertEqual(report['plug_30d_cost'], 100.8)
+        self.assertEqual(report['plug_30d_cost'], 158.4)
         self.assertEqual(report['non_session_pct'], 80)
         self.assertEqual(report['model_rate_difference_pct'], 0)
         self.assertIsNone(report['cooling_house_r'])

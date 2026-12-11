@@ -1,0 +1,240 @@
+# Pinned checkpoint the download, cache-sync and wait steps read.
+# Keep byte-identical to model-manifest.json, which vllm-prestage ships while parked (tested).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: vllm-scripts
+data:
+  model-manifest.json: |
+    {
+      "repo": "Tech2wild/Qwen4-35B-A3B-W4A16-FP8PLE",
+      "revision": "ee8dacf40c7a45f43a4ede1843499e99cbfb09b1",
+      "directory": "Qwen4-35B-A3B-W4A16-FP8PLE-ee8dacf40c7a",
+      "files": [
+        {
+          "name": "config.json",
+          "size": 4819,
+          "sha256": "7ba8b4699f3bd747e86bf2b3e4e3ee04525ef98812d279752512316429a455ac"
+        },
+        {
+          "name": "encoding_qwen4.py",
+          "size": 32745,
+          "sha256": "65b904c1196040fce39387469b9c94a80d005a031eef441fdcdc282f2ee50ad7"
+        },
+        {
+          "name": "generation_config.json",
+          "size": 201,
+          "sha256": "fd7aeda4b1c5c23c80381ab32a06bde66a1da9a0266a3ae75eff7395c83a09fc"
+        },
+        {
+          "name": "model-fp8-ple-00001.safetensors",
+          "size": 1920045114,
+          "sha256": "590b39795890b183ec2611a98426cb940769ab4ed0ec99d37c1483dc93250554"
+        },
+        {
+          "name": "model-fp8-ple-00002.safetensors",
+          "size": 1920044992,
+          "sha256": "1b259768572b67f4d552398fd02d9392c6b97541473bcac720cdfd80357d8a0d"
+        },
+        {
+          "name": "model-fp8-ple-00003.safetensors",
+          "size": 1920044992,
+          "sha256": "7232efe5ad1b509f5395b4161fb53de238432e35c72b0e97ff441ccac0840053"
+        },
+        {
+          "name": "model-fp8-ple-00004.safetensors",
+          "size": 1920044992,
+          "sha256": "4edb8b804706f1c2c079846688cdeb317cbd71517e5f66626a48f4e31899f3ca"
+        },
+        {
+          "name": "model-fp8-ple-00005.safetensors",
+          "size": 1920044992,
+          "sha256": "2f7cf2fbc45bb3a070e7a1fe06d351485a2ce24078a211986a6af3b68989aa1b"
+        },
+        {
+          "name": "model-fp8-ple-00006.safetensors",
+          "size": 1920044992,
+          "sha256": "65b02d642526b9c88498b226e6fe268ad28013e8885ed325847d1e49e758376d"
+        },
+        {
+          "name": "model-fp8-ple-00007.safetensors",
+          "size": 1920044992,
+          "sha256": "14c77631d60cf2bbcf18de77ed508943194b52a5653a3f1777d02fce7002f95f"
+        },
+        {
+          "name": "model-fp8-ple-00008.safetensors",
+          "size": 1920044992,
+          "sha256": "0c1f67f91b7427f3302d025fb83e82e06664c39dec09d894b2ac0014b78611a3"
+        },
+        {
+          "name": "model-fp8-ple-00009.safetensors",
+          "size": 1920045000,
+          "sha256": "f4e6292823969e6255073f9d4512ee1b9730ccf5514c1bbafc4beab2f39dbba6"
+        },
+        {
+          "name": "model-fp8-ple-00010.safetensors",
+          "size": 1920045000,
+          "sha256": "25bca5d4e2298594af8968bea60b4ca6031c2d7f97aafb47b41636114c349d8d"
+        },
+        {
+          "name": "model-fp8-ple-00011.safetensors",
+          "size": 1280030008,
+          "sha256": "1b4ddbf4c7e5c040214779af25f124722e5345de0a59752d829d20f1678111a2"
+        },
+        {
+          "name": "model-w4a16-00001.safetensors",
+          "size": 326268216,
+          "sha256": "4819fddfbc077c95bfb97d05c474c40c3d092594548ecd6ab2aea5dcf539853c"
+        },
+        {
+          "name": "model-w4a16-00002.safetensors",
+          "size": 1057728736,
+          "sha256": "86a5339d6bf01a1e4982ea4cf5135110c07287da5d295982e3fa25b7aee79dc9"
+        },
+        {
+          "name": "model-w4a16-00003.safetensors",
+          "size": 906622296,
+          "sha256": "9aaaf5c2683348ed6045ba7232706f9359eb590417c409c6c973bcddd71a033c"
+        },
+        {
+          "name": "model-w4a16-00004.safetensors",
+          "size": 906622296,
+          "sha256": "5daac5feb0faf2aab2c67ec0df474d0d196e9b29adf21b1a2a421fa0f6df70c8"
+        },
+        {
+          "name": "model-w4a16-00005.safetensors",
+          "size": 906622296,
+          "sha256": "5ca99be904f81238a79e66b27aa9954ed380799692325ec3fef8d285bf452878"
+        },
+        {
+          "name": "model-w4a16-00006.safetensors",
+          "size": 906624600,
+          "sha256": "e29b93f1ceb21a72d60e2aecf2c8841f3e65b1fdd7ed39f75c7f3d70b70b1394"
+        },
+        {
+          "name": "model-w4a16-00007.safetensors",
+          "size": 906692576,
+          "sha256": "6fa9b22eb4e81b393373cc43a4320060ce2414cfe7a825b06505f72f54a4b110"
+        },
+        {
+          "name": "model-w4a16-00008.safetensors",
+          "size": 906626904,
+          "sha256": "1f4795299545961e051a64c1a926eb973b11a53e240032ca65d24de8c72421bc"
+        },
+        {
+          "name": "model-w4a16-00009.safetensors",
+          "size": 923404256,
+          "sha256": "6016a222aaf6e4500d01c85180b284999ce7ec8832274802203f1f6ad6b3b827"
+        },
+        {
+          "name": "model-w4a16-00010.safetensors",
+          "size": 908789888,
+          "sha256": "7950f1c50fa8735343007951065eb33071bd329d82ac12e5f1fff94dac91fa3a"
+        },
+        {
+          "name": "model-w4a16-00011.safetensors",
+          "size": 910821368,
+          "sha256": "639c2a002cb9589de54da13f1917586504306e99569226331d4b8ce59ac68968"
+        },
+        {
+          "name": "model-w4a16-00012.safetensors",
+          "size": 906626904,
+          "sha256": "00c4559a309a6ad206c7da53290d2cd430f1a1322b486473403e1dd5e26e3574"
+        },
+        {
+          "name": "model-w4a16-00013.safetensors",
+          "size": 906643432,
+          "sha256": "b01e10a0f563ac30c6f09850c05a68f195857fc5136f3350160ce074e7fbb01a"
+        },
+        {
+          "name": "model-w4a16-00014.safetensors",
+          "size": 906626904,
+          "sha256": "602039a6a0d5bf0563e8328e348d8fdcaefd1677b0102016cea084a69eddf3ec"
+        },
+        {
+          "name": "model-w4a16-00015.safetensors",
+          "size": 907675608,
+          "sha256": "e6c6a3309052f63baec2014deedfd6a3976918f6282964a5ab350ffdd97fce14"
+        },
+        {
+          "name": "model-w4a16-00016.safetensors",
+          "size": 906626904,
+          "sha256": "88d9b52b8bd8f46c0ec504bccf940a01b3f5deed98bb0670d81b1c68ac30ac44"
+        },
+        {
+          "name": "model-w4a16-00017.safetensors",
+          "size": 977930504,
+          "sha256": "4bcd6244aa10c5fca83265c0c2a33494f137c3bee918d74ebd6e0cc891fade93"
+        },
+        {
+          "name": "model-w4a16-00018.safetensors",
+          "size": 908724200,
+          "sha256": "72e4363286792842ed73ac7c1c60e138d906a4e01ae8a11ded014f5cc8baf947"
+        },
+        {
+          "name": "model-w4a16-00019.safetensors",
+          "size": 906692592,
+          "sha256": "bd2c7d4017be4dd189cd4e4304f981386376721d2ab86e468a3be2bbba9ab9fa"
+        },
+        {
+          "name": "model-w4a16-00020.safetensors",
+          "size": 906643432,
+          "sha256": "37ba0a8ba52577af0e24559c6eae693fdb2fb79a39484a0cd18978727a69bec1"
+        },
+        {
+          "name": "model-w4a16-00021.safetensors",
+          "size": 1676044032,
+          "sha256": "0b728a4434f30113bea8db73cc608625ece1e4c989234f3994d3aa63c840f824"
+        },
+        {
+          "name": "model-w4a16-00022.safetensors",
+          "size": 3983571640,
+          "sha256": "8b1e94aea5e9092801b0fa849c2d49bf81392c9afc783a76ba04667f459cd2ca"
+        },
+        {
+          "name": "model-w4a16-00023.safetensors",
+          "size": 1775812056,
+          "sha256": "f0a4425c3f49eeae2ef8c75f4f9b9be314281f179d9f09af378951cb9c7f8089"
+        },
+        {
+          "name": "model.safetensors.index.json",
+          "size": 10392818,
+          "sha256": "4aa84b2a94208fcaef0c9b8cf42361fbc8d4762b5e2362087af112dd79a03d2c"
+        },
+        {
+          "name": "preprocessor_config.json",
+          "size": 476,
+          "sha256": "87f21cf5bc2c54d3932ae6f9c1a7a7bae4fa08f622a78b92242ff291f1aaad3b"
+        },
+        {
+          "name": "processing_qwen4.py",
+          "size": 31336,
+          "sha256": "8dc71255f89c3011b1b5ff58fc273b924c758a7cc08b80655a319d41b582bef8"
+        },
+        {
+          "name": "processor_config.json",
+          "size": 132,
+          "sha256": "7d9a7834fe6f1b1510142f99002d51cef1654761976925642f08997b4dc276af"
+        },
+        {
+          "name": "tiktoken.model",
+          "size": 4827458,
+          "sha256": "0962a705e31bbe4a227efd28017240ad97378a5aeb16ea0fa0b818048dda7315"
+        },
+        {
+          "name": "tokenization_qwen4.py",
+          "size": 14766,
+          "sha256": "ce4252e2cbc736892abbb28b20270c3aa72246c42699367d926de1128e6eaa18"
+        },
+        {
+          "name": "tokenizer_config.json",
+          "size": 7334,
+          "sha256": "905ca410d792e6ac350c8b3047f49ea51ab5e9a2e83f054226a68cf458112d15"
+        },
+        {
+          "name": "video_preprocessor_config.json",
+          "size": 471,
+          "sha256": "c84e9c5e79d3d05b7cdd19362a03d9b41cc1cc1af4c41b7ddabe399c1628a85a"
+        }
+      ]
+    }

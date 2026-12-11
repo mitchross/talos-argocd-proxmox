@@ -44,11 +44,12 @@ The map is about 40 lines. An agent reads it only when a job crosses repos, so a
 
 ## Where each agent gets the rule
 
-| Agent | Where it runs | How it learns about `home` |
+| Agent | Where it runs | How it loads `home` rules and shared skills |
 |---|---|---|
-| Claude Code, Codex, Pi | Your PC | A shared rules file that [chezmoi](https://www.chezmoi.io/) installs on each PC. chezmoi also clones `home` to `~/programming/home`. |
-| Hermes | A pod in this cluster | `SOUL.md`. The seed script clones `home` to `/opt/data/workspace/home` on every start. |
-| Claude Code, Codex | Inside the Hermes pod | `config/agent-rules.md`, which the seed installs as `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md`. |
+| Claude Code, Codex, Antigravity (`agy`), Pi | Mac & CachyOS | [chezmoi](https://www.chezmoi.io/) clones `home` to `~/programming/home` (`.chezmoiexternal.toml`) and `run_after_link-home-skills.sh` symlinks every skill in `~/programming/home/.agents/skills/*` into `~/.agents/skills/` and `~/.claude/skills/`, so every tool sees them regardless of which repo you open. |
+| Local Hermes (peer spokes) | Mac & CachyOS | `private_dot_hermes/modify_config.yaml` adds `~/programming/home/.agents/skills` to `skills.external_dirs`. |
+| K8s Hermes | Pod in this cluster | `SOUL.md` points at `/opt/data/workspace/home`, `config/config.yaml` loads `/opt/data/workspace/home/.agents/skills` via `skills.external_dirs`, `seed.sh` clones/pulls on start, and `cron/home-pull.py` fast-forwards hourly. |
+| Claude Code, Codex, Antigravity (`agy`) | Inside the K8s Hermes pod | `config/agent-rules.md` gives the global rules; `seed.sh` and `cron/home-pull.py` symlink `/opt/data/workspace/home/.agents/skills` into `/opt/data/home/.agents/skills` and `/opt/data/.claude/skills/`. |
 
 Repos live at `~/programming/<repo>` on a PC and at `/opt/data/workspace/<repo>` in Hermes. The map uses the same rule on both.
 
@@ -73,5 +74,5 @@ Keep `home` private if your map names private repos. Keep secrets out of it eith
 ## Source of truth
 
 - [`AGENTS.md`](https://github.com/mitchross/talos-argocd-proxmox/blob/main/AGENTS.md): the optional pointer in this repo.
-- [`my-apps/development/hermes/scripts/seed.sh`](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/development/hermes/scripts/seed.sh): clones `home` for Hermes.
+- [`my-apps/development/hermes/scripts/seed.sh`](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/development/hermes/scripts/seed.sh) and [`cron/home-pull.py`](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/development/hermes/cron/home-pull.py): clone, refresh, and link `home` skills for Hermes and pod coding agents.
 - [`scripts/tests/test_home_repo_optional.py`](https://github.com/mitchross/talos-argocd-proxmox/blob/main/scripts/tests/test_home_repo_optional.py): keeps this repo usable without `home`.

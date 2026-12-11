@@ -14,7 +14,11 @@ DEVICES = {
     'truenas': 'TrueNAS DL360',
     'nas_psu': 'NAS drive PSU',
     'hp_sff': 'HP SFF',
-    'hp_elite': 'All Mini PCs',
+    'network_switches': 'Network Switches',
+    'mini_elite_g13': 'Mini Elite G13',
+    'mini_elite_g12': 'Mini Elite G12',
+    'mini_dell_ultra': 'Mini Dell Ultra',
+    'mini_nuc_13': 'Mini NUC 13',
     'gaming_pc': 'Gaming PC',
     'macbook': 'MacBook + monitor',
 }

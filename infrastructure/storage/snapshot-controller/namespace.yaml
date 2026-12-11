@@ -3,6 +3,6 @@ kind: Namespace
 metadata:
   name: snapshot-controller
   annotations:
-    argocd.argoproj.io/sync-wave: "-1"  # PSS privileged label must land before the driver workloads
+    argocd.argoproj.io/sync-wave: "-1"
   labels:
-    pod-security.kubernetes.io/enforce: privileged
+    pod-security.kubernetes.io/enforce: baseline

@@ -13,7 +13,6 @@ metadata:
   namespace: argocd
   annotations:
     argocd.argoproj.io/sync-wave: "4"
-    argocd.argoproj.io/manifest-generate-paths: infrastructure/scheduling/keda
   labels:
     app.kubernetes.io/part-of: infrastructure
 spec:
@@ -39,7 +38,6 @@ spec:
       # post-monitoring keda-observability app). So this bootstrap-critical app
       # syncs cleanly on a fresh cluster WITHOUT Prometheus Operator CRDs — no
       # SkipDryRunOnMissingResource needed here (removed 2026-06-01).
-      - RespectIgnoreDifferences=true
       - Replace=false
     retry:
       # Bounded retry — see root.yaml. Unbounded -1 plus a misbehaving

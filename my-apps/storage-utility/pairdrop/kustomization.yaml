@@ -3,7 +3,7 @@ kind: Kustomization
 
 resources:
 - vpa.yaml
-- ns.yaml
+- namespace.yaml
 - deployment.yaml
 - service.yaml
 - httproute.yaml

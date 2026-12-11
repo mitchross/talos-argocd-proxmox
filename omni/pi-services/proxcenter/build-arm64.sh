@@ -2,9 +2,9 @@
 set -euo pipefail
 
 [[ $(uname -m) == aarch64 ]] || { echo 'Build on the ARM64 Pi.' >&2; exit 1; }
-source_revision=725516877d0fbd630e47476a4b6f16e3c8173a0c
-base_image=node:26.13.0-alpine3.24@sha256:8996bb5821d62a8fd9bb27c1cb07462f3fdce6e47d640c6a881ead0b064ce216
-image_tag=ghcr.io/adminsyspro/proxcenter-frontend:1.4.14-arm64-20261108
+source_revision=db050348695dfaca31cb773e0289f8786491bd11
+base_image=node:26.13.1-alpine3.24@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5
+image_tag=ghcr.io/adminsyspro/proxcenter-frontend:1.5.1-arm64-20261130
 build_dir=$(mktemp -d /var/tmp/proxcenter-arm64.XXXXXX)
 trap 'rm -rf "$build_dir"' EXIT
 
@@ -27,7 +27,7 @@ path.write_text(source)
 PY
 
 docker build --pull --platform linux/arm64 \
-  --build-arg "GIT_SHA=$source_revision" --build-arg APP_VERSION=1.4.14 \
+  --build-arg "GIT_SHA=$source_revision" --build-arg APP_VERSION=1.5.1 \
   --label org.opencontainers.image.source=https://github.com/adminsyspro/proxcenter-ui \
   --label "org.opencontainers.image.revision=$source_revision" \
   --tag "$image_tag" "$build_dir/frontend"

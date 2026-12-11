@@ -6,7 +6,7 @@ kind: Kustomization
 namespace: dvwa
 
 resources:
-  - ns.yaml
+  - namespace.yaml
   # - deployment.yaml
   # - service.yaml
   # - httproute.yaml

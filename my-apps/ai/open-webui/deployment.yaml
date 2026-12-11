@@ -28,7 +28,7 @@ spec:
       - name: open-webui
         # renovate: datasource=docker depName=ghcr.io/open-webui/open-webui
         # Plain (non-`-cuda`) tag keeps local Whisper on CPU without shipping CUDA.
-        image: ghcr.io/open-webui/open-webui:v0.13.5@sha256:e0dc5a8bf5c71cadf339d1e7b9408b357da75fb2854f82cad57a1609fadf2a22
+        image: ghcr.io/open-webui/open-webui:v0.14.0@sha256:91698f9fdb11b70a07db780f95a1d4dd06ffdfa36a0830424bb0ff4312e12c10
         imagePullPolicy: IfNotPresent
         ports:
         - containerPort: 8080
@@ -44,16 +44,11 @@ spec:
         - configMapRef:
             name: open-webui-configmap
         env:
+        # Placeholder for the existing unauthenticated internal vLLM API.
         - name: OPENAI_API_KEY
-          valueFrom:
-            secretKeyRef:
-              name: open-webui-litellm
-              key: api-key
+          value: no-key
         - name: OPENAI_API_KEYS
-          valueFrom:
-            secretKeyRef:
-              name: open-webui-litellm
-              key: api-key
+          value: no-key
         volumeMounts:
         - name: data
           mountPath: /app/backend/data

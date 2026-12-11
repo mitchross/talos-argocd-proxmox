@@ -21,7 +21,7 @@ For that reason both appear in Grafana and Langfuse.
 | Where does it run? | your PC, in a terminal | one pod in the cluster, all day |
 | How do you talk to it? | `pi` in a terminal | `https://hermes.vanillax.me` (Tailscale) |
 | What is it good for? | coding in a repo on your PC | cluster health checks, daily digest, chat, opening PRs while you are away |
-| Which model is its brain? | your launcher picks Qwen, DeepSeek or `pi-auto` | Claude Opus, with Qwen in the picker as a no-cost choice |
+| Which model is its brain? | your launcher picks Inkling or `pi-auto` (both local); `pi-flash` is the explicit cloud opt-in | Claude Opus, with Inkling in the picker as a no-cost choice |
 | Who writes code? | Pi itself, with the brain model | Codex or Claude Code inside the pod |
 | Where is its config? | `~/.pi/agent/` from `mitchross/dotfiles` | [`my-apps/development/hermes/config/config.yaml`](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/development/hermes/config/config.yaml) |
 | Which gateway URL? | `https://litellm.vanillax.me/v1` | `http://litellm-service.litellm.svc.cluster.local:4000/v1` |
@@ -34,12 +34,12 @@ flowchart LR
     PC[Pi on your PC] -->|https://litellm.vanillax.me| LiteLLM
     Hermes[Hermes pod] -->|litellm-service.litellm:4000| LiteLLM
     Hermes -->|brain| Anthropic[Claude subscription]
-    LiteLLM -->|qwen3.8-27b| vLLM[vLLM on 2x3090, free]
-    LiteLLM -->|deepseek-flash| OR[OpenRouter, paid]
+    LiteLLM -->|inkling-2-mini| vLLM[vLLM on 2x3090, free]
+    LiteLLM -.->|deepseek-flash, explicit opt-in only| OR[OpenRouter, paid]
 ```
 
 Hermes does not run Pi and does not use `pi-auto`.
-Its LiteLLM provider lists `qwen3.8-27b` and `qwen3.8-27b-local`.
+Its LiteLLM provider lists the local model; [Hermes in the cluster](hermes.md) has the current names.
 To add a model to the Hermes picker, add it under `providers.litellm.models` in its `config.yaml` through a PR.
 [Hermes in the cluster](hermes.md) owns login, coding agents and troubleshooting for Hermes.
 
@@ -54,7 +54,7 @@ The rest of this page sets up Pi on a workstation.
 4. Add the [launcher aliases](#the-four-launchers) to `~/.zshrc`, then run `source ~/.zshrc`.
 5. Run `pi-withflash` in a repo and ask "what does this repo do?".
 
-It worked when Pi answers and the Pi Auto-Routing row on Grafana `/d/ai-gateway-analytics` counts one request.
+It worked when Pi answers and Grafana `/d/vllm-inference` counts one request.
 
 ## Credentials
 
@@ -78,7 +78,7 @@ A launcher is a shell alias that starts Pi with one model and one thinking level
 
 ```mermaid
 flowchart LR
-    A{Data must stay home?} -->|yes| Q[pi-qwen-only]
+    A{Data must stay home?} -->|yes| Q[pi-inkling-only]
     A -->|no| B{Gateway down?}
     B -->|yes| R[pi-direct-openrouter]
     B -->|no| C{Known to be hard?}
@@ -88,62 +88,61 @@ flowchart LR
 
 | Launcher | Model | Use it for |
 |---|---|---|
-| `pi-withflash` | `pi-auto` | automatic local/cloud selection |
-| `pi` / `pi-qwen-only` | local Qwen, xhigh | nothing may leave the cluster |
-| `pi-flash` | DeepSeek Flash | you already know it is hard |
+| `pi-withflash` | `pi-auto` | graded routing; every tier is local Inkling (the name is historical) |
+| `pi` / `pi-inkling-only` | local Inkling 2 Mini, high | nothing may leave the cluster |
+| `pi-flash` | DeepSeek Flash | explicit cloud opt-in; nothing falls back to it |
 | `pi-direct-openrouter` | DeepSeek Flash, no cluster | the gateway is down |
 
 In `~/.zshrc`:
 
 ```bash
 # Provider name is load-bearing: scripts/pi/qwen-sampling.ts only fires on
-# vanillax-vllm, so a renamed provider silently drops Qwen's sampler.
-QWEN=vanillax-vllm/qwen3.8-27b
+# vanillax-vllm, so a renamed provider silently drops Inkling's sampler.
+LOCAL=vanillax-vllm/inkling-2-mini
 FLASH=vanillax-openrouter/deepseek-flash
 AUTO=vanillax-auto/pi-auto
-alias pi-qwen-only="pi --model $QWEN --thinking xhigh --models $QWEN"
+alias pi-inkling-only="pi --model $LOCAL --thinking high --models $LOCAL"
 alias pi-flash="pi --model $FLASH --thinking high --models $FLASH"
 alias pi-withflash="pi --model $AUTO --thinking medium --models $AUTO"
-unset QWEN FLASH AUTO
+unset LOCAL FLASH AUTO
 ```
 
 Ctrl+P does not pick the backend under `pi-withflash`.
 Pi always asks for `pi-auto`, and LiteLLM decides behind that alias.
 To override the choice, use a different launcher.
 
-A later message can move the same session from Qwen to OpenRouter.
-If the current conversation holds anything that must not leave the cluster, start `/new` before a cloud-eligible task.
+`pi-auto` no longer sends anything to OpenRouter: every tier, the classifier and its failure default are local.
+Only `pi-flash` and `pi-direct-openrouter` leave the cluster.
 
 ## What `pi-auto` does
 
-Under `pi-withflash`, LiteLLM grades every request.
-Easy work stays on local Qwen.
-Hard work, stuck tool loops and oversized prompts go to paid DeepSeek Flash.
+Under `pi-withflash`, LiteLLM grades every request, and every grade runs on local Inkling.
+Hard work and stuck tool loops pin Inkling's top effort, high.
+Nothing overflows to the cloud: when vLLM is busy or down, the request waits or fails.
 The [router section of the model catalog](model-catalog.md#the-router) owns the tiers, the grading and the safety rails.
 Routing changes are server-side, so they need no Pi reinstall.
 
 ## Which model answered?
 
-Pi always displays `pi-auto`, so Pi does not tell you. Use the dashboards:
+Pi always displays `pi-auto`, so Pi does not tell you. Every tier runs on the local model.
 
-1. Grafana `/d/ai-gateway-analytics` (Pi Auto-Routing row) shows the ratio, the escalation count and the spend.
-2. Langfuse `langfuse.vanillax.me` shows each trace. Filter tag `pi`, then read `providedModelName`.
+Grafana `/d/vllm-inference` shows every request the local model served.
+[AI observability](ai-observability.md) explains what it can and cannot show.
 
-[AI gateway and analytics](ai-observability.md) explains how to read both.
-
-Pi's cost readout prices every turn as DeepSeek, so local turns look paid when they cost nothing.
-Trust the dashboards.
+Every `pi-auto` turn is local and free, so the reference below prices it at zero.
+A workstation still on the old DeepSeek prices shows paid turns that cost nothing; update `models.json` in dotfiles.
 
 ## Reasoning defaults
 
-Direct Qwen (`pi`, `pi-qwen-only`) defaults to xhigh reasoning with preserved thinking.
-Pick medium, low or off per session when you want less.
-Xhigh uses more time and more output tokens. It does not promise better answers.
+Inkling always reasons; it has no off switch.
+Direct Inkling (`pi`, `pi-inkling-only`) defaults to high effort.
+Pick medium, low or minimal per session when you want less.
+High uses more time and more output tokens. It does not promise better answers.
 
-`pi-auto` shows `medium` in Pi but sends no effort to Qwen.
-Auto-routed Qwen uses the server default, xhigh, with a 16,384-token thinking cap.
-DeepSeek uses high or max by tier.
-Do not change the auto provider to xhigh, and do not forward Qwen kwargs into cloud routes.
+`pi-auto` shows `medium` in Pi but sends no effort to Inkling.
+Auto-routed Inkling uses the server default, high, with no separate thinking cap.
+`COMPLEX` and `REASONING` grades pin `chat_template_kwargs.reasoning_effort: high` in LiteLLM.
+Do not forward Inkling's chat-template kwargs into cloud routes.
 
 A resumed session keeps its saved thinking level.
 Start a new session with `/new` after you change defaults.
@@ -171,37 +170,39 @@ Every tool call runs on the workstation. Only the model request goes to LiteLLM.
 
 Children inherit the parent's model.
 Under `pi-withflash` they inherit `vanillax-auto/pi-auto`, and LiteLLM classifies each child's work separately.
-Use `pi-flash` for a forced DeepSeek second opinion.
+Use `pi-flash` only when you deliberately want a cloud DeepSeek second opinion.
 
 ## Images
 
-Local Qwen accepts one image per request.
-The sampler hook keeps the newest image and replaces older ones with a text marker, so a second screenshot cannot hang a session.
+The sampler hook sends only the newest image to the local and `pi-auto` routes and replaces older ones with a text marker.
+The limit came from Qwen's one-image server cap; Inkling answered a two-image request live, so the hook is now only conservative.
 To compare two images at once, use an explicit cloud route.
 
 ## The sampler hook
 
-The sampler hook is the Pi extension `~/.pi/agent/extensions/qwen-sampling.ts`. It does three things:
+The sampler hook is the Pi extension `~/.pi/agent/extensions/qwen-sampling.ts`. It does two things:
 
-1. It keeps only the newest image for local Qwen and `pi-auto`.
-2. It attaches the Langfuse session id and the `pi` tag.
-3. It applies Qwen's sampling to direct `vanillax-vllm` requests.
+1. It keeps only the newest image for the local routes and `pi-auto`.
+2. It applies Inkling's profile to direct `vanillax-vllm` requests for `inkling-2-mini`, `inkling-2-mini-local` and the temporary `qwen3.8-27b`/`qwen3.8-27b-local` aliases.
 
-Auto-routed Qwen uses the matching vLLM server defaults instead.
+Auto-routed Inkling uses the vLLM server defaults instead.
+The file keeps its `qwen-sampling.ts` name so existing chezmoi externals keep updating it.
 
-### Sampling when thinking is off
+### Inkling profile
 
-Pi's thinking toggle changes template kwargs but does not switch Qwen's sampler.
-The hook switches the sampler, for direct Qwen only:
+The hook sends the Thinking Machines sampler on every direct local request:
+`temperature: 1.0`, `top_p: 1.0`, `top_k: 0`, `min_p: 0.0`, and zero penalties so a stale Qwen value cannot stick.
+It moves Pi's thinking level to `chat_template_kwargs.reasoning_effort`, the only effort field Inkling reads:
 
-| Thinking | temperature | top_p | presence_penalty | repetition_penalty |
-|---|---|---|---|---|
-| on | 1.0 | 0.95 | 0.0 | 1.05 |
-| off | 0.7 | 0.8 | 1.5 | 1.0 |
+| Pi level | Inkling effort |
+|---|---|
+| off (old config) | minimal |
+| minimal, low, medium, high | the same |
+| xhigh, max (old config) | high |
+| none sent | server default, high |
 
-Both keep `top_k: 20` and `min_p: 0.0`.
-Never set `temperature: 0` here, because greedy decoding makes Qwen repeat itself.
-That value is for the classifier, not for generation.
+It drops Qwen's `enable_thinking` and `preserve_thinking`, which Inkling ignores.
+Never send a small `max_tokens` (under about 1,024) to Inkling: reasoning can use the whole budget and the answer comes back empty.
 
 ### Keep the sampler current
 
@@ -215,7 +216,7 @@ command diff -u ~/.pi/agent/extensions/qwen-sampling.ts \
 ```
 
 No output from `diff` means the copy is current. Running Pi sessions need `/reload`.
-The xhigh default is set in `settings.json` and the launchers, not in the sampler extension.
+The high default is set in `settings.json` and the launchers, not in the sampler extension.
 
 ## Direct OpenRouter when the cluster is down
 
@@ -235,43 +236,43 @@ The sampler leaves these requests untouched on purpose.
 ```bash
 pi --version
 pi --list-models pi-auto
-type pi-qwen-only; type pi-flash; type pi-withflash
+type pi-inkling-only; type pi-flash; type pi-withflash
 ```
 
 Expect these values:
 
 | Model | Context | Output |
 |---|---|---|
-| Qwen | roughly 262K | 48K |
+| Inkling 2 Mini | roughly 262K | 48K |
 | DeepSeek Flash | roughly 1M | the deliberate 32K Pi cap |
 | `pi-auto` | 262K | 48K |
 
 All three report thinking and image support.
-The aliases must expand to the provider/model pairs above, including `--thinking xhigh` for `pi-qwen-only` and `--models $AUTO` for `pi-withflash`.
+The aliases must expand to the provider/model pairs above, including `--thinking high` for `pi-inkling-only` and `--models $AUTO` for `pi-withflash`.
 
 Check the outgoing request kwargs, not the answer length.
-Direct Qwen sends `enable_thinking=true`, `reasoning_effort=xhigh` and `preserve_thinking=true` by default.
-Repeat the check with explicit medium, low and off.
+Direct Inkling sends `chat_template_kwargs.reasoning_effort=high` by default and no `enable_thinking`.
+Repeat the check with explicit medium, low and minimal.
 The [vLLM acceptance matrix](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/ai/vllm/README.md#check-it-works)
 covers tools, images and multi-turn history.
 A run that exhausts its output budget is inconclusive.
-The server caps thinking at 16K, which leaves the rest of the 48K for the answer.
+Inkling has no separate thinking cap; reasoning and answer share the 48K output budget.
 
 ## Reduce reasoning or turn off routing
 
-To reduce reasoning for one session, select medium on direct Qwen or launch:
+To reduce reasoning for one session, select medium on direct Inkling or launch:
 
 ```bash
-pi --model vanillax-vllm/qwen3.8-27b --thinking medium --models vanillax-vllm/qwen3.8-27b
+pi --model vanillax-vllm/inkling-2-mini --thinking medium --models vanillax-vllm/inkling-2-mini
 ```
 
 To lower the default permanently, change `settings.json` and the launcher aliases through PRs in dotfiles and in this Git repo.
 Apply the changed settings and zshrc, then start a fresh session.
 Do not change model weights, sampler or KV precision to reduce effort.
 
-To turn off automatic routing, point `pi-withflash` at `$QWEN` instead of `$AUTO`.
-Everything then stays local and nothing is billed.
-To revert router behaviour, open a PR to `my-apps/ai/litellm/config.yaml`.
+To skip the classifier call, point `pi-withflash` at `$LOCAL` instead of `$AUTO`.
+Both stay local and unbilled; direct Inkling also gets the sampler hook.
+To revert router behaviour, restore `my-apps/ai/_archive/litellm` (archived).
 
 ## CachyOS workstation inventory
 
@@ -307,26 +308,24 @@ This block is the Git repo's copy. CI checks it against `litellm/config.yaml`, s
         "maxTokensField": "max_tokens",
         "thinkingFormat": "chat-template",
         "chatTemplateKwargs": {
-          "enable_thinking": { "$var": "thinking.enabled" },
           "reasoning_effort": {
             "$var": "thinking.effort",
             "omitWhenOff": true
-          },
-          "preserve_thinking": { "$var": "thinking.enabled" }
+          }
         }
       },
       "models": [
         {
-          "id": "qwen3.8-27b",
-          "name": "Qwen3.8 27B (vLLM INT4, 2x3090, 262K)",
+          "id": "inkling-2-mini",
+          "name": "Inkling 2 Mini (vLLM, 2x3090, 262K)",
           "reasoning": true,
           "thinkingLevelMap": {
-            "off": "off",
-            "minimal": null,
+            "off": null,
+            "minimal": "minimal",
             "low": "low",
             "medium": "medium",
-            "high": null,
-            "xhigh": "xhigh",
+            "high": "high",
+            "xhigh": null,
             "max": null
           },
           "input": ["text", "image"],
@@ -392,7 +391,7 @@ This block is the Git repo's copy. CI checks it against `litellm/config.yaml`, s
       "models": [
         {
           "id": "pi-auto",
-          "name": "Pi Auto (LiteLLM: local Qwen or OpenRouter DeepSeek Flash)",
+          "name": "Pi Auto (LiteLLM: local Inkling, graded effort)",
           "reasoning": true,
           "thinkingLevelMap": {
             "off": null,
@@ -407,9 +406,9 @@ This block is the Git repo's copy. CI checks it against `litellm/config.yaml`, s
           "contextWindow": 262144,
           "maxTokens": 49152,
           "cost": {
-            "input": 0.3,
-            "output": 1.2,
-            "cacheRead": 0.03,
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
             "cacheWrite": 0
           }
         }
@@ -420,7 +419,7 @@ This block is the Git repo's copy. CI checks it against `litellm/config.yaml`, s
 ```
 
 Do not rename a provider or a model id.
-The sampler hook runs only for the Qwen provider name, and LiteLLM or the launchers reference all three model names.
+The sampler hook runs only for the `vanillax-vllm` provider name, and LiteLLM or the launchers reference all three model names.
 
 ## Reference: `~/.pi/agent/settings.json`
 
@@ -430,14 +429,14 @@ CI checks `defaultThinkingLevel` and the per-model thinking levels, so keep this
 ```json
 {
   "defaultProvider": "vanillax-vllm",
-  "defaultModel": "qwen3.8-27b",
-  "defaultThinkingLevel": "xhigh",
+  "defaultModel": "inkling-2-mini",
+  "defaultThinkingLevel": "high",
   "modelThinkingLevels": {
-    "vanillax-vllm/qwen3.8-27b": "xhigh",
+    "vanillax-vllm/inkling-2-mini": "high",
     "vanillax-openrouter/deepseek-flash": "high"
   },
   "enabledModels": [
-    "vanillax-vllm/qwen3.8-27b"
+    "vanillax-vllm/inkling-2-mini"
   ],
   "compaction": {
     "enabled": true,

@@ -19,7 +19,7 @@ JSON file into a ConfigMap and stamps two things on it:
 |-----------|----------------|------------------|
 | `start-here/` | Start Here | Cockpit (Grafana home page), Homelab now (what is broken right now), Why Is This App Slow, Capacity |
 | `cluster/` | Cluster | etcd, Argo CD, Longhorn, VPA, hardware report, Storage & SSD wear, Node drains & storage moves (+ kopiur from its chart) |
-| `ai/` | AI | GPU, local LLM engines (overview, vLLM, Strata), AI gateway (LiteLLM), Pi auto-routing, Hermes AI split, Speech to text (Whisper + MeTube) |
+| `ai/` | AI | GPU, vLLM inference, Hermes AI split, Speech to text (Whisper + MeTube) |
 | `apps/` | Apps | radar-ng, radar-ng mobile, Frigate, Public Edge (Cloudflare tunnel, Anubis, redlib, per-site hits) |
 | `logs/` | Logs | Logs Explorer, node crash logs |
 | `home-energy/` | Home & Energy | Power & cost, solar, gaming PC, cooling, AirCube |
@@ -97,17 +97,13 @@ JSON can't hold comments, so the traps a future editor will hit are listed here.
 - **vLLM:** one engine (`engine="0"`) spans both cards. Speculative-decoding
   metrics don't exist while MTP is off. A parked engine (0 replicas) has no
   target; the status tiles read Git replicas from kube-state-metrics first.
-- **AI gateway / Pi routing:** LiteLLM traffic is sparse and every pod restart
-  starts new series. Use `increase([$__range])` for window totals, not
-  `max_over_time`. `requested_model` is what the app asked for;
-  `litellm_model_name` is the backend that answered.
 - **Hermes AI split:** the `hermes_model_*` totals come from Hermes's
   `state.db` (`usage-exporter` sidecar in `my-apps/development/hermes/`), so
   history before the sidecar started shows as 0. A model's first call on a new
   surface or task shows up about 3 minutes late: the sidecar serves a new label
   set as 0 first so `increase()` counts that call. Surface `local` is the Hermes
   CLI/terminal session source, not the local model. Codex
-  (subscription) and local Qwen cost $0.
+  (subscription) and local Inkling (Qwen before it) cost $0.
 - **radar-ng:** don't `clamp_min(denominator, 1)` on low-traffic ratios; it
   pushes them toward 0.
 - **radar-ng mobile:** Tempo has no metrics-generator, so TraceQL `rate()` and

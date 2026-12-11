@@ -22,7 +22,7 @@ Use with the `delegate_task` swarm (Procedure step 2). Scope is Argo + Kubernete
 - **Docs:** a script that checks every relative `.md` link and every `mkdocs.yml` nav path; then check rebuild runbooks step by step against the DR doc and wave annotations.
 
 ## Fixing in one PR
-- Off apps: strip to `namespace.yaml` + `kustomization.yaml`; never delete the dir (the static-risk gate blocks a disappearing Application). If the namespace belongs to another App, or the app would render nothing, use the placeholder-ConfigMap retire recipe in the homelab-gitops-change-prs skill instead, because CI rejects empty renders.
+- Off apps: strip to `namespace.yaml` + `kustomization.yaml`; never delete the dir (the advisory static-risk check warns on a disappearing Application, and Argo would prune it). If the namespace belongs to another App, or the app would render nothing, use the placeholder-ConfigMap retire recipe in the homelab-gitops-change-prs skill instead, because CI rejects empty renders.
 - New init containers or probes the fix adds must run under the pod's `securityContext` uid. Example: `pg_isready` in a postgres image as a uid with no passwd entry prints `no attempt` forever unless it gets `-U <name>`. Check every patched pod goes Ready after merge.
 - Name the files of other open PRs as off-limits in the fix prompt.
 - Local renders need Helm and Kustomize at the CI pins (`cluster-ci.yml` `env:`). Install them into `/opt/data/tools/bin` and a pyyaml/pytest venv, and source `/opt/data/tools/talos-env.sh`, so the fix agent can run `kustomize build --enable-helm`, the full render loop and the `scripts/validate-*.py` validators.

@@ -47,7 +47,7 @@ volume. This has four consequences:
   auto-downloader read and write the shared repo directly. The legacy
   NFS-era tree at `<share>/ComfyUI/` still exists, but its models folders
   were emptied into the shared repo (2026-07).
-- **`download-models-job.yaml` fills gaps.** The separate one-shot Job
+- **`download/job.yaml` fills gaps.** The separate one-shot Job
   (`comfyui-download-models`) uses `huggingface_hub` and `HF_TOKEN` to pull
   specific model files to the same shared repo. It is idempotent. The Python
   script checks `os.path.exists(dest)` before downloading. Re-running the
@@ -71,14 +71,13 @@ deletes for both.
 |------|---------|
 | `namespace.yaml` | `comfyui` namespace |
 | `pvc.yaml` | Static SMB PV + PVC (250Gi RWM, `smb.csi.k8s.io` driver, `smbcreds` auth) |
-| `deployment.yaml` | GPU Deployment, init-container to seed `pre-start.sh`, main container |
-| `service.yaml` | ClusterIP with named port `http:8188` (required for HTTPRoute) |
+| `app/deployment.yaml` | GPU Deployment, init-container to seed `pre-start.sh`, main container |
+| `app/service.yaml` | ClusterIP with named port `http:8188` (required for HTTPRoute) |
 | `httproute.yaml` | External HTTPRoute for `comfyui.vanillax.me` |
 | `externalsecret.yaml` | Pulls `HF_TOKEN` from 1Password for the Job and the deployment |
-| `configmap.yaml` | Manager `config.ini`, custom-node list, `pre-start.sh` |
-| `custom-nodes/` | Extra custom nodes shipped as files (ConfigMap source) |
+| `app/config.ini`, `scripts/pre-start.sh`, `image_to_llamacpp_base64.py` | ConfigMap sources, generated in `kustomization.yaml` |
 | `workflows/` | Sample ComfyUI workflows (not auto-loaded, drop into the UI) |
-| `download-models-job.yaml` | One-shot HuggingFace downloader (idempotent) |
+| `download/job.yaml` | One-shot HuggingFace downloader (idempotent) |
 | `kustomization.yaml` | Ties the files together |
 
 ## Container image
@@ -138,9 +137,8 @@ re-apply them from here.
 ## Interactions with other apps
 
 - **vLLM** owns both RTX 3090s. ComfyUI stays at zero replicas until a
-  deliberate GPU scale-swap. Its caption and text bridge calls LiteLLM with a
-  namespace-local External Secret. The bridge normalizes saved legacy local URLs to
-  the gateway, and credentials are never saved in workflows.
+  deliberate GPU scale-swap. Its caption and text bridge calls vLLM directly with no key. The bridge
+  rewrites saved llama.cpp and LiteLLM URLs to vLLM and refuses any other endpoint.
 - **Open WebUI** uses ComfyUI for image generation:
   `COMFYUI_BASE_URL=http://comfyui-service.comfyui.svc.cluster.local:8188`.
   See `my-apps/ai/open-webui/configmap.yaml`.

@@ -11,7 +11,7 @@ The [Temporal server](../../temporal/README.md) is a separate application.
 
 ## Release flow
 
-1. Build and test the application image, which includes LiteLLM authentication
+1. Build and test the application image, which reads `LLM_URL` and `LITELLM_API_KEY` (a placeholder; vLLM has no auth)
    and registers `NewsDeploymentSmokeWorkflow`. Record its source revision.
 2. Publish a unique `vMAJOR.MINOR.PATCH` image and open a GitOps PR updating it in
    [the worker manifest](temporal-worker-deployment.yaml). The controller derives
@@ -34,11 +34,9 @@ Record source revisions and verified digests in the PR; image references have
 no SHA tag or digest suffix. Never replace the contents of a published version.
 See the [app release policy](../CLAUDE.md).
 
-New pods use authentication packaged in the image. The app's
-[Kustomization](../kustomization.yaml) retains the **unchanged**
-legacy script generator for older versions that mount its hashed ConfigMap.
-Do not edit or remove that script until every referencing Deployment is retired,
-including versions scaled to zero for recovery. Keep app pruning enabled.
+Before removing any ConfigMap or Secret an old worker version mounts, wait until
+every referencing Deployment is retired, including versions scaled to zero for
+recovery. Keep app pruning enabled.
 
 Retirement starts from **Drained**, not promotion. With the installed v1.10.1
 controller and these settings, scale-down is eligible after 10 minutes and

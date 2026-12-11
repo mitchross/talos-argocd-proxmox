@@ -56,8 +56,13 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/anubis":
             self.send_header_later = ["session=abc; Path=/",
                                       "techaro.lol-anubis-cookie-verification=chall-1; Path=/"]
+        elif self.path == "/anubis-suffixed":
+            self.send_header_later = ["session=abc; Path=/",
+                                      "techaro.lol-anubis-cookie-verification-347ddb4a=01a24443-031c; Path=/"]
         elif self.path == "/anubis-cleared":
             self.send_header_later = ["techaro.lol-anubis-cookie-verification=; Path=/; Max-Age=0"]
+        elif self.path == "/anubis-suffixed-cleared":
+            self.send_header_later = ["techaro.lol-anubis-cookie-verification-347ddb4a=; Path=/; Max-Age=0"]
         else:
             self.send_header_later = []
         compressed = compressed and bool(body)
@@ -74,6 +79,10 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("X-Origin-Host", self.headers.get("Host", ""))
         self.send_header("X-Origin-SNI", getattr(self.connection, "sni", ""))
         self.send_header("X-Origin-URI", self.path)
+        if self.path == "/visitor":
+            self.send_header("X-Visitor-Id", "k3f7x2ab")
+        elif self.path == "/visitor-bad":
+            self.send_header("X-Visitor-Id", 'x"><script>alert(1)</script>')
         for cookie in self.send_header_later:
             self.send_header("Set-Cookie", cookie)
         for name in ("Authorization", "CF-Connecting-IP", "X-Forwarded-For", "Accept-Encoding"):
@@ -195,6 +204,29 @@ class ProxyTest(unittest.TestCase):
         self.assertIsNone(r.getheader("ETag"))
         self.assertIsNone(r.getheader("Last-Modified"))
 
+    def test_visitor_id_becomes_distinct_id_and_header_is_hidden(self):
+        r = self.request("/visitor")
+        body = r.read()
+        self.assertEqual(body.count(MARKER), 1)
+        self.assertIn(b'data-do-not-track="true" data-distinct-id="k3f7x2ab"></script>', body)
+        self.assertIsNone(r.getheader("X-Visitor-Id"))
+
+    def test_malformed_or_missing_visitor_id_adds_no_attribute(self):
+        for path in ("/visitor-bad", "/"):
+            with self.subTest(path=path):
+                r = self.request(path)
+                body = r.read()
+                self.assertEqual(body.count(MARKER), 1)
+                self.assertIn(b'data-do-not-track="true"></script>', body)
+                self.assertNotIn(b"data-distinct-id", body)
+                self.assertNotIn(b"alert(1)", body)
+                self.assertIsNone(r.getheader("X-Visitor-Id"))
+
+    def test_visitor_id_header_is_hidden_on_passthrough_responses(self):
+        r = self.request("/visitor", headers={"Accept": "application/json"})
+        r.read()
+        self.assertIsNone(r.getheader("X-Visitor-Id"))
+
     def test_excluded_hosts_preserve_compression_and_validators(self):
         for name in ("libreddit", "ingest-umami", "umami", "otel",
                      "radar", "radar-ng-api", "radar-l2-shadow", "argocd-webhook"):
@@ -268,10 +300,14 @@ class ProxyTest(unittest.TestCase):
                 self.assertEqual(r.getheader("X-Origin-Accept-Encoding"), "gzip")
 
     def test_anubis_challenge_page_is_not_tagged(self):
-        r = self.request("/anubis", host="redlib.vanillax.me")
-        self.assertNotIn(MARKER, r.read())
-        r = self.request("/anubis-cleared", host="redlib.vanillax.me")
-        self.assertIn(MARKER, r.read())
+        for path in ("/anubis", "/anubis-suffixed"):
+            with self.subTest(path=path):
+                r = self.request(path, host="redlib.vanillax.me")
+                self.assertNotIn(MARKER, r.read())
+        for path in ("/anubis-cleared", "/anubis-suffixed-cleared"):
+            with self.subTest(path=path):
+                r = self.request(path, host="redlib.vanillax.me")
+                self.assertIn(MARKER, r.read())
 
     def test_apex_and_split_head(self):
         for path, host in [("/", "vanillax.me"), ("/upper", "deals.vanillax.me"),

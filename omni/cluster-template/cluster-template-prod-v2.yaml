@@ -5,7 +5,7 @@ name: talos-prod-cluster-v2
 kubernetes:
   version: v1.37.3
 talos:
-  version: v1.14.5
+  version: v1.14.7
 patches:
 # Never set .machine.kubelet: Talos 1.14 rejects it next to this document, and Omni's
 # Kubernetes upgrade patch always adds a KubeletConfig. The image follows kubernetes.version.
@@ -284,6 +284,7 @@ patches:
       node.vanillax.dev/pool: general
       topology.kubernetes.io/zone: hp-sff
       node.vanillax.dev/link: wired
+      storage.vanillax.dev/kopiur-clone-ok: "true"
     nodeIP:
       validSubnets:
       - 192.168.10.0/24
@@ -315,7 +316,7 @@ patches:
     name: longhorn-hp-sff-ssd
     provisioning:
       diskSelector:
-        match: "!system_disk && disk.size >= 600u * GB"
+        match: "!system_disk && disk.size >= 600u * GB && disk.size < 850u * GB"
       minSize: 600GB
       grow: true
 # Second PNY (920 GiB VM disk); 900 GB floor keeps it off the 690 GiB disk above.
@@ -415,6 +416,11 @@ kind: Machine
 name: 00e0d31e-1f61-4281-80e0-713248293ae8
 install:
   diskSelector: disk.serial == "22245M458316"
+# Replaces Omni's whole list, so keep the console args. NO_LPM (k) for the ASUS RTL8156 USB NIC.
+kernelArgs:
+- console=tty0
+- console=ttyS0
+- usbcore.quirks=0b05:1976:k
 patches:
 - name: hp-elite-gen13-hostname
   inline:
@@ -444,6 +450,7 @@ patches:
       node.vanillax.dev/gpu-class: rtx-3090
       node.vanillax.dev/pool: gpu
       topology.kubernetes.io/zone: house
+      storage.vanillax.dev/kopiur-clone-ok: "true"
 - name: longhorn-node-disks
   inline:
     apiVersion: v1alpha1
@@ -461,7 +468,7 @@ patches:
   inline:
     apiVersion: v1alpha1
     kind: KubeletConfig
-    image: ghcr.io/siderolabs/kubelet:v1.37.2
+    image: ghcr.io/siderolabs/kubelet:v1.37.3
     config:
       serializeImagePulls: false
       maxPods: 250
@@ -537,6 +544,7 @@ systemExtensions:
 - siderolabs/nfs-utils # renovate: datasource=docker depName=siderolabs/nfs-utils
 - siderolabs/nfsrahead # renovate: datasource=docker depName=siderolabs/nfsrahead
 - siderolabs/util-linux-tools # renovate: datasource=docker depName=siderolabs/util-linux-tools
+- siderolabs/realtek-firmware # renovate: datasource=docker depName=siderolabs/realtek-firmware
 patches:
 - name: mini-pc-ultra-watchdog
   inline:
@@ -592,12 +600,26 @@ patches:
         match: disk.model == "APPLE SSD SM0256" && !system_disk
       minSize: 200GB
       grow: true
+# Default 256-entry e1000e rings dropped 697k RX packets overnight under Longhorn backup bursts.
+- name: mini-pc-ultra-nic-rings
+  inline:
+    apiVersion: v1alpha1
+    kind: EthernetConfig
+    name: enp128s31f6
+    rings:
+      rx: 4096
+      tx: 4096
 ---
 # Dell Pro Micro QCM1250. Factory Windows on this NVMe is overwritten on install.
 kind: Machine
 name: 4c4c4544-004a-4210-8037-b9c04f314b34
 install:
   diskSelector: disk.serial == "3GTCT3A8Z438"
+# Replaces Omni's whole list, so keep the console args. NO_LPM (k) for the RTL8156 USB NIC that drops off USB.
+kernelArgs:
+- console=tty0
+- console=ttyS0
+- usbcore.quirks=0bda:8156:k
 patches:
 - name: mini-pc-ultra-hostname
   inline:
@@ -618,6 +640,7 @@ systemExtensions:
 - siderolabs/nfs-utils # renovate: datasource=docker depName=siderolabs/nfs-utils
 - siderolabs/nfsrahead # renovate: datasource=docker depName=siderolabs/nfsrahead
 - siderolabs/util-linux-tools # renovate: datasource=docker depName=siderolabs/util-linux-tools
+- siderolabs/realtek-firmware # renovate: datasource=docker depName=siderolabs/realtek-firmware
 patches:
 - name: hp-elite-gen12-watchdog
   inline:
@@ -652,11 +675,25 @@ patches:
       kubeReserved:
         cpu: 250m
         memory: 512Mi
+# Match Intel NIC hardware max (4096 vs default 256) to prevent burst RX/TX ring drops.
+- name: hp-elite-gen12-nic-rings
+  inline:
+    apiVersion: v1alpha1
+    kind: EthernetConfig
+    name: eno1
+    rings:
+      rx: 4096
+      tx: 4096
 ---
 kind: Machine
 name: 8e57d492-b3b0-41c5-86a6-47c7c5516434
 install:
   diskSelector: disk.serial == "S63XNA0TC92107"
+# Replaces Omni's whole list, so keep the console args. NO_LPM (k) for the RTL8156 USB NIC that drops off USB.
+kernelArgs:
+- console=tty0
+- console=ttyS0
+- usbcore.quirks=0bda:8156:k
 patches:
 - name: hp-elite-gen12-hostname
   inline:
@@ -732,6 +769,15 @@ patches:
         match: '!system_disk && disk.model == "INTEL SSDSC2BA40"'
       minSize: 350GB
       grow: true
+# Match Intel NIC hardware max (4096 vs default 256) to prevent burst RX/TX ring drops.
+- name: asus-nuc-gen13-nic-rings
+  inline:
+    apiVersion: v1alpha1
+    kind: EthernetConfig
+    name: enp86s0
+    rings:
+      rx: 4096
+      tx: 4096
 ---
 kind: Machine
 name: e18a034e-f8b4-f5e3-960d-48210b7c0dda

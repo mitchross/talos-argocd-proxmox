@@ -1,0 +1,55 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vertd
+  namespace: vert
+  labels:
+    app.kubernetes.io/name: vertd
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: vertd
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: vertd
+    spec:
+      # Prefer the idle 13th-gen iGPU on asus-nuc-gen13 (HEVC/VP9/H.264), staying off overloaded hp-sff (.21)
+      # and leaving priority iGPU nodes (frigate on mini-pc-dell-ultra, whisper on hp-elite-gen12) untouched.
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: node.vanillax.dev/class
+                    operator: In
+                    values:
+                      - asus-nuc-gen13
+            - weight: 50
+              preference:
+                matchExpressions:
+                  - key: node.vanillax.dev/class
+                    operator: In
+                    values:
+                      - hp-elite-worker
+      containers:
+        - name: vertd
+          image: ghcr.io/vert-sh/vertd:latest@sha256:98354bad7fa8dc76957a183820b0e3138c0bd5e654809a7bc5f03f63dffc5512
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 24153
+          env:
+            # Set VERTD_FORCE_GPU (nvidia | amd | intel) to override GPU autodetection.
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+              gpu.intel.com/i915: 1
+            limits:
+              memory: 1Gi
+              gpu.intel.com/i915: 1

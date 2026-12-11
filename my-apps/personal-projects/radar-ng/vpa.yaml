@@ -14,7 +14,7 @@ spec:
     minReplicas: 1
   resourcePolicy:
     containerPolicies:
-      # maxAllowed matches the container limits in deployment-tile-server.yaml.
+      # maxAllowed matches the container limits in tile-server/deployment.yaml.
       - containerName: tile-server
         controlledResources: ["cpu", "memory"]
         controlledValues: RequestsOnly

@@ -122,7 +122,7 @@ To prevent it:
   normal run time.
 - Alert on overdue schedules, not only on pod health.
 - Keep a runbook for these orphaned runs. Radar's is in
-  [`radar-ng/RUNBOOK.md`](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/personal-projects/radar-ng/RUNBOOK.md).
+  [`radar-ng/RUNBOOK.md`](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/personal-projects/radar-ng/docs/RUNBOOK.md).
 
 ### New code breaks workflows already running
 
@@ -179,7 +179,7 @@ To prevent it:
 
 To recover, clear the stale identity with the CLI. Pass `--yes`. Without it
 the command stops at its prompt and changes nothing. The full steps are in
-[`radar-ng/RUNBOOK.md`](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/personal-projects/radar-ng/RUNBOOK.md).
+[`radar-ng/RUNBOOK.md`](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/personal-projects/radar-ng/docs/RUNBOOK.md).
 
 ```bash
 temporal worker deployment manager-identity unset \
