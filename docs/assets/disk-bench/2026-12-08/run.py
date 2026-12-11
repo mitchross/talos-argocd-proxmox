@@ -162,8 +162,9 @@ LANES = {
  "threadripper": [
    pod_target("gpu-ssd-flash", GPU, "/var/mnt/longhorn-ssd-flash", dict(disk="2x HPE MK000480GWCEV mdadm mirror", cls="enterprise PLP"), (H14, ["sdb", "sdc"])),
    pod_target("gpu-bulk", GPU, "/var/mnt/longhorn-gpu-bulk", dict(disk="PNY CS900 1TB (…1BD)", cls="consumer SATA"), (H14, ["sda"])),
-   pod_target("gpu-ai-model-cache", GPU, "/var/mnt/ai-model-cache", dict(disk="EDILOCA EN605 512GB nvme1", cls="consumer NVMe"), (H14, ["nvme1n1"])),
-   pod_target("gpu-emptydir", GPU, None, dict(disk="EDILOCA EN605 512GB nvme0", cls="consumer NVMe"), (H14, ["nvme0n1"])),
+   # The VG names are swapped: nvme1-vmstore (model cache) lives on host nvme0n1.
+   pod_target("gpu-ai-model-cache", GPU, "/var/mnt/ai-model-cache", dict(disk="EDILOCA EN605 512GB nvme1", cls="consumer NVMe"), (H14, ["nvme0n1"])),
+   pod_target("gpu-emptydir", GPU, None, dict(disk="EDILOCA EN605 512GB nvme0", cls="consumer NVMe"), (H14, ["nvme1n1"])),
    host_target("pve14-root", "192.168.10.14", dict(disk="PNY CS900 1TB (…1BD)", cls="consumer SATA"), ["sda"]),
  ],
  "hp-sff": [

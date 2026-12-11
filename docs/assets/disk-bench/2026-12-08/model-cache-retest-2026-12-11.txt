@@ -1,0 +1,21 @@
+# GPU worker model cache (/var/mnt/ai-model-cache, VM sdc, host nvme0n1), 2026-12-11 07:2x UTC
+# Pod on the GPU worker, same image as run.py. One 8 GiB 1M write (direct, end_fsync), then
+# 14 back-to-back 15 s runs of 4k randread QD32 (direct, libaio) on that file.
+bulk write: 1593679887 bytes/s
+t+15s iops=54466 clat_p99_us=1204
+t+30s iops=56276 clat_p99_us=1302
+t+45s iops=54711 clat_p99_us=1630
+t+60s iops=57063 clat_p99_us=1531
+t+75s iops=53655 clat_p99_us=1794
+t+90s iops=55912 clat_p99_us=1646
+t+105s iops=54564 clat_p99_us=1810
+t+120s iops=57072 clat_p99_us=1351
+t+135s iops=57212 clat_p99_us=1204
+t+150s iops=56368 clat_p99_us=1204
+t+165s iops=59180 clat_p99_us=1155
+t+180s iops=55935 clat_p99_us=1253
+t+195s iops=58819 clat_p99_us=1105
+t+210s iops=60634 clat_p99_us=1171
+# Host .14, read-only fio (--readonly), 4k randread QD32, 20 s:
+# raw nvme0n1 (model cache) 71,674 IOPS p99 2.5 ms; raw nvme1n1 (twin) 103,327 IOPS p99 0.8 ms
+# thin LV nvme1-vmstore/vm-100-disk-0 62,596 IOPS p99 3.7 ms; nvme0-vmstore/vm-100-disk-2 68,903 IOPS p99 1.0 ms

@@ -46,7 +46,7 @@ This page measures each physical disk where it is mounted, with no Longhorn or n
 |---|---|---|---|---|---|---|---|
 | GPU worker `ssd-flash` | 2× HPE MK000480GWCEV, mdadm mirror (PLP) | pod, `/var/mnt/longhorn-ssd-flash` | 3,552 (0.2 / 0.6) | 63,043 | 525 | 622 | 1,158 |
 | GPU worker `gpu-bulk` | PNY CS900 1 TB (`…1BD`) | pod, `/var/mnt/longhorn-gpu-bulk` | 545 (1.7 / 3.7) | 53,047 | 144 | 499 | 298 |
-| GPU worker model cache | EDILOCA EN605 512 GB (`nvme1`) | pod, `/var/mnt/ai-model-cache` | 1,441 (0.4 / 4.2) | 8,299 | 204 | 612 | 688 |
+| GPU worker model cache | EDILOCA EN605 512 GB (`nvme1`) | pod, `/var/mnt/ai-model-cache` | 1,441 (0.4 / 4.2) | 56,322 (Dec 11) | 1,594 (Dec 11, n=1) | 612 | 688 |
 | GPU worker `/var` | EDILOCA EN605 512 GB (`nvme0`) | pod, `emptyDir` | 2,072 (0.4 / 1.0) | 65,051 | 1,977 | 633 | 669 |
 | Threadripper `.14` root | PNY CS900 1 TB (`…1BD`) | host, `/var/tmp` | 375 (1.9 / 30.0) | 47,793 | 233 | 473 | 266 |
 | hp-sff `hp-sff-ssd` | PNY CS900 1 TB (`…01C1`) | pod, `/var/mnt/longhorn-hp-sff-ssd` | 535 (1.7 / 4.8) | 59,842 | 120 | 479 | 318 |
@@ -82,8 +82,12 @@ Not measured: the NAS boot pool, and the free NAS bays.
 - **`vm-ssd` is the weakest pool for writes.** It writes 20 MB/s in bulk and has a 140 ms commit
   p99. The worker VM on it could not write 8 GiB in 180 s. This matches #3935, where the
   `truenas-ssd` disk was taken out of scheduling.
-- **The GPU worker's model-cache NVMe reads 4k at only 8,299 IOPS.** Its twin `nvme0` does
-  65,051. Both are EN605 drives on thin LVM. The cause is not known yet.
+- **The GPU worker's model-cache NVMe slowed down for about one minute on December 8.** Its bulk
+  write ran at 204 MB/s and two random-read runs at 6,889 and 8,299 IOPS. The third run did
+  63,935. A December 11 retest gave 1,594 MB/s and 54,000-61,000 IOPS over 14 runs
+  ([raw](../assets/disk-bench/2026-12-08/model-cache-retest-2026-12-11.txt)). The row shows the
+  retest. No other I/O, heat or SMART error explains the slowdown. The likely cause is background
+  work in the DRAM-less drive. Its `nvme1-vmstore` pool sits on host `nvme0n1`.
 - **A bulk write on the etcd disk hurts etcd at once.** Every 8 GiB write raised the etcd WAL
   fsync p99 from about 5 ms to 116-127 ms within 20 s, and the watchdog stopped it. The commit,
   random-read and small-file profiles stayed under the limit. Keep bulk writers off this disk.
