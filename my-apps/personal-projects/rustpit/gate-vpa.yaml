@@ -1,19 +1,19 @@
 apiVersion: autoscaling.k8s.io/v1
 kind: VerticalPodAutoscaler
 metadata:
-  name: tartarust-gate
-  namespace: tartarust
+  name: rustpit-gate
+  namespace: rustpit
 spec:
   targetRef:
     apiVersion: apps/v1
     kind: Deployment
-    name: tartarust-gate
+    name: rustpit-gate
   updatePolicy:
     updateMode: InPlaceOrRecreate
     minReplicas: 1
   resourcePolicy:
     containerPolicies:
-      - containerName: tartarust-gate
+      - containerName: rustpit-gate
         controlledResources: ["cpu", "memory"]
         controlledValues: RequestsOnly
         maxAllowed:

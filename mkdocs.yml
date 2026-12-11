@@ -128,7 +128,7 @@ nav:
       - Topology: domains/networking/topology.md
       - Cilium policies: domains/networking/policy.md
       - Split DNS with Technitium: domains/networking/technitium-vanillax-me-migration.md
-      - TartaRUST L7 bouncer: domains/networking/tartarust.md
+      - rustpit L7 bouncer: domains/networking/rustpit.md
   - Hardware and hosts:
       - Hardware overview: inventory/index.md
       - Fleet inventory: inventory/2026-11-03-fleet-inventory.md

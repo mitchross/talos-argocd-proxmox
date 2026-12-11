@@ -2,13 +2,13 @@
 apiVersion: cilium.io/v2
 kind: CiliumClusterwideNetworkPolicy
 metadata:
-  name: tartarust-deny-other-pods
+  name: rustpit-deny-other-pods
 spec:
-  description: Only the gate and the redlib and kiwix Anubis may reach the TartaRUST data plane; only the gateway, peers, Hermes and Prometheus may reach the admin plane.
+  description: Only the gate and the redlib and kiwix Anubis may reach the rustpit data plane; only the gateway, peers, Hermes and Prometheus may reach the admin plane.
   endpointSelector:
     matchLabels:
-      app.kubernetes.io/name: tartarust
-      k8s:io.kubernetes.pod.namespace: tartarust
+      app.kubernetes.io/name: rustpit
+      k8s:io.kubernetes.pod.namespace: rustpit
   ingressDeny:
     # Exists keeps reserved identities (gateway, kubelet) out of these selectors.
     - fromEndpoints:
@@ -17,7 +17,7 @@ spec:
               operator: Exists
             - key: k8s:io.kubernetes.pod.namespace
               operator: NotIn
-              values: [redlib, kiwix, tartarust]
+              values: [redlib, kiwix, rustpit]
         - matchExpressions:
             - key: k8s:io.kubernetes.pod.namespace
               operator: In
@@ -35,10 +35,10 @@ spec:
         - matchExpressions:
             - key: k8s:io.kubernetes.pod.namespace
               operator: In
-              values: [tartarust]
+              values: [rustpit]
             - key: app.kubernetes.io/name
               operator: NotIn
-              values: [tartarust-gate]
+              values: [rustpit-gate]
       toPorts:
         - ports:
             - port: "8080"
@@ -49,14 +49,14 @@ spec:
               operator: Exists
             - key: k8s:io.kubernetes.pod.namespace
               operator: NotIn
-              values: [tartarust, hermes, prometheus-stack]
+              values: [rustpit, hermes, prometheus-stack]
         - matchExpressions:
             - key: k8s:io.kubernetes.pod.namespace
               operator: In
-              values: [tartarust]
+              values: [rustpit]
             - key: app.kubernetes.io/name
               operator: NotIn
-              values: [tartarust]
+              values: [rustpit]
         - matchExpressions:
             - key: k8s:io.kubernetes.pod.namespace
               operator: In
@@ -73,13 +73,13 @@ spec:
 apiVersion: cilium.io/v2
 kind: CiliumClusterwideNetworkPolicy
 metadata:
-  name: tartarust-gate-deny-other-pods
+  name: rustpit-gate-deny-other-pods
 spec:
-  description: Only the redlib and kiwix Anubis may reach the TartaRUST gate data plane; only Prometheus may reach its metrics.
+  description: Only the redlib and kiwix Anubis may reach the rustpit gate data plane; only Prometheus may reach its metrics.
   endpointSelector:
     matchLabels:
-      app.kubernetes.io/name: tartarust-gate
-      k8s:io.kubernetes.pod.namespace: tartarust
+      app.kubernetes.io/name: rustpit-gate
+      k8s:io.kubernetes.pod.namespace: rustpit
   ingressDeny:
     # Exists keeps reserved identities (kubelet) out of these selectors.
     - fromEndpoints:

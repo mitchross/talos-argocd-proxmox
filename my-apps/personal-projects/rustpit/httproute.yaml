@@ -1,0 +1,52 @@
+# INTERNAL route (LAN / Tailscale only, via gateway-internal-technitium): never publish on gateway-external.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: rustpit-admin
+  namespace: rustpit
+spec:
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: gateway-internal-technitium
+      namespace: gateway
+      sectionName: https
+  hostnames:
+    - "rustpit.vanillax.me"
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - group: ""
+          kind: Service
+          name: rustpit
+          port: 8081
+          weight: 1
+---
+# Old console hostname; keeps bookmarks and Umami "Pit" links from before the rename working.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: rustpit-admin-old-host
+  namespace: rustpit
+spec:
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: gateway-internal-technitium
+      namespace: gateway
+      sectionName: https
+  hostnames:
+    - "tartarust.vanillax.me"
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      filters:
+        - type: RequestRedirect
+          requestRedirect:
+            hostname: rustpit.vanillax.me
+            statusCode: 301

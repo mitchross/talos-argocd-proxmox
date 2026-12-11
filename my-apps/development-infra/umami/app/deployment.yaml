@@ -77,9 +77,9 @@ spec:
             # Fork feature: create the websites in this file at startup (scripts/provision-websites.js).
             - name: WEBSITES_CONFIG
               value: /config/websites.yaml
-            # Fork feature: "Pit" link beside a session's Distinct ID; {id} is TartaRUST's visitor ID.
+            # Fork feature: "Pit" link beside a session's Distinct ID; {id} is rustpit's visitor ID.
             - name: DISTINCT_ID_LINK_URL
-              value: "https://tartarust.vanillax.me/?visitor={id}"
+              value: "https://rustpit.vanillax.me/?visitor={id}"
             - name: DISTINCT_ID_LINK_LABEL
               value: Pit
           # Migrations run before the server starts, so start slow.

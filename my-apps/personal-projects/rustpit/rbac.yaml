@@ -2,33 +2,33 @@
 apiVersion: v1
 kind: ServiceAccount
 metadata:
-  name: tartarust
-  namespace: tartarust
+  name: rustpit
+  namespace: rustpit
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
-  name: tartarust-rules-secret
-  namespace: tartarust
+  name: rustpit-rules-secret
+  namespace: rustpit
 rules:
   - apiGroups: [""]
     resources: ["secrets"]
     verbs: ["create"]
   - apiGroups: [""]
     resources: ["secrets"]
-    resourceNames: ["tartarust-rules"]
+    resourceNames: ["rustpit-rules"]
     verbs: ["get", "list", "watch", "patch", "update"]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
-  name: tartarust-rules-secret
-  namespace: tartarust
+  name: rustpit-rules-secret
+  namespace: rustpit
 subjects:
   - kind: ServiceAccount
-    name: tartarust
-    namespace: tartarust
+    name: rustpit
+    namespace: rustpit
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role
-  name: tartarust-rules-secret
+  name: rustpit-rules-secret

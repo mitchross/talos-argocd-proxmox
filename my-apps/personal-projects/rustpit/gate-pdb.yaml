@@ -1,11 +1,11 @@
 apiVersion: policy/v1
 kind: PodDisruptionBudget
 metadata:
-  name: tartarust-gate
-  namespace: tartarust
+  name: rustpit-gate
+  namespace: rustpit
 spec:
   maxUnavailable: 1
   unhealthyPodEvictionPolicy: AlwaysAllow
   selector:
     matchLabels:
-      app.kubernetes.io/name: tartarust-gate
+      app.kubernetes.io/name: rustpit-gate

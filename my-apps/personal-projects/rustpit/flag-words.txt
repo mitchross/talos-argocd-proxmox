@@ -1,5 +1,5 @@
-# TartaRUST flag words. One word or phrase (up to four words) per line; '#' starts a comment.
-# TartaRUST checks these only for visitors a rule caught. It records hits; it never acts on them.
+# rustpit flag words. One word or phrase (up to four words) per line; '#' starts a comment.
+# rustpit checks these only for visitors a rule caught. It records hits; it never acts on them.
 #
 # Your own terms: add them here.
 head shave

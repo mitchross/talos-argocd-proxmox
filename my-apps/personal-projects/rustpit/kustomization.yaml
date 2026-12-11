@@ -1,7 +1,7 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
-namespace: tartarust
+namespace: rustpit
 
 resources:
   - namespace.yaml
@@ -24,7 +24,7 @@ resources:
   - vpa.yaml
 
 configMapGenerator:
-  - name: tartarust-hosts
+  - name: rustpit-hosts
     files:
       - hosts.yaml
       - flag-words.txt
