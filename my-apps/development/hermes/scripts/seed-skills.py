@@ -138,7 +138,7 @@ def drift(home, snapshot, external, library, bundled):
     for root in (library, bundled):
         if root.exists():
             expected.update(str(skill.parent.relative_to(root)) for skill in root.rglob("SKILL.md"))
-    expected.add("devops/homelab-ops")
+    expected.update({"devops/homelab-ops", "devops/hermes-change-placement"})
     actual = {str(skill.parent.relative_to(home / "skills")) for skill in (home / "skills").rglob("SKILL.md")
               if ".hub" not in skill.parts}
     unknown = sorted(actual - expected)
