@@ -29,7 +29,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: postgres
-          image: registry.vanillax.me/product-api/postgres:19-78637e3@sha256:f53427b7d0ea9eefdf21b184f9adc53bb2ed04ade83b52b6f4e26e3916009460
+          image: registry.vanillax.me/product-api/postgres:19-7819708@sha256:ba1343610bb2520206123550874e73d34df957e81f8742405c3fd8e94a1f1460
           args: ["postgres", "-c", "config_file=/etc/postgresql/postgresql.conf", "-c", "shared_buffers=1GB", "-c", "effective_cache_size=3GB", "-c", "max_connections=300", "-c", "max_worker_processes=8", "-c", "max_parallel_workers=8", "-c", "max_parallel_maintenance_workers=4", "-c", "maintenance_work_mem=1GB"]
           securityContext:
             runAsUser: 999
