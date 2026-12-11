@@ -27,7 +27,7 @@ A `route:sfw` rule now gives the same pages as no rule. Use `ban` to block a vis
 TartaRUST `0.1.15` adds two tools for a visitor a rule caught:
 
 - A `challenge` rule answers every page with a fake browser check and captcha that never pass. Pick "Endless fake challenge" in the Pit dialog. Add one only after every `tartarust` and `tartarust-gate` pod runs `0.1.15`; an older pod skips the rule.
-- `flag-words.txt` (in the `tartarust-hosts` ConfigMap, read through `TARTARUST_FLAG_WORDS_FILE`) lists words and phrases. TartaRUST checks the pages and searches of a caught visitor only, and shows hits as red tags in the Visitors tab. It never acts on a hit. Add your own terms at the top of the file. A change rolls the pods.
+- `flag-words.txt` (in the `tartarust-hosts` ConfigMap, read through `TARTARUST_FLAG_WORDS_FILE`) lists words and phrases. TartaRUST checks the request path and each query value, such as a search, of a caught visitor only, and shows hits as red tags in the Visitors tab. It never acts on a hit. Add your own terms at the top of the file. A change rolls the pods.
 
 ### The decoy pit
 
@@ -54,7 +54,7 @@ To test the pit route, add a `route:decoy` rule for your own visitor ID in the c
 
 | Condition | Who decides | Result |
 |---|---|---|
-| A `tartarust` pod answers and a rule is active | The rules | `redlib-sfw`, a pit, or a ban |
+| A `tartarust` pod answers and a rule is active | The rules | `redlib-sfw`, a pit, the endless challenge, or a ban |
 | A `tartarust` pod answers with zero active rules | The `tartarust` pod | `redlib-sfw` for every visitor. `TartarustNoRulesLoaded` fires |
 | No `tartarust` pod accepts a connection | The gate | `redlib-sfw` for every visitor. `TartarustGateFailSafe` fires |
 
