@@ -43,7 +43,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: tartarust
-          image: registry.vanillax.me/tartarust/tartarust:v0.1.13@sha256:bbd97ebc079a327e9e89cda362b498f96d947afc86aedfc35dd17ad1f8bf6fae
+          image: registry.vanillax.me/tartarust/tartarust:v0.1.15@sha256:d2b17edb8cc4510f77641b1ddc17d7bc49eb633e9be57ec0179d2ff9a70f11b6
           imagePullPolicy: IfNotPresent
           env:
             - name: POD_NAME
@@ -71,6 +71,9 @@ spec:
               value: "tartarust-rules"
             - name: TARTARUST_REAL_IP_HEADER
               value: "CF-Connecting-IP"
+            # Checked only for visitors a rule caught; hits show as tags in the console, nothing acts on them.
+            - name: TARTARUST_FLAG_WORDS_FILE
+              value: "/config/flag-words.txt"
             - name: TARTARUST_UMAMI_URL
               value: "https://umami.vanillax.me/websites/2b694815-404c-527c-9623-ecab4266eed0/sessions?distinctId=eq.{id}"
             # Only gateway callers from these ranges reach the console; ordinary pods via the gateway stay blocked.

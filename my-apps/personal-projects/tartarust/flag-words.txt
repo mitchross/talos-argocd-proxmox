@@ -1,0 +1,795 @@
+# TartaRUST flag words. One word or phrase (up to four words) per line; '#' starts a comment.
+# TartaRUST checks these only for visitors a rule caught. It records hits; it never acts on them.
+#
+# Your own terms: add them here.
+head shave
+#
+# From the Surge AI profanity list, category 'sexual anatomy / sexual acts', severity Strong or Severe:
+# https://github.com/fullfacing/profanity (mirror of surge-ai/profanity)
+# MIT License
+#
+# Copyright (c) 2021 Surge AI
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+# SOFTWARE.
+0ral sex
+3jakulating
+@ssfcker
+@ssfucker
+@ssfvcker
+@sshole
+anal hole
+anal hore
+anal pirate
+analingus
+analplug
+analplugs
+anilingus
+animal fucker
+anus plug
+arse gobbler
+arse-bandits
+arse-fucker
+arse-fuckers
+arse-hole
+arse-shagger
+arsefuck
+arsefucker
+arseshit
+ashole
+ass bandit
+ass eating boiolas
+ass eating nob jokeys
+ass fecker
+ass fuck
+ass fucker
+ass fucking boiolas
+ass fucking nob jokeys
+ass licking
+ass muncher
+ass-bandit
+ass-fucker
+ass-fuckers
+ass-hole
+assface
+assfck
+assfcker
+assfk
+assfkcer
+assfker
+assfkr
+assfook
+assfuccer
+assfuck
+assfuck3r
+assfucker
+assfuckers
+assfuckerz
+assfukah
+assfukka
+assfukker
+assfukkerz
+assfvck3r
+assfvcker
+asshol3
+asshole fucker
+assholes
+assmunch
+assmuncher
+asswipe
+azzhole
+bangbros
+bater
+bitchasses
+bitchfuck
+bitchhole
+bitchtits
+bitchy ass
+bj
+blow job
+blumpkin boy
+bum-driller
+butt fuck
+butt fucker
+butt-fucker
+butt-fuckers
+butt-fucking-bandit
+butt-munchers
+buttfuck
+buttfucker
+buttfuckers
+butthole boy
+c*nt
+c*ntface
+c*nty
+c0ckhead
+c0cks
+c0cksuccer
+c0cksucked
+c0cksucker
+c0cksuckers
+c0xux0r
+carpet muncher
+carpetmuncher
+carpetmunching
+cawk muncher
+cawkmuncher
+cawksucker
+chocha
+clitlickers
+clusterfuck
+clusterfucked
+clusterfucker
+clusterfucking
+clusterfucks
+cobb knobbler
+cock droplets
+cock head
+cock jockey
+cock knocker
+cock licker
+cock munch
+cock rider
+cock smoker
+cock snot
+cock suck
+cock sucker
+cock sucking
+cock sucking boiolas
+cock sucking nob jokeys
+cock tease
+cock-face
+cock-gobbler
+cock-head
+cock-sucker
+cock-suckers
+cockboy
+cockeater
+cockface
+cockgobbler
+cockh3ad
+cockhead
+cockheads
+cockhed
+cocklicker
+cockmonger
+cockmunch
+cockmuncher
+cocks
+cockshit
+cockskin
+cocksmoker
+cocksucc
+cocksuccas
+cocksuccer
+cocksuccers
+cocksuck
+cocksuckas
+cocksucked
+cocksucker
+cocksuckers
+cocksucking
+cocksucking mothafuckers
+cocksucks
+cocksuk
+cocksuka
+cocksukka
+cocsuck
+cokmuncher
+coksucka
+coot
+cooter shooting
+cooterpuffing
+creampie
+crotch fiddler
+cuksuker
+cuksukka
+cum goon
+cunnilingus
+cunt
+cunt ass
+cunt fart
+cunt lick
+cunt licker
+cunt lips
+cuntasaurus rex
+cuntbag
+cuntbollock
+cuntelope
+cuntits
+cuntless
+cuntlick
+cuntlicker
+cuntlickers
+cuntness
+cunts
+cunty
+cuntz
+cuunt
+cyberfck
+cyberfcks
+cyberfuccs
+cyberfucks
+cyberfucs
+cyberfukk
+cyberfukks
+cyberfvcks
+d0ggy style
+d1ckhead
+d1ckheads
+d1cksucker
+d1cksukka
+dafuq
+darkfuck
+dick breath
+dick face
+dick fucker
+dick head
+dick licker
+dick milker
+dick nibbler
+dick smoker
+dick sucker
+dick-face
+dick-gobbler
+dick-head
+dickface
+dickfucker
+dickhead
+dickheads
+dickjockies
+dicklicker
+dickmuncher
+dickskin
+dickslapper
+dicksmoker
+dicksucker
+dickvag
+dikhead
+dirty sanchez
+dog fuck
+dog fucker
+dog fucking
+dog-fucker
+double dick
+double dicking
+dumb fucker
+dumbass fucker
+dumbass mofoes
+dumbass mothafuckers
+dumbfucks
+f'ed
+f'er
+f0ck
+f0cked
+f0cker
+f0ckers
+f@ck
+f@cker bunny
+f@k
+f_u_c_k
+face fuck
+fackuhs
+faggot mofoes
+faggot mothafuckers
+faggot nob jokeys
+faggot nobjockies
+fart-fucker
+fccuker
+fck
+fck you
+fcka
+fckahz
+fcked
+fckedup
+fcker
+fckin
+fcking
+fckk
+fckked
+fckking
+fcks
+fcktard
+fcuk
+fcuked
+fcuker
+fcukers
+fcuking
+fcukker
+fcuks
+fcvking
+feck
+feck arse
+fecker
+fellatio aficionado
+fellator
+fick
+finger fuck
+fingerbanged
+fk bunny
+fkbny
+fked
+fker
+fking
+fkings
+fkker
+focker
+fook
+fooker
+fookuh
+fothermuckers
+fuc
+fucc
+fucca
+fuccers
+fuccing
+fuccs
+fuck
+fuck arse
+fuck face
+fuck faces
+fuck goblin
+fuck head
+fuck off
+fuck up
+fuck y0u
+fuck you
+fuck your
+fuck your mother
+fucka
+fuckahs
+fuckass
+fuckasses
+fuckaz
+fuckbag
+fuckboy
+fucked
+fucked up
+fuckem
+fucker
+fucker off
+fuckers
+fuckface
+fuckfaces
+fuckhead
+fuckheaded
+fuckheads
+fuckin
+fucking
+fucking a
+fucking asshole
+fucking bastard
+fucking hell
+fucking me
+fucking retard
+fucking shit
+fuckk
+fuckless
+fuckmachine
+fucknuckle
+fucks
+fuckshit
+fuckshitface
+fuckshithead
+fuckstar
+fuckster
+fuckstick
+fucktard
+fucktards
+fuckup
+fuckwad
+fuckwhore
+fucs
+fucx
+fudgefucker
+fudgepackers
+fudgepackershitter
+fudgepacking fucker
+fugged
+fugger
+fuggerz
+fuggings
+fuk
+fuk1n
+fuk1ng
+fukcs
+fuker
+fukheads
+fukin
+fuking
+fukk
+fukka
+fukked
+fukker
+fukkers
+fukking
+fukkings
+fukkuh
+fuks
+fuku
+fukwhore
+fukwit
+fuq
+futhamucka
+fux
+fux0r
+fvck
+fvck you
+fvcka
+fvckbunny
+fvcker
+fvckers
+fvckin
+fvcking
+fvckker bunny
+fvckwhi
+fxck
+fxcked
+fxcker
+fxcking
+gash-stabber
+gay ass
+gay fucker
+get fucked
+gin jockey
+go fuck yourself
+goddamn mothafuckers
+harry palms
+hoe-asses
+holy fuck
+homo asses
+jackoff
+jackoffz
+jerkoff
+jizz eater
+jizz licker
+jizzfucker
+jizzsacks
+kid diddler
+kiddy touch
+kiss my ass
+kitty puncher
+knob eater
+knob gobbler
+knob jockey
+knob-face
+knob-gobbler
+knob-head
+knob3d
+knobeds
+knobender
+knobendy
+knobgobbler
+knobhead
+knobheads
+knobjockies
+knobjocky
+knobjokeys
+m0f0
+m0fo
+m0fos
+m0thafucked
+m0thafucker
+m0thafucking
+m0therfuckeds
+m0therfucker
+m0therfucking
+m0therfvcker
+m@derfaker
+m@derfuck
+m@derfuckers
+markasses
+meat curtains
+mf'er
+mf'ers
+mf'ing
+mfckers
+mfer
+mfers
+mfing
+mfk
+mfs
+mfukk
+mfukker
+milf
+mindfuck
+mof0es
+mofcker
+mofo
+mofo ass
+mofos
+mofoshit
+mofuccers
+mofucckers
+mofuck
+mofuckkas
+mofukkas
+molester
+motha fucka
+motha fucker
+motha fuckers
+mothaf@cked
+mothafcked
+mothafcking
+mothafucc
+mothafucced
+mothafuccer
+mothafuccing
+mothafuck
+mothafucka
+mothafuckas
+mothafuckasses
+mothafuckaz
+mothafuckazzes
+mothafucked
+mothafuckeds
+mothafucker
+mothafuckers
+mothafuckin
+mothafucking
+mothafuckings
+mothafuckins
+mothafucks
+mothafuckz
+mothafvcked
+mother effer
+mother fuck
+mother fuck you
+mother fucka
+mother fucker
+mother fuckers
+mother fucking
+mothercker
+motherf@kka
+motherfacking
+motherfcked
+motherfckin
+motherfcking
+motherfcks
+motherfckshit
+motherfecka
+motherfecker
+motherfk
+motherfucca
+motherfuccas
+motherfuccers
+motherfuck
+motherfucked
+motherfuckeds
+motherfucker
+motherfuckers
+motherfuckin
+motherfucking
+motherfuckings
+motherfuckingshit
+motherfuckins
+motherfuckka
+motherfuckkas
+motherfuckkers
+motherfucks
+motherfukka
+motherfukker
+motherfukkings
+motherfvck
+motherfvcked
+motherfvckeds
+motherfvcker
+motherfvckers
+motherfvcking
+motherfxcking
+mothfck
+mothter fuck
+mtherfuker
+mthrfcker
+muddafukkas
+mudderfuk
+mudderfukker
+mufdive
+mufdivin
+muffdiving
+muffdivings
+muffindivin
+muffindiving
+muhfucking
+mutha fucka
+mutha fucker
+muthafecker
+muthafeckers
+muthafucka
+muthafuckers
+muthafuckings
+muthafuckker
+muthafuckkers
+muthafukka
+mutherfucker
+mutherfuckers
+n0bhead
+n0bj0cky
+nigger lover
+nip
+nob jockey
+nob jokeys
+nobhead
+nobj0key
+nobjockies
+nobjocky
+nobjokey
+nutsack
+nutsacks
+p3n1shead
+p3nisfcker
+p3nisfcukers
+p3nisfvcker
+p3nisfvckers
+pack my fudge
+packerfudgehead
+packing fudge
+packing fudgehead
+packingfudge
+packingfudgefucker
+packingfudgefucking
+packsomefudgefucker
+peckerhead
+pedo
+pedophl
+pedoz
+penisfcker
+penisfuccer
+penisfucker
+penisfuckers
+penisfvcker
+penisfvckers
+peter puffer
+phuc
+phucc
+phuccer
+phucchead
+phuccing
+phuck
+phuck3r
+phucked
+phucker
+phuckin
+phucking
+phuckings
+phucks
+phucup
+phuk
+phuked
+phukeds
+phukhead
+phuking
+phukings
+phukk
+phukked
+phukkeds
+phukker
+phukking
+phuks
+phukshit
+phuku
+phukup
+phuq
+phuqs
+phvckings
+pig fucker
+pigfucker
+pigfuckers
+pigfucking
+pigfukker
+piggyfuck
+pillow biter
+piss off fuckhead
+pole licker
+pole smoker
+pole sucker
+polesmoker
+prick-gobbler
+prick-head
+pu$sy
+pu55y
+punani
+punk ass mofoes
+pussie
+pussless
+pusslicker
+pussy fucker
+pussy lick
+pussy licker
+pussy licking
+pussylickers
+pussys
+pussywhipped
+rim job
+salad tosser
+sausage jockey
+scamfuck
+scumfuck
+scumfucker
+scumfvck
+sh1tdick
+shiddick
+shiesterfuck
+shiesterfuckface
+shiesterfuckhead
+shiesterfucks
+shit fucker
+shit licker
+shit-arse
+shit-fucker
+shit-stuffers
+shitass
+shitasses
+shitassfucker
+shitassfuckface
+shitd1ck
+shitdick
+shitdicks
+shitedick
+shitefuck
+shitfacefuck
+shitfacefucker
+shitfck
+shitfk
+shitfuck
+shitfucker
+shitfuckmotherfucker
+shitfucks
+shitfvck
+shitheadfucker
+shitheadfuckface
+shithole
+shitsdick
+shitsfuck
+shitterfucker
+shitty mofoes
+shittydick
+shittydicks
+shittyfuck
+shittyfuckface
+shytfeisterfuck
+slut hole
+snatch licker
+soppy bollucks
+spicfuck
+stfu
+stupid fucker
+suck my cock
+suck my d
+suck my dick
+suck off
+swine fucker
+tard asses
+throater
+tongue fucker
+tongue fucking
+tossing salad
+tw@t
+twat
+twat waffle
+twatface
+twats
+twatt
+twattish
+twatzilla
+useless fucker
+w4nk3r
+wang wrangler
+wankbastard
+wankies
+willy-whacker
