@@ -3,7 +3,7 @@
 kind: Cluster
 name: talos-prod-cluster-v2
 kubernetes:
-  version: v1.37.3
+  version: v1.37.4
 talos:
   version: v1.14.7
 patches:
@@ -468,7 +468,7 @@ patches:
   inline:
     apiVersion: v1alpha1
     kind: KubeletConfig
-    image: ghcr.io/siderolabs/kubelet:v1.37.3
+    image: ghcr.io/siderolabs/kubelet:v1.37.4
     config:
       serializeImagePulls: false
       maxPods: 250

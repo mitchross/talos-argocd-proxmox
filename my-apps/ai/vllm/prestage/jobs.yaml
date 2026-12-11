@@ -20,7 +20,7 @@ spec:
         node.vanillax.dev/link: wired
       containers:
         - name: download
-          image: python:3.15-alpine@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd
+          image: python:3.15-alpine@sha256:bbd1ee7fbacaa4773bb3043ab007801c98685f4b0098083e75e85b5a155e49cb
           command:
             - python3
             - /opt/prestage/prestage_cache.py
@@ -79,7 +79,7 @@ spec:
           effect: NoSchedule
       containers:
         - name: sync
-          image: python:3.15-alpine@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd
+          image: python:3.15-alpine@sha256:bbd1ee7fbacaa4773bb3043ab007801c98685f4b0098083e75e85b5a155e49cb
           command:
             - python3
             - /opt/prestage/prestage_cache.py
@@ -151,7 +151,7 @@ spec:
           effect: NoSchedule
       initContainers:
         - name: wait-for-staged-copy
-          image: python:3.15-alpine@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd
+          image: python:3.15-alpine@sha256:bbd1ee7fbacaa4773bb3043ab007801c98685f4b0098083e75e85b5a155e49cb
           command:
             - python3
             - /opt/repo-scripts/model_cache.py

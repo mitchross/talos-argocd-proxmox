@@ -12,7 +12,7 @@ template:
   spec:
     initContainers:
       - name: init-dind-externals
-        image: ghcr.io/actions/actions-runner:2.338.2
+        image: ghcr.io/actions/actions-runner:2.339.0
         command: [cp, -r, /home/runner/externals/., /home/runner/tmpDir/]
         volumeMounts:
           - { name: dind-externals, mountPath: /home/runner/tmpDir }
@@ -44,7 +44,7 @@ template:
           - { name: docker-data, mountPath: /var/lib/docker }
     containers:
       - name: runner
-        image: ghcr.io/actions/actions-runner:2.338.2
+        image: ghcr.io/actions/actions-runner:2.339.0
         command: [/home/runner/run.sh]
         env:
           - name: DOCKER_HOST
