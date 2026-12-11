@@ -1,5 +1,6 @@
 """The artex namespace is cut out of the shared LAN policy and starts from deny-all, and nothing else moves."""
 from pathlib import Path
+import re
 import unittest
 
 import yaml
@@ -30,6 +31,16 @@ def matches(selector, labels):
         if op == "DoesNotExist" and present:
             return False
     return True
+
+
+def cilium_dns_regex(pattern):
+    """Cilium v1.20 matchpattern.Sanitize + ToAnchoredRegexp (pkg/fqdn/matchpattern)."""
+    label = "[-a-zA-Z0-9_]"
+    pattern = pattern.strip().lower()
+    pattern = (pattern if pattern.endswith(".") else pattern + ".").replace(".", "[.]")
+    pattern = re.sub(r"^[*]{2,}\[\.\]", lambda _: "(" + label + "+([.]" + label + "+){0,})[.]", pattern)
+    pattern = re.sub(r"[*]+", lambda _: label + "*", pattern)
+    return "^" + pattern + "$"
 
 
 ARTEX_POD = {NS_KEY: "artex", "k8s:app.kubernetes.io/name": "artex"}
@@ -98,11 +109,25 @@ class ArtexBaselineTest(unittest.TestCase):
         for field in ("ingressDeny", "egressDeny", "nodeSelector"):
             self.assertNotIn(field, self.spec)
 
-    def test_egress_is_dns_to_kube_dns_only(self):
+    def test_egress_is_cluster_dns_to_kube_dns_only(self):
         self.assertEqual(self.spec["egress"], [{
             "toEndpoints": [{"matchLabels": {NS_KEY: "kube-system", "k8s:k8s-app": "kube-dns"}}],
-            "toPorts": [{"ports": [{"port": "53", "protocol": "UDP"}, {"port": "53", "protocol": "TCP"}]}],
+            "toPorts": [{
+                "ports": [{"port": "53", "protocol": "UDP"}, {"port": "53", "protocol": "TCP"}],
+                "rules": {"dns": [{"matchPattern": "**.cluster.local"}]},
+            }],
         }])
+
+    def test_dns_pattern_allows_only_cluster_names(self):
+        regex = cilium_dns_regex(self.spec["egress"][0]["toPorts"][0]["rules"]["dns"][0]["matchPattern"])
+        allowed = ["vllm-service.vllm.svc.cluster.local.", "artex-postgres-16-rw.artex.svc.cluster.local.",
+                   "api.openai.com.artex.svc.cluster.local."]  # search-list expansion gets NXDOMAIN from CoreDNS
+        for name in allowed:
+            with self.subTest(name=name):
+                self.assertRegex(name, regex)
+        for name in ["api.openai.com.", "cluster.local.", "nas.lan.", "evilcluster.local.", "cluster.local.evil.com."]:
+            with self.subTest(name=name):
+                self.assertNotRegex(name, regex)
 
 
 if __name__ == "__main__":

@@ -84,7 +84,10 @@ steer, so the shared policy's broad allows must not apply to it.
 - `artex-namespace-baseline`
   ([`artex-namespace-baseline.yaml`](https://github.com/mitchross/talos-argocd-proxmox/blob/main/infrastructure/networking/cilium/policies/artex-namespace-baseline.yaml))
   selects only that namespace. It sets default deny for ingress and egress and allows
-  only DNS to kube-dns.
+  only DNS to kube-dns, for names under `cluster.local`. Cilium's DNS proxy answers
+  `REFUSED` for any other name, so artex pods cannot resolve LAN or internet hosts
+  through kube-dns. The pattern is `**.cluster.local`: in Cilium a
+  single `*` matches one label only, so `*.cluster.local` would refuse service names.
 - The app adds its own CiliumNetworkPolicies for each flow. Kubelet probes are
   allowed without a rule, because Cilium's `allow-localhost` default is `always` on
   Kubernetes.

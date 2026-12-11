@@ -1,11 +1,11 @@
-# ARTEX runs agent commands a prompt can steer: default deny both ways, DNS only; the app adds each flow.
+# ARTEX runs agent commands a prompt can steer: default deny both ways, cluster.local DNS only; the app adds each flow.
 # Must be live before any artex pod exists: docs/domains/networking/policy.md#the-artex-namespace.
 apiVersion: cilium.io/v2
 kind: CiliumClusterwideNetworkPolicy
 metadata:
   name: artex-namespace-baseline
 spec:
-  description: "artex namespace: default deny ingress and egress, DNS to kube-dns only"
+  description: "artex namespace: default deny ingress and egress, cluster.local lookups via kube-dns only"
   endpointSelector:
     matchLabels:
       k8s:io.kubernetes.pod.namespace: artex
@@ -26,3 +26,7 @@ spec:
               protocol: UDP
             - port: "53"
               protocol: TCP
+          # Cilium's DNS proxy refuses every other name; "**." spans any depth, a single "*" one label.
+          rules:
+            dns:
+              - matchPattern: "**.cluster.local"
