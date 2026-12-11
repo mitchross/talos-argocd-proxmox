@@ -26,10 +26,6 @@ def component_args(folder):
     return next(op['value'] for op in ops if op['path'].endswith('/containers/0/args'))
 
 
-def inkling_args():
-    return component_args('thinkingmachines-inkling-2-mini')
-
-
 def qwen4_args():
     return component_args('tech2wild-qwen4-35b-a3b-w4a16')
 
@@ -141,18 +137,8 @@ class DeclaredPolicyTests(unittest.TestCase):
         self.assertEqual(effort_map, {'minimal': 'none', 'medium': 'high', 'max': 'xhigh'})
         self.assertIn('inkling-2-mini', args)  # Pi calls vLLM directly by this name
 
-    def test_inkling_rollback_defaults_high_effort_on_eight_slots(self):
-        args = inkling_args()
-        self.assertEqual(args[args.index('--served-model-name') + 1], 'inkling-2-mini')
-        self.assertEqual(json.loads(args[args.index('--default-chat-template-kwargs') + 1]),
-                         {'reasoning_effort': 'high'})
-        self.assertEqual(args[args.index('--max-num-seqs') + 1], '8')
-        self.assertEqual(args[args.index('--max-model-len') + 1], '262144')
-        self.assertEqual(args[args.index('--reasoning-parser') + 1], 'inkling')
-        self.assertNotIn('--override-generation-config', args)
-
     def test_qwen_rollback_base_keeps_its_own_sampler(self):
-        # The base Deployment is the Qwen rollback; the Inkling component replaces every arg.
+        # The base Deployment holds the Qwen3.8 settings; the Qwen4 component replaces every arg.
         deployment = yaml.safe_load((ROOT / 'my-apps/ai/vllm/server/deployment.yaml').read_text())
         args = deployment['spec']['template']['spec']['containers'][0]['args']
         defaults = json.loads(args[args.index('--default-chat-template-kwargs') + 1])

@@ -121,6 +121,9 @@ Proxmox hosts reach the NAS at 2.5 GbE. The bare-metal mini PCs and the shed rea
 | **vm-ssd** | Samsung 850 EVO 500 GB + P3-512 SATA SSDs (consumer, no PLP) as a mirror | survives one disk. Sync writes run at the P3's speed, about 2.6 ms | the disks of the worker VM `truenas-worker-01` | anything else |
 
 The NAS also has a mirrored boot pool (T-FORCE 512 GB and HPE 480 GB).
+On 2026-12-11 ai-pool kept only Qwen4, its MTP weights and Huihui abliterated, all in `ai-pool/vllm`.
+ComfyUI's files moved to `BigTank/General/AI Models/comfyui-archive-2026-12-11`. Copy them back before you start ComfyUI.
+
 [NAS flash pool](nas-flash-pool.md) plans the free bays, a `vm-ssd` mirror and a 960 GB `flash` mirror.
 
 ARC, the ZFS RAM cache, caches reads across all pools. The October 15 sample held

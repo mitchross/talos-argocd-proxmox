@@ -13,7 +13,6 @@ from unittest.mock import patch
 import yaml
 
 APP = Path(__file__).resolve().parents[2] / 'my-apps/ai/vllm'
-INKLING = APP / 'models/thinkingmachines-inkling-2-mini'
 QWEN4 = APP / 'models/tech2wild-qwen4-35b-a3b-w4a16'
 LOOPED = APP / 'models/tech2wild-qwen4-35b-a3b-w4a16-looped'
 PRESTAGE_JSON = '/opt/prestage/qwen4-35b-a3b.json'
@@ -119,7 +118,7 @@ class Qwen4PrestageTests(unittest.TestCase):
     def test_prestage_ships_the_component_manifest_byte_for_byte(self):
         self.assertIn('qwen4-35b-a3b.json=models/tech2wild-qwen4-35b-a3b-w4a16/model-manifest.json',
                       self.prestage['files'])
-        for component_dir in (INKLING, QWEN4):
+        for component_dir in (QWEN4,):
             with self.subTest(component_dir.name):
                 patch = yaml.safe_load((component_dir / 'manifest-patch.yaml').read_text())
                 self.assertEqual(patch['data']['model-manifest.json'],
@@ -183,7 +182,7 @@ class Qwen4PrestageTests(unittest.TestCase):
         self.assertEqual(args[args.index('--max-model-len') + 1], '262144')
 
     def test_other_models_compile_caches_are_left_alone(self):
-        for component_dir, prefix in ((INKLING, 'inkling'), (QWEN4, 'qwen4')):
+        for component_dir, prefix in ((QWEN4, 'qwen4'),):
             with self.subTest(component_dir.name):
                 self.assertEqual(replaced(component_dir, '/spec/template/spec/containers/0/volumeMounts/2/subPath'),
                                  f'{prefix}/torch_compile')

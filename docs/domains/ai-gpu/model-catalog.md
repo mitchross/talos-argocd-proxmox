@@ -46,7 +46,7 @@ callers and goes away when LiteLLM is retired.
 | Backend | Replicas | Cards | Model | Status |
 |---|---:|---:|---|---|
 | vLLM (Qwen4 component) | `1` | 2 | `qwen4-35b-a3b` | active |
-| vLLM (Inkling and Qwen3.8 components) | n/a | 2 | `inkling-2-mini`, `qwen3.8-27b` | rollback; components stay in Git |
+| vLLM (Huihui Qwen3.8 abliterated component) | n/a | 2 | `qwen4-35b-a3b` and the old aliases | off; component stays in Git |
 | Strata | `0` | 2 | `qwen3.8-flash-next` | parked |
 | ComfyUI | `0` | 1 | image generation | parked |
 
@@ -83,8 +83,8 @@ not mapped. Send only `low`, `high`, `xhigh` or `off` there; `minimal` or
 `medium` returns an error. A request with no `max_tokens` gets 16,384 tokens.
 A request that asks for more still gets 16,384.
 
-Inkling 2 Mini and Qwen3.8-27B INT4 stay in Git as rollback components
-(`models/` components, commented out in the vLLM kustomization).
+Huihui Qwen3.8-27B abliterated stays in Git as an off component
+(commented out in the vLLM kustomization). The Inkling and Qwen3.8 rollbacks were removed on 2026-12-11.
 The `-mtp1207` component is an opt-in test component with Qwen's December 7
 MTP weights. It ran 114 tok/s single stream under live load, slower than production ([#4329](https://github.com/mitchross/talos-argocd-proxmox/pull/4329), [#4333](https://github.com/mitchross/talos-argocd-proxmox/pull/4333)).
 
