@@ -137,7 +137,7 @@ GRANT SELECT (website_id, session_id, created_at, url_path, url_query, event_typ
 SQL
 ```
 
-Without the 1Password field or the role, rustpit still runs; only an audit run fails. The `rustpit-audit` ExternalSecret then shows a sync error.
+Without the 1Password field or the role, rustpit still runs; only an audit run fails. The `rustpit-audit` ExternalSecret then shows a sync error. The secret syncs in wave 1, after the pods start, so the pods read it only on their next start. After the first sync, run `kubectl -n rustpit rollout restart deploy/rustpit` once.
 
 ## Authentication and network boundary
 
