@@ -130,6 +130,14 @@
       automerge: false,
     },
     {
+      description: 'ARTEX never automerges: each release can change sandbox, isolation or env defaults (v0.7.1 made ARTEX_SANDBOX=required the default). Check my-apps/development/artex/artex.env against the release notes.',
+      matchPackageNames: [
+        'ghcr.io/baarai/artex',
+      ],
+      groupName: 'artex',
+      automerge: false,
+    },
+    {
       description: 'Longhorn upgrades require review of storage recovery and chart changes.',
       matchPackageNames: [
         'longhorn',
@@ -214,6 +222,12 @@
       matchPackageNames: ['postgres', 'docker.io/library/postgres', 'postgis/postgis', 'docker.io/postgis/postgis', 'ghcr.io/immich-app/postgres'],
       matchFileNames: ['**/postgres-19/**', 'my-apps/media/immich/server/deployment.yaml'],
       allowedVersions: '<20',
+    },
+    {
+      description: 'ARTEX Postgres stays on 16, the major ARTEX tests on. Same rule as above: a major needs a planned dump and restore.',
+      matchPackageNames: ['postgres', 'docker.io/library/postgres'],
+      matchFileNames: ['**/artex/postgres-16/**'],
+      allowedVersions: '<17',
     },
     {
       description: 'Immich Postgres tags carry the VectorChord and pgvector versions in the suffix, so Renovate only refreshes the digest. Bump those by hand from the ghcr.io/immich-app/postgres tag list.',
