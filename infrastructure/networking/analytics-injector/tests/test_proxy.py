@@ -74,7 +74,8 @@ class Handler(BaseHTTPRequestHandler):
         if compressed:
             self.send_header("Content-Encoding", "gzip")
         self.send_header("ETag", '"origin"')
-        self.send_header("Content-Security-Policy", "default-src 'self'")
+        if self.path != "/no-csp":
+            self.send_header("Content-Security-Policy", "default-src 'self'")
         self.send_header("Last-Modified", "Tue, 29 Sep 2026 12:00:00 GMT")
         self.send_header("X-Origin-Host", self.headers.get("Host", ""))
         self.send_header("X-Origin-SNI", getattr(self.connection, "sni", ""))
@@ -267,6 +268,16 @@ class ProxyTest(unittest.TestCase):
                     self.assertIn("connect-src 'self' https://ingest-umami.vanillax.me", csp)
                 else:
                     self.assertEqual(csp, "default-src 'self'")
+
+    def test_kiwix_csp_keeps_sandbox_and_only_replaces_an_origin_csp(self):
+        r = self.request(host="kiwix.vanillax.me")
+        self.assertIn(b'data-website-id="auto"', r.read())
+        csp = r.getheader("Content-Security-Policy")
+        self.assertIn("default-src 'self' data: blob: about: 'unsafe-inline' 'unsafe-eval' https://ingest-umami.vanillax.me;", csp)
+        self.assertIn("sandbox allow-scripts allow-same-origin", csp)
+        r = self.request("/no-csp", host="kiwix.vanillax.me")
+        self.assertIn(b'data-website-id="auto"', r.read())
+        self.assertIsNone(r.getheader("Content-Security-Policy"))
 
     def test_pages_are_fetched_gzipped_for_any_client(self):
         # Anubis challenges requests without gzip; the proxy unzips before tagging.
