@@ -7,17 +7,14 @@ install({ on: (event, callback) => {
   assert.equal(event, "before_provider_request");
   handler = callback;
 } });
-const context = { sessionManager: { getSessionId: () => "session-test" }, model: { provider: "vanillax-vllm", id: "qwen3.8-27b" } };
+const context = { sessionManager: { getSessionId: () => "session-test" }, model: { provider: "vanillax-vllm", id: "inkling-2-mini" } };
+const SAMPLER = [1, 0.95, 20, 0, 0, 1];
+const sampler = (r) => [r.temperature, r.top_p, r.top_k, r.min_p, r.presence_penalty, r.repetition_penalty];
 
-for (const level of ["low", "medium", "xhigh", "off"]) {
-  test(`${level} selects the sampler and preserves agent history`, () => {
-    const off = level === "off";
+for (const [level, effort] of [["minimal", "off"], ["low", "low"], ["medium", "high"], ["high", "high"], ["xhigh", "xhigh"], ["max", "xhigh"]]) {
+  test(`${level} sends Qwen4 effort ${effort} and preserves agent history`, () => {
     const payload = {
-      chat_template_kwargs: {
-        enable_thinking: !off,
-        preserve_thinking: !off,
-        ...(!off && { reasoning_effort: level }),
-      },
+      chat_template_kwargs: { reasoning_effort: level, enable_thinking: true, preserve_thinking: true },
       messages: [{ role: "assistant", reasoning: "retained", tool_calls: [] }],
       tools: [{ type: "function", function: { name: "lookup" } }],
       max_tokens: 32768,
@@ -25,38 +22,45 @@ for (const level of ["low", "medium", "xhigh", "off"]) {
       repetition_penalty: 1.2,
     };
     const result = handler({ payload }, context);
-    assert.deepEqual(
-      [result.temperature, result.top_p, result.top_k, result.min_p,
-        result.presence_penalty, result.repetition_penalty],
-      off ? [0.7, 0.8, 20, 0, 1.5, 1] : [1, 0.95, 20, 0, 0, 1.05],
-    );
-    for (const key of ["messages", "tools", "chat_template_kwargs", "max_tokens"]) {
+    assert.deepEqual(sampler(result), SAMPLER);
+    assert.deepEqual(result.chat_template_kwargs, { reasoning_effort: effort });
+    for (const key of ["messages", "tools", "max_tokens"]) {
       assert.equal(result[key], payload[key]);
     }
     assert.equal(payload.temperature, 9);
-    assert.equal(payload.repetition_penalty, 1.2);
+    assert.equal(payload.chat_template_kwargs.enable_thinking, true);
   });
 }
 
-test("omitted kwargs use the thinking policy without changing template defaults", () => {
-  const payload = { repetition_penalty: 1.0 };
-  const result = handler({ payload }, context);
-  assert.equal(result.repetition_penalty, 1.05);
-  assert.equal(result.temperature, 1.0);
-  assert.equal("chat_template_kwargs" in result, false);
-  assert.deepEqual(payload, { repetition_penalty: 1.0 });
+test("off and a top-level effort map onto chat-template kwargs", () => {
+  const off = handler({ payload: { chat_template_kwargs: { enable_thinking: false } } }, context);
+  assert.deepEqual(off.chat_template_kwargs, { reasoning_effort: "off" });
+  const top = handler({ payload: { reasoning_effort: "medium" } }, context);
+  assert.deepEqual(top.chat_template_kwargs, { reasoning_effort: "high" });
+  assert.equal("reasoning_effort" in top, false);
 });
 
-test("switching off and back on does not retain the previous mode's penalty", () => {
-  let payload = { chat_template_kwargs: { enable_thinking: true, reasoning_effort: "medium" } };
-  for (const enabled of [true, false, true]) {
-    payload = { ...payload, chat_template_kwargs: { enable_thinking: enabled } };
-    payload = handler({ payload }, context);
-    assert.equal(payload.repetition_penalty, enabled ? 1.05 : 1.0);
+test("omitted or unknown effort leaves the server default", () => {
+  const payload = { repetition_penalty: 1.05 };
+  const result = handler({ payload }, context);
+  assert.deepEqual(sampler(result), SAMPLER);
+  assert.equal("chat_template_kwargs" in result, false);
+  assert.deepEqual(payload, { repetition_penalty: 1.05 });
+  const odd = handler({ payload: { chat_template_kwargs: { reasoning_effort: "invented", keep: 1 } } }, context);
+  assert.deepEqual(odd.chat_template_kwargs, { keep: 1 });
+});
+
+test("every local alias gets the Qwen4 profile", () => {
+  for (const id of ["qwen4-35b-a3b", "inkling-2-mini", "inkling-2-mini-local", "qwen3.8-27b", "qwen3.8-27b-local"]) {
+    const result = handler({ payload: { chat_template_kwargs: { reasoning_effort: "low" } } },
+      { ...context, model: { provider: "vanillax-vllm", id } });
+    assert.deepEqual(sampler(result), SAMPLER);
+    assert.deepEqual(result.chat_template_kwargs, { reasoning_effort: "low" });
+    assert.equal("metadata" in result, false);
   }
 });
 
-test("other providers and models keep their sampler but still get traced", () => {
+test("other providers and models keep their sampler and payload", () => {
   for (const model of [undefined, { ...context.model, provider: "vanillax-openrouter", id: "deepseek-flash" },
     { ...context.model, provider: "vanillax-auto", id: "pi-auto" },
     { ...context.model, id: "other-model" }]) {
@@ -66,12 +70,12 @@ test("other providers and models keep their sampler but still get traced", () =>
     for (const key of ["top_p", "top_k", "min_p", "presence_penalty", "repetition_penalty"]) {
       assert.equal(key in result, false);
     }
-    assert.deepEqual(result.metadata, { session_id: "session-test", trace_name: "pi-agent", tags: ["pi"] });
+    assert.equal("metadata" in result, false);
   }
 });
 
 
-test("direct OpenRouter bypasses gateway telemetry and sampling", () => {
+test("direct OpenRouter bypasses sampling", () => {
   const payload = { messages: [], reasoning: { effort: "high" }, max_tokens: 32768 };
   const result = handler({ payload }, { ...context, model: {
     provider: "vanillax-direct-openrouter", id: "~deepseek/deepseek-flash-latest",
@@ -80,13 +84,10 @@ test("direct OpenRouter bypasses gateway telemetry and sampling", () => {
   assert.equal("metadata" in result, false);
 });
 
-test("requests in a Pi session share telemetry metadata without losing caller fields", () => {
-  const result = handler({ payload: {} }, context);
-  assert.deepEqual(result.metadata, { session_id: "session-test", trace_name: "pi-agent", tags: ["pi"] });
-  const metadata = { session_id: "caller-session", tags: ["custom"], trace_user_id: "operator" };
-  const overridden = handler({ payload: { metadata } }, context);
-  assert.deepEqual(overridden.metadata, { trace_name: "pi-agent", ...metadata });
-  assert.deepEqual(metadata.tags, ["custom"]);
+test("no trace metadata is added and caller metadata passes through", () => {
+  assert.equal("metadata" in handler({ payload: {} }, context), false);
+  const metadata = { session_id: "caller-session", tags: ["custom"] };
+  assert.equal(handler({ payload: { metadata } }, context).metadata, metadata);
 });
 
 const image = (id) => ({ type: "image_url", image_url: { url: `data:image/png;base64,${id}` } });

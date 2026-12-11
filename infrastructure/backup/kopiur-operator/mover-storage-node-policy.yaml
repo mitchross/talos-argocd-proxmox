@@ -1,5 +1,5 @@
-# kopiur offers no mover scheduling affinity: pin movers consuming `*-src` Longhorn PVCs to Longhorn-disk workers
-# so mover, clone engine, and clone replica land on one storage node (best effort, with the WFFC staging class).
+# Pin kopiur movers consuming `*-src` Longhorn PVCs to `clone-ok` nodes (`hp-sff`, `gpu`)
+# so mover, clone engine, and clone replica land on one node (matching longhorn-kopiur-staging-local).
 apiVersion: admissionregistration.k8s.io/v1
 kind: MutatingAdmissionPolicy
 metadata:
@@ -25,7 +25,7 @@ spec:
     - name: storage-node-selector-not-already-set
       expression: >-
         !has(object.spec.nodeSelector) ||
-        !("node.longhorn.io/create-default-disk" in object.spec.nodeSelector)
+        !("storage.vanillax.dev/kopiur-clone-ok" in object.spec.nodeSelector)
   mutations:
     - patchType: JSONPatch
       jsonPatch:
@@ -34,13 +34,13 @@ spec:
           ? [JSONPatch{
               op: "add",
               path: "/spec/nodeSelector/" +
-                jsonpatch.escapeKey("node.longhorn.io/create-default-disk"),
-              value: "config"
+                jsonpatch.escapeKey("storage.vanillax.dev/kopiur-clone-ok"),
+              value: "true"
             }]
           : [JSONPatch{
               op: "add",
               path: "/spec/nodeSelector",
-              value: {"node.longhorn.io/create-default-disk": "config"}
+              value: {"storage.vanillax.dev/kopiur-clone-ok": "true"}
             }]
 ---
 apiVersion: admissionregistration.k8s.io/v1

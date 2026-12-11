@@ -4,20 +4,20 @@ namespace: langfuse
 helmCharts:
 - name: langfuse
   repo: https://langfuse.github.io/langfuse-k8s
-  version: 2.3.0
+  version: 2.3.3
   releaseName: langfuse
   namespace: langfuse
   valuesFile: values.yaml
 resources:
 - namespace.yaml
 - externalsecret.yaml
-- postgres-19.yaml
-- clickhouse.yaml
-- redis.yaml
-- httproute.yaml
-- s3-route.yaml
+- postgres-19/deployment.yaml
+- postgres-19/pvc.yaml
+- postgres-19/service.yaml
+- clickhouse/clickhouse.yaml
+- redis/redis.yaml
+# Parked: routes and the bucket hook are off until Langfuse is unparked (add them back with replicas: 1).
 - servicemonitor.yaml
-- bucket-init-job.yaml
 - vpa.yaml
 - kopiur/langfuse-postgres-19-data.yaml
 - kopiur/langfuse-clickhouse-data.yaml
@@ -30,9 +30,9 @@ configMapGenerator:
   - scripts/bucket-cors.json
 - name: langfuse-clickhouse-settings
   files:
-  - clickhouse-settings.xml
-  - clickhouse-prometheus.xml
-  - clickhouse-system-logs.xml
+  - clickhouse/clickhouse-settings.xml
+  - clickhouse/clickhouse-prometheus.xml
+  - clickhouse/clickhouse-system-logs.xml
 patches:
 - target:
     kind: Deployment

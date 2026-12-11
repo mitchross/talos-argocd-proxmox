@@ -5,7 +5,7 @@ resources:
   - vpa.yaml
 
   - namespace.yaml
-  - external-secret.yaml
+  - externalsecret.yaml
   - deployment.yaml
   - service.yaml
   - httproute.yaml

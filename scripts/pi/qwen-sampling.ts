@@ -19,7 +19,7 @@ function newestImageOnly(payload: Record<string, unknown>): Record<string, unkno
       }
       content[j] = {
         type: "text",
-        text: "[Earlier image omitted from this request: local Qwen/pi-auto permits one image. Only the newest image is visible; use prior text observations or re-read the needed image.]",
+        text: "[Earlier image omitted from this request: the local/pi-auto route sends one image. Only the newest image is visible; use prior text observations or re-read the needed image.]",
       };
       changed = true;
     }
@@ -29,35 +29,44 @@ function newestImageOnly(payload: Record<string, unknown>): Record<string, unkno
     ? { ...payload, messages } : payload;
 }
 
-// Pi's thinking toggle changes template kwargs, but does not switch Qwen's sampler.
+// The inkling and qwen3.8 ids are old names that vLLM still serves for Qwen4-35B-A3B.
+const LOCAL_MODELS = new Set(["qwen4-35b-a3b", "inkling-2-mini", "inkling-2-mini-local", "qwen3.8-27b", "qwen3.8-27b-local"]);
+// Qwen4 reads only xhigh/high/low/off and rejects anything else in chat_template_kwargs.
+const EFFORTS: Record<string, string> = {
+  off: "off", none: "off", minimal: "off", low: "low",
+  medium: "high", high: "high", xhigh: "xhigh", max: "xhigh",
+};
+
+function inklingKwargs(payload: Record<string, unknown>): Record<string, unknown> | undefined {
+  const kwargs = payload.chat_template_kwargs as Record<string, unknown> | undefined;
+  const { enable_thinking, preserve_thinking: _, ...rest } = kwargs ?? {};
+  const level = enable_thinking === false ? "off" : (rest.reasoning_effort ?? payload.reasoning_effort);
+  const effort = typeof level === "string" ? EFFORTS[level] : undefined;
+  // No usable level leaves the server default (high); Qwen-only switches are dropped either way.
+  delete rest.reasoning_effort;
+  if (effort !== undefined) return { ...rest, reasoning_effort: effort };
+  return kwargs === undefined ? undefined : rest;
+}
+
 export default function (pi: ExtensionAPI) {
   pi.on("before_provider_request", (event, ctx) => {
-    const local = ctx.model?.provider === "vanillax-vllm" && ctx.model.id === "qwen3.8-27b";
+    const local = ctx.model?.provider === "vanillax-vllm" && LOCAL_MODELS.has(ctx.model.id);
     const auto = ctx.model?.provider === "vanillax-auto" && ctx.model.id === "pi-auto";
     const original = event.payload as Record<string, unknown>;
     const payload = local || auto ? newestImageOnly(original) : original;
-    if (ctx.model?.provider === "vanillax-direct-openrouter") return payload;
-    // Keep direct and auto-routed requests in the same Langfuse session.
-    const traced = {
-      ...payload,
-      metadata: {
-        session_id: ctx.sessionManager.getSessionId(),
-        trace_name: "pi-agent",
-        tags: ["pi"],
-        ...(payload.metadata as Record<string, unknown> | undefined),
-      },
-    };
-    if (!local) return traced;
-    const kwargs = payload.chat_template_kwargs as Record<string, unknown> | undefined;
-    const off = kwargs?.enable_thinking === false;
+    if (!local) return payload;
+    const { chat_template_kwargs: _kwargs, reasoning_effort: _effort, ...rest } = payload;
+    const kwargs = inklingKwargs(payload);
+    // Qwen4's generation_config.json sampler; zero penalties reset any stale client value.
     return {
-      ...traced,
-      temperature: off ? 0.7 : 1.0,
-      top_p: off ? 0.8 : 0.95,
+      ...rest,
+      ...(kwargs !== undefined && { chat_template_kwargs: kwargs }),
+      temperature: 1.0,
+      top_p: 0.95,
       top_k: 20,
       min_p: 0.0,
-      presence_penalty: off ? 1.5 : 0.0,
-      repetition_penalty: off ? 1.0 : 1.05,
+      presence_penalty: 0.0,
+      repetition_penalty: 1.0,
     };
   });
 }

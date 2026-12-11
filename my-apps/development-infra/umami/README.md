@@ -15,17 +15,20 @@ The Gateway answers every path on the public host with 404, except `/script.js`,
 ## How a site gets tracked
 
 The analytics injector adds the same tag to every public page: `data-website-id="auto"`. Umami finds the
-website whose domain matches the page hostname. If none exists and the host is under
-`auto.domains` in `websites.yaml`, Umami creates it with the `defaults` on the first visit.
+website whose domain matches the page hostname. If none exists, Umami answers `400 Website not
+found.` and stores nothing. Websites are never created from visits: with `auto.domains`, anyone
+could invent `*.vanillax.me` names until the cap blocked real sites.
 
-- **New site:** nothing to do. Add a `websites.yaml` entry only for a nicer name or other settings.
+- **New public site:** add one line to `app/websites.yaml`, e.g. `- {domain: foo.vanillax.me, name: Foo}`.
+  Until that merges, the site's visits are dropped.
 - **Fresh install:** the same file rebuilds every website; IDs come from the domain (UUIDv5).
 - **Never tracked:** hosts with `0` in the `$umami_host` map in `infrastructure/networking/analytics-injector/default.conf`.
-- **Radar** loads Umami from its own code with a fixed ID, listed in `websites.yaml`.
+- **Radar** loads Umami from its own code with a fixed ID, listed in `app/websites.yaml`.
 
-Umami reads `websites.yaml` (`WEBSITES_CONFIG`) at startup. `mode: create` creates missing
-websites and leaves existing ones as the UI set them; nothing is ever deleted. A change to the
-file rolls the pod, because the ConfigMap name carries a content hash.
+Umami reads `websites.yaml` (`WEBSITES_CONFIG`) at startup. `mode: manage` creates missing
+websites and resets the name, domain and replay settings of listed ones; unlisted websites are
+left alone and nothing is ever deleted. A change to the file rolls the pod, because the ConfigMap
+name carries a content hash.
 
 ## Exclude your own visits
 
@@ -56,15 +59,16 @@ immediately after `kubectl -n external-secrets rollout restart deploy/external-s
    (the app pod runs `prisma migrate deploy` on start).
 2. Open `https://umami.vanillax.me`, log in as `admin` / `umami`.
 3. Set a real password immediately, then enable 2FA in Settings → Security.
-4. Leave heatmaps **off**. Replay settings come from `websites.yaml`.
+4. Leave heatmaps **off**. Replay settings come from `app/websites.yaml`.
 
 Visitor IPs: Umami reads `cf-connecting-ip` before `x-real-ip` and `x-forwarded-for`,
 so `CLIENT_IP_HEADER` stays unset.
 
 ## Known limits (source-verified against the 3.5.0 tag)
 
-- No automatic replay purge on self-hosted Postgres. The CronJob
-  `umami-replay-retention` deletes replays older than 30 days, except replays saved in the UI.
+- Upstream never purges replays on self-hosted Postgres. The fork deletes replays
+  older than 30 days each hour (`REPLAY_RETENTION_DAYS`), except replays saved in
+  the UI, and caps each visit at 1000 chunks / 50 MB.
 - The recorder does not honour `localStorage['umami.disabled']` mid-session, so
   opt-out during a session needs a reload that does not load the scripts.
 - `/api/send` accepts payload IP/UA overrides, so public collection data is not
@@ -73,6 +77,6 @@ so `CLIENT_IP_HEADER` stays unset.
 
 ## Storage and backup
 
-Postgres data is 4Gi on `longhorn` (two copies), backed up daily by kopiur with
+Postgres data is 50Gi on `longhorn` (two copies), backed up daily by kopiur with
 restore-before-bind. Replays are the largest table (`session_replay`). Check the volume
 with `kubectl -n umami exec deploy/umami-postgres-19 -- df -h /var/lib/postgresql`.

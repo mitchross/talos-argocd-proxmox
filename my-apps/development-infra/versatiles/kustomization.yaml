@@ -6,11 +6,11 @@ resources:
   - vpa.yaml
   - namespace.yaml
   - pvc.yaml
-  - job-bootstrap.yaml
-  - deployment.yaml
-  - service.yaml
-  - style-server.yaml
-  - style-server-service.yaml
+  - bootstrap/job.yaml
+  - tiles/deployment.yaml
+  - tiles/service.yaml
+  - styles-server/deployment.yaml
+  - styles-server/service.yaml
   - httproute.yaml
   - httproute-styles.yaml
   - httproute-viewer.yaml
@@ -20,27 +20,27 @@ configMapGenerator:
     files:
       - scripts/bootstrap-map.sh
       - scripts/wait-for-map.sh
-  # Hash suffix is the update mechanism: changing DATASET_URL (+ sha256) or config.yaml re-runs the bootstrap hook.
+  # Hash suffix is the update mechanism: changing DATASET_URL (+ sha256) or tiles/config.yaml re-runs the bootstrap hook.
   # Newer planet snapshots: https://download.versatiles.org/ (see README).
   - name: versatiles-config
     files:
-      - config.yaml
+      - tiles/config.yaml
   - name: bootstrap-env
     literals:
       - DATASET_URL=https://download.versatiles.org/osm.20260608.versatiles
       - DATASET_SHA256_URL=https://download.versatiles.org/osm.20260608.versatiles.sha256
       - TARGET_FILE=osm.versatiles
-  # Editing a style (re-run styles/generate.mjs) or sws.toml rolls the map-styles Deployment via the hash suffix.
+  # Editing a style (re-run styles/generate.mjs) or styles-server/sws.toml rolls the map-styles Deployment via the hash suffix.
   - name: map-styles-sws
     files:
-      - sws.toml
+      - styles-server/sws.toml
   - name: map-styles-files
     files:
       - styles/light.json
       - styles/dark.json
       - styles/satellite.json
   # Fullscreen MapLibre viewer served at `/` (see httproute-viewer.yaml). Hash
-  # suffix rolls the map-styles Deployment when index.html changes.
+  # suffix rolls the map-styles Deployment when styles-server/index.html changes.
   - name: map-styles-index
     files:
-      - index.html
+      - styles-server/index.html

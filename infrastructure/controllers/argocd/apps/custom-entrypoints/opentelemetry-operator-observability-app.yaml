@@ -6,7 +6,6 @@ metadata:
   namespace: argocd
   annotations:
     argocd.argoproj.io/sync-wave: "6"
-    argocd.argoproj.io/manifest-generate-paths: infrastructure/controllers/opentelemetry-operator-observability
   labels:
     app.kubernetes.io/part-of: infrastructure
 spec:
@@ -26,7 +25,6 @@ spec:
     syncOptions:
     - CreateNamespace=false
     - ServerSideApply=true
-    - RespectIgnoreDifferences=true
     # Observability-only escape hatch: if monitoring CRDs are momentarily absent
     # this app still syncs without wedging. Core apps must NEVER rely on this.
     - SkipDryRunOnMissingResource=true

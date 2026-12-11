@@ -126,7 +126,6 @@ Examples to copy:
 
 - Component: [`my-apps/common/kopiur-backup/kustomization.yaml`](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/common/kopiur-backup/kustomization.yaml)
 - One owner: [`my-apps/ai/open-webui/kopiur/storage.yaml`](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/ai/open-webui/kopiur/storage.yaml) (uid `568`)
-- Pod starts as root, data owned by another user (mysql): [`my-apps/knowledge/_archive/project-nomad/mysql/kopiur-backup.yaml`](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/knowledge/_archive/project-nomad/mysql/kopiur-backup.yaml) (uid `999:568`)
 - Root-owned data: [`my-apps/home-automation/home-assistant/kopiur/config.yaml`](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/home-automation/home-assistant/kopiur/config.yaml) (uid `0`, plus the namespace `privileged-movers` annotation)
 
 For the full procedure, see

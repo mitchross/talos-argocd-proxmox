@@ -7,13 +7,14 @@ namespace: vllm
 resources:
   - vpa.yaml
   - namespace.yaml
-  - pvc.yaml
-  - pvc-model-cache.yaml
-  - download-pvc.yaml
-  - download-model-job.yaml
-  - cache-sync-job.yaml
-  - deployment.yaml
-  - service.yaml
+  - storage/pvc.yaml
+  - storage/pvc-model-cache.yaml
+  - storage/download-pvc.yaml
+  - download/job.yaml
+  - cache-sync/job.yaml
+  - prestage/jobs.yaml
+  - server/deployment.yaml
+  - server/service.yaml
   - httproute.yaml
   - servicemonitor.yaml
 
@@ -21,16 +22,32 @@ replicas:
   - name: vllm-server
     count: 1
 
-# Model picker: exactly ONE line active. Clients always see the served name qwen3.8-27b.
+# Select exactly one model component; it overrides the base Deployment. See README for rendered/live checks.
 components:
-  - models/frozenlock-qwen3.8-27b-int4-autoround      # ON  — INT4 W4A8 (default)
+  # - models/frozenlock-qwen3.8-27b-int4-autoround    # OFF — Qwen3.8 rollback, INT4 W4A8
   # - models/qwen-qwen3.8-27b-fp8                    # OFF — official FP8
   # - models/huihui-qwen3.8-27b-abliterated-fp8      # OFF — abliterated FP8
+  # - models/thinkingmachines-inkling-2-mini         # OFF — Inkling 2 Mini, club-3090 image (rollback)
+  # - models/tech2wild-qwen4-35b-a3b-w4a16          # OFF — production; back ON after the MTP bench (README: Qwen4)
+  - models/tech2wild-qwen4-35b-a3b-w4a16-mtp1207    # ON  — MTP bench arm B, staged + verified on the NAS (README: MTP 1207 candidate)
+  # - models/tech2wild-qwen4-35b-a3b-w4a16-control  # OFF — stock control at 131072, no MTP, test window only (README: Looped Qwen4)
+  # - models/tech2wild-qwen4-35b-a3b-w4a16-looped   # OFF — same Qwen4 + LoopedQwen-next plugin, test window only (README: Looped Qwen4)
+  # Not a model: stages the looped plugin and adapter as Sync hooks. Turn on in its own PR before the looped line (README: Looped Qwen4).
+  - looped-prestage                                 # ON  — staging only, no restart
 
 configMapGenerator:
   - name: vllm-scripts
     files:
       - scripts/model_cache.py
+    options:
+      annotations:
+        argocd.argoproj.io/sync-wave: "-2"
+  # Qwen4's weights and image check, staged while parked. Never fold into vllm-scripts: a new hash restarts vLLM.
+  - name: vllm-prestage
+    files:
+      - qwen4-35b-a3b.json=models/tech2wild-qwen4-35b-a3b-w4a16/model-manifest.json
+      - scripts/qwen4_preflight.py
+      - scripts/prestage_cache.py
     options:
       annotations:
         argocd.argoproj.io/sync-wave: "-2"

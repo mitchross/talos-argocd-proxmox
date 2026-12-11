@@ -38,9 +38,10 @@ spec:
               Check source volume health, repository access, and mover permissions.
         - alert: KopiurBackupStale
           # The 26h threshold covers daily schedules; it is not an hourly recovery-point guarantee.
+          # langfuse is parked with suspended schedules (data kept); drop the filter when it is unparked.
           expr: >-
             time() - max by (namespace, policy) (
-              label_replace(kopiur_policy_last_backup_success_timestamp_seconds,
+              label_replace(kopiur_policy_last_backup_success_timestamp_seconds{exported_namespace!="langfuse"},
                 "namespace", "$1", "exported_namespace", "(.+)")
             ) > 26 * 3600
           for: 15m
@@ -77,6 +78,26 @@ spec:
               2. Confirm the kopiur-backup component still pins Retain and the
                  rendered SnapshotPolicy carries it (kubectl kustomize <app>)
               3. Check kopiur-system controller logs for the cascade finalizer
+        - alert: KopiurSnapshotStuck
+          # Catches backups wedged on a failed CSI clone or unavailable clone-ok nodes before 26h staleness.
+          expr: >-
+            max by (namespace, policy, name, phase) (
+              label_replace(
+                kopiur_resource_phase{kind="Snapshot",phase=~"Pending|Running"},
+                "namespace", "$1", "exported_namespace", "(.+)"
+              )
+            ) == 1
+          for: 2h
+          labels:
+            severity: warning
+            component: kopiur
+            category: backup
+          annotations:
+            summary: "kopiur snapshot stuck {{ $labels.phase }} (>2h): {{ $labels.namespace }}/{{ $labels.name }}"
+            description: |
+              Snapshot {{ $labels.name }} (policy {{ $labels.policy }}) has been {{ $labels.phase }} for over 2 hours.
+              Check the mover pod, staging PVC clone, and clone-ok node availability (hp-sff, gpu):
+              kubectl -n {{ $labels.namespace }} get snapshot,pvc,pods
         - alert: KopiurControllerDown
           expr: up{job="kopiur-controller-metrics"} == 0 or absent(up{job="kopiur-controller-metrics"})
           for: 15m

@@ -4,7 +4,7 @@ Status: desired configuration; verify the rollout gates before retiring NOMAD.
 
 Prerequisites: the existing SMB PVC, Argo CD access, and read access through `kubectl`.
 
-Source of truth: [collections](collections.tsv), [download CronJob](cronjob-library-download.yaml), and [Deployment](deployment.yaml).
+Source of truth: [collections](collections.tsv), [download CronJob](library/cronjob.yaml), and [Deployment](app/deployment.yaml).
 
 Kiwix serves the full English Wikipedia archive and NOMAD's English ZIM collections at `https://kiwix.vanillax.me`.
 Maps remain at `https://maps.vanillax.me` through the separate VersaTiles Application.

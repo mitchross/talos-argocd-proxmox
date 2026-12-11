@@ -19,7 +19,7 @@ parameters:
   fsType: "ext4"
   dataEngine: "v1"
   nodeSelector: "wired-storage"
-  dataLocality: "best-effort"
+  dataLocality: "disabled"
   # Only read when a volume is created; change replicaAutoBalance on existing volumes per volume.
   replicaAutoBalance: "best-effort"
   replicaSoftAntiAffinity: "disabled"

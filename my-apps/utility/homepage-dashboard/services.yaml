@@ -50,14 +50,6 @@
         icon: comfyui.png
         href: https://comfyui.vanillax.me
         description: AI Image & Video Generation
-    - LiteLLM:
-        icon: litellm.png
-        href: https://litellm.vanillax.me
-        description: Local AI Gateway
-    - Langfuse:
-        icon: langfuse.png
-        href: https://langfuse.vanillax.me
-        description: AI Conversation Analytics
     - Open WebUI:
         icon: open-webui.png
         href: https://open-webui.vanillax.me

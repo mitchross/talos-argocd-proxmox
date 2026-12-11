@@ -50,6 +50,18 @@ def validate(documents: list[dict], classes: dict[str, dict]) -> tuple[list[str]
     sets = [d for d in documents if d.get("kind") in ("ControlPlane", "Workers")]
     if len(clusters) != 1:
         errors.append("Expected exactly one Cluster document")
+    cluster_k8s_version = (clusters[0].get("kubernetes") or {}).get("version") if len(clusters) == 1 else None
+    if cluster_k8s_version:
+        for doc in documents:
+            identity = str(doc.get("name") or doc.get("kind") or "unknown")
+            for patch in doc.get("patches", []):
+                inline = patch.get("inline", {})
+                if isinstance(inline, dict) and inline.get("kind") == "KubeletConfig":
+                    image = inline.get("image")
+                    if isinstance(image, str) and not image.endswith(f":{cluster_k8s_version}"):
+                        errors.append(
+                            f"{identity}: KubeletConfig image {image!r} does not match Cluster kubernetes.version {cluster_k8s_version!r}"
+                        )
     if not any(d.get("kind") == "ControlPlane" for d in sets):
         errors.append("No ControlPlane document found")
     seen: set[str] = set()

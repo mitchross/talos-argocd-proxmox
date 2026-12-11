@@ -1,0 +1,29 @@
+# App-specific overrides for the shared my-apps/common/anubis Component.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: anubis
+spec:
+  template:
+    spec:
+      tolerations:
+        - key: node.vanillax.dev/link
+          operator: Equal
+          value: wifi
+          effect: NoSchedule
+      containers:
+        - name: anubis
+          env:
+            - name: TARGET
+              value: "http://kiwix:8080"
+            - name: REDIRECT_DOMAINS
+              value: "kiwix.vanillax.me"
+            - name: ED25519_PRIVATE_KEY_HEX
+              $patch: delete
+---
+# No fixed signing key for this instance; Anubis uses a random per-pod key.
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: anubis-key
+$patch: delete

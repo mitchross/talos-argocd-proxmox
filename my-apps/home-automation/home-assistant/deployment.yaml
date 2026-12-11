@@ -38,7 +38,7 @@ spec:
           effect: NoSchedule
       initContainers:
         - name: copy-config
-          image: alpine:latest@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+          image: alpine:latest@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
           imagePullPolicy: IfNotPresent
           securityContext:
             runAsNonRoot: false
@@ -55,7 +55,7 @@ spec:
             - name: config-files
               mountPath: /config-source
         - name: repair-power-statistics
-          image: "ghcr.io/home-assistant/home-assistant:2026.11.3"
+          image: "ghcr.io/home-assistant/home-assistant:2026.12.1"
           command: ["python", "/opt/repo-scripts/repair-power-statistics.py", "--apply"]
           securityContext:
             runAsNonRoot: false
@@ -67,7 +67,7 @@ spec:
             - name: config
               mountPath: /config
         - name: retire-period-statistics
-          image: "ghcr.io/home-assistant/home-assistant:2026.11.3"
+          image: "ghcr.io/home-assistant/home-assistant:2026.12.1"
           command: ["python", "/opt/repo-scripts/retire-period-statistics.py", "--apply"]
           securityContext:
             runAsNonRoot: false
@@ -79,7 +79,7 @@ spec:
             - name: config
               mountPath: /config
         - name: install-hacs
-          image: alpine:latest@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+          image: alpine:latest@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
           imagePullPolicy: IfNotPresent
           securityContext:
             runAsNonRoot: false
@@ -95,7 +95,7 @@ spec:
               mountPath: /config
       containers:
         - name: home-assistant
-          image: "ghcr.io/home-assistant/home-assistant:2026.11.3" # pinned: a floating tag defeats Renovate and rollback
+          image: "ghcr.io/home-assistant/home-assistant:2026.12.1" # pinned: a floating tag defeats Renovate and rollback
           imagePullPolicy: IfNotPresent
           securityContext:
             runAsNonRoot: false
@@ -128,9 +128,6 @@ spec:
           volumeMounts:
             - name: config
               mountPath: /config
-            - name: power-summary-key
-              mountPath: /var/run/secrets/power-summary
-              readOnly: true
             # SONOFF Zigbee coordinator passed through to ZHA.
             - name: zigbee-dongle
               mountPath: /dev/ttyUSB0
@@ -141,10 +138,6 @@ spec:
             limits:
               memory: 4Gi
       volumes:
-        - name: power-summary-key
-          secret:
-            secretName: home-assistant-litellm
-            optional: true
         - name: repo-scripts
           configMap:
             name: home-assistant-scripts

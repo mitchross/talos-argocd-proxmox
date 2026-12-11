@@ -3,16 +3,19 @@
 # Local-only: the only model endpoint is vLLM in the cluster. No LiteLLM, no fallbacks, no cloud keys.
 model:
   provider: homelab-vllm
-  default: qwen3.8-27b
+  default: qwen4-35b-a3b
 
 # vLLM runs without --api-key; the value is a placeholder, not a secret.
+# Effort rides in extra_body (xhigh/high/low/off).
 providers:
   homelab-vllm:
     name: homelab-vllm
     base_url: http://vllm-service.vllm.svc.cluster.local:8080/v1
     api_key: no-key
+    extra_body:
+      chat_template_kwargs: {reasoning_effort: high}
     models:
-      qwen3.8-27b:
+      qwen4-35b-a3b:
         supports_vision: true
 
 fallback_providers: []
@@ -33,8 +36,7 @@ web:
 browser:
   chromium_args: ["--no-sandbox", "--disable-dev-shm-usage"]
 
-# Built-in memory only (MEMORY.md/USER.md in each profile). Hindsight extracts facts with a cloud
-# model and has no per-bank model setting, so the lab skips it to stay fully local (#3603).
+# Built-in memory only (MEMORY.md/USER.md in each profile) so Qwen Lab stays isolated from the main hermes Hindsight bank.
 memory:
   provider: ""
   memory_enabled: true
@@ -44,38 +46,39 @@ timezone: "America/Detroit"
 
 agent:
   max_turns: 150
-  reasoning_effort: xhigh
+  # Keep equal to extra_body above; Hermes sends this one top-level, which Inkling ignores.
+  reasoning_effort: high
   # Cloud-backed or connector toolsets stay off: TTS is Edge (cloud), connections are hosted.
   disabled_toolsets: [tts, connections, image_gen, video_gen, x_search, computer_use]
 
-# 262K window, but a 27B on two 3090s slows down on long prompts; compact well before that.
+# 262K window, but long prompts slow the shared GPUs; compact well before that.
 compression:
   threshold_tokens: 100000
 
 # Subagents run on the same local model; few at a time so the apps keep vLLM slots.
 delegation:
   provider: homelab-vllm
-  model: qwen3.8-27b
+  model: qwen4-35b-a3b
   max_concurrent_children: 2
   max_spawn_depth: 1
 
-# Every helper task pinned to local Qwen at low effort. vision is pinned on purpose: each image is
-# read in its own call. vLLM takes one image per request, so a second screenshot in a chat fails with HTTP 400.
+# Every helper task pinned to local Inkling at low effort, or Hermes picks a cloud model for it.
+# The model ignores the top-level effort Hermes sends, so each extra_body sets it: minimal where Hermes asks none.
 auxiliary:
-  vision: {provider: homelab-vllm, model: qwen3.8-27b, reasoning_effort: low, timeout: 300}
-  compression: {provider: homelab-vllm, model: qwen3.8-27b, reasoning_effort: low, timeout: 300}
-  approval: {provider: homelab-vllm, model: qwen3.8-27b, reasoning_effort: none, timeout: 120}
-  mcp: {provider: homelab-vllm, model: qwen3.8-27b, reasoning_effort: none, timeout: 120}
-  title_generation: {provider: homelab-vllm, model: qwen3.8-27b, reasoning_effort: none, timeout: 120}
-  memory_query_rewrite: {provider: homelab-vllm, model: qwen3.8-27b, timeout: 60}
-  triage_specifier: {provider: homelab-vllm, model: qwen3.8-27b, reasoning_effort: low, timeout: 300}
-  kanban_decomposer: {provider: homelab-vllm, model: qwen3.8-27b, reasoning_effort: low, timeout: 300}
-  profile_describer: {provider: homelab-vllm, model: qwen3.8-27b, reasoning_effort: none, timeout: 120}
-  goal_judge: {provider: homelab-vllm, model: qwen3.8-27b, reasoning_effort: low, timeout: 300}
-  group_router: {provider: homelab-vllm, model: qwen3.8-27b, reasoning_effort: none, timeout: 120}
-  curator: {provider: homelab-vllm, model: qwen3.8-27b, reasoning_effort: low, timeout: 900}
-  review: {provider: homelab-vllm, model: qwen3.8-27b}
-  background_review: {provider: homelab-vllm, model: qwen3.8-27b, reasoning_effort: low, timeout: 300}
+  vision: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: low, timeout: 300, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
+  compression: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: low, timeout: 300, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
+  approval: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: none, timeout: 120, extra_body: {chat_template_kwargs: {reasoning_effort: "off"}}}
+  mcp: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: none, timeout: 120, extra_body: {chat_template_kwargs: {reasoning_effort: "off"}}}
+  title_generation: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: none, timeout: 120, extra_body: {chat_template_kwargs: {reasoning_effort: "off"}}}
+  memory_query_rewrite: {provider: homelab-vllm, model: qwen4-35b-a3b, timeout: 60, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
+  triage_specifier: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: low, timeout: 300, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
+  kanban_decomposer: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: low, timeout: 300, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
+  profile_describer: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: none, timeout: 120, extra_body: {chat_template_kwargs: {reasoning_effort: "off"}}}
+  goal_judge: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: low, timeout: 300, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
+  group_router: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: none, timeout: 120, extra_body: {chat_template_kwargs: {reasoning_effort: "off"}}}
+  curator: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: low, timeout: 900, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
+  review: {provider: homelab-vllm, model: qwen4-35b-a3b}
+  background_review: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: low, timeout: 300, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
 
 sessions:
   auto_archive: true
@@ -115,4 +118,4 @@ mcp_servers:
       X-Deal-Scout-Mode: "operator"
     timeout: 60
 
-_config_version: 52
+_config_version: 57

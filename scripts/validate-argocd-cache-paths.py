@@ -45,7 +45,7 @@ def validate(documents: list[dict]) -> list[str]:
         paths = resolve_paths(source, hint)
         if not any(covers(path, source) for path in paths):
             errors.append(f"{name}: {hint!r} does not cover source {source!r}; resolves to {paths}")
-        if name == "my-apps" and not any(covers(path, "my-apps/common") for path in paths):
+        if name in ("my-apps", "infrastructure") and not any(covers(path, "my-apps/common") for path in paths):
             errors.append(f"{name}: shared Components are outside cache hints {paths}")
         if any(path == ".." or path.startswith("../") for path in paths):
             errors.append(f"{name}: hint escapes the repository")

@@ -56,6 +56,15 @@ tests:
                 Inspect its schedule and failed Snapshots:
                 kubectl -n gitea get snapshotpolicy,snapshotschedule,snapshot
                 Preserve the source volume before recovery; the latest backup may omit recent writes.
+  - name: parked langfuse backups never go stale
+    interval: 1m
+    input_series:
+      - series: kopiur_policy_last_backup_success_timestamp_seconds{namespace="kopiur-system",exported_namespace="langfuse",policy="langfuse-postgres-19-data"}
+        values: '-100000+0x20'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: KopiurBackupStale
+        exp_alerts: []
   - name: healthy backups and failures below the threshold do not alert
     interval: 1m
     input_series:
@@ -70,3 +79,33 @@ tests:
       - eval_time: 20m
         alertname: KopiurBackupStale
         exp_alerts: []
+  - name: stuck snapshots alert after 2h while terminal and short runs stay silent
+    interval: 1m
+    input_series:
+      - series: kopiur_resource_phase{namespace="kopiur-system",exported_namespace="paperless-ngx",kind="Snapshot",policy="data",name="data-6h-stuck",phase="Running"}
+        values: '1+0x140'
+      - series: kopiur_resource_phase{namespace="kopiur-system",exported_namespace="paperless-ngx",kind="Snapshot",policy="data",name="cluster-kopia-disc-1",phase="Discovered"}
+        values: '1+0x140'
+      - series: kopiur_resource_phase{namespace="kopiur-system",exported_namespace="gitea",kind="Snapshot",policy="gitea-shared-storage",name="gitea-ok",phase="Succeeded"}
+        values: '1+0x140'
+    alert_rule_test:
+      - eval_time: 1h
+        alertname: KopiurSnapshotStuck
+        exp_alerts: []
+      - eval_time: 2h10m
+        alertname: KopiurSnapshotStuck
+        exp_alerts:
+          - exp_labels:
+              namespace: paperless-ngx
+              policy: data
+              name: data-6h-stuck
+              phase: Running
+              severity: warning
+              component: kopiur
+              category: backup
+            exp_annotations:
+              summary: 'kopiur snapshot stuck Running (>2h): paperless-ngx/data-6h-stuck'
+              description: |
+                Snapshot data-6h-stuck (policy data) has been Running for over 2 hours.
+                Check the mover pod, staging PVC clone, and clone-ok node availability (hp-sff, gpu):
+                kubectl -n paperless-ngx get snapshot,pvc,pods

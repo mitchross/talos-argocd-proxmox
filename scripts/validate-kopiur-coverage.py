@@ -18,14 +18,16 @@ HARD FAILS (exit 1):
   [nslabel] A namespace containing a SnapshotPolicy that lacks the
             `kopiur.home-operations.com/repo: cluster-kopia` label → the
             ClusterExternalSecret won't fan the repo creds in; the mover can't auth.
-
-WARNINGS (printed, exit 0):
   [mover]   A SnapshotPolicy/Restore with no spec.mover security context (neither
             securityContext nor inheritSecurityContextFrom) → likely PermissionDenied
             (the #1 kopiur gotcha — see docs/domains/storage/kopiur-mover-permissions.md).
-  [gap]     Any non-system PVC neither backed up nor backup-exempt → review.
+  [gap]     Any non-system PVC neither backed up nor backup-exempt → add a kopiur
+            stub or mark backup-exempt with a reason.
   [exempt]  A backup-exempt PVC missing the fully-qualified reason annotation
             (nothing else enforces it, so the reason stays greppable).
+
+WARNINGS (printed, exit 0):
+  [dsr]     Explicitly annotated operator-owned PVC with documented manual DR.
 """
 import sys
 
@@ -138,7 +140,7 @@ def main():
         pns, pname = meta(p, "namespace"), meta(p, "name")
         backed_namespaces.add(pns)
         if not has_mover_sc(p):
-            warns.append(f"[mover]   SnapshotPolicy {pns}/{pname}: no spec.mover security context (set the data-owner uid:gid)")
+            fails.append(f"[mover]   SnapshotPolicy {pns}/{pname}: no spec.mover security context (set the data-owner uid:gid)")
         for src in ((p.get("spec") or {}).get("sources") or []):
             pvcname = (src.get("pvc") or {}).get("name")
             if not pvcname:
@@ -176,7 +178,7 @@ def main():
 
     for r in restores:
         if not has_mover_sc(r):
-            warns.append(f"[mover]   Restore {meta(r, 'namespace')}/{meta(r, 'name')}: no spec.mover security context")
+            fails.append(f"[mover]   Restore {meta(r, 'namespace')}/{meta(r, 'name')}: no spec.mover security context")
 
     for ns in sorted(backed_namespaces):
         nd = namespaces.get(ns)
@@ -197,9 +199,9 @@ def main():
             fails.extend(restore_link_errors(pvc, restores_by_name))
         if lbls.get(EXEMPT_LABEL) == "true":
             if not anns_of(pvc).get(EXEMPT_REASON):
-                warns.append(f"[exempt]  PVC {pns}/{pname} is backup-exempt but missing {EXEMPT_REASON} annotation")
+                fails.append(f"[exempt]  PVC {pns}/{pname} is backup-exempt but missing {EXEMPT_REASON} annotation")
             continue
-        warns.append(f"[gap]     PVC {pns}/{pname} ({storage_class}) is neither backed up nor backup-exempt → review")
+        fails.append(f"[gap]     PVC {pns}/{pname} ({storage_class}) is neither backed up nor backup-exempt → review")
 
     print("== kopiur backup coverage ==")
     print(f"  policies={len(policies)} restores={len(restores)} pvcs={len(pvcs)} backed-namespaces={len(backed_namespaces)}")

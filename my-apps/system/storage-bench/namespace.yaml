@@ -4,5 +4,7 @@ kind: Namespace
 metadata:
   name: storage-bench
   labels:
+    # Disk-bench pods mount a node's disk by hostPath, which baseline forbids.
+    pod-security.kubernetes.io/enforce: privileged
     # Lets a Restore here read the cluster repository for the restore-speed test.
     kopiur.home-operations.com/repo: cluster-kopia

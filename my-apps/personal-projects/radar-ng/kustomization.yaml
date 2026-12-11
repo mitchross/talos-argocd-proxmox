@@ -4,18 +4,18 @@ resources:
   - vpa.yaml
   - namespace.yaml
   - priorityclass.yaml
-  - pvcs.yaml
+  - storage/pvcs.yaml
   - services.yaml
   - httproute.yaml
-  - deployment-tile-server.yaml
-  - externalsecret-llm.yaml
-  - pdb-tile-server.yaml
-  - pdb-basemap.yaml
-  - deployment-basemap.yaml
-  - deployment-open-meteo.yaml
+  - tile-server/deployment.yaml
+  - externalsecret-telemetry.yaml
+  - tile-server/pdb.yaml
+  - basemap/pdb.yaml
+  - basemap/deployment.yaml
+  - open-meteo/deployment.yaml
   - servicemonitor.yaml
   - prometheusrule.yaml
-  # The open-meteo sync worker is NOT here — it's a sidecar in deployment-open-meteo.yaml (shares that RWO volume).
+  # The open-meteo sync worker is NOT here — it's a sidecar in open-meteo/deployment.yaml (shares that RWO volume).
   # The aux worker pool seeds the Temporal Schedules on start (SEED_SCHEDULES=1).
   - temporal-workers/configmap-temporal-config.yaml
   - temporal-workers/temporal-connection.yaml

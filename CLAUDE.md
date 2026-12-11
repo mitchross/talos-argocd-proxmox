@@ -11,13 +11,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 This is a production-grade GitOps Kubernetes cluster running on **Talos OS** with **self-managing ArgoCD**. The key differentiator is that ArgoCD manages its own configuration and automatically discovers applications through directory structure - no manual Application manifests needed.
 
 **AI/LLM Backend**: **vLLM** is the GPU inference backend; never Ollama.
-**Active backend:** patched vLLM serves Qwen3.8-27B INT4 AutoRound/W4A8 on both 3090s (TP=2, 16 sequences).
-Strata is parked at 0; LiteLLM keeps paid DeepSeek overflow and a separate private `qwen3.8-27b-local` route.
+**Active backend:** vLLM (stock `vllm-openai:qwen4` image) serves Qwen4-35B-A3B (W4A16) on both 3090s (TP=2, 8 sequences).
+Inkling 2 Mini and Qwen3.8-27B stay in Git as rollback components. Strata is parked at 0. Nothing falls back to the cloud: when vLLM is busy or down, requests wait or fail.
 
-- Stable API model: `qwen3.8-27b`. Apps use authenticated LiteLLM at
-  `http://litellm-service.litellm.svc.cluster.local:4000/v1` for Langfuse telemetry. Direct diagnostic / gateway upstream service:
-  `http://vllm-service.vllm.svc.cluster.local:8080/v1`. Both
-  `llama.vanillax.me` and `vllm.vanillax.me` route to vLLM directly.
+- API model: `qwen4-35b-a3b`. Apps call vLLM directly at `http://vllm-service.vllm.svc.cluster.local:8080/v1` with no key.
+  vLLM also serves the old names (`inkling-2-mini*`, `qwen3.8-27b*`, `-local`, `-auto`) for clients not yet renamed.
+  LiteLLM is archived (`my-apps/ai/_archive/litellm`); Langfuse is parked at 0 replicas with data retained. `scripts/validate-llm-direct.py` rejects a gateway URL in app config.
+  Both `llama.vanillax.me` and `vllm.vanillax.me` route to vLLM.
 
 Both cards use whole-card allocations (`Recreate`, time-slicing disabled),
 with the existing 200 W per-card limit. Image generation must remain parked
@@ -102,7 +102,7 @@ Do **not** write changelog/jira-style comments: no per-version release-note summ
 - Direct argv commands, probes, and single-purpose one-line checks may stay inline. Migrations, reconciliation logic, loops, heredocs, and other maintainable programs may not.
 - Store secrets in 1Password, reference via ExternalSecret
 - Add backups to a normal application PVC with **kopiur**: label the namespace `kopiur.home-operations.com/repo: cluster-kopia`, add a per-PVC stub (`SnapshotPolicy`+`SnapshotSchedule`+`Restore` in `kopiur/<pvc>.yaml`) with the **mover `securityContext` set to the data owner uid:gid**, pull in the `../../common/kopiur-backup` component, and point the PVC `dataSourceRef` at `<pvc>-restore`. See `.claude/commands/add-backup.md` and `docs/domains/storage/kopiur-backup-architecture.md`.
-- When marking a PVC `backup-exempt: "true"`, pair it with the fully-qualified reason annotation `storage.vanillax.dev/backup-exempt-reason`. There is **no runtime admission gate anymore** (pvc-plumber is gone) — the bare `backup-exempt-reason` key simply fails to record the reason; the kopiur backup-coverage CI check warns on missing/unqualified keys (it does not block)
+- When marking a PVC `backup-exempt: "true"`, pair it with the fully-qualified reason annotation `storage.vanillax.dev/backup-exempt-reason`. There is **no runtime admission gate anymore** (pvc-plumber is gone) — the kopiur backup-coverage CI check hard-fails on unbacked PVCs, missing/unqualified exemption reasons, and missing mover `securityContext`
 - Use a supported `longhorn*` StorageClass for CSI snapshot backups; bulk read-mostly data goes on `truenas-nfs` with a kopiur `copyMethod: Direct` policy instead. Which disk holds what: `docs/domains/storage/disk-map.md`
 - Size PVCs to actual use plus headroom — Longhorn books the full request, and oversized volumes filled the backup-clone disk and hung backups
 - Use NFS CSI driver (`csi: driver: nfs.csi.k8s.io`) for static NFS PVs — **legacy `nfs:` silently ignores mountOptions**
@@ -155,18 +155,17 @@ Project procedures live in `.claude/commands/` (also listed as skills); Codex us
 | **PVC with automatic backup (kopiur)** | `my-apps/ai/open-webui/` (component + `kopiur/storage.yaml` stub + PVC `dataSourceRef`) |
 | **kopiur backup component (shared)** | `my-apps/common/kopiur-backup/` |
 | **kopiur repo + cred fanout + snapclass** | `infrastructure/backup/kopiur/` |
-| **Daemon-drop mover uid (999:568)** | `my-apps/knowledge/_archive/project-nomad/mysql/kopiur-backup.yaml` |
 | **Multi-PVC + backup-exempt mix** | `my-apps/home-automation/frigate/` (backs up `frigate-config`, exempts `frigate-media`) |
 | **Archive a retired app** | `my-apps/<category>/_archive/<app>/` — see `docs/domains/argocd/entrypoints.md` § Archived apps |
 | **Restore canary (DR drill)** | `my-apps/system/restore-canary/` + `docs/disaster-recovery.md` |
 | **RustFS lifecycle policy** | `infrastructure/backup/rustfs-lifecycle/` |
 | **Helm + Kustomize** | `infrastructure/secrets/1passwordconnect/` |
-| **Plain Postgres + kopiur (new-DB default)** | `my-apps/development/gitea/postgres-19/` (pinned image, env-declared DB, daily kopiur tier; runbook `docs/domains/cnpg/run-postgres-plain-english.md`) |
+| **Plain Postgres + kopiur (new-DB default)** | `my-apps/development/gitea/postgres-19/` (pinned image, env-declared DB, daily kopiur tier; runbook `docs/domains/postgres/run-postgres-plain-english.md`) |
 | **Two-database Postgres (initdb script + schema-hook sync waves)** | `my-apps/development-infra/temporal/postgres-19/` |
 | **Database AppSet** | `infrastructure/controllers/argocd/apps/appsets/database-appset.yaml` |
 | **Gateway API routing** | `infrastructure/networking/gateway/` |
 | **OTEL Operator + Collectors** | `infrastructure/controllers/opentelemetry-operator/` |
-| **Jobs with ArgoCD hooks** | `my-apps/ai/langfuse/bucket-init-job.yaml` |
+| **Jobs with ArgoCD hooks** | `my-apps/ai/comfyui/download/job.yaml` |
 | **Helm Job Kustomize patch** | `my-apps/development-infra/temporal/kustomization.yaml` |
 
 ## Additional Documentation

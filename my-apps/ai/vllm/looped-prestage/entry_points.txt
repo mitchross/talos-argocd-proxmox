@@ -1,0 +1,2 @@
+[vllm.general_plugins]
+looped_qwen4_exp = vllm_looped_qwen4_exp:register

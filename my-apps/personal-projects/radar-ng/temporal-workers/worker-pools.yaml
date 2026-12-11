@@ -1,7 +1,7 @@
 # One WorkerDeployment per Temporal task queue. Every pool polls only its own queue;
 # Release settings are embedded in each pod template by release-env-patch.yaml.
 # Exactly one pool seeds Schedules: aux carries SEED_SCHEDULES=1, every other pool keeps SKIP_SCHEDULE_SEED=1.
-# All pools share the RWO tiles/grids/state volumes, so they must land on tile-server's node (podAffinity).
+# All pools are stateless (RFC #389: state in Postgres, grids/tiles in RustFS); no RWO PVCs or tile-server podAffinity.
 # Controller injects TEMPORAL_ADDRESS/NAMESPACE/DEPLOYMENT_NAME/WORKER_BUILD_ID — do not set them via env.
 ---
 apiVersion: temporal.io/v1alpha1
@@ -34,27 +34,17 @@ spec:
         radar-ng.vanillax.dev/worker: "true"
     spec:
       priorityClassName: app-critical
-      affinity:
-        podAffinity:
-          requiredDuringSchedulingIgnoredDuringExecution:
-            - labelSelector:
-                matchLabels:
-                  app: tile-server
-              topologyKey: kubernetes.io/hostname
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
         runAsGroup: 1000
-        # fsGroup REQUIRED: fresh Longhorn block volumes mount root:root; uid 1000 cannot write without it.
-        fsGroup: 1000
-        fsGroupChangePolicy: OnRootMismatch
         seccompProfile:
           type: RuntimeDefault
       # Lets in-flight activities finish on rollout; TEMPORAL_GRACEFUL_SHUTDOWN_S stays 5 s under it.
       terminationGracePeriodSeconds: 60
       containers:
         - name: worker
-          image: ghcr.io/mitchross/radar-ng-temporal-worker:v2.0.65@sha256:2b7160fef90ace63fb2fba520148d876100f4523e63645569533c232b621171e
+          image: ghcr.io/mitchross/radar-ng-temporal-worker:v2.0.84@sha256:d9f194512179266e5f1d6ae868cf106b3faf394ba5de94a9a169dafeee5d72b8
           imagePullPolicy: IfNotPresent
           securityContext:
             allowPrivilegeEscalation: false
@@ -88,19 +78,13 @@ spec:
             periodSeconds: 30
             failureThreshold: 2
           volumeMounts:
-            - { name: tiles, mountPath: /data/tiles }
-            - { name: grids, mountPath: /data/grids }
-            - { name: state, mountPath: /data/state }
+            - { name: scratch-data, mountPath: /data }
           resources:
             requests: { cpu: "500m", memory: "1Gi" }
             limits:   { cpu: "6", memory: "6Gi" }
       volumes:
-        - name: tiles
-          persistentVolumeClaim: { claimName: tiles-v2 }
-        - name: grids
-          persistentVolumeClaim: { claimName: grids }
-        - name: state
-          persistentVolumeClaim: { claimName: state }
+        - name: scratch-data
+          emptyDir: {}
 ---
 apiVersion: temporal.io/v1alpha1
 kind: WorkerDeployment
@@ -132,27 +116,17 @@ spec:
         radar-ng.vanillax.dev/worker: "true"
     spec:
       priorityClassName: app-critical
-      affinity:
-        podAffinity:
-          requiredDuringSchedulingIgnoredDuringExecution:
-            - labelSelector:
-                matchLabels:
-                  app: tile-server
-              topologyKey: kubernetes.io/hostname
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
         runAsGroup: 1000
-        # fsGroup REQUIRED: fresh Longhorn block volumes mount root:root; uid 1000 cannot write without it.
-        fsGroup: 1000
-        fsGroupChangePolicy: OnRootMismatch
         seccompProfile:
           type: RuntimeDefault
       # Lets in-flight activities finish on rollout; TEMPORAL_GRACEFUL_SHUTDOWN_S stays 5 s under it.
       terminationGracePeriodSeconds: 180
       containers:
         - name: worker
-          image: ghcr.io/mitchross/radar-ng-temporal-worker:v2.0.65@sha256:2b7160fef90ace63fb2fba520148d876100f4523e63645569533c232b621171e
+          image: ghcr.io/mitchross/radar-ng-temporal-worker:v2.0.84@sha256:d9f194512179266e5f1d6ae868cf106b3faf394ba5de94a9a169dafeee5d72b8
           imagePullPolicy: IfNotPresent
           securityContext:
             allowPrivilegeEscalation: false
@@ -182,19 +156,13 @@ spec:
             periodSeconds: 30
             failureThreshold: 2
           volumeMounts:
-            - { name: tiles, mountPath: /data/tiles }
-            - { name: grids, mountPath: /data/grids }
-            - { name: state, mountPath: /data/state }
+            - { name: scratch-data, mountPath: /data }
           resources:
             requests: { cpu: "500m", memory: "2.5Gi" }
             limits:   { cpu: "8", memory: "12Gi" }
       volumes:
-        - name: tiles
-          persistentVolumeClaim: { claimName: tiles-v2 }
-        - name: grids
-          persistentVolumeClaim: { claimName: grids }
-        - name: state
-          persistentVolumeClaim: { claimName: state }
+        - name: scratch-data
+          emptyDir: {}
 ---
 apiVersion: temporal.io/v1alpha1
 kind: WorkerDeployment
@@ -226,27 +194,17 @@ spec:
         radar-ng.vanillax.dev/worker: "true"
     spec:
       priorityClassName: app-critical
-      affinity:
-        podAffinity:
-          requiredDuringSchedulingIgnoredDuringExecution:
-            - labelSelector:
-                matchLabels:
-                  app: tile-server
-              topologyKey: kubernetes.io/hostname
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
         runAsGroup: 1000
-        # fsGroup REQUIRED: fresh Longhorn block volumes mount root:root; uid 1000 cannot write without it.
-        fsGroup: 1000
-        fsGroupChangePolicy: OnRootMismatch
         seccompProfile:
           type: RuntimeDefault
       # Lets in-flight activities finish on rollout; TEMPORAL_GRACEFUL_SHUTDOWN_S stays 5 s under it.
       terminationGracePeriodSeconds: 180
       containers:
         - name: worker
-          image: ghcr.io/mitchross/radar-ng-temporal-worker:v2.0.65@sha256:2b7160fef90ace63fb2fba520148d876100f4523e63645569533c232b621171e
+          image: ghcr.io/mitchross/radar-ng-temporal-worker:v2.0.84@sha256:d9f194512179266e5f1d6ae868cf106b3faf394ba5de94a9a169dafeee5d72b8
           imagePullPolicy: IfNotPresent
           securityContext:
             allowPrivilegeEscalation: false
@@ -276,20 +234,14 @@ spec:
             periodSeconds: 30
             failureThreshold: 2
           volumeMounts:
-            - { name: tiles, mountPath: /data/tiles }
-            - { name: grids, mountPath: /data/grids }
-            - { name: state, mountPath: /data/state }
+            - { name: scratch-data, mountPath: /data }
           resources:
             requests: { cpu: "500m", memory: "1Gi" }
             # 4 concurrent decodes peak at ~3.9 cores; a 4-core limit throttled ~15% of CFS periods.
             limits:   { cpu: "6", memory: "6Gi" }
       volumes:
-        - name: tiles
-          persistentVolumeClaim: { claimName: tiles-v2 }
-        - name: grids
-          persistentVolumeClaim: { claimName: grids }
-        - name: state
-          persistentVolumeClaim: { claimName: state }
+        - name: scratch-data
+          emptyDir: {}
 ---
 apiVersion: temporal.io/v1alpha1
 kind: WorkerDeployment
@@ -321,27 +273,17 @@ spec:
         radar-ng.vanillax.dev/worker: "true"
     spec:
       priorityClassName: app-critical
-      affinity:
-        podAffinity:
-          requiredDuringSchedulingIgnoredDuringExecution:
-            - labelSelector:
-                matchLabels:
-                  app: tile-server
-              topologyKey: kubernetes.io/hostname
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
         runAsGroup: 1000
-        # fsGroup REQUIRED: fresh Longhorn block volumes mount root:root; uid 1000 cannot write without it.
-        fsGroup: 1000
-        fsGroupChangePolicy: OnRootMismatch
         seccompProfile:
           type: RuntimeDefault
       # Lets in-flight activities finish on rollout; TEMPORAL_GRACEFUL_SHUTDOWN_S stays 5 s under it.
       terminationGracePeriodSeconds: 90
       containers:
         - name: worker
-          image: ghcr.io/mitchross/radar-ng-temporal-worker:v2.0.65@sha256:2b7160fef90ace63fb2fba520148d876100f4523e63645569533c232b621171e
+          image: ghcr.io/mitchross/radar-ng-temporal-worker:v2.0.84@sha256:d9f194512179266e5f1d6ae868cf106b3faf394ba5de94a9a169dafeee5d72b8
           imagePullPolicy: IfNotPresent
           securityContext:
             allowPrivilegeEscalation: false
@@ -372,19 +314,13 @@ spec:
             periodSeconds: 30
             failureThreshold: 2
           volumeMounts:
-            - { name: tiles, mountPath: /data/tiles }
-            - { name: grids, mountPath: /data/grids }
-            - { name: state, mountPath: /data/state }
+            - { name: scratch-data, mountPath: /data }
           resources:
             requests: { cpu: "250m", memory: "768Mi" }
             limits:   { cpu: "2", memory: "4Gi" }
       volumes:
-        - name: tiles
-          persistentVolumeClaim: { claimName: tiles-v2 }
-        - name: grids
-          persistentVolumeClaim: { claimName: grids }
-        - name: state
-          persistentVolumeClaim: { claimName: state }
+        - name: scratch-data
+          emptyDir: {}
 ---
 apiVersion: temporal.io/v1alpha1
 kind: WorkerDeployment
@@ -416,27 +352,17 @@ spec:
         radar-ng.vanillax.dev/worker: "true"
     spec:
       priorityClassName: app-critical
-      affinity:
-        podAffinity:
-          requiredDuringSchedulingIgnoredDuringExecution:
-            - labelSelector:
-                matchLabels:
-                  app: tile-server
-              topologyKey: kubernetes.io/hostname
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
         runAsGroup: 1000
-        # fsGroup REQUIRED: fresh Longhorn block volumes mount root:root; uid 1000 cannot write without it.
-        fsGroup: 1000
-        fsGroupChangePolicy: OnRootMismatch
         seccompProfile:
           type: RuntimeDefault
       # Lets in-flight activities finish on rollout; TEMPORAL_GRACEFUL_SHUTDOWN_S stays 5 s under it.
       terminationGracePeriodSeconds: 30
       containers:
         - name: worker
-          image: ghcr.io/mitchross/radar-ng-temporal-worker:v2.0.65@sha256:2b7160fef90ace63fb2fba520148d876100f4523e63645569533c232b621171e
+          image: ghcr.io/mitchross/radar-ng-temporal-worker:v2.0.84@sha256:d9f194512179266e5f1d6ae868cf106b3faf394ba5de94a9a169dafeee5d72b8
           imagePullPolicy: IfNotPresent
           securityContext:
             allowPrivilegeEscalation: false
@@ -466,13 +392,10 @@ spec:
             periodSeconds: 30
             failureThreshold: 2
           volumeMounts:
-            - { name: state, mountPath: /data/state }
-            - { name: grids, mountPath: /data/grids, readOnly: true }
+            - { name: scratch-data, mountPath: /data }
           resources:
             requests: { cpu: "250m", memory: "512Mi" }
             limits:   { cpu: "1", memory: "1Gi" }
       volumes:
-        - name: state
-          persistentVolumeClaim: { claimName: state }
-        - name: grids
-          persistentVolumeClaim: { claimName: grids }
+        - name: scratch-data
+          emptyDir: {}

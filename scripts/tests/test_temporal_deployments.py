@@ -80,11 +80,9 @@ class TemporalDeploymentTests(unittest.TestCase):
         legacy = lambda objects: next(o for o in objects if o["kind"] == "ConfigMap" and o["metadata"]["name"] == "radar-ng-temporal-config")
         self.assertEqual(legacy(original), legacy(updated))
 
-    def test_news_retains_legacy_script_but_new_worker_needs_no_overlay(self):
+    def test_news_worker_needs_no_overlay_or_gateway_secret(self):
         objects = render(NEWS)
-        retained = [o for o in objects if o["kind"] == "ConfigMap" and o["metadata"]["name"].startswith("news-reader-llm-auth-scripts-")]
-        self.assertEqual(len(retained), 1)
-        self.assertIn("prepare-litellm-auth.py", retained[0]["data"])
+        self.assertFalse([o for o in objects if o["kind"] in ("ConfigMap", "ExternalSecret")])
         worker = next(o for o in objects if o["kind"] == "WorkerDeployment")
         pod = worker["spec"]["template"]["spec"]
         self.assertNotIn("initContainers", pod)

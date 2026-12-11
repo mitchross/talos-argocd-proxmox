@@ -54,6 +54,7 @@ spec:
   policyRef:
     name: langfuse-postgres-19-data
   schedule:
+    suspend: true # parked at 0 replicas; existing snapshots are kept
     cron: "14 4 * * *"
 ---
 apiVersion: kopiur.home-operations.com/v1alpha1

@@ -9,7 +9,7 @@ metadata:
 spec:
   selector:
     matchLabels:
-      app: vllm-server        # matches Service metadata.labels (service.yaml)
+      app: vllm-server        # matches Service metadata.labels (server/service.yaml)
   endpoints:
     - port: http              # named Service port 8080 → container 8000; /metrics is served here
       path: /metrics

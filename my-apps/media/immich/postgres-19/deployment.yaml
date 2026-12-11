@@ -1,4 +1,4 @@
-# Plain Postgres + kopiur hourly tier (gitea/postgres pattern); runbook: docs/domains/cnpg/run-postgres-plain-english.md
+# Plain Postgres + kopiur hourly tier (gitea/postgres pattern); runbook: docs/domains/postgres/run-postgres-plain-english.md
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -28,10 +28,8 @@ spec:
           type: RuntimeDefault
       containers:
         - name: postgres
-          # Built in homelab-images: upstream ghcr.io/immich-app/postgres has no Postgres 19 tag (issue #3924).
-          image: ghcr.io/mitchross/immich-postgres:sha-0bcadcf7a1d31bb3982fb9dec3bedbb1f6c80bcb-44771347706-1@sha256:ecf4a48961b7c644ab38bebc26c96e5d3fea2cbf1fb1d570b3a3ef7579b753e7
-          # Keep shared_preload_libraries: without it CREATE EXTENSION vchord fails. The rest is Immich's SSD tuning.
-          args: ["postgres", "-c", "shared_preload_libraries=vchord.so", "-c", "shared_buffers=512MB", "-c", "max_wal_size=5GB", "-c", "effective_io_concurrency=200", "-c", "random_page_cost=1.2", "-c", "wal_compression=on", "-c", "work_mem=16MB"]
+          # No args: the image's default command loads vchord.so and Immich's SSD tuning.
+          image: ghcr.io/immich-app/postgres:19-vectorchord1.5.0-pgvector0.8.7@sha256:45a7a4fc8ec1c4a4ef03c2049c03abcb8ca19a06d37f5c8525750f42bf9e8e98
           securityContext:
             runAsUser: 999
             runAsGroup: 999
@@ -43,6 +41,11 @@ spec:
             - containerPort: 5432
               name: postgres
           env:
+            # The data directory the earlier stock-based image created; the image default is /var/lib/postgresql/data.
+            - name: PGDATA
+              value: /var/lib/postgresql/19/docker
+            - name: DB_STORAGE_TYPE
+              value: SSD
             # First boot on an EMPTY volume creates DB + user; on a restored volume these are ignored.
             # Same secret immich-server reads, so role and client credential cannot drift apart.
             - name: POSTGRES_DB

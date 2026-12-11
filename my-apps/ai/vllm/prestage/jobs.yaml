@@ -1,0 +1,266 @@
+# Stage Qwen4-35B-A3B while Inkling serves: NAS download, NVMe copy and a CPU-only image check.
+# None of these Jobs requests a GPU, and each mounts only objects from an earlier or the same wave.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: vllm-prestage-qwen4-download
+  namespace: vllm
+  annotations:
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  ttlSecondsAfterFinished: 600
+  backoffLimit: 4
+  activeDeadlineSeconds: 21600
+  template:
+    spec:
+      restartPolicy: OnFailure
+      nodeSelector:
+        node.vanillax.dev/link: wired
+      containers:
+        - name: download
+          image: python:3.15-alpine@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd
+          command:
+            - python3
+            - /opt/prestage/prestage_cache.py
+            - download
+            - --manifest
+            - /opt/prestage/qwen4-35b-a3b.json
+          resources:
+            requests:
+              cpu: 250m
+              memory: 128Mi
+            limits:
+              cpu: "2"
+              memory: 2Gi
+          volumeMounts:
+            - name: repo-scripts
+              mountPath: /opt/repo-scripts
+              readOnly: true
+            - name: prestage
+              mountPath: /opt/prestage
+              readOnly: true
+            - name: models
+              mountPath: /models
+      volumes:
+        - name: repo-scripts
+          configMap:
+            name: vllm-scripts
+            defaultMode: 0555
+        - name: prestage
+          configMap:
+            name: vllm-prestage
+        - name: models
+          persistentVolumeClaim:
+            claimName: vllm-download-models
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: vllm-prestage-qwen4-sync
+  namespace: vllm
+  annotations:
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  ttlSecondsAfterFinished: 600
+  backoffLimit: 4
+  activeDeadlineSeconds: 21600
+  template:
+    spec:
+      restartPolicy: OnFailure
+      nodeSelector:
+        gpu-worker: "true"
+      tolerations:
+        - key: nvidia.com/gpu
+          operator: Exists
+          effect: NoSchedule
+      containers:
+        - name: sync
+          image: python:3.15-alpine@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd
+          command:
+            - python3
+            - /opt/prestage/prestage_cache.py
+            - sync
+            - --manifest
+            - /opt/prestage/qwen4-35b-a3b.json
+            - --target
+            - /dst
+          resources:
+            # Same sizing as vllm-cache-sync: the serving pod shares this node.
+            requests:
+              cpu: 500m
+              memory: 64Mi
+            limits:
+              memory: 2Gi
+          volumeMounts:
+            - name: repo-scripts
+              mountPath: /opt/repo-scripts
+              readOnly: true
+            - name: prestage
+              mountPath: /opt/prestage
+              readOnly: true
+            - name: src
+              mountPath: /src
+              readOnly: true
+            - name: dst
+              mountPath: /dst
+              subPath: vllm
+      volumes:
+        - name: repo-scripts
+          configMap:
+            name: vllm-scripts
+            defaultMode: 0555
+        - name: prestage
+          configMap:
+            name: vllm-prestage
+        - name: src
+          persistentVolumeClaim:
+            claimName: vllm-models-pvc
+        - name: dst
+          persistentVolumeClaim:
+            claimName: ai-model-cache-vllm
+---
+# Pulls the 10 GB vllm-openai:qwen4 image onto the GPU node and checks flags and tokenizer with no GPU attached.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: vllm-qwen4-preflight
+  namespace: vllm
+  annotations:
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  ttlSecondsAfterFinished: 86400
+  backoffLimit: 2
+  activeDeadlineSeconds: 21600
+  template:
+    spec:
+      restartPolicy: OnFailure
+      # No runtimeClassName: the default runtime exposes no GPU.
+      enableServiceLinks: false
+      nodeSelector:
+        feature.node.kubernetes.io/pci-0300_10de.present: "true"
+        gpu-worker: "true"
+      tolerations:
+        - key: nvidia.com/gpu
+          operator: Exists
+          effect: NoSchedule
+      initContainers:
+        - name: wait-for-staged-copy
+          image: python:3.15-alpine@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd
+          command:
+            - python3
+            - /opt/repo-scripts/model_cache.py
+            - wait
+            - --manifest
+            - /opt/prestage/qwen4-35b-a3b.json
+          resources:
+            requests: { cpu: 10m, memory: 16Mi }
+            limits: { memory: 128Mi }
+          volumeMounts:
+            - name: repo-scripts
+              mountPath: /opt/repo-scripts
+              readOnly: true
+            - name: prestage
+              mountPath: /opt/prestage
+              readOnly: true
+            - name: models
+              mountPath: /models
+              subPath: vllm
+              readOnly: true
+      containers:
+        - name: preflight
+          # Keep equal to the image in models/tech2wild-qwen4-35b-a3b-w4a16 (tested).
+          image: vllm/vllm-openai:qwen4@sha256:63a160daa7b2c7eac713d2097c6d84d52d4ccf9a935788acdd610a563d39d286
+          imagePullPolicy: IfNotPresent
+          command:
+            - python3
+            - /opt/prestage/qwen4_preflight.py
+          # Keep equal to the component's vLLM args (tested).
+          args:
+            - /models/Qwen4-35B-A3B-W4A16-FP8PLE-ee8dacf40c7a
+            - --served-model-name
+            - qwen4-35b-a3b
+            - inkling-2-mini
+            - qwen4-35b-a3b-local
+            - qwen4-35b-a3b-auto
+            - inkling-2-mini-local
+            - inkling-2-mini-auto
+            - qwen3.8-27b
+            - qwen3.8-27b-local
+            - qwen3.8-27b-auto
+            - --host
+            - 0.0.0.0
+            - --port
+            - "8000"
+            - --trust-remote-code
+            - --tensor-parallel-size
+            - "2"
+            - --disable-custom-all-reduce
+            - --engram-config.disk_offload
+            - "true"
+            - --max-model-len
+            - "262144"
+            - --gpu-memory-utilization
+            - "0.94"
+            - --max-num-seqs
+            - "8"
+            - --kv-cache-dtype
+            - auto
+            - --limit-mm-per-prompt
+            - '{"image":32,"video":0}'
+            - --enable-auto-tool-choice
+            - --tool-call-parser
+            - qwen4
+            - --reasoning-parser
+            - qwen4
+            - --speculative-config
+            - '{"method":"mtp","num_speculative_tokens":1,"index_share_for_mtp_iteration":true}'
+            - --reasoning-effort-map
+            - '{"minimal":"none","medium":"high","max":"xhigh"}'
+            - --enable-prefix-caching
+            - --default-chat-template-kwargs
+            - '{"preserve_thinking":false}'
+            # Default and server-wide ceiling: a request asking for more still gets 16384 (vLLM get_max_tokens).
+            - --override-generation-config
+            - '{"max_new_tokens":16384}'
+            - --enable-prompt-tokens-details
+            - --enable-force-include-usage
+          env:
+            - name: NVIDIA_VISIBLE_DEVICES
+              value: void
+            - name: HF_HUB_OFFLINE
+              value: "1"
+            - name: TRANSFORMERS_OFFLINE
+              value: "1"
+            - name: VLLM_NO_USAGE_STATS
+              value: "1"
+          resources:
+            requests:
+              cpu: 500m
+              memory: 1Gi
+            limits:
+              memory: 8Gi
+          volumeMounts:
+            - name: prestage
+              mountPath: /opt/prestage
+              readOnly: true
+            - name: models
+              mountPath: /models
+              subPath: vllm
+              readOnly: true
+      volumes:
+        - name: repo-scripts
+          configMap:
+            name: vllm-scripts
+            defaultMode: 0555
+        - name: prestage
+          configMap:
+            name: vllm-prestage
+        - name: models
+          persistentVolumeClaim:
+            claimName: ai-model-cache-vllm

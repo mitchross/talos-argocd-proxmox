@@ -122,17 +122,19 @@ nav:
       - Backup repository setup: backup-repository-setup.md
       - Kopia maintenance: domains/storage/kopia-maintenance-plan.md
       - RustFS credential runbook: domains/rustfs/credential-runbook.md
-      - Run Postgres here: domains/cnpg/run-postgres-plain-english.md
+      - Run Postgres here: domains/postgres/run-postgres-plain-english.md
       - Disaster recovery runbook: disaster-recovery.md
   - Networking:
       - Topology: domains/networking/topology.md
       - Cilium policies: domains/networking/policy.md
       - Split DNS with Technitium: domains/networking/technitium-vanillax-me-migration.md
+      - TartaRUST L7 bouncer: domains/networking/tartarust.md
   - Hardware and hosts:
       - Hardware overview: inventory/index.md
       - Fleet inventory: inventory/2026-11-03-fleet-inventory.md
       - Minis, RAM and M.2 slots: inventory/2026-11-05-minis-and-slots.md
       - ASUS NUC 13 Pro: inventory/2026-11-11-asus-nuc13.md
+      - Disk benchmark: inventory/2026-12-08-disk-bench.md
       - Manage hosts with Ansible: domains/hosts/physical-hosts-ansible.md
       - Bare-metal Talos workers: domains/hosts/bare-metal-talos.md
       - Omni contract validation: domains/scheduling/omni-contract-validation.md
@@ -149,7 +151,7 @@ nav:
           - Model catalog and router: domains/ai-gpu/model-catalog.md
           - Context and speed on 3090s: domains/ai-gpu/3090-llm-optimization.md
           - Swap which app owns the GPUs: domains/ai-gpu/gpu-scale-swap.md
-      - Measure it — Grafana and Langfuse: domains/ai-gpu/ai-observability.md
+      - Measure it — Grafana: domains/ai-gpu/ai-observability.md
   - AI agents:
       - Pick an agent — Pi or Hermes: domains/ai-gpu/pi-agent-local-dev.md
       - Hermes in this cluster: domains/ai-gpu/hermes.md

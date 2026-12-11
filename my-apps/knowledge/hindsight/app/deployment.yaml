@@ -1,0 +1,144 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hindsight
+  namespace: hindsight
+  labels:
+    app: hindsight
+spec:
+  replicas: 1
+  revisionHistoryLimit: 2
+  # One pod at a time (old stops before new starts): both would share the fixed HINDSIGHT_API_WORKER_ID below.
+  # Not Recreate: server-side apply can't clear the defaulted rollingUpdate block on this live Deployment.
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
+  selector:
+    matchLabels:
+      app: hindsight
+  template:
+    metadata:
+      labels:
+        app: hindsight
+    spec:
+      nodeSelector:
+        node.vanillax.dev/pool: general
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: hindsight
+          # Full (non-slim) image: bundled local embedding + reranker models,
+          # so only the LLM is external (in-cluster vLLM).
+          image: ghcr.io/vectorize-io/hindsight:1.3.1@sha256:b664c5365079f9c782f89d1bbe765709534c973bf02bd60c8f1fdcca9625aba3
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: hindsight-secrets
+                  key: POSTGRES_PASSWORD
+            - name: HINDSIGHT_API_DATABASE_URL
+              value: "postgresql://hindsight:$(POSTGRES_PASSWORD)@hindsight-db-19:5432/hindsight"
+            - name: HINDSIGHT_API_VECTOR_EXTENSION
+              value: "pgvector"
+            # Fact extraction runs on the local model (no cloud fallback): saves queue or fail while the GPU node is down.
+            - name: HINDSIGHT_API_LLM_PROVIDER
+              value: "openai"
+            - name: HINDSIGHT_API_LLM_BASE_URL
+              value: "http://vllm-service.vllm.svc.cluster.local:8080/v1"
+            - name: HINDSIGHT_API_LLM_MODEL
+              value: "qwen4-35b-a3b"
+            # The model reads effort only here; long high-effort thinking once held every vLLM slot.
+            - name: HINDSIGHT_API_LLM_EXTRA_BODY
+              value: '{"chat_template_kwargs":{"reasoning_effort":"low"}}'
+            # Default is 64000; an overlong extraction is split and retried by Hindsight instead.
+            - name: HINDSIGHT_API_RETAIN_MAX_COMPLETION_TOKENS
+              value: "16384"
+            # Long enough that a slow call is not abandoned and re-sent while vLLM keeps generating it.
+            - name: HINDSIGHT_API_LLM_TIMEOUT
+              value: "600"
+            - name: HINDSIGHT_API_LLM_MAX_RETRIES
+              value: "1"
+            # Also caps a page refresh. The 300 s default cut refreshes off on the local model and pages went stale.
+            - name: HINDSIGHT_API_REFLECT_WALL_TIMEOUT
+              value: "900"
+            # 2 of vLLM's 8 slots, leaving the rest for Hermes helpers, Pi and the local route.
+            - name: HINDSIGHT_API_LLM_MAX_CONCURRENT
+              value: "2"
+            # Bound native inference and database work on the shared CPU nodes.
+            - name: OMP_NUM_THREADS
+              value: "2"
+            - name: MKL_NUM_THREADS
+              value: "2"
+            - name: HINDSIGHT_API_EMBEDDINGS_LOCAL_MAX_CONCURRENT
+              value: "1"
+            - name: HINDSIGHT_API_RERANKER_LOCAL_MAX_CONCURRENT
+              value: "1"
+            # Sorts candidates by length before batching: same scores, less padding work.
+            - name: HINDSIGHT_API_RERANKER_LOCAL_BUCKET_BATCHING
+              value: "true"
+            - name: HINDSIGHT_API_RECALL_MAX_CONCURRENT
+              value: "4"
+            - name: HINDSIGHT_API_WORKER_MAX_SLOTS
+              value: "4"
+            # Stable id so a new pod reclaims the old pod's in-flight jobs on start. The default
+            # (pod hostname) strands them in 'processing' and blocks consolidation (upstream #1719).
+            - name: HINDSIGHT_API_WORKER_ID
+              value: hindsight
+            # vLLM has no auth; the OpenAI client still wants a non-empty key.
+            - name: HINDSIGHT_API_LLM_API_KEY
+              value: no-key
+            - name: HINDSIGHT_API_TENANT_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: hindsight-secrets
+                  key: HINDSIGHT_API_TENANT_API_KEY
+          ports:
+            - containerPort: 8888
+              name: http
+            - containerPort: 9999
+              name: ui
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 5
+            failureThreshold: 60 # first boot loads embedding models
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet:
+              # Database stalls must remove traffic without restarting memory work.
+              path: /health/live
+              port: http
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 3
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 200m
+              memory: 1Gi
+            limits:
+              memory: 3Gi
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 512Mi

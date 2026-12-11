@@ -8,7 +8,6 @@ metadata:
   namespace: argocd
   annotations:
     argocd.argoproj.io/sync-wave: "4"
-    argocd.argoproj.io/manifest-generate-paths: infrastructure/scheduling/vpa-system-policies
   labels:
     app.kubernetes.io/part-of: infrastructure
 spec:
@@ -30,7 +29,6 @@ spec:
       - CreateNamespace=true
       - ServerSideApply=true
       - SkipDryRunOnMissingResource=true
-      - RespectIgnoreDifferences=true
       - Replace=false
     retry:
       limit: 10

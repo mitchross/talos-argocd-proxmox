@@ -62,7 +62,7 @@
   },
   packageRules: [
     {
-      description: 'Group routine updates weekly per Application; later rules preserve protected groups.',
+      description: 'Group routine updates into one weekly PR; later rules preserve protected groups.',
       matchUpdateTypes: [
         'minor',
         'patch',
@@ -70,10 +70,29 @@
         'pin',
         'pinDigest',
       ],
-      groupName: 'weekly {{{replace "^((?:infrastructure/database/[^/]+/[^/]+|(?:my-apps|infrastructure|monitoring)/[^/]+/[^/]+))(?:/.*)?$" "$1" packageFileDir}}} updates',
-      // Override inherited monorepo slugs with the rendered Application group name.
+      groupName: 'weekly routine updates',
+      // Override inherited monorepo slugs while letting later groupName rules derive their own slug.
       groupSlug: '{{groupName}}',
       schedule: ['* 0-5 * * 1'],
+    },
+    {
+      description: 'First-party GHCR images (mitchross/*, including radar-ng) run at any time instead of waiting for Monday.',
+      matchDatasources: [
+        'docker',
+      ],
+      matchPackageNames: [
+        '/^ghcr\\.io\\/mitchross\\//',
+      ],
+      matchUpdateTypes: [
+        'minor',
+        'patch',
+        'digest',
+        'pin',
+        'pinDigest',
+      ],
+      groupName: 'first-party GHCR images',
+      schedule: ['at any time'],
+      automerge: false,
     },
     {
       matchUpdateTypes: [
@@ -165,7 +184,7 @@
         'ghcr.io/open-meteo/open-meteo',
       ],
       matchFileNames: [
-        'my-apps/personal-projects/radar-ng/deployment-open-meteo.yaml',
+        'my-apps/personal-projects/radar-ng/open-meteo/deployment.yaml',
       ],
       allowedVersions: '<1.5.3 || >=1.5.4',
       groupName: 'open-meteo',
@@ -177,7 +196,7 @@
         'ghcr.io/mitchross/radar-ng-open-meteo-worker',
       ],
       matchFileNames: [
-        'my-apps/personal-projects/radar-ng/deployment-open-meteo.yaml',
+        'my-apps/personal-projects/radar-ng/open-meteo/deployment.yaml',
       ],
       groupName: 'radar open-meteo image',
       automerge: false,
@@ -191,15 +210,26 @@
       automerge: false,
     },
     {
-      description: 'Postgres images: never propose the next major. A data directory works with one major only; a major needs a planned dump and restore (docs/domains/cnpg/run-postgres-plain-english.md).',
-      matchPackageNames: ['postgres', 'docker.io/library/postgres', 'postgis/postgis', 'docker.io/postgis/postgis'],
-      matchFileNames: ['**/postgres-19/**', 'my-apps/ai/langfuse/postgres-19.yaml', 'omni/pi-services/proxcenter/docker-compose.override.yml'],
+      description: 'Postgres images: never propose the next major. A data directory works with one major only; a major needs a planned dump and restore (docs/domains/postgres/run-postgres-plain-english.md).',
+      matchPackageNames: ['postgres', 'docker.io/library/postgres', 'postgis/postgis', 'docker.io/postgis/postgis', 'ghcr.io/immich-app/postgres'],
+      matchFileNames: ['**/postgres-19/**', 'my-apps/media/immich/server/deployment.yaml'],
       allowedVersions: '<20',
     },
     {
       description: 'ARTEX Postgres stays on 16, the major ARTEX tests on. Same rule as above: a major needs a planned dump and restore.',
       matchPackageNames: ['postgres', 'docker.io/library/postgres'],
       matchFileNames: ['**/artex/postgres-16/**'],
+      allowedVersions: '<17',
+    },
+    {
+      description: 'Immich Postgres tags carry the VectorChord and pgvector versions in the suffix, so Renovate only refreshes the digest. Bump those by hand from the ghcr.io/immich-app/postgres tag list.',
+      matchPackageNames: ['ghcr.io/immich-app/postgres'],
+      automerge: false,
+    },
+    {
+      description: 'ProxCenter on the Pi runs a Postgres 16 data directory; a major needs a dump and restore (omni/pi-services/README.md).',
+      matchPackageNames: ['postgres', 'docker.io/library/postgres'],
+      matchFileNames: ['omni/pi-services/proxcenter/docker-compose.override.yml'],
       allowedVersions: '<17',
     },
     {
@@ -249,6 +279,11 @@
       versioning: 'regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)-(?<compatibility>dualfast)\\.(?<build>\\d+)$',
       groupName: 'vllm dualfast image',
       automerge: false,
+    },
+    {
+      description: 'club-3090 Inkling bridge image: pinned to the build the club measured; bump by hand after its recipe changes.',
+      matchPackageNames: ['ghcr.io/noonghunna/vllm-inkling-club3090'],
+      enabled: false,
     },
     {
       description: 'Umami fork (mitchross/umami): tags are <upstream x.y.z>-homelab.<n>; review each bump, startup runs migrations.',
@@ -313,19 +348,9 @@
       ],
       matchStrings: [
         'kubernetes:\\s*\\n(?:\\s*#[^\\n]*\\n)*\\s+version:\\s*(?<currentValue>v[0-9.]+)',
+        'image:\\s*ghcr\\.io/siderolabs/kubelet:(?<currentValue>v[0-9.]+)',
       ],
       depNameTemplate: 'ghcr.io/siderolabs/kubelet',
-      datasourceTemplate: 'docker',
-    },
-    {
-      description: 'K8sGPT operator CR image reference',
-      customType: 'regex',
-      managerFilePatterns: [
-        '/^monitoring/k8sgpt/.+\\.yaml$/',
-      ],
-      matchStrings: [
-        'repository:\\s*(?<depName>[^\\s]+)\\n\\s+version:\\s*"?(?<currentValue>[\\w.]+)(?:@(?<currentDigest>sha256:[a-f0-9]+))?',
-      ],
       datasourceTemplate: 'docker',
     },
     {

@@ -10,13 +10,13 @@ resources:
   - vpa.yaml
   - namespace.yaml
   - externalsecret.yaml
-  - nfs-photos-pvc.yaml
-  - library-nas-pvc.yaml
-  - ml-cache-pvc.yaml
+  - storage/nfs-photos-pvc.yaml
+  - storage/library-nas-pvc.yaml
+  - storage/ml-cache-pvc.yaml
   - httproute.yaml
-  - deployment-server.yaml
-  - deployment-machine-learning.yaml
-  - deployment-valkey.yaml
+  - server/deployment.yaml
+  - machine-learning/deployment.yaml
+  - valkey/deployment.yaml
   - services.yaml
   - postgres/service.yaml
   - postgres-19/pvc.yaml
@@ -29,6 +29,7 @@ configMapGenerator:
   - name: immich-scripts
     files:
       - scripts/prepare-library.sh
+      - scripts/wait-for-db.sh
 
 # Injects the uniform kopiur fields (repository, copyMethod, populator) into the per-PVC stubs in kopiur/.
 components:

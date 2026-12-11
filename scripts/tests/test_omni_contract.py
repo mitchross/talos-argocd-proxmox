@@ -115,6 +115,14 @@ class OmniContractTests(unittest.TestCase):
                 broken[-1] = {"kind": "Workers", "name": "mini", "patches": [labels], **bad}
                 self.assertTrue(contract.validate(broken, classes)[0])
 
+    def test_kubelet_config_image_must_match_cluster_version(self):
+        docs, classes = fixtures()
+        docs[0]["kubernetes"] = {"version": "v1.37.3"}
+        docs[1]["patches"].append({"inline": {"apiVersion": "v1alpha1", "kind": "KubeletConfig", "image": "ghcr.io/siderolabs/kubelet:v1.37.3"}})
+        self.assertEqual(contract.validate(docs, classes)[0], [])
+        docs[1]["patches"][-1]["inline"]["image"] = "ghcr.io/siderolabs/kubelet:v1.37.2"
+        self.assertTrue(any("KubeletConfig image" in e for e in contract.validate(docs, classes)[0]))
+
 
 if __name__ == "__main__":
     unittest.main()

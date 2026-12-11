@@ -19,24 +19,22 @@ class ReconcileTests(unittest.TestCase):
                 db.execute("CREATE TABLE provider_settings (id INTEGER PRIMARY KEY, config TEXT, updated_at TEXT)")
                 db.execute("INSERT INTO provider_settings VALUES (1, ?, '')", (json.dumps({"CUSTOM_LLM_URL": "old", "IMAGE_PROVIDER": "pexels"}),))
             for _ in range(2):
-                module.reconcile(root, "synthetic-key")
+                module.reconcile(root)
             config = json.loads((root / "userConfig.json").read_text())
             self.assertEqual(config["AUTH_USERNAME"], "owner")
-            self.assertEqual(config["CUSTOM_LLM_API_KEY"], "synthetic-key")
+            self.assertEqual(config["CUSTOM_LLM_API_KEY"], "no-key")
             self.assertEqual(config, json.loads((root / "userConfig.json.bak").read_text()))
             self.assertEqual((root / "userConfig.json").stat().st_mode & 0o777, 0o600)
             with sqlite3.connect(root / "fastapi.db") as db:
                 saved = json.loads(db.execute("SELECT config FROM provider_settings WHERE id=1").fetchone()[0])
-            self.assertEqual(saved["CUSTOM_MODEL"], "qwen3.8-27b")
+            self.assertEqual(saved["CUSTOM_MODEL"], "qwen4-35b-a3b")
             self.assertEqual(saved["IMAGE_PROVIDER"], "pexels")
-            self.assertIn("litellm-service", saved["CUSTOM_LLM_URL"])
+            self.assertEqual(saved["CUSTOM_LLM_URL"], "http://vllm-service.vllm.svc.cluster.local:8080/v1")
 
-    def test_fresh_install_does_not_create_database_or_accept_empty_secret(self):
+    def test_fresh_install_does_not_create_database(self):
         with tempfile.TemporaryDirectory() as name:
             root = Path(name)
-            with self.assertRaises(ValueError):
-                module.reconcile(root, "")
-            module.reconcile(root, "synthetic-key")
+            module.reconcile(root)
             self.assertFalse((root / "fastapi.db").exists())
 
     def test_malformed_existing_config_is_not_overwritten(self):
@@ -45,7 +43,7 @@ class ReconcileTests(unittest.TestCase):
             path = root / "userConfig.json"
             path.write_text("malformed")
             with self.assertRaises(json.JSONDecodeError):
-                module.reconcile(root, "synthetic-key")
+                module.reconcile(root)
             self.assertEqual(path.read_text(), "malformed")
 
 

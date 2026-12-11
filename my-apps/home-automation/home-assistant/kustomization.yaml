@@ -14,7 +14,6 @@ resources:
 - service.yaml
 - deployment.yaml
 - httproute.yaml
-- litellm-externalsecret.yaml
 - kopiur/config.yaml
 
 # Uniform kopiur backup fields (repository, copyMethod, populator) for the per-PVC stub(s) in kopiur/.

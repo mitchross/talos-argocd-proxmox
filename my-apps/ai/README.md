@@ -1,21 +1,21 @@
 # AI stack guide
 
-Local AI inference uses Qwen3.8-27B INT4 AutoRound/W4A8 on patched vLLM (version pinned in `vllm/deployment.yaml`) with
-both RTX 3090s (TP=2), FP8 KV and native vision. GPU allocations are whole-card
-with time-slicing off. The server ceiling is 262,144 tokens; speculation is off.
+Local AI inference uses Thinking Machines Inkling 2 Mini (26B MoE, 3.5B active) on the
+club-3090 Inkling vLLM image with both RTX 3090s (TP=2), BF16 KV, DSpark speculation and
+native vision. GPU allocations are whole-card with time-slicing off. The server ceiling
+is 262,144 tokens. Qwen3.8-27B INT4 stays in Git as the rollback model.
 
-Local Qwen defaults to xhigh reasoning (capped at 16,384 thinking tokens) with preservation enabled.
-Low (4,096) and high/xhigh/max (16,384) remain available; a request's own `thinking_token_budget` can go higher, and explicit off requests
-use their separate sampler. More reasoning can take longer and is not a
-measured accuracy improvement. See [the vLLM runbook](vllm/README.md) for the
-canonical runtime, source references and reasoning acceptance checks.
+Inkling always reasons and defaults to high effort. Clients pick minimal, low, medium
+or high through `chat_template_kwargs.reasoning_effort`; reasoning and answer share
+`max_tokens`, so keep it at 1,024 or more. See [the vLLM runbook](vllm/README.md) for the
+canonical runtime, source references and acceptance checks.
 
-ComfyUI and SwarmUI are parked while vLLM owns both cards. The API model is
-`qwen3.8-27b`.
+ComfyUI is parked while vLLM owns both cards. The API model is
+`qwen4-35b-a3b`; vLLM also answers to the old `inkling-2-mini*` and `qwen3.8-27b*` names.
 
-[Strata](strata/README.md) is parked. vLLM uses both cards with 16 sequence slots.
-LiteLLM default/auto routes overflow to paid DeepSeek; the private `qwen3.8-27b-local`
-route replaces Flash-Next in Hermes and never falls back to cloud.
+[Strata](strata/README.md) is parked. vLLM uses both cards with 8 sequence slots.
+Nothing falls back to the cloud: when vLLM is busy or down, requests wait or fail.
+LiteLLM is archived in `_archive/litellm`. [Langfuse](langfuse/README.md) is parked at 0 replicas with its data kept.
 
 For coding, follow the [Pi.dev setup guide](../../docs/domains/ai-gpu/pi-agent-local-dev.md).
 Pi's local defaults and launcher also need the companion dotfiles update.
@@ -25,18 +25,16 @@ separates historical memory measurements from current operating guidance.
 
 ### Using with OpenClaw / other tools
 
-Applications use the authenticated LiteLLM gateway's OpenAI-compatible API at
-`/v1/chat/completions`. On a workstation with `LITELLM_API_KEY` provisioned
-outside Git:
+Applications call vLLM's OpenAI-compatible API directly at
+`/v1/chat/completions`. vLLM needs no key. On a LAN workstation:
 
 ```bash
-export OPENAI_BASE_URL="https://litellm.vanillax.me/v1"
-export OPENAI_API_KEY="${LITELLM_API_KEY:?Set the gateway key outside Git first}"
+export OPENAI_BASE_URL="https://vllm.vanillax.me/v1"
+export OPENAI_API_KEY="no-key"
 ```
 
-Select `qwen3.8-27b-local` for local-only requests. Direct vLLM endpoints are for
-diagnostics and bypass gateway telemetry. See the
-[model catalog](../../docs/domains/ai-gpu/model-catalog.md) for route boundaries.
+Select `qwen4-35b-a3b`. See the
+[model catalog](../../docs/domains/ai-gpu/model-catalog.md) for client wiring.
 
 ## Image generation (ComfyUI)
 
@@ -81,12 +79,12 @@ Two options, both preinstalled in the megapak Docker image:
 
 Workflows: `workflows/florence2-caption.json`, `workflows/wd14-tagger.json`
 
-For deeper image analysis (visual Q&A, reasoning), use Qwen 3.8 in Open WebUI chat.
+For deeper image analysis (visual Q&A, reasoning), use Inkling 2 Mini in Open WebUI chat.
 Upload an image, then ask questions. This goes through the active vLLM backend, not ComfyUI.
 ComfyUI can also call the chat backend's vision API directly via the
 `comfyui-llamacpp-client` node (URL:
 `http://vllm-service.vllm.svc.cluster.local:8080`). That workflow is parked with
-ComfyUI and requests `qwen3.8-27b`, which the active backend serves.
+ComfyUI and requests `qwen4-35b-a3b`, which the active backend serves.
 
 ## Video generation (ComfyUI)
 
@@ -158,7 +156,7 @@ Main diffusion models (Z-Image-Turbo, Wan 2.2, Qwen-Image-Edit) are pre-loaded o
 A one-time Kubernetes Job downloads auxiliary files (text encoders, VAEs, CLIP vision) if missing (~15GB):
 
 ```bash
-kubectl apply -f my-apps/ai/comfyui/download-models-job.yaml
+kubectl apply -f my-apps/ai/comfyui/download/job.yaml
 
 # Monitor progress
 kubectl logs -f -n comfyui job/comfyui-download-models
@@ -212,8 +210,8 @@ Image-to-text and reverse prompt (ComfyUI direct):
 ### Task model
 
 Background tasks (title generation, chat tagging, follow-up suggestions) use
-`qwen3.8-27b`. Open WebUI defaults to xhigh reasoning; lightweight tasks
-may opt down or out explicitly, following the policy in the vLLM runbook.
+`qwen4-35b-a3b`. Open WebUI defaults to high reasoning; lightweight tasks
+may opt down to minimal explicitly, following the policy in the vLLM runbook.
 
 ### RAG tuning
 

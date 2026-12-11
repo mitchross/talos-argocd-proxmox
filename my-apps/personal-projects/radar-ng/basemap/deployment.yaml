@@ -1,0 +1,114 @@
+# Serves the PMTiles archive on the basemap-pmtiles PVC; the fetch-basemap init container fills it when it's missing.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: basemap
+  namespace: radar-ng
+  labels:
+    app: basemap
+spec:
+  replicas: 2
+  # An empty PVC means a ~35-min CONUS extract before the pod starts; don't flag that as a failed rollout.
+  progressDeadlineSeconds: 3600
+  strategy:
+    # Surge first: the old pods serve while a new init container re-extracts (atomic tmp+mv under a flock).
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: basemap
+  template:
+    metadata:
+      labels:
+        app: basemap
+    spec:
+      # Same spread as my-apps/demo/nginx: one copy per host zone, tainted nodes left out of the count.
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: DoNotSchedule
+          nodeTaintsPolicy: Honor
+          matchLabelKeys: [pod-template-hash]
+          labelSelector:
+            matchLabels:
+              app: basemap
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: fetch-basemap
+          image: docker.io/library/alpine:3.25.0@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
+          command: ["/opt/repo-scripts/fetch-basemap.sh"]
+          env:
+            # extract bbox: minLon,minLat,maxLon,maxLat (CONUS)
+            - name: BBOX
+              value: "-125,24,-66,50"
+            # Bump to force a re-extract of a fresher planet build without changing the bbox.
+            - name: REFRESH
+              value: "1"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: 200m
+              memory: 512Mi
+            limits:
+              cpu: "1"
+              memory: 2Gi
+          volumeMounts:
+            - name: repo-scripts
+              mountPath: /opt/repo-scripts
+              readOnly: true
+            - name: go-pmtiles
+              mountPath: /opt/go-pmtiles
+              readOnly: true
+            - name: pmtiles
+              mountPath: /data
+      containers:
+        - name: basemap
+          image: protomaps/go-pmtiles:v1.31.2@sha256:06574f01f55a78f78f887bc7ebf729a5c093c0d6e17d9876300cfcb0758b59d3
+          imagePullPolicy: IfNotPresent
+          args: ["serve", "/data", "--port", "8081", "--cors", "*"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          ports:
+            - containerPort: 8081
+              name: http
+          readinessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 10
+          volumeMounts:
+            - name: pmtiles
+              mountPath: /data
+              readOnly: true
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+      volumes:
+        - name: repo-scripts
+          configMap:
+            name: radar-ng-scripts
+            defaultMode: 0555
+        # The go-pmtiles binary for the init container; keep in step with the basemap container image.
+        - name: go-pmtiles
+          image:
+            reference: protomaps/go-pmtiles:v1.31.2@sha256:06574f01f55a78f78f887bc7ebf729a5c093c0d6e17d9876300cfcb0758b59d3
+            pullPolicy: IfNotPresent
+        - name: pmtiles
+          persistentVolumeClaim:
+            claimName: basemap-pmtiles

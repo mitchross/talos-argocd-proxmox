@@ -1,0 +1,47 @@
+# App-specific overrides for the shared my-apps/common/anubis Component.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: anubis
+spec:
+  # Two replicas need the shared Valkey store (anubis-policy-patch.yaml) and the fixed signing key below.
+  replicas: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  template:
+    spec:
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: DoNotSchedule
+          nodeTaintsPolicy: Honor
+          matchLabelKeys: [pod-template-hash]
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: anubis
+      tolerations:
+        - key: node.vanillax.dev/link
+          operator: Equal
+          value: wifi
+          effect: NoSchedule
+      containers:
+        - name: anubis
+          env:
+            - name: TARGET
+              value: "http://tartarust-gate.tartarust.svc.cluster.local:8080"
+            - name: REDIRECT_DOMAINS
+              value: "redlib.vanillax.me"
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: anubis-key
+spec:
+  data:
+    - secretKey: ED25519_PRIVATE_KEY_HEX
+      remoteRef:
+        key: anubis
+        property: redlib_ed25519_key_hex

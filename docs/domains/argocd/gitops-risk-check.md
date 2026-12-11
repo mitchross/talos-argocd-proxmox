@@ -24,7 +24,8 @@ python3 -m unittest discover -s scripts/tests -p test_gitops_risk.py -v
 
 By default the check fetches current `origin/main` and compares it with `HEAD`.
 It rejects a candidate that does not contain current main. Update the feature branch and run the check again.
-CI checks the proposed merge tree the same way.
+CI is advisory. It compares the PR merge commit with its first parent (`--base HEAD^1 --no-fetch`), prints the findings as warnings and a job summary, and never fails the PR.
+A BLOCK in CI is a prompt to read the finding, not a gate.
 
 `--base <commit> --head <commit> --no-fetch` compares two explicit commits offline.
 Do not use it to hide a stale PR base.

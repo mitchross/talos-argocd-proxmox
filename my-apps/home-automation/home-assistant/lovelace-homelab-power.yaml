@@ -322,8 +322,10 @@ views:
                 color: '#26a69a'
               - entity: sensor.hp_sff_energy
                 color: '#ef5350'
-              - entity: sensor.hp_elite_energy
+              - entity: sensor.network_switches_energy
                 color: '#8d6e63'
+              - entity: sensor.mini_pcs_energy
+                color: '#78909c'
               - entity: sensor.gaming_pc_energy
                 color: '#ab47bc'
               - entity: sensor.macbook_energy
@@ -493,7 +495,11 @@ views:
               <tr><td>NAS drive PSU</td><td>{{ num(states('sensor.nas_psu_cost_daily'), 2, '$') }}</td><td>{{ yesterday('sensor.nas_psu_cost_daily', 2, '$') }}</td></tr>
               <tr><td>TrueNAS</td><td>{{ num(states('sensor.truenas_cost_daily'), 2, '$') }}</td><td>{{ yesterday('sensor.truenas_cost_daily', 2, '$') }}</td></tr>
               <tr><td>HP SFF</td><td>{{ num(states('sensor.hp_sff_cost_daily'), 2, '$') }}</td><td>{{ yesterday('sensor.hp_sff_cost_daily', 2, '$') }}</td></tr>
-              <tr><td>All Mini PCs</td><td>{{ num(states('sensor.hp_elite_cost_daily'), 2, '$') }}</td><td>{{ yesterday('sensor.hp_elite_cost_daily', 2, '$') }}</td></tr>
+              <tr><td>Network Switches</td><td>{{ num(states('sensor.network_switches_cost_daily'), 2, '$') }}</td><td>{{ yesterday('sensor.network_switches_cost_daily', 2, '$') }}</td></tr>
+              <tr><td>Mini Elite G13</td><td>{{ num(states('sensor.mini_elite_g13_cost_daily'), 2, '$') }}</td><td>{{ yesterday('sensor.mini_elite_g13_cost_daily', 2, '$') }}</td></tr>
+              <tr><td>Mini Elite G12</td><td>{{ num(states('sensor.mini_elite_g12_cost_daily'), 2, '$') }}</td><td>{{ yesterday('sensor.mini_elite_g12_cost_daily', 2, '$') }}</td></tr>
+              <tr><td>Mini Dell Ultra</td><td>{{ num(states('sensor.mini_dell_ultra_cost_daily'), 2, '$') }}</td><td>{{ yesterday('sensor.mini_dell_ultra_cost_daily', 2, '$') }}</td></tr>
+              <tr><td>Mini NUC 13</td><td>{{ num(states('sensor.mini_nuc_13_cost_daily'), 2, '$') }}</td><td>{{ yesterday('sensor.mini_nuc_13_cost_daily', 2, '$') }}</td></tr>
               <tr><td>Gaming PC</td><td>{{ num(states('sensor.gaming_pc_cost_daily'), 2, '$') }}</td><td>{{ yesterday('sensor.gaming_pc_cost_daily', 2, '$') }}</td></tr>
               <tr><td>MacBook + monitor</td><td>{{ num(states('sensor.macbook_cost_daily'), 2, '$') }}</td><td>{{ yesterday('sensor.macbook_cost_daily', 2, '$') }}</td></tr>
               </table>
@@ -520,7 +526,11 @@ views:
               <tr><td>NAS drive PSU</td><td>{{ num(states('sensor.nas_psu_energy_daily'), 3) }}</td><td>{{ yesterday('sensor.nas_psu_energy_daily', 3) }}</td></tr>
               <tr><td>TrueNAS</td><td>{{ num(states('sensor.truenas_energy_daily'), 3) }}</td><td>{{ yesterday('sensor.truenas_energy_daily', 3) }}</td></tr>
               <tr><td>HP SFF</td><td>{{ num(states('sensor.hp_sff_energy_daily'), 3) }}</td><td>{{ yesterday('sensor.hp_sff_energy_daily', 3) }}</td></tr>
-              <tr><td>All Mini PCs</td><td>{{ num(states('sensor.hp_elite_energy_daily'), 3) }}</td><td>{{ yesterday('sensor.hp_elite_energy_daily', 3) }}</td></tr>
+              <tr><td>Network Switches</td><td>{{ num(states('sensor.network_switches_energy_daily'), 3) }}</td><td>{{ yesterday('sensor.network_switches_energy_daily', 3) }}</td></tr>
+              <tr><td>Mini Elite G13</td><td>{{ num(states('sensor.mini_elite_g13_energy_daily'), 3) }}</td><td>{{ yesterday('sensor.mini_elite_g13_energy_daily', 3) }}</td></tr>
+              <tr><td>Mini Elite G12</td><td>{{ num(states('sensor.mini_elite_g12_energy_daily'), 3) }}</td><td>{{ yesterday('sensor.mini_elite_g12_energy_daily', 3) }}</td></tr>
+              <tr><td>Mini Dell Ultra</td><td>{{ num(states('sensor.mini_dell_ultra_energy_daily'), 3) }}</td><td>{{ yesterday('sensor.mini_dell_ultra_energy_daily', 3) }}</td></tr>
+              <tr><td>Mini NUC 13</td><td>{{ num(states('sensor.mini_nuc_13_energy_daily'), 3) }}</td><td>{{ yesterday('sensor.mini_nuc_13_energy_daily', 3) }}</td></tr>
               <tr><td>Gaming PC</td><td>{{ num(states('sensor.gaming_pc_energy_daily'), 3) }}</td><td>{{ yesterday('sensor.gaming_pc_energy_daily', 3) }}</td></tr>
               <tr><td>MacBook + monitor</td><td>{{ num(states('sensor.macbook_energy_daily'), 3) }}</td><td>{{ yesterday('sensor.macbook_energy_daily', 3) }}</td></tr>
               </table>
@@ -570,9 +580,21 @@ views:
               - entity: sensor.hp_sff_cost_daily
                 name: HP SFF
                 color: '#ef5350'
-              - entity: sensor.hp_elite_cost_daily
-                name: All Mini PCs
+              - entity: sensor.network_switches_cost_daily
+                name: Network Switches
                 color: '#8d6e63'
+              - entity: sensor.mini_elite_g13_cost_daily
+                name: Mini Elite G13
+                color: '#78909c'
+              - entity: sensor.mini_elite_g12_cost_daily
+                name: Mini Elite G12
+                color: '#5c6bc0'
+              - entity: sensor.mini_dell_ultra_cost_daily
+                name: Mini Dell Ultra
+                color: '#9ccc65'
+              - entity: sensor.mini_nuc_13_cost_daily
+                name: Mini NUC 13
+                color: '#ffca28'
               - entity: sensor.gaming_pc_cost_daily
                 name: Gaming PC
                 color: '#ab47bc'
@@ -597,7 +619,11 @@ views:
               <tr><td>NAS drive PSU</td><td>{{ num(states('sensor.nas_psu_cost_daily') | float(0) / total * 100, 1, '', '%') if total > 0 and has_value('sensor.nas_psu_cost_daily') else '—' }}</td></tr>
               <tr><td>TrueNAS</td><td>{{ num(states('sensor.truenas_cost_daily') | float(0) / total * 100, 1, '', '%') if total > 0 and has_value('sensor.truenas_cost_daily') else '—' }}</td></tr>
               <tr><td>HP SFF</td><td>{{ num(states('sensor.hp_sff_cost_daily') | float(0) / total * 100, 1, '', '%') if total > 0 and has_value('sensor.hp_sff_cost_daily') else '—' }}</td></tr>
-              <tr><td>All Mini PCs</td><td>{{ num(states('sensor.hp_elite_cost_daily') | float(0) / total * 100, 1, '', '%') if total > 0 and has_value('sensor.hp_elite_cost_daily') else '—' }}</td></tr>
+              <tr><td>Network Switches</td><td>{{ num(states('sensor.network_switches_cost_daily') | float(0) / total * 100, 1, '', '%') if total > 0 and has_value('sensor.network_switches_cost_daily') else '—' }}</td></tr>
+              <tr><td>Mini Elite G13</td><td>{{ num(states('sensor.mini_elite_g13_cost_daily') | float(0) / total * 100, 1, '', '%') if total > 0 and has_value('sensor.mini_elite_g13_cost_daily') else '—' }}</td></tr>
+              <tr><td>Mini Elite G12</td><td>{{ num(states('sensor.mini_elite_g12_cost_daily') | float(0) / total * 100, 1, '', '%') if total > 0 and has_value('sensor.mini_elite_g12_cost_daily') else '—' }}</td></tr>
+              <tr><td>Mini Dell Ultra</td><td>{{ num(states('sensor.mini_dell_ultra_cost_daily') | float(0) / total * 100, 1, '', '%') if total > 0 and has_value('sensor.mini_dell_ultra_cost_daily') else '—' }}</td></tr>
+              <tr><td>Mini NUC 13</td><td>{{ num(states('sensor.mini_nuc_13_cost_daily') | float(0) / total * 100, 1, '', '%') if total > 0 and has_value('sensor.mini_nuc_13_cost_daily') else '—' }}</td></tr>
               <tr><td>Gaming PC</td><td>{{ num(states('sensor.gaming_pc_cost_daily') | float(0) / total * 100, 1, '', '%') if total > 0 and has_value('sensor.gaming_pc_cost_daily') else '—' }}</td></tr>
               <tr><td>MacBook + monitor</td><td>{{ num(states('sensor.macbook_cost_daily') | float(0) / total * 100, 1, '', '%') if total > 0 and has_value('sensor.macbook_cost_daily') else '—' }}</td></tr>
               </table>
@@ -859,7 +885,11 @@ views:
               <tr><td>NAS drive PSU</td><td>{{ num(states('sensor.nas_psu_current_consumption'), 0) }}</td><td>{{ num(states('sensor.nas_psu_cost_rate') | float(0) * 720, 2, '$') if has_value('sensor.nas_psu_cost_rate') else '—' }}</td></tr>
               <tr><td>TrueNAS</td><td>{{ num(states('sensor.truenas_current_consumption'), 0) }}</td><td>{{ num(states('sensor.truenas_cost_rate') | float(0) * 720, 2, '$') if has_value('sensor.truenas_cost_rate') else '—' }}</td></tr>
               <tr><td>HP SFF</td><td>{{ num(states('sensor.hp_sff_current_consumption'), 0) }}</td><td>{{ num(states('sensor.hp_sff_cost_rate') | float(0) * 720, 2, '$') if has_value('sensor.hp_sff_cost_rate') else '—' }}</td></tr>
-              <tr><td>All Mini PCs</td><td>{{ num(states('sensor.hp_elite_current_consumption'), 0) }}</td><td>{{ num(states('sensor.hp_elite_cost_rate') | float(0) * 720, 2, '$') if has_value('sensor.hp_elite_cost_rate') else '—' }}</td></tr>
+              <tr><td>Network Switches</td><td>{{ num(states('sensor.network_switches_current_consumption'), 0) }}</td><td>{{ num(states('sensor.network_switches_cost_rate') | float(0) * 720, 2, '$') if has_value('sensor.network_switches_cost_rate') else '—' }}</td></tr>
+              <tr><td>Mini Elite G13</td><td>{{ num(states('sensor.mini_elite_g13_current_consumption'), 0) }}</td><td>{{ num(states('sensor.mini_elite_g13_cost_rate') | float(0) * 720, 2, '$') if has_value('sensor.mini_elite_g13_cost_rate') else '—' }}</td></tr>
+              <tr><td>Mini Elite G12</td><td>{{ num(states('sensor.mini_elite_g12_current_consumption'), 0) }}</td><td>{{ num(states('sensor.mini_elite_g12_cost_rate') | float(0) * 720, 2, '$') if has_value('sensor.mini_elite_g12_cost_rate') else '—' }}</td></tr>
+              <tr><td>Mini Dell Ultra</td><td>{{ num(states('sensor.mini_dell_ultra_current_consumption'), 0) }}</td><td>{{ num(states('sensor.mini_dell_ultra_cost_rate') | float(0) * 720, 2, '$') if has_value('sensor.mini_dell_ultra_cost_rate') else '—' }}</td></tr>
+              <tr><td>Mini NUC 13</td><td>{{ num(states('sensor.mini_nuc_13_current_consumption'), 0) }}</td><td>{{ num(states('sensor.mini_nuc_13_cost_rate') | float(0) * 720, 2, '$') if has_value('sensor.mini_nuc_13_cost_rate') else '—' }}</td></tr>
               <tr><td>Gaming PC</td><td>{{ num(states('sensor.gaming_pc_current_consumption'), 0) }}</td><td>{{ num(states('sensor.gaming_pc_cost_rate') | float(0) * 720, 2, '$') if has_value('sensor.gaming_pc_cost_rate') else '—' }}</td></tr>
               <tr><td>MacBook + monitor</td><td>{{ num(states('sensor.macbook_current_consumption'), 0) }}</td><td>{{ num(states('sensor.macbook_cost_rate') | float(0) * 720, 2, '$') if has_value('sensor.macbook_cost_rate') else '—' }}</td></tr>
               </table>
@@ -1087,10 +1117,42 @@ views:
               columns: 6
               rows: 3
           - type: gauge
-            entity: sensor.hp_elite_current_consumption
-            name: All Mini PCs
+            entity: sensor.network_switches_current_consumption
+            name: Network Switches
             min: 0
             max: 80
+            grid_options:
+              columns: 6
+              rows: 3
+          - type: gauge
+            entity: sensor.mini_elite_g13_current_consumption
+            name: Mini Elite G13
+            min: 0
+            max: 60
+            grid_options:
+              columns: 6
+              rows: 3
+          - type: gauge
+            entity: sensor.mini_elite_g12_current_consumption
+            name: Mini Elite G12
+            min: 0
+            max: 60
+            grid_options:
+              columns: 6
+              rows: 3
+          - type: gauge
+            entity: sensor.mini_dell_ultra_current_consumption
+            name: Mini Dell Ultra
+            min: 0
+            max: 60
+            grid_options:
+              columns: 6
+              rows: 3
+          - type: gauge
+            entity: sensor.mini_nuc_13_current_consumption
+            name: Mini NUC 13
+            min: 0
+            max: 60
             grid_options:
               columns: 6
               rows: 3
@@ -1122,9 +1184,21 @@ views:
               - entity: sensor.hp_sff_current_consumption
                 name: HP SFF
                 color: '#ef5350'
-              - entity: sensor.hp_elite_current_consumption
-                name: All Mini PCs
+              - entity: sensor.network_switches_current_consumption
+                name: Network Switches
                 color: '#8d6e63'
+              - entity: sensor.mini_elite_g13_current_consumption
+                name: Mini Elite G13
+                color: '#78909c'
+              - entity: sensor.mini_elite_g12_current_consumption
+                name: Mini Elite G12
+                color: '#5c6bc0'
+              - entity: sensor.mini_dell_ultra_current_consumption
+                name: Mini Dell Ultra
+                color: '#9ccc65'
+              - entity: sensor.mini_nuc_13_current_consumption
+                name: Mini NUC 13
+                color: '#ffca28'
               - entity: sensor.gaming_pc_current_consumption
                 name: Gaming PC
                 color: '#ab47bc'
@@ -1160,9 +1234,21 @@ views:
               - entity: sensor.nas_psu_current_consumption
                 name: NAS Drive PSU
                 color: '#ffa726'
-              - entity: sensor.hp_elite_current_consumption
-                name: All Mini PCs
+              - entity: sensor.network_switches_current_consumption
+                name: Network Switches
                 color: '#8d6e63'
+              - entity: sensor.mini_elite_g13_current_consumption
+                name: Mini Elite G13
+                color: '#78909c'
+              - entity: sensor.mini_elite_g12_current_consumption
+                name: Mini Elite G12
+                color: '#5c6bc0'
+              - entity: sensor.mini_dell_ultra_current_consumption
+                name: Mini Dell Ultra
+                color: '#9ccc65'
+              - entity: sensor.mini_nuc_13_current_consumption
+                name: Mini NUC 13
+                color: '#ffca28'
               - entity: sensor.shed_lab_current_consumption
                 name: Shed (solar)
                 color: '#66bb6a'
@@ -1192,8 +1278,10 @@ views:
                 color: '#ec407a'
               - entity: sensor.nas_psu_cost
                 color: '#ffa726'
-              - entity: sensor.hp_elite_cost
+              - entity: sensor.network_switches_cost
                 color: '#8d6e63'
+              - entity: sensor.mini_pcs_cost
+                color: '#78909c'
             grid_options:
               columns: full
       - type: grid
@@ -1220,8 +1308,10 @@ views:
                 color: '#ec407a'
               - entity: sensor.nas_psu_energy
                 color: '#ffa726'
-              - entity: sensor.hp_elite_energy
+              - entity: sensor.network_switches_energy
                 color: '#8d6e63'
+              - entity: sensor.mini_pcs_energy
+                color: '#78909c'
               - entity: sensor.shed_lab_energy
                 color: '#66bb6a'
             grid_options:
@@ -1252,8 +1342,20 @@ views:
               - entity: sensor.nas_psu_cost_daily
                 name: NAS Drive PSU
                 icon: mdi:harddisk
-              - entity: sensor.hp_elite_cost_daily
-                name: All Mini PCs
+              - entity: sensor.network_switches_cost_daily
+                name: Network Switches
+                icon: mdi:lan
+              - entity: sensor.mini_elite_g13_cost_daily
+                name: Mini Elite G13
+                icon: mdi:desktop-classic
+              - entity: sensor.mini_elite_g12_cost_daily
+                name: Mini Elite G12
+                icon: mdi:desktop-classic
+              - entity: sensor.mini_dell_ultra_cost_daily
+                name: Mini Dell Ultra
+                icon: mdi:desktop-classic
+              - entity: sensor.mini_nuc_13_cost_daily
+                name: Mini NUC 13
                 icon: mdi:desktop-classic
             grid_options:
               columns: full
@@ -1283,8 +1385,20 @@ views:
               - entity: sensor.nas_psu_cost_monthly
                 name: NAS Drive PSU
                 icon: mdi:harddisk
-              - entity: sensor.hp_elite_cost_monthly
-                name: All Mini PCs
+              - entity: sensor.network_switches_cost_monthly
+                name: Network Switches
+                icon: mdi:lan
+              - entity: sensor.mini_elite_g13_cost_monthly
+                name: Mini Elite G13
+                icon: mdi:desktop-classic
+              - entity: sensor.mini_elite_g12_cost_monthly
+                name: Mini Elite G12
+                icon: mdi:desktop-classic
+              - entity: sensor.mini_dell_ultra_cost_monthly
+                name: Mini Dell Ultra
+                icon: mdi:desktop-classic
+              - entity: sensor.mini_nuc_13_cost_monthly
+                name: Mini NUC 13
                 icon: mdi:desktop-classic
             grid_options:
               columns: full
@@ -1314,8 +1428,20 @@ views:
               - entity: sensor.nas_psu_cost_last_month
                 name: NAS Drive PSU
                 icon: mdi:harddisk
-              - entity: sensor.hp_elite_cost_last_month
-                name: All Mini PCs
+              - entity: sensor.network_switches_cost_last_month
+                name: Network Switches
+                icon: mdi:lan
+              - entity: sensor.mini_elite_g13_cost_last_month
+                name: Mini Elite G13
+                icon: mdi:desktop-classic
+              - entity: sensor.mini_elite_g12_cost_last_month
+                name: Mini Elite G12
+                icon: mdi:desktop-classic
+              - entity: sensor.mini_dell_ultra_cost_last_month
+                name: Mini Dell Ultra
+                icon: mdi:desktop-classic
+              - entity: sensor.mini_nuc_13_cost_last_month
+                name: Mini NUC 13
                 icon: mdi:desktop-classic
             grid_options:
               columns: full
@@ -1345,8 +1471,20 @@ views:
               - entity: sensor.nas_psu_power_share
                 name: NAS Drive PSU
                 icon: mdi:harddisk
-              - entity: sensor.hp_elite_power_share
-                name: All Mini PCs
+              - entity: sensor.network_switches_power_share
+                name: Network Switches
+                icon: mdi:lan
+              - entity: sensor.mini_elite_g13_power_share
+                name: Mini Elite G13
+                icon: mdi:desktop-classic
+              - entity: sensor.mini_elite_g12_power_share
+                name: Mini Elite G12
+                icon: mdi:desktop-classic
+              - entity: sensor.mini_dell_ultra_power_share
+                name: Mini Dell Ultra
+                icon: mdi:desktop-classic
+              - entity: sensor.mini_nuc_13_power_share
+                name: Mini NUC 13
                 icon: mdi:desktop-classic
             grid_options:
               columns: full
@@ -1358,7 +1496,7 @@ views:
           - type: markdown
             content: |
               Dials use fixed, device-specific watt scales; compare the numbers, not the needle positions.
-              **All Mini PCs** is one plug for the four mini PCs (Elite 600 G9, Elite 800 G9, Dell Pro Micro, NUC 13), so it can't be split per mini. **Shed Lab** is solar-fed and excluded from grid cost and shares.
+              The four minis each have their own outlet on the P316M strip: **Mini Elite G13** (Elite 600 G9), **Mini Elite G12** (Elite 800 G9), **Mini Dell Ultra** (Dell Pro Micro) and **Mini NUC 13**. The by-day history charts show them together as **Mini PCs**, which carries the old plug's history. **Network Switches** is the old mini-PC plug and starts from zero. **Shed Lab** is solar-fed and excluded from grid cost and shares.
 
   # ───────────────────────── House: what Consumers Energy says ─────────────────────────
             grid_options:

@@ -1,0 +1,49 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: tartarust
+  namespace: tartarust
+  labels:
+    app: tartarust
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: tartarust
+      rules:
+        - alert: TartarustNoRulesLoaded
+          expr: tartarust_rules_active{namespace="tartarust"} == 0
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: TartaRUST pod {{ $labels.pod }} has no active rules
+            description: With 0 rules the pod sends every redlib visitor to the fail_safe pit (redlib-sfw). Check that the rules Secret loads and is not empty.
+        - alert: TartarustGateFailSafe
+          # One retried GET during a tartarust rollout must not fire this; an outage moves all traffic.
+          expr: sum by (host) (rate(tartarust_requests_total{namespace="tartarust", action="gate_fail_safe"}[5m])) > 0.02
+          for: 2m
+          labels:
+            severity: warning
+          annotations:
+            summary: The TartaRUST gate serves the fail-safe pit for {{ $labels.host }}
+            description: The gate cannot connect to a tartarust pod, so visitors get the fail_safe pit and no rule applies. Check the tartarust pods.
+        - alert: TartarustGateErrors
+          expr: sum by (host) (rate(tartarust_requests_total{namespace="tartarust", action="gate_error"}[5m])) > 0.05
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: The TartaRUST gate returns errors for {{ $labels.host }}
+            description: The gate got no answer from a tartarust pod, and the fail_safe pit gave none or the request could not be sent again. Check the tartarust pods and redlib-sfw.
+        - alert: TartarustMemoryHigh
+          expr: |
+            max by (pod) (container_memory_working_set_bytes{namespace="tartarust", container="tartarust"})
+              / on (pod)
+            max by (pod) (kube_pod_container_resource_limits{namespace="tartarust", container="tartarust", resource="memory"})
+              > 0.8
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: TartaRUST pod {{ $labels.pod }} is above 80% of its memory limit
+            description: Both pods can OOM together and take redlib down. Check the visitor table and peer dump size.

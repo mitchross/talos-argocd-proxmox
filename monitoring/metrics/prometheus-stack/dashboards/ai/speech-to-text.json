@@ -24,17 +24,6 @@
   },
   "links": [
     {
-      "title": "AI Gateway and Analytics",
-      "type": "link",
-      "url": "/d/ai-gateway-analytics",
-      "icon": "dashboard",
-      "targetBlank": false,
-      "keepTime": true,
-      "includeVars": false,
-      "asDropdown": false,
-      "tags": []
-    },
-    {
       "title": "GPU Overview",
       "type": "link",
       "url": "/d/gpu-overview",
@@ -358,7 +347,7 @@
       "id": 6,
       "type": "stat",
       "title": "Transcriptions (range)",
-      "description": "Successful /v1/audio/transcriptions calls through LiteLLM in the selected time range.",
+      "description": "Transcription requests Whisper accepted in the selected time range, from any client (OVMS /metrics).",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -375,7 +364,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "round(sum(increase(litellm_proxy_total_requests_metric_total{requested_model=\"whisper\",status_code=\"200\"}[$__range]))) or vector(0)",
+          "expr": "round(sum(increase(ovms_requests_accepted{namespace=\"whisper\",name=\"whisper-large-v3-turbo\"}[$__range]))) or vector(0)",
           "legendFormat": "",
           "refId": "A",
           "instant": true,
@@ -417,7 +406,7 @@
       "id": 7,
       "type": "stat",
       "title": "Failed (range)",
-      "description": "Transcription calls LiteLLM returned with an error in the selected time range.",
+      "description": "Requests Whisper rejected plus graph errors in the selected time range (OVMS /metrics).",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -434,7 +423,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "round(sum(increase(litellm_proxy_total_requests_metric_total{requested_model=\"whisper\",status_code!=\"200\"}[$__range]))) or vector(0)",
+          "expr": "round(sum(increase(ovms_requests_rejected{namespace=\"whisper\",name=\"whisper-large-v3-turbo\"}[$__range])) + sum(increase(ovms_graph_error{namespace=\"whisper\",name=\"whisper-large-v3-turbo\"}[$__range]))) or vector(0)",
           "legendFormat": "",
           "refId": "A",
           "instant": true,
@@ -472,464 +461,6 @@
             ]
           },
           "mappings": []
-        },
-        "overrides": []
-      }
-    },
-    {
-      "id": 8,
-      "type": "row",
-      "title": "Speed",
-      "collapsed": false,
-      "gridPos": {
-        "h": 1,
-        "w": 24,
-        "x": 0,
-        "y": 5
-      },
-      "panels": []
-    },
-    {
-      "id": 9,
-      "type": "stat",
-      "title": "Speed (x real time)",
-      "description": "Audio length divided by time taken. 6x = an hour of audio in 10 minutes. From the LiteLLM transcription_metrics callback.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 4,
-        "w": 6,
-        "x": 0,
-        "y": 6
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "sum(increase(transcription_audio_seconds_total[$__range])) / sum(increase(transcription_processing_seconds_total[$__range])) > 0",
-          "legendFormat": "",
-          "refId": "A",
-          "instant": true,
-          "range": false
-        }
-      ],
-      "options": {
-        "colorMode": "background",
-        "graphMode": "none",
-        "justifyMode": "center",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "textMode": "value"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "suffix:x",
-          "noValue": "No transcriptions",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "red",
-                "value": null
-              },
-              {
-                "color": "orange",
-                "value": 1
-              },
-              {
-                "color": "green",
-                "value": 3
-              }
-            ]
-          },
-          "mappings": [],
-          "decimals": 1
-        },
-        "overrides": []
-      }
-    },
-    {
-      "id": 10,
-      "type": "stat",
-      "title": "Words per second",
-      "description": "Transcript words produced per second of processing. The closest thing to tokens/sec for speech to text.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 4,
-        "w": 6,
-        "x": 6,
-        "y": 6
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "sum(increase(transcription_words_total[$__range])) / sum(increase(transcription_processing_seconds_total[$__range])) > 0",
-          "legendFormat": "",
-          "refId": "A",
-          "instant": true,
-          "range": false
-        }
-      ],
-      "options": {
-        "colorMode": "background",
-        "graphMode": "none",
-        "justifyMode": "center",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "textMode": "value"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "none",
-          "noValue": "No transcriptions",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "blue",
-                "value": null
-              }
-            ]
-          },
-          "mappings": [],
-          "decimals": 1
-        },
-        "overrides": []
-      }
-    },
-    {
-      "id": 11,
-      "type": "stat",
-      "title": "Audio transcribed",
-      "description": "Total audio length transcribed in the selected range.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 4,
-        "w": 6,
-        "x": 12,
-        "y": 6
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "sum(increase(transcription_audio_seconds_total[$__range]))",
-          "legendFormat": "",
-          "refId": "A",
-          "instant": true,
-          "range": false
-        }
-      ],
-      "options": {
-        "colorMode": "background",
-        "graphMode": "none",
-        "justifyMode": "center",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "textMode": "value"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "s",
-          "noValue": "0",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "blue",
-                "value": null
-              }
-            ]
-          },
-          "mappings": []
-        },
-        "overrides": []
-      }
-    },
-    {
-      "id": 12,
-      "type": "stat",
-      "title": "Words transcribed",
-      "description": "Total transcript words in the selected range.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 4,
-        "w": 6,
-        "x": 18,
-        "y": 6
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "round(sum(increase(transcription_words_total[$__range])))",
-          "legendFormat": "",
-          "refId": "A",
-          "instant": true,
-          "range": false
-        }
-      ],
-      "options": {
-        "colorMode": "background",
-        "graphMode": "none",
-        "justifyMode": "center",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "textMode": "value"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "noValue": "0",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "blue",
-                "value": null
-              }
-            ]
-          },
-          "mappings": []
-        },
-        "overrides": []
-      }
-    },
-    {
-      "id": 13,
-      "type": "timeseries",
-      "title": "Speed over time",
-      "description": "Per-window speed. Gaps mean no transcription finished in that window.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 7,
-        "w": 24,
-        "x": 0,
-        "y": 10
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "sum(increase(transcription_audio_seconds_total[$__rate_interval])) / sum(increase(transcription_processing_seconds_total[$__rate_interval])) > 0",
-          "legendFormat": "x real time",
-          "refId": "A"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "sum(increase(transcription_words_total[$__rate_interval])) / sum(increase(transcription_processing_seconds_total[$__rate_interval])) > 0",
-          "legendFormat": "words/s",
-          "refId": "B"
-        }
-      ],
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "none",
-          "min": 0,
-          "custom": {
-            "drawStyle": "line",
-            "fillOpacity": 15,
-            "lineWidth": 2,
-            "showPoints": "always",
-            "spanNulls": false,
-            "stacking": {
-              "mode": "none",
-              "group": "A"
-            }
-          }
-        },
-        "overrides": []
-      }
-    },
-    {
-      "id": 14,
-      "type": "row",
-      "title": "Transcription requests (LiteLLM model `whisper`)",
-      "collapsed": false,
-      "gridPos": {
-        "h": 1,
-        "w": 24,
-        "x": 0,
-        "y": 17
-      },
-      "panels": []
-    },
-    {
-      "id": 15,
-      "type": "timeseries",
-      "title": "Requests by status",
-      "description": "Calls to LiteLLM model whisper, by HTTP status.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 0,
-        "y": 18
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "sum by (status_code)(increase(litellm_proxy_total_requests_metric_total{requested_model=\"whisper\"}[$__interval]))",
-          "legendFormat": "{{status_code}}",
-          "refId": "A"
-        }
-      ],
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "min": 0,
-          "custom": {
-            "drawStyle": "bars",
-            "fillOpacity": 60,
-            "lineWidth": 2,
-            "showPoints": "never",
-            "spanNulls": false,
-            "stacking": {
-              "mode": "normal",
-              "group": "A"
-            }
-          }
-        },
-        "overrides": []
-      }
-    },
-    {
-      "id": 16,
-      "type": "timeseries",
-      "title": "Time per transcription",
-      "description": "End-to-end time LiteLLM spent per transcription call (upload + Whisper). Long audio takes minutes; about 6x faster than real time.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 12,
-        "y": 18
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "sum(increase(litellm_request_total_latency_metric_sum{requested_model=\"whisper\"}[$__rate_interval])) / sum(increase(litellm_request_total_latency_metric_count{requested_model=\"whisper\"}[$__rate_interval])) > 0",
-          "legendFormat": "average",
-          "refId": "A"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "histogram_quantile(0.95, sum by (le)(rate(litellm_request_total_latency_metric_bucket{requested_model=\"whisper\"}[$__rate_interval]))) > 0",
-          "legendFormat": "p95",
-          "refId": "B"
-        }
-      ],
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "s",
-          "min": 0,
-          "custom": {
-            "drawStyle": "line",
-            "fillOpacity": 15,
-            "lineWidth": 2,
-            "showPoints": "never",
-            "spanNulls": false,
-            "stacking": {
-              "mode": "none",
-              "group": "A"
-            }
-          }
         },
         "overrides": []
       }
@@ -943,9 +474,10 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 26
+        "y": 5
       },
-      "panels": []
+      "panels": [],
+      "description": "Clients call Whisper directly (no LiteLLM). OVMS exports request counts and in-flight graphs only; it does not export latency, audio seconds or words for audio transcriptions."
     },
     {
       "id": 18,
@@ -960,7 +492,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 27
+        "y": 6
       },
       "targets": [
         {
@@ -1016,7 +548,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 27
+        "y": 6
       },
       "targets": [
         {
@@ -1086,7 +618,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 35
+        "y": 14
       },
       "panels": []
     },
@@ -1103,7 +635,7 @@
         "h": 8,
         "w": 8,
         "x": 0,
-        "y": 36
+        "y": 15
       },
       "targets": [
         {
@@ -1168,7 +700,7 @@
         "h": 8,
         "w": 8,
         "x": 8,
-        "y": 36
+        "y": 15
       },
       "targets": [
         {
@@ -1251,7 +783,7 @@
         "h": 8,
         "w": 8,
         "x": 16,
-        "y": 36
+        "y": 15
       },
       "targets": [
         {
@@ -1303,5 +835,6 @@
         "overrides": []
       }
     }
-  ]
+  ],
+  "description": "Whisper (OpenVINO Model Server on hp-elite-gen12) and MeTube. Transcription metrics come from OVMS's own /metrics; clients call http://whisper.whisper.svc.cluster.local:8000/v3/audio/transcriptions directly."
 }

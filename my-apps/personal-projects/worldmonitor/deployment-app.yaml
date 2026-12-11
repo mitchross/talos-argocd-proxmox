@@ -42,11 +42,9 @@ spec:
             - configMapRef:
                 name: worldmonitor-env
           env:
+            # vLLM has no auth; the generic provider is off without a key, so it gets a placeholder.
             - name: LLM_API_KEY
-              valueFrom:
-                secretKeyRef:
-                  name: worldmonitor-secrets
-                  key: LLM_API_KEY
+              value: no-key
             # Map secret keys to the names the app expects
             - name: RELAY_SHARED_SECRET
               valueFrom:

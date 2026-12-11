@@ -76,7 +76,7 @@ fi
 # Step 1: Create namespace
 echo ""
 echo "📦 Creating argocd namespace..."
-kubectl apply -f "$ROOT_DIR/infrastructure/controllers/argocd/ns.yaml"
+kubectl apply -f "$ROOT_DIR/infrastructure/controllers/argocd/namespace.yaml"
 
 # Step 1.25: Install the CRDs from the same Argo CD tag as the runtime.
 # The chart bundles v3.5.x CRDs; values.yaml disables those so bootstrap
@@ -109,7 +109,7 @@ echo "⎈ Installing ArgoCD via Helm..."
 # shellcheck disable=SC2016 # The bcrypt hash must remain literal.
 if ! helm upgrade --install argocd argo-cd \
   --repo https://argoproj.github.io/argo-helm \
-  --version 10.20.0 \
+  --version 10.20.4 \
   --namespace argocd \
   --values "$ROOT_DIR/infrastructure/controllers/argocd/values.yaml" \
   --wait \
@@ -152,8 +152,8 @@ echo "   Wave 1: cert-manager, Longhorn (storage), Snapshot Controller"
 echo "   Wave 2: kopiur operator (Kopia-native backup operator + volume populator)"
 echo "   Wave 3: kopiur config (ClusterRepository, cred fanout, snapclass)"
 echo "   Wave 4: Infrastructure AppSet + Database AppSet (plain Postgres restores via kopiur)"
-echo "   Wave 5: OTEL Operator + Monitoring AppSet (Prometheus, Grafana, Loki)"
-echo "   Wave 6: Observability + user workloads (backed-up PVCs hydrate via restore-before-bind)"
+echo "   Wave 5: Monitoring AppSet (Prometheus, Grafana, Loki, Tempo)"
+echo "   Wave 6: OTEL Operator, observability overlays + user workloads (backed-up PVCs hydrate via restore-before-bind)"
 echo ""
 echo "🔍 Monitor progress with:"
 echo "   kubectl get applications -n argocd -w"

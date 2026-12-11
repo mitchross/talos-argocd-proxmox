@@ -21,7 +21,7 @@ template:
                 - { key: node-role.kubernetes.io/control-plane, operator: DoesNotExist }
     initContainers:
       - name: init-dind-externals
-        image: ghcr.io/mitchross/arc-runner-rust:main@sha256:7d67fa4ecf165e3bddcad71b3c64ac4f610993fe97dc535909886870edaeb0da
+        image: ghcr.io/mitchross/arc-runner-rust:2.338.2@sha256:96ced4f7f00614794a6909705c1dbe897c4ed1fa64de79e1bfeec4c1be4eed59
         command: [cp, -r, /home/runner/externals/., /home/runner/tmpDir/]
         volumeMounts:
           - { name: dind-externals, mountPath: /home/runner/tmpDir }
@@ -55,7 +55,7 @@ template:
           - { name: docker-data, mountPath: /var/lib/docker }
     containers:
       - name: runner
-        image: ghcr.io/mitchross/arc-runner-rust:main@sha256:7d67fa4ecf165e3bddcad71b3c64ac4f610993fe97dc535909886870edaeb0da
+        image: ghcr.io/mitchross/arc-runner-rust:2.338.2@sha256:96ced4f7f00614794a6909705c1dbe897c4ed1fa64de79e1bfeec4c1be4eed59
         command: [/home/runner/run.sh]
         env:
           - name: DOCKER_HOST
@@ -66,7 +66,7 @@ template:
           requests:
             cpu: 500m
             memory: 1Gi
-            ephemeral-storage: 10Gi
+            ephemeral-storage: 40Gi
           limits:
             cpu: "4"
             memory: 8Gi
@@ -80,7 +80,7 @@ template:
         emptyDir: {}
       - name: work
         emptyDir:
-          sizeLimit: 20Gi
+          sizeLimit: 60Gi  # cargo test target dir passed 20Gi and got the pod evicted
       - name: docker-data
         emptyDir:
           sizeLimit: 40Gi

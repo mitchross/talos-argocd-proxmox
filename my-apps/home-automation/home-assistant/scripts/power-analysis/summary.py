@@ -9,7 +9,8 @@ GROUPS = {
     'office': ('office_total_energy', 'office_cost'),
     'cooling_estimate': ('ac_cooling_energy', 'ac_cooling_cost'),
 }
-DEVICES = ('threadripper', 'truenas', 'nas_psu', 'hp_sff', 'hp_elite', 'gaming_pc', 'macbook')
+DEVICES = ('threadripper', 'truenas', 'nas_psu', 'hp_sff', 'network_switches', 'mini_elite_g13',
+           'mini_elite_g12', 'mini_dell_ultra', 'mini_nuc_13', 'gaming_pc', 'macbook')
 SYSTEM_PROMPT = """Summarize the supplied home power facts in plain English.
 Return ONLY a JSON object with four string keys: today, yesterday, month, trends.
 Each value must be 2-3 short sentences, at most 700 characters, with no headings.
@@ -111,9 +112,10 @@ def build_facts(states, now, report=None):
 
 def request_body(facts, model):
     return {
-        'model': model, 'temperature': 0.2, 'max_tokens': 1200,
+        # Inkling always reasons; minimal effort leaves the 4096 budget to the JSON answer.
+        'model': model, 'temperature': 1.0, 'max_tokens': 4096,
         'response_format': {'type': 'json_object'},
-        'chat_template_kwargs': {'enable_thinking': False},
+        'chat_template_kwargs': {'reasoning_effort': 'low'},
         'messages': [
             {'role': 'system', 'content': SYSTEM_PROMPT},
             {'role': 'user', 'content': json.dumps(facts, allow_nan=False)},

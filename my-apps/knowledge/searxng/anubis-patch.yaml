@@ -1,0 +1,26 @@
+# App-specific overrides for the shared my-apps/common/anubis Component.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: anubis
+spec:
+  template:
+    spec:
+      containers:
+        - name: anubis
+          env:
+            - name: TARGET
+              value: "http://searxng:8080"
+            - name: REDIRECT_DOMAINS
+              value: "search.vanillax.me"
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: anubis-key
+spec:
+  data:
+    - secretKey: ED25519_PRIVATE_KEY_HEX
+      remoteRef:
+        key: anubis
+        property: searxng_ed25519_key_hex

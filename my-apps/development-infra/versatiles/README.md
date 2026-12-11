@@ -105,7 +105,7 @@ alerts.
 
 ## CORS
 
-Enabled app-side in `config.yaml` (regex allowlist): any
+Enabled app-side in `tiles/config.yaml` (regex allowlist): any
 `https://*.vanillax.me` origin plus localhost dev servers. Everything else is
 blocked by default. Extend `allow_patterns` to grant new origins.
 
@@ -120,7 +120,7 @@ future custom frontend.
 
 VersaTiles v4.6 builds its styles client-side and serves no static
 `style.json`. External clients that only accept a style **URL** (RadarNG's
-native MapLibre app) need a concrete document. A tiny [static-web-server](https://static-web-server.net) (`style-server.yaml`, `sws.toml`,
+native MapLibre app) need a concrete document. A tiny [static-web-server](https://static-web-server.net) (`styles-server/deployment.yaml`, `styles-server/sws.toml`,
 `map-styles` Service, ~16Mi) serves two pre-generated styles at `/styles/`:
 
 | URL | Theme (`@versatiles/style`) |
@@ -139,7 +139,7 @@ PVC, so adding static files would mean touching the live map server's args.
 To regenerate (e.g. new theme or hostname), edit and run `styles/generate.mjs`,
 then commit. The configMapGenerator hash changes and rolls `map-styles`.
 A new style file also needs a line in `map-styles-files` (kustomization) and
-an item in the `site` volume of `style-server.yaml`.
+an item in the `site` volume of `styles-server/deployment.yaml`.
 
 ## RadarNG integration (contract only, RadarNG stays batteries-included)
 

@@ -13,7 +13,7 @@ spec:
   groups:
     # Kubernetes Cluster Health
     - name: kubernetes.cluster.health
-      interval: 30s
+      interval: 45s
       rules:
         # A healthy drain finishes well inside an hour; a longer cordon is usually a Longhorn last-replica PDB.
         - alert: KubernetesNodeCordonedTooLong
@@ -50,7 +50,7 @@ spec:
             description: "Job {{ $labels.namespace }}/{{ $labels.job_name }} (not owned by a CronJob) failed. Delete it after investigation to clear this alert."
     # Resource Usage Alerts
     - name: kubernetes.resources
-      interval: 30s
+      interval: 45s
       rules:
         - alert: NodeDiskSpaceUsage
           expr: (1 - (node_filesystem_avail_bytes{fstype!="tmpfs"} / node_filesystem_size_bytes{fstype!="tmpfs"})) * 100 > 85
@@ -70,7 +70,7 @@ spec:
             description: "Node {{ $labels.instance }} CPU usage is above 90% (current value: {{ printf \"%.2f\" $value }}%)"
     # ArgoCD alerts live only in argocd-sync-alerts.yaml, Longhorn alerts only in longhorn-alerts.yaml — duplicating them here double-pages.
     - name: monitoring.stack.health
-      interval: 30s
+      interval: 45s
       rules:
         - alert: PrometheusConfigurationReloadFailure
           expr: prometheus_config_last_reload_successful != 1
@@ -88,6 +88,17 @@ spec:
           annotations:
             summary: "Alertmanager configuration reload failure"
             description: "Alertmanager {{ $labels.instance }} configuration reload has failed."
+        # Replaces the chart alert (disabled in values.yaml): stock > 0 trips on 1-2
+        # missed ticks; > 3 needs 3+ missed ticks per 5m, sustained 15m.
+        - alert: PrometheusMissingRuleEvaluations
+          expr: increase(prometheus_rule_group_iterations_missed_total{job="kube-prometheus-stack-prometheus",namespace="prometheus-stack"}[5m]) > 3
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Prometheus is missing rule evaluations due to slow rule group evaluation."
+            description: "Prometheus {{ $labels.namespace }}/{{ $labels.pod }} has missed {{ printf \"%.0f\" $value }} rule group evaluations in the last 5m."
+            runbook_url: https://runbooks.prometheus-operator.dev/runbooks/prometheus/prometheusmissingruleevaluations
 ---
 apiVersion: monitoring.coreos.com/v1
 kind: PrometheusRule
@@ -106,11 +117,46 @@ spec:
     - name: applications.health
       interval: 60s
       rules:
+        # kiwix excluded: its working set is mostly reclaimable page cache for the ZIM library; KiwixHighMemoryRss below catches real leaks.
         - alert: ApplicationHighMemoryUsage
-          expr: max by (namespace,pod,container)(container_memory_working_set_bytes{container!="",container!="POD"}) / on (namespace,pod,container) max by (namespace,pod,container)(kube_pod_container_resource_limits{resource="memory",unit="byte"}) * 100 > 90
+          expr: max by (namespace,pod,container)(container_memory_working_set_bytes{container!="",container!="POD",container!="kiwix"}) / on (namespace,pod,container) max by (namespace,pod,container)(kube_pod_container_resource_limits{resource="memory",unit="byte"}) * 100 > 90
           for: 5m
           labels:
             severity: warning
           annotations:
             summary: "Container {{ $labels.container }} in {{ $labels.namespace }}/{{ $labels.pod }} has high memory usage"
             description: "Container {{ $labels.container }} memory usage is above 90% of its limit (current value: {{ printf \"%.2f\" $value }}%)"
+        # kiwix RSS guard: page cache is normal for it, so only RSS growth (a real leak) alerts.
+        - alert: KiwixHighMemoryRss
+          expr: sum(container_memory_rss{namespace="kiwix",container="kiwix"}) > 4 * 1024 * 1024 * 1024
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "kiwix RSS is above 4 GiB (current value: {{ printf \"%.2f\" $value }} bytes)"
+            description: "kiwix container RSS is above 4 GiB, which suggests a real memory leak rather than normal page cache."
+
+    # Home Assistant power meters
+    - name: home-assistant.power
+      interval: 60s
+      rules:
+        # A plug swap or entity rename can leave group totals unavailable and stop their meters counting.
+        - alert: PowerMeterUnavailable
+          expr: |
+            max by (entity) (
+              homeassistant_entity_available{entity=~"sensor.[a-z0-9_]+_(current_consumption|total_power|total_energy|energy|cost)"}
+            ) == 0
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Home Assistant power sensor {{ $labels.entity }} is unavailable"
+            description: "{{ $labels.entity }} has been unavailable for 30 minutes, so the energy and cost meters it feeds are not counting. Check the entity registry for a renamed or orphaned entity and the template that feeds it, then backfill the gap."
+        - alert: HomelabTotalPowerMissing
+          expr: absent(homeassistant_entity_available{entity="sensor.homelab_total_power"})
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Home Assistant does not export sensor.homelab_total_power"
+            description: "Prometheus has no series for sensor.homelab_total_power. Home Assistant is down, the scrape fails, or the entity was renamed or removed."

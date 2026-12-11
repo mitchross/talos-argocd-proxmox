@@ -82,6 +82,24 @@ Plain Postgres Deployment in `postgres/`, pinned image, database declared in
 env. No operator, no recovery script, no manual sync gate. Recovery is the same
 kopiur restore every other PVC gets.
 
+The image is upstream `ghcr.io/immich-app/postgres`. Immich updates the
+VectorChord extension itself on start.
+
+### Collation mismatch
+
+Text sort order comes from the image's glibc. When an image change moves glibc,
+the server's `wait-for-db` init container holds Immich until Postgres runs the
+new image and you rebuild the indexes. Run this in the Postgres pod. It stops
+at the first error, so a failed reindex never marks the collation as fixed:
+
+```sh
+kubectl -n immich exec deploy/immich-postgres-19 -- sh -ec '
+  for db in immich postgres template1; do
+    psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d $db -c "REINDEX DATABASE $db"
+    psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d $db -c "ALTER DATABASE $db REFRESH COLLATION VERSION"
+  done'
+```
+
 ## Adding the external library
 
 Immich does not create one for you.

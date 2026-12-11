@@ -1,7 +1,7 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-  - ns.yaml
+  - namespace.yaml
   - coral-tpu-rule.yaml
   - zigbee-dongle-rule.yaml
   - rtl-sdr-rule.yaml

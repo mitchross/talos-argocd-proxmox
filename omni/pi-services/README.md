@@ -7,23 +7,23 @@ persistent storage stay on the Pi. Do not copy them into Git.
 
 ## Version choices
 
-The November 8, 2026 inspection found these running versions and prepared targets.
+The November 30, 2026 inspection found these running versions and prepared targets.
 The target files are desired state until deployed and verified live.
 
 | Service | Inspected running state | Prepared target |
 | --- | --- | --- |
-| Docker Engine / containerd | 29.9.2 / 2.4.2 | 29.9.3 / 2.4.2 from Docker's ARM64 apt repository |
-| Docker Compose / Buildx | 5.6.1 / 0.38.1 | 5.7.0 / 0.38.1 from Docker's ARM64 apt repository |
-| Omni | 1.12.4 | [1.13.2](https://github.com/siderolabs/omni/releases/tag/v1.13.2), pinned in [omni.env.example](../omni/omni.env.example) |
-| Proxmox providers | 0.3.0 | Already latest stable; keep [existing pins](../proxmox-providers/docker-compose.yml) |
+| Docker Engine / containerd | 29.9.3 / 2.4.2-3 | 29.10.1 / 2.4.2-4 from Docker's ARM64 apt repository |
+| Docker Compose / Buildx | 5.7.0 / 0.38.1 | 5.8.1 / 0.39.1 from Docker's ARM64 apt repository |
+| Omni | 1.13.2 | [1.14.1](https://github.com/siderolabs/omni/releases/tag/v1.14.1), pinned in [omni.env.example](../omni/omni.env.example); read the 1.14.0 removals first |
+| Proxmox providers | 0.3.0 | [0.4.0](https://github.com/siderolabs/omni-infra-provider-proxmox/releases/tag/v0.4.0), pinned in [Compose](../proxmox-providers/docker-compose.yml) |
 | Technitium DNS | 15.6.2 | Already latest stable; pinned in [Compose](technitium/docker-compose.yml) |
-| ProxCenter frontend | Native ARM64 1.4.12, Node 26.12.1 | [1.4.14](https://github.com/adminsyspro/proxcenter-ui/releases/tag/v1.4.14); rebuild with Node 26.13.0 / Alpine 3.24 |
-| ProxCenter PostgreSQL | 16.15-alpine3.24 | Same version, refreshed digest in [override](proxcenter/docker-compose.override.yml); a major bump needs a dump and restore |
-| booter (PXE) | 0.4.0, running in `~/booter` | [0.4.1](https://github.com/siderolabs/booter/releases/tag/v0.4.1), pinned in [Compose](booter/docker-compose.yml); see [booter/README.md](booter/README.md) |
+| ProxCenter frontend | Native ARM64 1.4.14, Node 26.13.0 | [1.5.1](https://github.com/adminsyspro/proxcenter-ui/releases/tag/v1.5.1); rebuild with Node 26.13.1 / Alpine 3.24 |
+| ProxCenter PostgreSQL | 16.15-alpine3.24 | Same version, pinned in the [override](proxcenter/docker-compose.override.yml); a major bump needs a dump and restore |
+| booter (PXE) | 0.4.1, running in `~/booter` | 0.4.1 with `--talos-version=v1.14.7` in [Compose](booter/docker-compose.yml); see [booter/README.md](booter/README.md) |
 
 Upstream ProxCenter's [publishing workflow](https://github.com/adminsyspro/proxcenter-ui/blob/main/.github/workflows/docker-publish.yml)
-still builds only `linux/amd64`. Its stable `v1.4.14` release resolves to
-`725516877d0fbd630e47476a4b6f16e3c8173a0c`.
+still builds only `linux/amd64`. Its stable `v1.5.1` release resolves to
+`db050348695dfaca31cb773e0289f8786491bd11`.
 Do not run its installer or pull its frontend image on this Pi.
 
 The [build script](proxcenter/build-arm64.sh) downloads that immutable source

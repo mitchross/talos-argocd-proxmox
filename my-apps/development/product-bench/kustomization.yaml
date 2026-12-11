@@ -26,7 +26,7 @@ resources:
   - lab/servicemonitor.yaml
   - lab/service.yaml
   - lab/vpa.yaml
-  - ns.yaml
+  - namespace.yaml
   - postgres/service.yaml
   - postgres-19/deployment.yaml
   - postgres-19/pvc.yaml

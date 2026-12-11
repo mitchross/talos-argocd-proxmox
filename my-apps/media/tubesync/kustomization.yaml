@@ -6,7 +6,7 @@ resources:
   - storage.yaml
   - deployment.yaml
   - service.yaml
-  - http-route.yaml
+  - httproute.yaml
   - kopiur/config-pvc.yaml
 
 configMapGenerator:
