@@ -24,7 +24,7 @@ spec:
       backendRefs:
         - group: ""
           kind: Service
-          # Anubis fronts Kiwix (bots used to crawl it nonstop); kiwix:8080 is its TARGET.
+          # Anubis fronts Kiwix; its TARGET is the TartaRUST gate, which forwards to kiwix:8080.
           name: anubis
           port: 8923
           weight: 1
