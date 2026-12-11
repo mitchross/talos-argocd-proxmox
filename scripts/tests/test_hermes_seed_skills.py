@@ -139,7 +139,7 @@ def test_aliases_preserve_both_tdd_skills(tmp_path):
 
 def test_drift_uses_git_sources_not_volume_lock(tmp_path):
     home = tmp_path / "h"
-    for name in ["media/snapshot", "devops/pinned", "devops/library", "media/bundled", "media/untracked"]:
+    for name in ["media/snapshot", "devops/pinned", "devops/library", "devops/hermes-change-placement", "media/bundled", "media/untracked"]:
         put_skill(home / "skills", name)
     library, bundled = tmp_path / "library", tmp_path / "bundled"
     put_skill(library, "devops/library")
