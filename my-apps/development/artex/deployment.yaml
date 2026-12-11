@@ -1,5 +1,5 @@
-# ARTEX: root server, agent processes dropped to 10001:10001. Network: artex-namespace-baseline (cilium)
-# plus network-policy.yaml here. Image: homelab-images images/artex.
+# ARTEX: root server, agent processes dropped to 10001:10001 in this pod (ARTEX_SANDBOX=off).
+# Network: artex-namespace-baseline (cilium) plus network-policy.yaml here.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -30,8 +30,8 @@ spec:
           type: RuntimeDefault
       containers:
         - name: artex
-          # Digest pending: set it from the homelab-images build-artex main run summary.
-          image: ghcr.io/mitchross/artex:0.7.0
+          # Official upstream image (BaaRai/ARTEX v0.7.1), multi-arch index digest.
+          image: ghcr.io/baarai/artex:0.7.1@sha256:4ff590c3234af26bfcfe0854456c5a99f19d66b81ba3c8853b3282a41f69c436
           imagePullPolicy: IfNotPresent
           # Image ENTRYPOINT is /app/start.sh. Proxy on loopback only; explicit exec ids make a failed drop fatal.
           args: ["-addr", ":8787", "-proxy", "127.0.0.1:8788", "-exec-uid", "10001", "-exec-gid", "10001"]

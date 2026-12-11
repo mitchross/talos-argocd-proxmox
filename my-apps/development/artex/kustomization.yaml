@@ -15,9 +15,9 @@ resources:
 - kopiur/artex.yaml
 - kopiur/artex-postgres-16-data.yaml
 
-# Uniform kopiur backup fields (repository, copyMethod, populator). In my-apps/development/artex this is ../../common/kopiur-backup.
+# Uniform kopiur backup fields (repository, copyMethod, populator).
 components:
-- ../../my-apps/common/kopiur-backup
+- ../../common/kopiur-backup
 
 configMapGenerator:
 - name: artex-config

@@ -130,6 +130,14 @@
       automerge: false,
     },
     {
+      description: 'ARTEX never automerges: each release can change sandbox, isolation or env defaults (v0.7.1 made ARTEX_SANDBOX=required the default). Check my-apps/development/artex/artex.env against the release notes.',
+      matchPackageNames: [
+        'ghcr.io/baarai/artex',
+      ],
+      groupName: 'artex',
+      automerge: false,
+    },
+    {
       description: 'Longhorn upgrades require review of storage recovery and chart changes.',
       matchPackageNames: [
         'longhorn',

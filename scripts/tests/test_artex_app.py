@@ -1,13 +1,14 @@
 """ARTEX stays internal, keyless and closed: guards for the security properties of its manifests."""
 from pathlib import Path
+import re
 import subprocess
 import unittest
 
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
-# Staged under proposals/ until the image is published and the namespace baseline is live.
-APP = next(p for p in (ROOT / "my-apps/development/artex", ROOT / "proposals/artex") if p.is_dir())
+APP = ROOT / "my-apps/development/artex"
+DIGEST = re.compile(r"^ghcr\.io/baarai/artex:\d+\.\d+\.\d+@sha256:[0-9a-f]{64}$")
 
 
 def render():
@@ -55,27 +56,85 @@ class ArtexManifestTest(unittest.TestCase):
                 self.assertEqual(dep["spec"]["replicas"], 1)
                 self.assertEqual(dep["spec"]["strategy"], {"type": "Recreate"})
 
+    def test_official_image_pinned_by_digest(self):
+        (container,) = self.get("Deployment", "artex")["spec"]["template"]["spec"]["containers"]
+        self.assertRegex(container["image"], DIGEST)
+        self.assertNotIn("mitchross", container["image"])
+
     def test_only_the_ui_is_routed_internally(self):
         ports = [p["port"] for s in self.of_kind("Service") for p in s["spec"]["ports"]]
         self.assertNotIn(8788, ports)
         (route,) = self.of_kind("HTTPRoute")
         self.assertNotIn("labels", route["metadata"])
+        self.assertNotIn("annotations", route["metadata"])
         self.assertEqual(route["spec"]["parentRefs"], [{
             "group": "gateway.networking.k8s.io", "kind": "Gateway", "name": "gateway-internal-technitium",
             "namespace": "gateway", "sectionName": "https"}])
         self.assertEqual(route["spec"]["hostnames"], ["artex.vanillax.me"])
+        self.assertEqual([b["port"] for r in route["spec"]["rules"] for b in r["backendRefs"]], [8787])
+        self.assertFalse([d for d in self.docs if d["kind"] in ("Gateway", "Ingress", "TLSRoute", "TCPRoute")])
+        for svc in self.of_kind("Service"):
+            with self.subTest(svc["metadata"]["name"]):
+                self.assertNotIn(svc["spec"].get("type", "ClusterIP"), ("LoadBalancer", "NodePort"))
 
-    def test_llm_is_local_vllm_without_keys(self):
+    def test_llm_is_local_qwen4_without_keys(self):
         (cm,) = self.of_kind("ConfigMap")
         data = cm["data"]
         self.assertEqual(data["ARTEX_LLM_PROVIDER"], "ollama")
         self.assertEqual(data["ARTEX_LLM_BASE_URL"], "http://vllm-service.vllm.svc.cluster.local:8080/v1")
+        self.assertEqual(data["ARTEX_LLM_MODEL"], "qwen4-35b-a3b")
         self.assertEqual(data["ARTEX_LLM_PRIVATE_ENDPOINTS"], "vllm-service.vllm.svc.cluster.local:8080")
         self.assertEqual(data["ARTEX_UPDATE_CHECK"], "0")
         env = self.get("Deployment", "artex")["spec"]["template"]["spec"]["containers"][0]["env"]
         self.assertEqual([e["name"] for e in env], ["ARTEX_PG_DSN"])
         (es,) = self.of_kind("ExternalSecret")
         self.assertEqual([d["remoteRef"]["property"] for d in es["spec"]["data"]], ["artex_db_password"])
+
+    def test_sandbox_off_with_no_escape_hatches(self):
+        data = self.of_kind("ConfigMap")[0]["data"]
+        self.assertEqual(data["ARTEX_SANDBOX"], "off")
+        self.assertEqual(data["ARTEX_DNS_RESOLVERS"], "off")
+        self.assertEqual(sorted(data), sorted([
+            "ARTEX_JWT_KEY_DIR", "ARTEX_LLM_PROVIDER", "ARTEX_LLM_BASE_URL", "ARTEX_LLM_MODEL",
+            "ARTEX_LLM_PRIVATE_ENDPOINTS", "ARTEX_NOISE_PROFILE", "ARTEX_UPDATE_CHECK", "ARTEX_SANDBOX",
+            "ARTEX_DNS_RESOLVERS"]))
+        for forbidden in ("ARTEX_ALLOW_UNISOLATED", "ARTEX_LLM_PROXY", "ARTEX_RUNNER_URL", "ARTEX_RUNNER_TOKEN",
+                          "OPENAI_API_KEY", "ANTHROPIC_API_KEY"):
+            self.assertNotIn(forbidden, data)
+        args = self.get("Deployment", "artex")["spec"]["template"]["spec"]["containers"][0]["args"]
+        self.assertFalse([a for a in args if "no-isolation" in a])
+
+    def test_renovate_never_automerges_artex(self):
+        config = (ROOT / ".github/renovate.json5").read_text()
+        rules = re.findall(r"\{[^{}]*'ghcr\.io/baarai/artex'[^{}]*\}", config)
+        self.assertEqual(len(rules), 1)
+        self.assertIn("automerge: false", rules[0])
+
+    def test_network_rules_are_the_allow_list(self):
+        def flows(name, direction):
+            spec = self.get("CiliumNetworkPolicy", name)["spec"]
+            return [(sorted(k for k in rule if k != "toPorts"),
+                     sorted((p["port"], p["protocol"]) for tp in rule["toPorts"] for p in tp["ports"]))
+                    for rule in spec.get(direction, [])]
+        self.assertEqual(sorted(c["metadata"]["name"] for c in self.of_kind("CiliumNetworkPolicy")),
+                         ["artex-app", "artex-kopiur-movers", "artex-postgres"])
+        self.assertEqual(flows("artex-app", "ingress"), [(["fromEntities"], [("8787", "TCP")])])
+        self.assertEqual(flows("artex-app", "egress"), [(["toEndpoints"], [("5432", "TCP")]),
+                                                        (["toEndpoints"], [("8000", "TCP")])])
+        vllm = self.get("CiliumNetworkPolicy", "artex-app")["spec"]["egress"][1]["toEndpoints"]
+        self.assertEqual(vllm, [{"matchLabels": {"k8s:io.kubernetes.pod.namespace": "vllm", "app": "vllm-server"}}])
+        self.assertEqual(flows("artex-postgres", "ingress"), [(["fromEndpoints"], [("5432", "TCP")])])
+        self.assertEqual(flows("artex-kopiur-movers", "egress"), [(["toCIDR"], [("30292", "TCP")]),
+                                                                  (["toEntities"], [("6443", "TCP")])])
+
+    def test_mixed_owner_data_mover_is_privileged(self):
+        ns = self.get("Namespace", "artex")["metadata"]
+        self.assertEqual(ns["annotations"]["kopiur.home-operations.com/privileged-movers"], "true")
+        for kind, name in (("SnapshotPolicy", "artex-data"), ("Restore", "artex-data-restore")):
+            with self.subTest(name):
+                mover = self.get(kind, name)["spec"]["mover"]
+                self.assertIs(mover["privilegedMode"], True)
+                self.assertEqual(mover["securityContext"]["runAsUser"], 0)
 
     def test_policies_allow_no_world_or_cluster(self):
         for cnp in self.of_kind("CiliumNetworkPolicy"):

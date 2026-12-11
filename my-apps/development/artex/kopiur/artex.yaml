@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/kopiur.home-operations.com/snapshotpolicy_v1alpha1.json
 # Uniform fields come from the kopiur-backup component; the mover securityContext is per-PVC and stays here.
-# /app/data mixes root and uid 10001 files (0700 executor home, root:10001 run dirs), so the mover runs as
-# uid 0; the namespace's privileged-movers annotation lets kopiur add the read/restore capabilities.
+# /app/data mixes root and uid 10001 files (0700 executor home, root:10001 run dirs): a uid 0 mover with
+# privilegedMode, which the namespace's privileged-movers annotation permits.
 apiVersion: kopiur.home-operations.com/v1alpha1
 kind: SnapshotPolicy
 metadata:
@@ -18,6 +18,8 @@ spec:
     keepDaily: 7
     keepWeekly: 8
   mover:
+    # Mixed owners with 0700 dirs: privilegedMode adds DAC_OVERRIDE to this uid 0 mover (kopiur 0.11.4).
+    privilegedMode: true
     securityContext:
       runAsUser: 0
       runAsNonRoot: false
@@ -44,6 +46,8 @@ spec:
       name: artex-data
       offset: 0
   mover:
+    # Restore writes back 10001 and root owners: privilegedMode adds CHOWN, DAC_OVERRIDE, FOWNER, FSETID.
+    privilegedMode: true
     securityContext:
       runAsUser: 0
       runAsNonRoot: false
