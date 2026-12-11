@@ -17,6 +17,9 @@ spec:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: redlib
             app.kubernetes.io/name: anubis
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kiwix
+            app.kubernetes.io/name: anubis
       toPorts:
         - ports:
             - port: "8080"
@@ -61,6 +64,9 @@ spec:
     - fromEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: redlib
+            app.kubernetes.io/name: anubis
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kiwix
             app.kubernetes.io/name: anubis
       toPorts:
         - ports:
