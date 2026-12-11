@@ -4,7 +4,9 @@
 # so keep the existing hard-refresh/cache safeguards in this file.
 global:
   image:
-    tag: "v3.6.1"
+    # repository lets Renovate find the tag; it is the chart default.
+    repository: quay.io/argoproj/argocd
+    tag: "v3.6.6"
   # Argo must always get scheduled. Without a priority class the controller
   # sat Pending ("Insufficient memory", no preemption victims) when worker
   # memory requests hit ~99%, so nothing synced. system-cluster-critical lets
@@ -12,7 +14,7 @@ global:
   priorityClassName: system-cluster-critical
 
 # The chart bundles older v3.5.x CRDs. v3.6 changed the Application,
-# ApplicationSet, and AppProject schemas, so the matching v3.6.1 CRDs are
+# ApplicationSet, and AppProject schemas, so the matching v3.6.6 CRDs are
 # vendored under ./crds and rendered by Kustomize. Bootstrap uses the same files.
 crds:
   install: false

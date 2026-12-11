@@ -126,7 +126,7 @@ wait for all the Applications it generates. Those reconcile independently. See
 | Kubernetes | set in the template | `omni/cluster-template/cluster-template-prod-v2.yaml` |
 | Cilium | `1.20.5` | `infrastructure/networking/cilium/kustomization.yaml` |
 | Gateway API CRDs | `v1.6.1` | bootstrap commands below |
-| ArgoCD Helm chart | `10.20.0` + Argo CD `v3.6.1` image/CRDs | `infrastructure/controllers/argocd/` |
+| ArgoCD Helm chart | `10.20.0` + Argo CD `v3.6.6` image/CRDs | `infrastructure/controllers/argocd/` |
 | Proxmox provider | `v0.4.0@sha256:9d12ce…` | `omni/proxmox-providers/docker-compose.yml` |
 
 Keep the Omni server and local `omnictl` on the **same** release. Mismatched versions fail with obscure gRPC errors.

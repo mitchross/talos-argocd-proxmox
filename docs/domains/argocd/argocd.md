@@ -305,12 +305,12 @@ Argo CD reads that option only from the `Application`, as `root.yaml` does. On a
 
 CI must render with the same major and minor tool versions as the Argo CD repo-server.
 The repo-server is the Argo CD component that renders manifests from Git.
-With Argo CD `v3.6.1`, Cluster CI pins these versions:
+With Argo CD `v3.6.6`, Cluster CI pins these versions:
 
 | Tool | Version |
 |---|---|
 | Kustomize | `5.8.3` |
-| Helm | `4.3.1` |
+| Helm | `4.3.3` |
 | Kubeconform | `0.7.0` |
 | Kubernetes schema | `1.37.0` |
 
@@ -330,7 +330,7 @@ kustomize build infrastructure/controllers/argocd --enable-helm \
 
 Expect four ServiceMonitors in `argocd`. Argo CD owns them after the monitoring CRDs are available.
 The core Argo CD installation still works before those CRDs exist.
-The [versioned renderer implementation](https://github.com/argoproj/argo-cd/blob/v3.6.1/util/kustomize/kustomize.go)
+The [versioned renderer implementation](https://github.com/argoproj/argo-cd/blob/v3.6.6/util/kustomize/kustomize.go)
 passes both Kubernetes and API capabilities to Helm through Kustomize.
 
 ## Replace an object with an immutable field
