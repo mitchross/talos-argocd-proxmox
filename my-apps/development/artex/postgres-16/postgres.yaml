@@ -1,5 +1,5 @@
 # Plain Postgres, no operator: kopiur daily snapshots + restore-before-bind; a restored crash-consistent
-# snapshot WAL-recovers on boot. Runbook: docs/domains/cnpg/run-postgres-plain-english.md
+# snapshot WAL-recovers on boot. Runbook: docs/domains/postgres/run-postgres-plain-english.md
 # Major 16: the one ARTEX v0.7.1 tests on (upstream CI and docker-compose use postgres:16-alpine).
 apiVersion: apps/v1
 kind: Deployment

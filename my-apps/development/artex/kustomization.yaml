@@ -10,7 +10,7 @@ resources:
 - pvc.yaml
 - deployment.yaml
 - service.yaml
-# In-app Postgres (plain postgres + kopiur); runbook: docs/domains/cnpg/run-postgres-plain-english.md
+# In-app Postgres (plain postgres + kopiur); runbook: docs/domains/postgres/run-postgres-plain-english.md
 - postgres-16/postgres.yaml
 - kopiur/artex.yaml
 - kopiur/artex-postgres-16-data.yaml
