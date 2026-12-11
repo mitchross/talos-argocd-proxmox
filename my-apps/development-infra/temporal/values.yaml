@@ -3,7 +3,7 @@ server:
   # Chart default tag lags Temporal server patches by weeks; bump here. A chart bump only wins if its default exceeds this.
   image:
     repository: temporalio/server
-    tag: 1.32.2
+    tag: 1.32.3
     pullPolicy: IfNotPresent
   replicaCount: 1
   resources:
@@ -111,7 +111,7 @@ web:
   # Chart default UI (<2.58.1) renders blank in Chrome 158+ (strict-dynamic CSP, temporalio/ui#4125).
   image:
     repository: temporalio/ui
-    tag: 2.59.0@sha256:ab8e1e9a4e7b06a297dc25f6eff131a5a1b83338d7e88341bd25f5e9ef10db89
+    tag: 2.60.1@sha256:f062bec6eee6cda24a485ebeb36ae89f0927370f92b4c9df84b3c15be9fc338e
   replicaCount: 1
   resources:
     requests:

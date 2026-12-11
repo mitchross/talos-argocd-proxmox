@@ -7,7 +7,7 @@ resources:
 helmCharts:
   - name: nvidia-gpu-exporter
     repo: https://utkuozdemir.github.io/nvidia_gpu_exporter
-    version: 3.1.0
+    version: 3.2.0
     releaseName: nvidia-gpu-exporter
     namespace: nvidia-gpu-exporter
     valuesFile: values.yaml

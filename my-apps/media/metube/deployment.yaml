@@ -23,7 +23,7 @@ spec:
       # CHOWN_DIRS is off (SMB), so pre-create the emptyDir folders for the gosu'd uid.
       initContainers:
         - name: work-dirs
-          image: ghcr.io/alexta69/metube:2026.12.07@sha256:756070f04cc193c310c540fc7e72e9e3e822bbdc844772f0c3134b300f365740
+          image: ghcr.io/alexta69/metube:2026.12.11@sha256:e8a00e0db8304c255a6f4b8e27a203658ea8fa68fd1e94cb0a5d974d8cfa9f03
           command: ["sh", "-c", "mkdir -p /work/state /work/tmp && chown 1000:1000 /work/state /work/tmp"]
           resources:
             requests:
@@ -37,7 +37,7 @@ spec:
       containers:
         - name: metube
           # Starts as root only to self-update yt-dlp nightly, then drops to PUID:PGID via gosu.
-          image: ghcr.io/alexta69/metube:2026.12.07@sha256:756070f04cc193c310c540fc7e72e9e3e822bbdc844772f0c3134b300f365740
+          image: ghcr.io/alexta69/metube:2026.12.11@sha256:e8a00e0db8304c255a6f4b8e27a203658ea8fa68fd1e94cb0a5d974d8cfa9f03
           ports:
             - name: http
               containerPort: 8081
