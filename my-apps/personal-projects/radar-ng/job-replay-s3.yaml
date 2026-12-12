@@ -1,0 +1,80 @@
+# One-time recovery for radar-ng#285. Remove after checking both hosts.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: radar-ng-replay-s3-dec12
+  namespace: radar-ng
+  annotations:
+    # As in #3936, a Sync hook would be killed after 30 minutes. Keep this last.
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  parallelism: 1
+  completions: 1
+  backoffLimit: 0
+  activeDeadlineSeconds: 21600
+  template:
+    metadata:
+      labels:
+        app: radar-ng-replay-import
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: replay-import
+          image: ghcr.io/mitchross/radar-ng-tile-server:v2.0.89@sha256:ddc1c44dde76d7a8a7b26294263348177ea6372177bb70cb4f08bd66933ed5f4
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: "1"
+              memory: 3Gi
+              ephemeral-storage: 4Gi
+            limits:
+              cpu: "2"
+              memory: 3Gi
+              ephemeral-storage: 6Gi
+          env:
+            - name: TILE_DIR
+              value: /data/tiles
+            - name: RADAR_S3_ENDPOINT
+              value: http://192.168.10.133:30292
+            - name: RADAR_S3_BUCKET
+              value: radar-ng-level2
+            - name: RADAR_S3_PREFIX
+              value: core
+            - name: RADAR_S3_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  name: radar-ng-level2
+                  key: LEVEL2_S3_ACCESS_KEY
+            - name: RADAR_S3_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: radar-ng-level2
+                  key: LEVEL2_S3_SECRET_KEY
+            - name: RADAR_TILES_READ_S3
+              value: "1"
+          command: ["sh", "/scripts/replay-s3.sh"]
+          volumeMounts:
+            - name: scripts
+              mountPath: /scripts
+              readOnly: true
+            - name: scratch
+              mountPath: /data/tiles
+      volumes:
+        - name: scripts
+          configMap:
+            name: radar-ng-replay-s3
+        - name: scratch
+          emptyDir:
+            sizeLimit: 5Gi
