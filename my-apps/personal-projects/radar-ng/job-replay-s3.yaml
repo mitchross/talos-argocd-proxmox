@@ -29,7 +29,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: replay-import
-          image: ghcr.io/mitchross/radar-ng-tile-server:v2.0.87@sha256:f1aa8f16bb184144ee6a16ffd8de8d04aac7a06444ff8114a209cf8b9a67bd51
+          image: ghcr.io/mitchross/radar-ng-tile-server:v2.0.89@sha256:ddc1c44dde76d7a8a7b26294263348177ea6372177bb70cb4f08bd66933ed5f4
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
