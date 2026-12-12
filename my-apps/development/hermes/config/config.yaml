@@ -353,7 +353,6 @@ mcp_servers:
     args: ["-y", "rea-agents@6.8.0", "mcp"]
     enabled: true
     timeout: 300
-    connect_timeout: 300
 
   # Craft Anything (storytold/craft-anything, Apache-2.0): Rust reverse-engineering engine, Clean room by default.
   # The seed installs the pinned release binary; plain `mcp` lists the core toolset, enable_toolset adds the rest.
