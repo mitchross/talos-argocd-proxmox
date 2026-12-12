@@ -88,11 +88,9 @@ class AllLLMClientsTests(unittest.TestCase):
     def test_hermes_and_hindsight_call_vllm_directly(self):
         vllm = 'http://vllm-service.vllm.svc.cluster.local:8080/v1'
         providers = read('my-apps/development/hermes/config/config.yaml')['providers']
-        for name in ['homelab-vllm', 'litellm']:
-            self.assertEqual(providers[name]['base_url'], vllm)
-            self.assertEqual(providers[name]['api_key'], 'no-key')
-        # Queued Kanban cards still name litellm / inkling-2-mini-local; vLLM serves that alias.
-        self.assertEqual(list(providers['litellm']['models']), ['inkling-2-mini-local'])
+        self.assertEqual(list(providers), ['homelab-vllm'])
+        self.assertEqual(providers['homelab-vllm']['base_url'], vllm)
+        self.assertEqual(providers['homelab-vllm']['api_key'], 'no-key')
         rendered = subprocess.check_output(['kustomize', 'build', str(ROOT / 'my-apps/knowledge/hindsight')], text=True)
         documents = [d for d in yaml.safe_load_all(rendered) if d]
         self.assertFalse(any(entry.get('remoteRef', {}).get('key') == 'litellm'

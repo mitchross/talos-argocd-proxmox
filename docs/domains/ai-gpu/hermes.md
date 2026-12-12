@@ -86,7 +86,6 @@ Click "Refresh models" once after a new login.
 New sessions, the daily digest and Kanban workers on the default profile start on Claude Opus 5.5 (`claude-opus-5-5`) at medium effort, under the Anthropic provider.
 The `homelab-vllm` provider lists `qwen4-35b-a3b`, which runs on the cluster's GPUs at no cost.
 It calls vLLM directly and never falls back to a cloud model; when vLLM is down, it fails.
-A temporary `litellm` provider also points at vLLM, only so Kanban cards queued under `inkling-2-mini-local` still run.
 GitHub Copilot comes from the `gh` login.
 The choice holds for that session.
 
