@@ -143,7 +143,7 @@ patches:
         path: /spec/template/spec/initContainers/-
         value:
           name: wait-for-looped-plugin
-          image: python:3.15-alpine@sha256:bbd1ee7fbacaa4773bb3043ab007801c98685f4b0098083e75e85b5a155e49cb
+          image: python:3.15-alpine@sha256:b46dfd4fb463bacd6f036b9d3aa7022cd407eefcee67e238ae25d8ce5817b4e3
           command: [python3, /opt/repo-scripts/model_cache.py, wait, --manifest, /opt/looped-prestage/plugin.json]
           resources:
             requests: { cpu: 10m, memory: 16Mi }
@@ -156,7 +156,7 @@ patches:
         path: /spec/template/spec/initContainers/-
         value:
           name: wait-for-looped-adapter
-          image: python:3.15-alpine@sha256:bbd1ee7fbacaa4773bb3043ab007801c98685f4b0098083e75e85b5a155e49cb
+          image: python:3.15-alpine@sha256:b46dfd4fb463bacd6f036b9d3aa7022cd407eefcee67e238ae25d8ce5817b4e3
           command: [python3, /opt/repo-scripts/model_cache.py, wait, --manifest, /opt/looped-prestage/adapter.json]
           resources:
             requests: { cpu: 10m, memory: 16Mi }
