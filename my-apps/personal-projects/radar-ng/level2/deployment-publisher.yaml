@@ -36,7 +36,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: publisher
-          image: ghcr.io/mitchross/radar-ng-temporal-worker:v2.0.87@sha256:0f62c66aedd78ad7bcffb77ce19ce39ed8aa80affe4142e798bcc990928347da
+          image: ghcr.io/mitchross/radar-ng-temporal-worker:v2.0.88@sha256:93be372a77c3e6e0695e4d3dd03902f3bce47f4625999ae651fce8d869ed4d3b
           imagePullPolicy: IfNotPresent
           args: [level2-publish]
           securityContext:
