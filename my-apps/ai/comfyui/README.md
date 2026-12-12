@@ -32,6 +32,13 @@ users → https://comfyui.vanillax.me
 
 ## Storage model
 
+> [!WARNING]
+> **The share is empty (archived 2026-12-11).**
+> Every file from `/mnt/ai-pool/comfyui` moved to `/mnt/BigTank/General/AI Models/comfyui-archive-2026-12-11/` on TrueNAS.
+> Before you scale ComfyUI up or open ComfyUI Desktop, copy it back:
+> `rsync -a "/mnt/BigTank/General/AI Models/comfyui-archive-2026-12-11/" /mnt/ai-pool/comfyui/`.
+> Then rename the two `ComfyUI_Prompt_Gallery.CASE-DUP` folders back to `ComfyUI_Prompt_Gallery`. `BigTank/General` ignores case, see `CASE-COLLISION-README.txt` there.
+
 The PVC is a **static, pre-provisioned SMB PV** pointing at
 `//192.168.10.133/comfyui` on TrueNAS (see `pvc.yaml`). It authenticates with
 the `smbcreds` secret. SMB replaces NFS so a password protects access instead of an IP allowlist. It is **not** a dynamically provisioned Longhorn

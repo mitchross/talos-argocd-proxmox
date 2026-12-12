@@ -4,11 +4,6 @@ This page explains the parts of a self-hosted AI setup, what each part does,
 and the order to build them. Read it first if you are new to the AI stack in
 this lab. Every part below runs here, so each step ends with a check you can run.
 
-!!! note "This lab no longer runs the proxy"
-    LiteLLM is archived and Langfuse is parked (data kept). Every client here calls vLLM
-    directly; see [AI observability](ai-observability.md). The proxy steps below describe
-    the general pattern and how this lab used to run.
-
 !!! tip "Do this first"
     1. Read [The parts](#the-parts) table. About 2 minutes.
     2. Run the step 1 check below. It proves the model is up.
@@ -17,10 +12,9 @@ this lab. Every part below runs here, so each step ends with a check you can run
 ## The idea in one paragraph
 
 Run a large language model (LLM) on your own graphics cards, so everyday work
-is free and stays private. Put one proxy in front of it. Every app and agent
-calls the proxy, never the model. The proxy can also send work to a paid cloud
-model (this lab currently keeps every route local), and it records every request
-so you can see what ran and what it cost.
+is free and stays private. Every app and agent calls the model server directly.
+There is no proxy: LiteLLM is archived in `my-apps/ai/_archive/litellm` and Langfuse is parked with its data kept.
+Nothing falls back to a cloud model. When vLLM is busy or down, requests wait or fail.
 
 ```mermaid
 flowchart LR
@@ -30,19 +24,12 @@ flowchart LR
         Hermes[Background agent: Hermes]
         Apps[Other apps]
     end
-    Proxy[Proxy: LiteLLM]
-    Router{{Router: pi-auto<br/>picks effort}}
     Local[Model server: vLLM<br/>Qwen4-35B-A3B on 2x RTX 3090<br/>free, private]
     Metrics[Metrics: Prometheus + Grafana]
-    Traces[Traces: Langfuse]
-    Chat --> Proxy
-    Pi --> Proxy
-    Hermes --> Proxy
-    Apps --> Proxy
-    Proxy --> Router
-    Router --> Local
-    Proxy -.-> Metrics
-    Proxy -.-> Traces
+    Chat --> Local
+    Pi --> Local
+    Hermes --> Local
+    Apps --> Local
     Local -.-> Metrics
 ```
 
@@ -53,36 +40,27 @@ flowchart LR
 | GPUs | Do the math that runs the model | 2x RTX 3090, 24 GB each, 200 W cap | GPU worker node |
 | Model | The weights: a large file of numbers that produces answers | Qwen4-35B-A3B W4A16 | NAS, copied to local disk |
 | Model server | Loads the model on the GPUs and answers over an OpenAI-style API | vLLM | [`my-apps/ai/vllm/`](https://github.com/mitchross/talos-argocd-proxmox/tree/main/my-apps/ai/vllm) |
-| Proxy | One URL and key for every client; maps model names to backends; holds cloud keys; records requests | LiteLLM | [`my-apps/ai/litellm/`](https://github.com/mitchross/talos-argocd-proxmox/tree/main/my-apps/ai/_archive/litellm) |
-| Cloud model | Defined but unused: nothing routes to it by default | DeepSeek Flash via OpenRouter | OpenRouter account, key in 1Password |
-| Router | Grades each request; every tier runs on local Qwen4 | LiteLLM `pi-auto` route | [`litellm/config.yaml`](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/ai/_archive/litellm/config.yaml) |
 | Chat UI | A ChatGPT-style web page for people | Open WebUI | [`my-apps/ai/open-webui/`](https://github.com/mitchross/talos-argocd-proxmox/tree/main/my-apps/ai/open-webui) |
 | Desk agent | Codes with you in a terminal: reads files, runs commands, edits | Pi | `~/.pi/agent/` on each PC |
 | Background agent | Runs without you: checks, daily digest, chat, opens PRs | Hermes | [`my-apps/development/hermes/`](https://github.com/mitchross/talos-argocd-proxmox/tree/main/my-apps/development/hermes) |
 | Memory | Lets an agent remember across sessions | Hindsight | [`my-apps/knowledge/hindsight/`](https://github.com/mitchross/talos-argocd-proxmox/tree/main/my-apps/knowledge/hindsight) |
-| Metrics | Counts and trends: requests, local vs paid, speed, GPU power | Prometheus + Grafana | [`dashboards/ai/`](https://github.com/mitchross/talos-argocd-proxmox/tree/main/monitoring/metrics/prometheus-stack/dashboards/ai) |
-| Traces | One record per request: prompt, answer, tokens, cost, routing reason | Langfuse | [`my-apps/ai/langfuse/`](https://github.com/mitchross/talos-argocd-proxmox/tree/main/my-apps/ai/langfuse) |
-| Secrets | Delivers keys to pods without putting them in Git | 1Password + External Secrets | `ExternalSecret` per namespace |
+| Metrics | Requests, speed, queue, GPU power | Prometheus + Grafana | [`dashboards/ai/`](https://github.com/mitchross/talos-argocd-proxmox/tree/main/monitoring/metrics/prometheus-stack/dashboards/ai) |
 
-The proxy is the centre. The models sit behind it. People, apps and agents sit
-in front of it. The proxy also sends its records to both measurement tools.
+All clients use one URL. Apps in the cluster use `http://vllm-service.vllm.svc.cluster.local:8080/v1`.
+PCs use `https://vllm.vanillax.me/v1`. vLLM takes no key.
 
 ## Same parts on one PC or on Kubernetes
 
 The design does not depend on Kubernetes. On one PC with a graphics card, run
 the same parts as containers. This homelab runs them as Kubernetes apps.
-The roles, the build order and the LiteLLM `config.yaml` stay the same. Only
-hostnames, secrets and how you ship a change differ.
 
 | Part | One PC (containers) | Kubernetes (this homelab) |
 |---|---|---|
 | GPUs | the PC's graphics card, passed to the container | a GPU node; the pod requests whole `nvidia.com/gpu` cards |
-| Model server | a vLLM container | a vLLM Deployment with `Recreate` |
-| Proxy | a LiteLLM container at `http://localhost:4000/v1` | a LiteLLM Deployment at `litellm-service.litellm:4000`, plus an HTTPRoute |
-| Proxy config | `config.yaml` on disk | the same `config.yaml` in a ConfigMap |
+| Model server | a vLLM container at `http://localhost:8000/v1` | a vLLM Deployment with `Recreate`, plus an HTTPRoute |
 | Secrets | an `.env` file, never committed | 1Password + `ExternalSecret` |
-| Metrics, traces | Prometheus, Grafana and Langfuse containers | kube-prometheus-stack and the Langfuse app |
-| Desk agent | Pi on the same PC, pointed at `localhost` | Pi on each PC, pointed at `litellm.vanillax.me` |
+| Metrics | Prometheus and Grafana containers | kube-prometheus-stack |
+| Desk agent | Pi on the same PC, pointed at `localhost` | Pi on each PC, pointed at `vllm.vanillax.me` |
 | Background agent | Hermes in Docker Compose ([Option A](hermes-other-clusters.md#option-a-docker-compose)) | the Hermes pod |
 | Ship a change | edit a file, restart the container | open a PR; ArgoCD applies it |
 | Backups | copy the volumes | kopiur backups with restore-before-bind |
@@ -102,20 +80,16 @@ check that proves it works.
 
 ```mermaid
 flowchart LR
-    S1[1. Model] --> S2[2. Proxy] --> S3[3. First users] --> S4[4. Measure]
-    S4 --> S5[5. Cloud + router] --> S6[6. Agents] --> S7[7. Day to day]
-    style S4 stroke-width:3px
+    S1[1. Model] --> S2[2. First users] --> S3[3. Measure] --> S4[4. Agents] --> S5[5. Day to day]
 ```
 
 Track your progress:
 
 - [ ] 1. `curl …/v1/models` prints `qwen4-35b-a3b`
-- [ ] 2. The proxy answers a `qwen4-35b-a3b` request
-- [ ] 3. Open WebUI answers a chat message
-- [ ] 4. That message shows in Grafana and Langfuse
-- [ ] 5. One easy and one hard request go to different models
-- [ ] 6. Pi answers, and Hermes's Status page shows the gateway running
-- [ ] 7. You check `/d/vllm-inference` once a week
+- [ ] 2. Open WebUI answers a chat message
+- [ ] 3. That message shows in Grafana
+- [ ] 4. Pi answers, and Hermes's Status page shows the gateway running
+- [ ] 5. You check `/d/vllm-inference` once a week
 
 ### 1. Run the model
 
@@ -137,62 +111,32 @@ curl -s https://vllm.vanillax.me/v1/models | jq -r '.data[].id'
 One app owns a card at a time. To give the cards to image generation, follow
 the [GPU scale-swap runbook](gpu-scale-swap.md).
 
-### 2. Put the proxy in front
+### 2. Connect the first users
 
-Point LiteLLM at vLLM and give it a master key. After this step, no client
-calls vLLM directly.
-
-Apps in the cluster use the internal service URL. People's PCs use
-`https://litellm.vanillax.me/v1`. For every URL and key, see [model catalog § Wiring](model-catalog.md#wiring).
-
-The step is done when a request with `"model":"qwen4-35b-a3b"` to the proxy URL
-answers.
-
-A client that calls vLLM directly still works, but it skips every record in
-step 4. Give clients the proxy URL only.
-
-### 3. Connect the first users
-
-Point the chat UI and apps at the proxy. Each namespace gets the proxy key from
-1Password through an `ExternalSecret`, never from a file in Git.
+Point the chat UI and apps at the vLLM service URL with the model `qwen4-35b-a3b`.
+`scripts/validate-llm-direct.py` rejects a gateway URL in app config.
+For every URL, see [model catalog § Wiring](model-catalog.md#wiring).
 
 The step is done when Open WebUI answers a chat message.
 
-### 4. Measure before you add the cloud
+### 3. Measure
 
-Turn on the proxy's `prometheus` and `langfuse_otel` callbacks, and load the
-Grafana dashboards. Do this before step 5, so the first paid request is visible.
+Load the Grafana dashboards. vLLM's own `vllm:*` metrics are the only request records.
 
 | Question | Tool |
 |---|---|
-| How many requests? How fast? Any errors? | Grafana `/d/vllm-inference` |
-| Is the model server busy? | Grafana `/d/vllm-inference` |
+| How many requests? How fast? Any queue? | Grafana `/d/vllm-inference` |
 | Are the cards hot or at full power? | Grafana `/d/gpu-overview` |
-| What did one request say, and why did it go where it did? | Langfuse |
+| What does Hermes use, by provider and model? | Grafana `/d/hermes-ai-split` |
 
-The step is done when the step 3 chat message appears in Grafana and as a trace
-in Langfuse. For details, see [AI observability](ai-observability.md).
+There is no per-request trace and no per-app label. [AI observability](ai-observability.md) lists what is not measured.
 
-### 5. Add the cloud model and the router
+The step is done when the step 2 chat message appears in Grafana.
 
-Add the cloud model to the proxy, then the `pi-auto` route. A short local
-call, named the classifier, grades each request. This lab currently sends every
-grade, stuck tool loops and classifier failures to local Qwen4, with hard grades
-pinned to high effort. The cloud model stays defined but unused; to use it, point
-the hard tiers or the fallbacks at it. For how it decides, see
-[model catalog § The router](model-catalog.md#the-router).
-
-The step is done when one easy and one hard request both answer from the local model.
-
-!!! warning "Cloud prompts leave the lab"
-    If a tier or fallback points at the cloud model, one conversation can move
-    between local and cloud message by message, and every cloud prompt leaves this network.
-
-### 6. Give people agents
+### 4. Give people agents
 
 An agent works in a loop. It asks the model, runs a tool, sends back the
-result, and repeats. One task can make dozens of requests, so the router in
-step 5 saves the most money here.
+result, and repeats. One task can make dozens of requests.
 
 Use a desk agent (Pi) for coding with someone at the keyboard. Use a
 background agent (Hermes) for checks, a daily digest, chat and PRs while
@@ -206,13 +150,12 @@ Setup guides: [Pi](pi-agent-local-dev.md#pi-in-five-minutes), [Hermes in the clu
 [Hermes on another cluster](hermes-other-clusters.md),
 [Hermes on your PC](hermes-one-computer.md).
 
-### 7. Run it day to day
+### 5. Run it day to day
 
 | Task | Where |
 |---|---|
 | Check traffic, speed and queue weekly | Grafana `/d/vllm-inference` |
-| Find why a request went to the cloud | Langfuse, `routing_decision.cause` |
-| Change models, router tiers or limits | PR to `litellm/config.yaml` |
+| Change the model or its flags | PR to `my-apps/ai/vllm/` ([switch models](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/ai/vllm/README.md#switch-models)) |
 | Tune context and speed | [Context and speed on RTX 3090s](3090-llm-optimization.md) |
 | Swap the cards to another app | [GPU scale-swap runbook](gpu-scale-swap.md) |
 
@@ -226,7 +169,6 @@ Setup guides: [Pi](pi-agent-local-dev.md#pi-in-five-minutes), [Hermes in the clu
 | inference | Running the model to get an answer, not training it |
 | INT4 | Weights stored at 4 bits each, so a bigger model fits the cards |
 | TP=2 | Tensor parallelism across two cards: vLLM splits the model over both |
-| tier | The router's grade: `SIMPLE`, `MEDIUM`, `COMPLEX`, `REASONING` |
 | reasoning effort | How long the model "thinks" first: off, low, medium, high, xhigh, max |
 | agent | An LLM that can also run tools |
 | Pi | A terminal coding agent from [pi.dev](https://pi.dev). Not Raspberry Pi |
@@ -235,6 +177,5 @@ Setup guides: [Pi](pi-agent-local-dev.md#pi-in-five-minutes), [Hermes in the clu
 
 - Use one model server. Here that is vLLM. Do not add Ollama beside it.
 - Give each graphics card to one app at a time.
-- Make every client call the proxy, never the model server.
-- Keep private work on the local model. Every default route is local; avoid `pi-flash` and `pi-direct-openrouter`.
+- Keep private work on the local model. Only `pi-direct-openrouter` leaves the LAN.
 - Change everything through Git and ArgoCD. Do not edit the cluster by hand.
