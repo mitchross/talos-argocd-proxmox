@@ -119,6 +119,10 @@ From `v0.1.3`, rustpit gives every browser a visitor ID so one person can be fol
 
 Visitor rows, like the live feed, are per pod.
 
+### Stats tab
+
+The console's **Stats** tab charts page views per minute by outcome, cookie and host from Prometheus (`rustpit_pages_total`). It also shows unique visitors per hour and the top visitors, prefixes, paths and fingerprints from pod RAM, merged across pods. The RAM data covers 24 hours and resets when a pod restarts. `RUSTPIT_PROMETHEUS_URL` points at `kube-prometheus-stack-prometheus`. `allow-rustpit-to-prometheus` in `monitoring/metrics/prometheus-stack/network-policy.yaml` lets the bouncer pods reach port 9090.
+
 ### Audit tab
 
 The console's **Audit** tab sends each visitor's Umami page history to local Qwen (`qwen4-35b-a3b` on `vllm-service`) and lists the visitors it flags. It only reports; pit a finding yourself. It shares vLLM's slots with Hermes and Hindsight, 4 requests at a time.

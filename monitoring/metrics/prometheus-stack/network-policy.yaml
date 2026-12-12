@@ -45,3 +45,24 @@ spec:
               protocol: TCP
             - port: "8889"
               protocol: TCP
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: allow-rustpit-to-prometheus
+  namespace: prometheus-stack
+spec:
+  description: Allow the rustpit bouncer pods to read page-view series for the console Stats tab.
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: prometheus
+      operator.prometheus.io/name: kube-prometheus-stack-prometheus
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: rustpit
+            app.kubernetes.io/name: rustpit
+      toPorts:
+        - ports:
+            - port: "9090"
+              protocol: TCP
