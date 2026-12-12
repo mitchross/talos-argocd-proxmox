@@ -1,0 +1,122 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: imagery-rust-tiles
+  namespace: imagery
+  labels:
+    backup-exempt: "true"
+  annotations:
+    storage.vanillax.dev/backup-exempt-reason: "Cache of public USGS imagery tiles; refills on demand from the source"
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: longhorn
+  resources:
+    requests:
+      storage: 20Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: imagery-rust
+  namespace: imagery
+  labels:
+    app.kubernetes.io/name: imagery-rust
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate  # RWO PVC — RollingUpdate deadlocks on Multi-Attach
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: imagery-rust
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: imagery-rust
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: radar
+          image: ghcr.io/mitchross/radar-ng-tile-server:v2.0.89@sha256:ddc1c44dde76d7a8a7b26294263348177ea6372177bb70cb4f08bd66933ed5f4
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - { name: IMAGERY_CACHE_DIR, value: /cache/tiles }
+            - { name: IMAGERY_DISK_MAX_BYTES, value: "19327352832" }
+            - { name: IMAGERY_CACHE_MAX_BYTES, value: "67108864" }
+            - { name: TILE_DIR, value: /tmp/tiles }
+            - { name: STATE_DIR, value: /tmp/state }
+            - { name: GRID_DIR, value: /tmp/grids }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          startupProbe:
+            httpGet: { path: /api/livez, port: http }
+            periodSeconds: 10
+            failureThreshold: 60
+          readinessProbe:
+            httpGet: { path: /api/livez, port: http }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /api/livez, port: http }
+            periodSeconds: 30
+          resources:
+            requests: { cpu: 100m, memory: 256Mi }
+            limits: { cpu: "2", memory: 1Gi }
+          volumeMounts:
+            - { name: cache, mountPath: /cache }
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: cache
+          persistentVolumeClaim:
+            claimName: imagery-rust-tiles
+        - name: tmp
+          emptyDir: { sizeLimit: 128Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: imagery-rust
+  namespace: imagery
+  labels:
+    app.kubernetes.io/name: imagery-rust
+spec:
+  selector:
+    app.kubernetes.io/name: imagery-rust
+  ports:
+    - name: http  # named port — HTTPRoute fails silently without it
+      port: 8080
+      targetPort: http
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  name: imagery-rust
+  namespace: imagery
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: imagery-rust
+  updatePolicy:
+    updateMode: InPlaceOrRecreate
+    minReplicas: 1
+  resourcePolicy:
+    containerPolicies:
+      - containerName: radar
+        controlledResources: ["cpu", "memory"]
+        controlledValues: RequestsOnly
+        maxAllowed:
+          cpu: "1"
+          memory: 512Mi
