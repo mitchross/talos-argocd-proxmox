@@ -8,6 +8,7 @@ resources:
   - services.yaml
   - httproute.yaml
   - tile-server/deployment.yaml
+  - job-replay-s3.yaml
   - externalsecret-telemetry.yaml
   - tile-server/pdb.yaml
   - basemap/pdb.yaml

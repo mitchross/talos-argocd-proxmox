@@ -1,0 +1,114 @@
+# One-time recovery for radar-ng#285. Remove after checking both hosts.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: radar-ng-replay-s3-dec12
+  namespace: radar-ng
+  annotations:
+    # As in #3936, a Sync hook would be killed after 30 minutes. Keep this last.
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  parallelism: 1
+  completions: 1
+  backoffLimit: 0
+  activeDeadlineSeconds: 21600
+  template:
+    metadata:
+      labels:
+        app: radar-ng-replay-import
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: replay-import
+          image: ghcr.io/mitchross/radar-ng-tile-server:v2.0.87@sha256:f1aa8f16bb184144ee6a16ffd8de8d04aac7a06444ff8114a209cf8b9a67bd51
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: "1"
+              memory: 3Gi
+              ephemeral-storage: 4Gi
+            limits:
+              cpu: "2"
+              memory: 3Gi
+              ephemeral-storage: 6Gi
+          env:
+            - name: TILE_DIR
+              value: /data/tiles
+            - name: RADAR_S3_ENDPOINT
+              value: http://192.168.10.133:30292
+            - name: RADAR_S3_BUCKET
+              value: radar-ng-level2
+            - name: RADAR_S3_PREFIX
+              value: core
+            - name: RADAR_S3_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  name: radar-ng-level2
+                  key: LEVEL2_S3_ACCESS_KEY
+            - name: RADAR_S3_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: radar-ng-level2
+                  key: LEVEL2_S3_SECRET_KEY
+            - name: RADAR_TILES_READ_S3
+              value: "1"
+          command: ["sh", "-eu", "-c"]
+          args:
+            - |
+              test "$RADAR_TILES_READ_S3" = 1
+              test -n "$RADAR_S3_ACCESS_KEY_ID" && test -n "$RADAR_S3_SECRET_ACCESS_KEY" || exit 1
+              api=http://tile-server.radar-ng.svc:8080/api/replays
+              rev=s3-dec12
+              work="$TILE_DIR/work"
+              busybox mkdir -p "$work"
+              retry() {
+                for attempt in 1 2 3; do
+                  "$@" && return 0
+                  echo "Attempt $attempt failed for $1"
+                  sleep 30
+                done
+                return 1
+              }
+              check_case() {
+                wget -qO /dev/null "$api/$1/$rev-public/manifest.json" &&
+                  wget -qO /dev/null "$api/$1/$rev-public/warnings.geojson"
+              }
+              restore_case() {
+                storm=$1
+                shift
+                catalogue=$(wget -qO- "$api")
+                if echo "$catalogue" | busybox grep -qF "$storm"; then
+                  echo "$storm already listed, leaving it unchanged"
+                  return 0
+                fi
+                retry radar replay import --case "$storm" --revision "$rev" --verify-crop "$@"
+                retry radar import-replay-warnings "$storm" "$work/$storm.geojson"
+                retry radar replay publish --case "$storm" --revision "$rev" --warnings "$work/$storm.geojson"
+                retry check_case "$storm"
+              }
+              restore_case greenfield-2024
+              restore_case rolling-fork-2023 --exclude-object CONUS/MergedBaseReflectivityQC_00.50/20230324/MRMS_MergedBaseReflectivityQC_00.50_20230324-231159.grib2.gz
+              catalogue=$(wget -qO- "$api")
+              echo "$catalogue"
+              for storm in greenfield-2024 rolling-fork-2023; do
+                echo "$catalogue" | busybox grep -qF "$storm"
+              done
+          volumeMounts:
+            - name: scratch
+              mountPath: /data/tiles
+      volumes:
+        - name: scratch
+          emptyDir:
+            sizeLimit: 5Gi
