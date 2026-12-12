@@ -17,14 +17,6 @@ providers:
     models:
       qwen4-35b-a3b:
         supports_vision: true
-  # Temporary: queued Kanban cards still name provider litellm; vLLM serves their old model name. Remove once none are left.
-  litellm:
-    name: litellm
-    base_url: http://vllm-service.vllm.svc.cluster.local:8080/v1
-    api_key: no-key
-    models:
-      inkling-2-mini-local:
-        supports_vision: true
 
 terminal:
   backend: local

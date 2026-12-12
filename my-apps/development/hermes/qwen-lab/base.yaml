@@ -46,7 +46,7 @@ timezone: "America/Detroit"
 
 agent:
   max_turns: 150
-  # Keep equal to extra_body above; Hermes sends this one top-level, which Inkling ignores.
+  # Keep equal to extra_body above; Hermes sends this one top-level, which Qwen4 ignores.
   reasoning_effort: high
   # Cloud-backed or connector toolsets stay off: TTS is Edge (cloud), connections are hosted.
   disabled_toolsets: [tts, connections, image_gen, video_gen, x_search, computer_use]
@@ -62,8 +62,8 @@ delegation:
   max_concurrent_children: 2
   max_spawn_depth: 1
 
-# Every helper task pinned to local Inkling at low effort, or Hermes picks a cloud model for it.
-# The model ignores the top-level effort Hermes sends, so each extra_body sets it: minimal where Hermes asks none.
+# Every helper task pinned to local Qwen4 at low effort, or Hermes picks a cloud model for it.
+# The model ignores the top-level effort Hermes sends, so each extra_body sets it: off where Hermes asks none.
 auxiliary:
   vision: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: low, timeout: 300, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
   compression: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: low, timeout: 300, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
