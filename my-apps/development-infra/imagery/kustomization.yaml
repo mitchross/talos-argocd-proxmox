@@ -9,6 +9,7 @@ resources:
   - service.yaml
   - httproute.yaml
   - vpa.yaml
+  - rust-candidate.yaml
 
 configMapGenerator:
   # Hash suffix rolls the Deployment when the proxy config changes.
