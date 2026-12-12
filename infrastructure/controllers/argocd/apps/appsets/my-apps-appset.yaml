@@ -75,14 +75,8 @@ spec:
         syncOptions:
         - CreateNamespace=true
         - ServerSideApply=true
-        # No RespectIgnoreDifferences here. On Argo v3.6.1 it rewrites every
-        # resource from live before applying, even with no ignore rule for it,
-        # so HTTPRoute rule edits never reached live (argo-cd#26588, fix
-        # pending in #30675). Tested 2026-11-05: a sync without it applied the
-        # stuck deal-scout route at once.
-        # ApplyOutOfSyncOnly keeps the one job it did for us: a PVC whose only
-        # drift is an ignored restore field counts as Synced, so it is never
-        # re-applied and never hits "spec is immutable".
+        # Keep RespectIgnoreDifferences off: ApplyOutOfSyncOnly skips Bound PVCs whose
+        # only drift is an ignored restore field, without rewriting CRD lists on sync.
         - ApplyOutOfSyncOnly=true
         - FailOnSharedResource=true
         retry:
@@ -111,11 +105,7 @@ spec:
         jqPathExpressions:
         - .spec.volumeClaimTemplates[].apiVersion
         - .spec.volumeClaimTemplates[].kind
-      # kopiur controller defaults these spec fields after apply → cosmetic
-      # OutOfSync on every backed-up app. Ignore only the defaulted fields.
-      # Never ignore a path inside a list (`.spec.sources[].*`): with
-      # RespectIgnoreDifferences (still on in other appsets) Argo CD swaps Git's whole list for live's
-      # (argo-cd#26588, #25284). sourcePathStrategy/readOnly are set in my-apps/common/kopiur-backup.
+      # kopiur defaults these spec fields after apply; never ignore list paths (argo-cd#26588).
       - group: kopiur.home-operations.com
         kind: SnapshotPolicy
         jsonPointers:
