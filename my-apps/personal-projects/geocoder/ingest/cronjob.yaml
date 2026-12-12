@@ -29,7 +29,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: ingest
-              image: registry.vanillax.me/geocoder/geocoder:v0.1.8@sha256:a0815f511e97899edaa65207d41c517e5b7591a1e428a86b8a2d8175c6d9e663
+              image: registry.vanillax.me/geocoder/geocoder:v0.2.1@sha256:a8826bf03a14ba700b778992a02817776bad045c744413e7c8ab219921023426
               # Each step probes the source size and skips when it matches the last load.
               command: ["sh", "-c", "python -m geocoder.ingest zcta && python -m geocoder.ingest places && python -m geocoder.ingest nad"]
               securityContext:
