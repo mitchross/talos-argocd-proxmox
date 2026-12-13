@@ -8,7 +8,6 @@ resources:
   - services.yaml
   - httproute.yaml
   - tile-server/deployment.yaml
-  - job-replay-s3.yaml
   - externalsecret-telemetry.yaml
   - tile-server/pdb.yaml
   - basemap/pdb.yaml
@@ -39,9 +38,6 @@ resources:
 namespace: radar-ng
 
 configMapGenerator:
-  - name: radar-ng-replay-s3
-    files:
-      - scripts/replay-s3.sh
   - name: radar-ng-level2
     envs:
       - level2/level2.env
