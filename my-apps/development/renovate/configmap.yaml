@@ -58,6 +58,13 @@ data:
             "enabled": true
           },
           {
+            "description": "geocoder ingest runs the Python image (sh + python -m geocoder.ingest); v0.2.x tags are the distroless Rust API image with no shell. Re-enable only once a Python ingest image is published.",
+            "matchDatasources": ["docker"],
+            "matchPackageNames": ["registry.vanillax.me/geocoder/geocoder"],
+            "matchFileNames": ["my-apps/personal-projects/geocoder/ingest/cronjob.yaml"],
+            "enabled": false
+          },
+          {
             "description": "in-cluster registry images: only consider semver X.Y.Z tags, with or without a leading v. Build flows in each repo auto-bump patch on every master/main push and tag the registry; Renovate sees it within an hour. Excludes :latest, :git-<sha>, :buildcache.",
             "matchDatasources": ["docker"],
             "matchPackageNames": ["registry.vanillax.me/**"],
