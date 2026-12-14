@@ -69,6 +69,12 @@ spec:
             # Also caps a page refresh. The 300 s default cut refreshes off on the local model and pages went stale.
             - name: HINDSIGHT_API_REFLECT_WALL_TIMEOUT
               value: "900"
+            # Default 0 re-ran every page refresh after each consolidation; an early refresh now waits until due.
+            - name: HINDSIGHT_API_MENTAL_MODEL_MIN_REFRESH_INTERVAL_SECONDS
+              value: "21600"
+            # Default 100000; observed reflect calls carried 28-38k input tokens.
+            - name: HINDSIGHT_API_REFLECT_MAX_CONTEXT_TOKENS
+              value: "40000"
             # 2 of vLLM's 8 slots, leaving the rest for Hermes helpers, Pi and the local route.
             - name: HINDSIGHT_API_LLM_MAX_CONCURRENT
               value: "2"
