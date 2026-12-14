@@ -56,6 +56,8 @@ spec:
             - { name: TILE_DIR, value: /tmp/tiles }
             - { name: STATE_DIR, value: /tmp/state }
             - { name: GRID_DIR, value: /tmp/grids }
+            # Imagery-only candidate: no Temporal here, so keep the /v1 workflow routes off.
+            - { name: DISABLE_WORKFLOW_ROUTES, value: "1" }
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
