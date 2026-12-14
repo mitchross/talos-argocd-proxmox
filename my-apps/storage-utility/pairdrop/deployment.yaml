@@ -24,7 +24,7 @@ spec:
           effect: NoSchedule
       containers:
       - name: pairdrop
-        image: ghcr.io/linuxserver/pairdrop:latest@sha256:8781c0cc10995b5ab5223f9fa8524274079e37d9ce58b8a61caf5147b2da80c0
+        image: ghcr.io/linuxserver/pairdrop:latest@sha256:2bf20debfc64c89899a1fab400c3150b2cf24518b3f1494817bb546db002604d
         imagePullPolicy: IfNotPresent
         env:
         - name: TZ

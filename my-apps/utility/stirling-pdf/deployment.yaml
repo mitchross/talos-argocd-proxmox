@@ -24,7 +24,7 @@ spec:
                     values: ["hp-elite-gen12"]
       containers:
         - name: stirling-pdf
-          image: ghcr.io/stirling-tools/stirling-pdf:latest@sha256:f5a38801f2dd551c26d0089ee3ea48d86a565e3adb414cb31e974bc9562cb48a
+          image: ghcr.io/stirling-tools/stirling-pdf:latest@sha256:50d14668b3354152f5f8ed50be3daef98225cf6266a9531c131f15f580281055
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
