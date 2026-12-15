@@ -10,7 +10,8 @@ spec:
     kind: StatefulSet
     name: gitea-ci-runner
   updatePolicy:
-    updateMode: InPlaceOrRecreate
+    # Initial: an in-place resize restarted dind mid-build and killed tag jobs.
+    updateMode: Initial
     minReplicas: 1
   resourcePolicy:
     containerPolicies:
@@ -30,4 +31,4 @@ spec:
           cpu: "2"
           memory: 4Gi
       - containerName: prune
-        mode: Off
+        mode: "Off"
