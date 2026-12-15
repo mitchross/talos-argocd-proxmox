@@ -83,6 +83,7 @@ Each field has a reason:
 - `minReplicas: 1` is required because most workloads here have a single replica.
 - `maxAllowed` applies **per container**, not per pod. A wildcard 2 GiB ceiling on a three-container pod permits up to 6 GiB. For a multi-container pod, name each workload container and set fixed-size sidecars to `mode: Off`.
 - `Off` is for learn-only policies, such as a scale-swap workload.
+- `Initial` sets requests only when a pod starts. Use it for a pod that a resize must not interrupt, such as the Gitea CI runner.
 
 ### Do not let VPA control CPU under a CPU autoscaler
 
@@ -290,7 +291,7 @@ kubectl get pdb -n cloudflared
 
 Expect these results:
 
-- Active policies are in `InPlaceOrRecreate`, and learn-only policies are in `Off`.
+- Active policies are in `InPlaceOrRecreate` or `Initial`, and learn-only policies are in `Off`.
 - Zone values match the table after the Omni template syncs.
 - Cloudflared replicas are spread when nodes are available.
 - The PDB allows at most one voluntary disruption.

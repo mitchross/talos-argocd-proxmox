@@ -23,7 +23,8 @@ ManifestLoader.add_constructor(
 
 WORKLOAD_KINDS = {"Deployment", "StatefulSet", "Prometheus", "Alertmanager"}
 ACTIVE_MODE = "InPlaceOrRecreate"
-ALLOWED_MODES = {ACTIVE_MODE, "Off"}
+# Initial sizes pods only at creation, for pods that must not be resized mid-job (CI runners).
+ALLOWED_MODES = {ACTIVE_MODE, "Initial", "Off"}
 
 
 def identity(obj: dict[str, Any]) -> tuple[str, str, str, str]:
