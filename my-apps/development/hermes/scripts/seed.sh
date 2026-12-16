@@ -180,7 +180,7 @@ step codex config and hooks
 # Git pins the model and effort: drop any old top-level lines, then prepend ours.
 mkdir -p "$HERMES_HOME/.codex"
 touch "$HERMES_HOME/.codex/config.toml"
-{ printf 'model = "gpt-6.2-sol"\nmodel_reasoning_effort = "high"\n'; awk '/^[[:space:]]*\[/{t=1} !t && /^[[:space:]]*(model|model_reasoning_effort)[[:space:]]*=/{next} {print}' "$HERMES_HOME/.codex/config.toml"; } > "$HERMES_HOME/.codex/config.toml.new"
+{ printf 'model = "gpt-6.3-astra"\nmodel_reasoning_effort = "low"\n'; awk '/^[[:space:]]*\[/{t=1} !t && /^[[:space:]]*(model|model_reasoning_effort)[[:space:]]*=/{next} {print}' "$HERMES_HOME/.codex/config.toml"; } > "$HERMES_HOME/.codex/config.toml.new"
 mv "$HERMES_HOME/.codex/config.toml.new" "$HERMES_HOME/.codex/config.toml"
 chown 10000:10000 "$HERMES_HOME/.codex" "$HERMES_HOME/.codex/config.toml"
 if [ ! -f "$HERMES_HOME/.codex/hooks.json" ]; then

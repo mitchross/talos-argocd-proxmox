@@ -40,10 +40,10 @@ Invoke every command through the `terminal` tool. Edit the worktree copy of `my-
 3. Write the routes in the worktree config. Keep the descriptions to one line, because they are the only thing the agent reads when it picks a route. The current set:
    - `local`: `homelab-vllm` / `qwen4-35b-a3b` (vLLM directly, no cloud fallback)
    - `balanced`: `anthropic` / `claude-sonnet-5-5` (this is the default)
-   - `codex`: `openai-codex` / `gpt-6.1-sol`
+   - `codex`: `openai-codex` / `gpt-6.3-astra`
    - `deep`: `anthropic` / `claude-opus-5-5` at `reasoning_effort: high`
    Keep `delegation.provider/model` too, so switching `backend: default` is the rollback.
-4. Add the chat fallback chain: `openai-codex/gpt-6.1-sol`, then `anthropic/claude-sonnet-5-5` (no cloud LiteLLM entry), with `min_switch_reset_seconds: 120`. Give the Claude routes a `fallback_providers` entry pointing at Codex.
+4. Add the chat fallback chain: `openai-codex/gpt-6.3-astra`, then `anthropic/claude-sonnet-5-5` (no cloud LiteLLM entry), with `min_switch_reset_seconds: 120`. Give the Claude routes a `fallback_providers` entry pointing at Codex.
 5. Move the cheap helper tasks to `homelab-vllm/qwen4-35b-a3b` with `auxiliary.<task>.extra_body.chat_template_kwargs.reasoning_effort` (`off` for titles, `low` for the rest; Qwen4 ignores top-level effort and its thinking shares `max_tokens`): titles, `skills_hub`, `mcp`, `triage_specifier`, `kanban_decomposer`. Kanban's task decomposer is the biggest token user. Keep `compression` and `approval` on the main model.
 6. Add `advanced-delegation` to `plugins.enabled` and to the plugin loop in `scripts/seed.sh`. Update the model-policy line in the Hermes `CLAUDE.md`.
 7. Validate: run `scripts/validate_routes.py <worktree config.yaml>`. Every route and fallback must print OK.

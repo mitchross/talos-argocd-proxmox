@@ -1,6 +1,6 @@
 # Git owns this file: scripts/seed.sh copies it over /opt/data/config.yaml on every start.
 # Runtime state (sessions, memories, logins, cron jobs) stays on the hermes-data volume.
-# Brain: Opus at medium effort (agent.reasoning_effort) through the Claude Code token (CLAUDE_CODE_OAUTH_TOKEN). Coding runs use Opus / GPT-6.1-sol, see the skill.
+# Brain: Opus at medium effort (agent.reasoning_effort) through the Claude Code token (CLAUDE_CODE_OAUTH_TOKEN). Coding runs use Opus / GPT-6.3-astra, see the skill.
 model:
   provider: anthropic
   default: claude-opus-5-5
@@ -87,7 +87,7 @@ compression:
 # A limit that resets within 2 minutes is waited out instead of switching.
 fallback_providers:
   - provider: openai-codex
-    model: gpt-6.1-sol
+    model: gpt-6.3-astra
   - provider: anthropic
     model: claude-sonnet-5-5
 fallback:
@@ -114,11 +114,11 @@ delegation:
           model: claude-sonnet-5-5
           fallback_providers:
             - provider: openai-codex
-              model: gpt-6.1-sol
+              model: gpt-6.3-astra
         - name: codex
-          description: "GPT-6.1 Sol on the ChatGPT plan. Exploratory work (open-ended research, codebase surveys, spikes), second opinions, and backup when Claude is rate-limited."
+          description: "GPT-6.3 Astra on the ChatGPT plan. Exploratory work (open-ended research, codebase surveys, spikes), second opinions, and backup when Claude is rate-limited."
           provider: openai-codex
-          model: gpt-6.1-sol
+          model: gpt-6.3-astra
           fallback_providers:
             - provider: anthropic
               model: claude-sonnet-5-5
@@ -137,7 +137,7 @@ delegation:
           reasoning_effort: medium
           fallback_providers:
             - provider: openai-codex
-              model: gpt-6.1-sol
+              model: gpt-6.3-astra
         - name: deep
           description: "Scale up: Claude Opus 5.5 at high effort. Hard debugging, design, root causes."
           provider: anthropic
@@ -145,7 +145,7 @@ delegation:
           reasoning_effort: high
           fallback_providers:
             - provider: openai-codex
-              model: gpt-6.1-sol
+              model: gpt-6.3-astra
 
 # /moa: Codex advises once per turn, Opus on the Claude plan acts. Off until picked (active_preset empty).
 # An explicit presets map replaces the built-in default, whose aggregator bills OpenRouter (no login here).
@@ -157,7 +157,7 @@ moa:
       enabled: true
       reference_models:
         - provider: openai-codex
-          model: gpt-6.1-sol
+          model: gpt-6.3-astra
       aggregator:
         provider: anthropic
         model: claude-opus-5-5
