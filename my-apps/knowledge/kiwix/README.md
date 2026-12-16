@@ -12,10 +12,10 @@ Maps remain at `https://maps.vanillax.me` through the separate VersaTiles Applic
 ## Content
 
 The [NOMAD knowledge catalog](https://github.com/Crosstalk-Solutions/project-nomad/blob/54ee30a44902e5c252b477f8685c26ec3064ab72/collections/kiwix-categories.json) supplies the selection.
-This configuration includes all six categories and all three tiers, with 59 selected archives plus full English Wikipedia, totaling 200.05 GiB.
+This configuration includes all six categories and all three tiers, with 59 selected archives plus full English Wikipedia, totaling 199.13 GiB.
 The full Wikibooks archive replaces the duplicate no-picture edition. Full Wikipedia is also pinned so a fresh NAS library can rebuild all 60 archives.
 Wikipedia Medicine and Bash use October 2026 releases because NOMAD's pinned URLs returned 404.
-I verified all archive URLs, sizes, and published SHA-256 checksums on October 16, 2026 UTC.
+I verified all archive URLs, sizes, and published SHA-256 checksums on October 16, 2026 UTC, and refreshed 25 archives to their newest releases on December 16, 2026 UTC.
 
 The FDA drug dataset is not a ZIM archive. It requires a separate reader and is excluded.
 NOMAD creator packs and its specialized remedies/conditions interfaces are not Kiwix libraries and are excluded.
@@ -84,7 +84,7 @@ Do not restore the Sync hook. Argo CD terminates long downloads at its 30-minute
 | MedlinePlus | 1.811 |
 | Wikipedia Medicine | 1.736 |
 | LibreTexts Medicine | 1.111 |
-| LibrePathology | 0.089 |
+| LibrePathology | 0.074 |
 | Water Treatment Library | 0.019 |
 | Food for Preppers | 0.091 |
 | A Library of Knots | 0.026 |
@@ -92,47 +92,47 @@ Do not restore the Sync hook. Argo CD terminates long downloads at its 30-minute
 | Canadian Prepper: Bug Out Roll | 0.819 |
 | Ready.gov | 2.263 |
 | The Great Outdoors Q&A | 0.132 |
-| Amateur Radio Q&A | 0.071 |
+| Amateur Radio Q&A | 0.072 |
 | Canadian Prepper: Bug Out Concepts | 2.688 |
 | Urban Prepper | 2.091 |
-| Canadian Prepper: Prepping Food | 2.012 |
+| Canadian Prepper: Prepping Food | 2.044 |
 | Post Disaster Resource Library | 0.600 |
 | Hundred Rabbits | 0.165 |
 | Project Gutenberg: Military Science | 1.200 |
-| CD3WD: Appropriate Technology Library | 0.541 |
+| CD3WD: Appropriate Technology Library | 0.533 |
 | TED-Ed | 5.943 |
-| Wikiversity | 2.290 |
+| Wikiversity | 1.965 |
 | LibreTexts Mathematics | 0.774 |
 | LibreTexts Physics | 0.521 |
 | LibreTexts Chemistry | 2.033 |
 | LibreTexts Biology | 2.087 |
-| Wikibooks (With Images) | 5.754 |
+| Wikibooks (With Images) | 4.414 |
 | TED Conference | 16.890 |
 | LibreTexts Humanities | 4.129 |
 | LibreTexts Geosciences | 1.107 |
 | LibreTexts Engineering | 0.632 |
 | LibreTexts Business | 0.782 |
-| Woodworking Q&A | 0.098 |
-| Motor Vehicle Maintenance Q&A | 0.316 |
-| DIY & Home Improvement Q&A | 1.921 |
-| iFixit Repair Guides | 3.325 |
-| FOSS Cooking | 0.023 |
-| Based.Cooking | 0.015 |
-| Gardening Q&A | 0.863 |
-| Cooking Q&A | 0.221 |
+| Woodworking Q&A | 0.099 |
+| Motor Vehicle Maintenance Q&A | 0.318 |
+| DIY & Home Improvement Q&A | 1.943 |
+| iFixit Repair Guides | 3.969 |
+| FOSS Cooking | 0.028 |
+| Based.Cooking | 0.021 |
+| Gardening Q&A | 0.869 |
+| Cooking Q&A | 0.222 |
 | Learning Self-Reliance: Homesteading | 3.701 |
 | Project Gutenberg: Agriculture | 4.221 |
-| freeCodeCamp | 0.007 |
+| freeCodeCamp | 0.011 |
 | Python Documentation | 0.004 |
 | JavaScript Documentation | 0.002 |
 | HTML Documentation | 0.002 |
 | CSS Documentation | 0.003 |
-| Arduino Q&A | 0.241 |
+| Arduino Q&A | 0.242 |
 | Raspberry Pi Q&A | 0.278 |
 | Node.js Documentation | 0.001 |
 | React Documentation | 0.003 |
 | Git Documentation | 0.001 |
-| Electronics Q&A | 3.925 |
+| Electronics Q&A | 3.969 |
 | Robotics Q&A | 0.227 |
 | Docker Documentation | 0.002 |
 | Linux Documentation | 0.001 |
