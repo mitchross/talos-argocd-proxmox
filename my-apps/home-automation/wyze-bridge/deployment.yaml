@@ -25,7 +25,7 @@ spec:
       initContainers:
       - name: wyze-lake
         restartPolicy: Always
-        image: ghcr.io/mitchross/wyze-lake:0.1.0@sha256:46f572eebdee604137afd3c7cfadbb1ae72b5d6dfcec067292747b20642ef2f6
+        image: ghcr.io/mitchross/wyze-lake:0.1.0@sha256:bb7623fdde74e5e7dd0f34243f4e5be3c1405cd283d8d9cb1537edf65f24401b
         imagePullPolicy: IfNotPresent
         env:
         - name: WYZE_AUTH_STATE
