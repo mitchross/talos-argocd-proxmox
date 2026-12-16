@@ -1,4 +1,4 @@
-FROM golang:1.27.5-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS build
+FROM golang:1.27.5-alpine@sha256:5f45016684b61f62471a0fb44e9f5db16a4583df2cd2897c8e601123415c124d AS build
 RUN apk add --no-cache git
 WORKDIR /src
 RUN git init . && git remote add origin https://github.com/mitchross/go2rtc.git \
@@ -9,7 +9,7 @@ RUN go mod download && go mod verify
 RUN go test ./pkg/nest ./pkg/webrtc && go test ./internal/streams -run 'TestPreload'
 RUN CGO_ENABLED=0 go build -trimpath -o /go2rtc . && /go2rtc -version
 
-FROM busybox:1.38.0@sha256:a46257e06c82ad85242d0d38077d0a52d9896389ca60a1a59d3463db586e5fa4
+FROM busybox:1.38.0@sha256:850f8d5ddea5167d5818f023fbbf809d9dcffc9d3c844e597e26b27b401ab7d5
 LABEL org.opencontainers.image.source="https://github.com/mitchross/talos-argocd-proxmox"
 LABEL org.opencontainers.image.description="Upstream go2rtc with Nest WebRTC fixes for Frigate"
 COPY --from=build /go2rtc /go2rtc
