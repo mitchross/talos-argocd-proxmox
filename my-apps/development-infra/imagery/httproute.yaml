@@ -1,4 +1,5 @@
-# /imagery/* on the shared map host; DNS is owned by versatiles-route, so no external-dns label here.
+# /imagery/* on the shared map host, rewritten to the Radar tile server's /basemap/imagery.
+# DNS is owned by versatiles-route, so no external-dns label here.
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
@@ -18,9 +19,15 @@ spec:
         - path:
             type: PathPrefix
             value: /imagery
+      filters:
+        - type: URLRewrite
+          urlRewrite:
+            path:
+              type: ReplacePrefixMatch
+              replacePrefixMatch: /basemap/imagery
       backendRefs:
         - group: ""
           kind: Service
-          name: imagery
+          name: imagery-rust
           port: 8080
           weight: 1

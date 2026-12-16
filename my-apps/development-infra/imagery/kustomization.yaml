@@ -5,14 +5,6 @@ namespace: imagery
 resources:
   - namespace.yaml
   - pvc.yaml
-  - deployment.yaml
-  - service.yaml
   - httproute.yaml
-  - vpa.yaml
   - rust-candidate.yaml
 
-configMapGenerator:
-  # Hash suffix rolls the Deployment when the proxy config changes.
-  - name: imagery-nginx
-    files:
-      - default.conf=nginx-imagery.conf
