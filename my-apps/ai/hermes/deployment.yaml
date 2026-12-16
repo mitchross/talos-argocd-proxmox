@@ -80,7 +80,7 @@ spec:
         - name: hermes
           image: ghcr.io/mitchross/hermes-dev:v1.0.4@sha256:2e489f4f2b365201bc85ba42c25f59df9924efb190cfe16c838016eb85a28fca
           args: ["gateway", "run"]
-          # s6-overlay must start as root; it drops the gateway and dashboard to uid 10000 itself.
+          # s6-overlay must start as root; it drops the gateway to uid 10000 itself.
           securityContext:
             runAsNonRoot: false
             runAsUser: 0
@@ -96,12 +96,6 @@ spec:
             - configMapRef:
                 name: hermes-profile-env
           env:
-            - name: HERMES_DASHBOARD
-              value: "1"
-            - name: HERMES_DASHBOARD_HOST
-              value: 0.0.0.0
-            - name: HERMES_DASHBOARD_PUBLIC_URL
-              value: https://hermes.vanillax.me
             - name: HERMES_DASHBOARD_BASIC_AUTH_USERNAME
               value: vanillax
             # A blank volume otherwise leaves the gateway registered but down.
