@@ -150,7 +150,7 @@ Port `8080` serves proxy traffic only and never exposes admin endpoints. Port `8
 From `v0.1.9`, `deployment.yaml` sets `RUSTPIT_WRITE_TOKEN` (1Password item `rustpit`, field `write_token`). Every `/api/*` endpoint needs `Authorization: Bearer <token>` or the console's session cookie. `/healthz`, `/readyz` and `/metrics` need neither.
 
 - **Console:** it asks for the token once per browser. rustpit then sets the cookie `rustpit_admin` (HttpOnly, Secure, `SameSite=Strict`, 365 days). `POST /api/session` sets it and needs the Bearer token. **Clear** in the token dialog (`DELETE /api/session`) signs that browser out and needs no token. A new `write_token` or `hmac_key` signs every browser out.
-- **Hermes and scripts:** send the Bearer header. Hermes has the token as `RUSTPIT_WRITE_TOKEN` (`my-apps/development/hermes/externalsecret.yaml`).
+- **Hermes and scripts:** send the Bearer header. Hermes has the token as `RUSTPIT_WRITE_TOKEN` (`my-apps/ai/hermes/externalsecret.yaml`).
 
 `my-apps/personal-projects/rustpit/networkpolicy.yaml` defines the namespace ingress boundaries.
 
@@ -283,4 +283,4 @@ To roll back the gate, revert its `TARGET` pull request. `rustpit-ingress` still
 | `redlib-sfw` pit backend | `my-apps/media/redlib/sfw/deployment.yaml` |
 | `redlib` Anubis upstream target | `my-apps/media/redlib/anubis-patch.yaml` |
 | Cluster-wide Cilium policy | `infrastructure/networking/cilium/policies/block-lan-access.yaml` |
-| Hermes secret wiring | `my-apps/development/hermes/externalsecret.yaml` |
+| Hermes secret wiring | `my-apps/ai/hermes/externalsecret.yaml` |

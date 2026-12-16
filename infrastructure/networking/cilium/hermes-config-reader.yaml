@@ -1,5 +1,5 @@
 # Lets the Hermes agent read Cilium's config (MTU, tunnel, routing) for network checks; this one ConfigMap only.
-# Lives here, not in my-apps/development/hermes, because that kustomization forces namespace hermes.
+# Lives here, not in my-apps/ai/hermes, because that kustomization forces namespace hermes.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:

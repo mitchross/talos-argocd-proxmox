@@ -22,10 +22,10 @@ Both agents call vLLM directly. There is no gateway: LiteLLM is archived.
 | What is it good for? | coding in a repo on your PC | cluster health checks, daily digest, chat, opening PRs while you are away |
 | Which model is its brain? | local Qwen4-35B-A3B; `pi-direct-openrouter` is the explicit cloud opt-in | Claude Opus, with `qwen4-35b-a3b` in the picker as a no-cost choice |
 | Who writes code? | Pi itself, with the brain model | Codex or Claude Code inside the pod |
-| Where is its config? | `~/.pi/agent/`, written by chezmoi from `mitchross/dotfiles` | [`my-apps/development/hermes/config/config.yaml`](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/development/hermes/config/config.yaml) |
+| Where is its config? | `~/.pi/agent/`, written by chezmoi from `mitchross/dotfiles` | [`my-apps/ai/hermes/config/config.yaml`](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/ai/hermes/config/config.yaml) |
 | Which URL? | `https://vllm.vanillax.me/v1`, no key | `http://vllm-service.vllm.svc.cluster.local:8080/v1`, no key |
 | Can it reach the cluster? | only what your PC can reach | `kubectl` in the pod reads the cluster and does day-to-day fixes. It cannot read Secrets through the API |
-| How do you change it? | dotfiles PR, then `chezmoi apply` | PR to `my-apps/development/hermes/`, then Argo CD rolls the pod |
+| How do you change it? | dotfiles PR, then `chezmoi apply` | PR to `my-apps/ai/hermes/`, then Argo CD rolls the pod |
 
 ```mermaid
 flowchart LR

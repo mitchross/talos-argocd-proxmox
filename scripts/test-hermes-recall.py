@@ -14,7 +14,7 @@ BASE = f"https://raw.githubusercontent.com/vectorize-io/hindsight/{REVISION}/hin
 FILES = ("__init__.py", "embedded.py", "settings.py", "templates.py", "setup.py", "config_schema.py", "plugin.yaml",
          "tests/conftest.py", "tests/test_provider.py")
 ROOT = Path(__file__).resolve().parents[1]
-APP = ROOT / "my-apps/development/hermes"
+APP = ROOT / "my-apps/ai/hermes"
 
 
 def main():

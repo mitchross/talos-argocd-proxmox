@@ -74,5 +74,5 @@ Keep `home` private if your map names private repos. Keep secrets out of it eith
 ## Source of truth
 
 - [`AGENTS.md`](https://github.com/mitchross/talos-argocd-proxmox/blob/main/AGENTS.md): the optional pointer in this repo.
-- [`my-apps/development/hermes/scripts/seed.sh`](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/development/hermes/scripts/seed.sh) and [`cron/home-pull.py`](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/development/hermes/cron/home-pull.py): clone, refresh, and link `home` skills for Hermes and pod coding agents.
+- [`my-apps/ai/hermes/scripts/seed.sh`](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/ai/hermes/scripts/seed.sh) and [`cron/home-pull.py`](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/ai/hermes/cron/home-pull.py): clone, refresh, and link `home` skills for Hermes and pod coding agents.
 - [`scripts/tests/test_home_repo_optional.py`](https://github.com/mitchross/talos-argocd-proxmox/blob/main/scripts/tests/test_home_repo_optional.py): keeps this repo usable without `home`.

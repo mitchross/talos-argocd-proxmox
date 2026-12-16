@@ -129,7 +129,7 @@ hermes skills install pbakaus/impeccable/.hermes/skills/impeccable --category cr
 ```
 
 This cluster's full list is in
-[`external-skills.txt`](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/development/hermes/scripts/external-skills.txt).
+[`external-skills.txt`](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/ai/hermes/scripts/external-skills.txt).
 Skip the homelab skills (`homelab-ops`, `homelab-triage` and similar). They only work with this cluster.
 [How I use Hermes](hermes-how-i-work.md) shows which skills were loaded most and which were never used.
 
@@ -235,7 +235,7 @@ To test it, ask "use a fast subagent to summarise this folder". The result names
 ## 6. Give it a personality (optional)
 
 `~/.hermes/SOUL.md` sets how Hermes talks and works in every chat.
-Copy [this cluster's SOUL.md](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/development/hermes/config/SOUL.md)
+Copy [this cluster's SOUL.md](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/ai/hermes/config/SOUL.md)
 as a start. Delete the homelab rules and keep the style rules you like.
 [How I use Hermes](hermes-how-i-work.md#soulmd-rules-that-matter) lists the rules that changed the most.
 

@@ -12,7 +12,7 @@ import tempfile
 import unittest
 from unittest.mock import Mock
 
-SCRIPT = Path(__file__).resolve().parents[2] / "my-apps/development/hermes/scripts/project-status.py"
+SCRIPT = Path(__file__).resolve().parents[2] / "my-apps/ai/hermes/scripts/project-status.py"
 spec = importlib.util.spec_from_file_location("hermes_project_status", SCRIPT)
 status = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(status)

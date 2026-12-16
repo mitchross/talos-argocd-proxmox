@@ -4,7 +4,7 @@ Continuous backup health plus an isolated target for proving that the
 kopiur restore-before-bind path still works. A daily snapshot and weekly
 quick verification run automatically. A monthly Hermes cron job runs the
 destructive, byte-for-byte restore drill with
-`my-apps/development/hermes/cron/restore-canary-drill.py`, scoped to namespace
+`my-apps/ai/hermes/cron/restore-canary-drill.py`, scoped to namespace
 `restore-canary` only; run the same script by hand to drill now. The daily
 snapshot alone is not continuous restore proof.
 

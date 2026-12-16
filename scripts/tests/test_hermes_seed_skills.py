@@ -6,7 +6,7 @@ import subprocess
 import tarfile
 from unittest.mock import patch
 
-MODULE = Path(__file__).resolve().parents[2] / "my-apps/development/hermes/scripts/seed-skills.py"
+MODULE = Path(__file__).resolve().parents[2] / "my-apps/ai/hermes/scripts/seed-skills.py"
 spec = importlib.util.spec_from_file_location("seed_skills", MODULE)
 seed_skills = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(seed_skills)
@@ -21,7 +21,7 @@ def put_skill(root, relative, text="original"):
 
 def repository(tmp_path, skills=None, external=""):
     repo = tmp_path / "repo"
-    root = repo / "my-apps/development/hermes"
+    root = repo / "my-apps/ai/hermes"
     (root / "skills").mkdir(parents=True)
     (root / "scripts").mkdir()
     (root / "skills/snapshot.json").write_text(json.dumps({"skills": skills or [], "taps": []}))

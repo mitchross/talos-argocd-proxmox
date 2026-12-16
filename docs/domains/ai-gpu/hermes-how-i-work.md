@@ -40,7 +40,7 @@ Hermes can do almost anything, because nothing lands until you merge it.
 ## SOUL.md rules that matter
 
 `SOUL.md` is the file that sets how Hermes talks and works. Hermes loads it in every chat.
-These rules from [this cluster's `SOUL.md`](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/development/hermes/config/SOUL.md) change its behaviour the most:
+These rules from [this cluster's `SOUL.md`](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/ai/hermes/config/SOUL.md) change its behaviour the most:
 
 | Rule | Why it works |
 |---|---|
@@ -154,7 +154,7 @@ Copy this pattern. Put a script with no model behind a cron job when the job nee
 
 ### How this cluster applies these lessons
 
-The cluster's [`config.yaml`](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/development/hermes/config/config.yaml) enforces the first and fourth lessons:
+The cluster's [`config.yaml`](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/ai/hermes/config/config.yaml) enforces the first and fourth lessons:
 
 - `skills.disabled` turns off the 111 skills that were never loaded. They stay on disk. Delete a name from the list to turn that skill back on.
 - The `delegation` settings send untagged subagent tasks to the `opus` route. The `plan` route (Fable 5.2) plans, and `codex` takes exploratory work.

@@ -477,7 +477,7 @@ Two things run automatically. The `SnapshotSchedule` makes a daily backup. A
 weekly quick verification checks the blobs in the Kopia repository. Neither one
 proves a restore. Only the drill does. A monthly Hermes cron job
 (`restore-canary-drill`, 10:00 on the 3rd) runs it with
-`my-apps/development/hermes/cron/restore-canary-drill.py`, scoped to the
+`my-apps/ai/hermes/cron/restore-canary-drill.py`, scoped to the
 namespace `restore-canary` only. Run the same script by hand to drill now.
 
 ### Run the drill

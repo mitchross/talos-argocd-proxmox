@@ -66,7 +66,7 @@ an image with `400 ... started without the vision encoder`.
   becomes at most 1024 image tokens.
 - Hermes sends images natively only to models marked `supports_vision: true`
   under `providers.litellm.models` in
-  [`config/config.yaml`](../../development/hermes/config/config.yaml). LiteLLM's
+  [`config/config.yaml`](../../ai/hermes/config/config.yaml). LiteLLM's
   Strata routes carry the same flag in `model_info`.
 
 ```bash

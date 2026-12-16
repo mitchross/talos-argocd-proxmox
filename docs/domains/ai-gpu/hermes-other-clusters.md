@@ -411,7 +411,7 @@ Claude Code needs no login when `CLAUDE_CODE_OAUTH_TOKEN` is set.
 It worked when `codex login status` and `gh auth status` both report a signed-in account.
 
 This cluster adds Hindsight memory, `kubectl` access to the cluster and a daily digest skill.
-Those extras are in [`my-apps/development/hermes`](https://github.com/mitchross/talos-argocd-proxmox/tree/main/my-apps/development/hermes), and [Hermes in the cluster](hermes.md) explains them.
+Those extras are in [`my-apps/ai/hermes`](https://github.com/mitchross/talos-argocd-proxmox/tree/main/my-apps/ai/hermes), and [Hermes in the cluster](hermes.md) explains them.
 Copy them after the basic pod works.
 For skills and daily habits, read [How I use Hermes](hermes-how-i-work.md).
 

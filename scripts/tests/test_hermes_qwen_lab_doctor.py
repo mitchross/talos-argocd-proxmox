@@ -4,7 +4,7 @@ from pathlib import Path
 
 import yaml
 
-APP = Path(__file__).resolve().parents[2] / 'my-apps/development/hermes'
+APP = Path(__file__).resolve().parents[2] / 'my-apps/ai/hermes'
 spec = importlib.util.spec_from_file_location('qwen_lab_doctor', APP / 'cron/qwen-lab-doctor.py')
 doctor = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(doctor)
