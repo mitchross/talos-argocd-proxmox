@@ -103,10 +103,10 @@ Only start a coding agent when the user asks for a fix, or when the digest promp
 ```
 claude -p "<prompt>" --model claude-opus-5-5 --effort high --dangerously-skip-permissions --max-turns 60 --output-format json
 claude -p "<prompt>" --model claude-sonnet-5-5 --effort high --dangerously-skip-permissions --max-turns 60 --output-format json
-codex exec -m gpt-6.1-sol -c model_reasoning_effort=high --dangerously-bypass-approvals-and-sandbox --skip-git-repo-check "<prompt>"
+codex exec -m gpt-6.3-astra -c model_reasoning_effort=low --dangerously-bypass-approvals-and-sandbox --skip-git-repo-check "<prompt>"
 agy -p "<prompt>" --dangerously-skip-permissions --print-timeout 20m
 ```
-   Pick the model by the task. Fable 5.2 plans. Opus 5.5 high builds most work and every focused investigation. Scale down to Sonnet 5.5 for spelled-out fixes. Codex (GPT-6.1-sol, high effort) explores, reviews or backs up. When unsure, use Opus. Never drop `--model` or `--effort`. Claude's JSON output ends with a `modelUsage` object; the keys are the models that ran. Codex prints `model:` and `reasoning effort:` lines at the top of its output.
+   Pick the model by the task. Fable 5.2 plans. Opus 5.5 high builds most work and every focused investigation. Scale down to Sonnet 5.5 for spelled-out fixes. Codex (GPT-6.3-astra, low effort) explores, reviews or backs up. When unsure, use Opus. Never drop `--model` or `--effort`. Claude's JSON output ends with a `modelUsage` object; the keys are the models that ran. Codex prints `model:` and `reasoning effort:` lines at the top of its output.
    Agents here also inherit the Omni Operator key and `ssh pi`. Tell them not to use Omni, Talos or the Pi; never pass the bypass flags anywhere else.
 4. Poll the background process with `process_manage` until it exits. Report the pull request link, a two-line summary, and one line `Agent: <claude|codex>, model: <name>, effort: <level>` copied from the agent's own output. If the model is not the one you chose, say so. Do not merge into `main`; the user merges.
 5. If the agent stops with a question, relay it to the user instead of answering on their behalf.
