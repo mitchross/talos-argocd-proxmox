@@ -27,6 +27,10 @@ configs:
     controller.status.processors: "50"
     # Performance: increase concurrent sync operations (default 10)
     controller.operation.processors: "25"
+    # K8s API client throughput. Chart >=10.20.11 renders these envs from this
+    # ConfigMap; do not also list them in controller.env (duplicate keys break SSA diff).
+    controller.k8s.client.qps: "50"
+    controller.k8s.client.burst: "100"
     # Bound the whole sync operation, including retries and health waits; polling is separate.
     controller.sync.timeout.seconds: "1800"
     # Performance: limit concurrent manifest generations to prevent OOM
@@ -284,11 +288,6 @@ redis:
 # Argo CD controller settings
 controller:
   env:
-    # Performance: increase K8s API client throughput
-    - name: ARGOCD_K8S_CLIENT_QPS
-      value: "50"
-    - name: ARGOCD_K8S_CLIENT_BURST
-      value: "100"
     # Performance: split large app trees across Redis keys
     - name: ARGOCD_APPLICATION_TREE_SHARD_SIZE
       value: "100"

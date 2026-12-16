@@ -33,3 +33,4 @@ Git owns it: `my-apps/ai/hermes/config/lessons.md` in talos-argocd-proxmox. The 
 - A Hermes pod shown as `Pending` with an `ephemeral volume controller` warning runs the `seed` init container; the warning is stale. Read `kubectl -n hermes logs <pod> -c seed --timestamps` to find the slow step.
 - When Longhorn `actualSize` of `hermes-data` is far above `df /opt/data`, set `spec.unmapMarkSnapChainRemoved: enabled` on the volume. A recreated volume loses the field; each backup then copied 200 GiB and slowed the seed from 22 s to 240 s.
 - Put network ranges in an allow list, not one machine's address. A `/32` breaks when that machine's address changes (#4238, replaced by #4240).
+- When a Helm chart bump starts rendering envs natively, drop matching entries from values overrides. Duplicate env keys break server-side diffs and freeze sync status (#4428 → #4438).
