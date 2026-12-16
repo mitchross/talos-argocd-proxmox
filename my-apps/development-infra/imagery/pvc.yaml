@@ -1,3 +1,4 @@
+# Old nginx cache, unused since the cutover to imagery-rust. Kept until its deletion is approved.
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
@@ -12,5 +13,4 @@ spec:
   storageClassName: longhorn
   resources:
     requests:
-      # Keep nginx's max_size in nginx-imagery.conf (18g) below this, or the cache fills the volume.
       storage: 20Gi
