@@ -203,6 +203,10 @@ step codex-reviewer
 # Read-only Codex reviewer profile; never writes the default profile.
 as_hermes /opt/hermes/.venv/bin/python /etc/hermes-scripts/seed-codex-reviewer.py \
   || echo "[seed] codex-reviewer seed failed; default profile unaffected"
+step k8s-sre
+# K8s SRE bot profile (local Qwen4); never writes the default profile.
+as_hermes /opt/hermes/.venv/bin/python /etc/hermes-scripts/seed-k8s-sre.py \
+  || echo "[seed] k8s-sre seed failed; default profile unaffected"
 step drift report
 # Hermes reads this file to see what a rebuild from Git would lose.
 /bin/sh /etc/hermes-scripts/report-drift.sh | tee "$HERMES_HOME/logs/seed-drift.log" || true

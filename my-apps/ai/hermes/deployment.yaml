@@ -71,6 +71,9 @@ spec:
             - name: hermes-codex-reviewer
               mountPath: /etc/hermes-codex-reviewer
               readOnly: true
+            - name: hermes-k8s-sre
+              mountPath: /etc/hermes-k8s-sre
+              readOnly: true
             - name: scratch
               mountPath: /opt/scratch
       containers:
@@ -260,6 +263,9 @@ spec:
         - name: hermes-codex-reviewer
           configMap:
             name: hermes-codex-reviewer
+        - name: hermes-k8s-sre
+          configMap:
+            name: hermes-k8s-sre
         - name: hermes-secrets-files
           secret:
             secretName: hermes-secrets
