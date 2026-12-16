@@ -8,7 +8,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 APP = ROOT / "my-apps/development/artex"
-DIGEST = re.compile(r"^ghcr\.io/baarai/artex:\d+\.\d+\.\d+@sha256:[0-9a-f]{64}$")
+DIGEST = re.compile(r"^ghcr\.io/baarai/artex:v?\d+\.\d+\.\d+@sha256:[0-9a-f]{64}$")
 
 
 def render():
