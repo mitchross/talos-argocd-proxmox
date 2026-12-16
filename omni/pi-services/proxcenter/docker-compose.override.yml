@@ -4,4 +4,4 @@ services:
     # Upstream publishes amd64 only; this tag is built locally on the Pi.
     pull_policy: never
   postgres:
-    image: postgres:16.16-alpine3.24@sha256:ac201f17237b0d5ef84ca3c8e6a3cc4923d97d11b22a91806f202b2b567291d1
+    image: postgres:16.16-alpine3.24@sha256:39c81b2e7ff2cfdfbe6397eb75bffe03963fe596e17cfe73c0836fc6a8a79ca3
