@@ -137,19 +137,11 @@ class DeclaredPolicyTests(unittest.TestCase):
         self.assertEqual(effort_map, {'minimal': 'none', 'medium': 'high', 'max': 'xhigh'})
         self.assertIn('inkling-2-mini', args)  # Pi calls vLLM directly by this name
 
-    def test_qwen_rollback_base_keeps_its_own_sampler(self):
-        # The base Deployment holds the Qwen3.8 settings; the Qwen4 component replaces every arg.
+    def test_base_deployment_holds_only_the_placeholder(self):
+        # The active model component replaces the image and every arg.
         deployment = yaml.safe_load((ROOT / 'my-apps/ai/vllm/server/deployment.yaml').read_text())
-        args = deployment['spec']['template']['spec']['containers'][0]['args']
-        defaults = json.loads(args[args.index('--default-chat-template-kwargs') + 1])
-        self.assertEqual(defaults, dict(enable_thinking=True, reasoning_effort='xhigh', preserve_thinking=True))
-        sampler = json.loads(args[args.index('--override-generation-config') + 1])
-        self.assertEqual(sampler, dict(temperature=1.0, top_p=0.95, top_k=20, min_p=0.0,
-                                      presence_penalty=0.0, repetition_penalty=1.05))
-        expected = {'--max-num-batched-tokens': '8192', '--long-prefill-token-threshold': '4096',
-                    '--max-num-seqs': '16', '--max-model-len': '262144', '--prefix-match-unit': '16'}
-        for flag, value in expected.items():
-            self.assertEqual(args[args.index(flag) + 1], value)
+        container = deployment['spec']['template']['spec']['containers'][0]
+        self.assertEqual(container['args'], ['/models/SET-BY-MODEL-COMPONENT'])
 
     def test_pi_guide_matches_the_qwen4_hook(self):
         doc = (ROOT / 'docs/domains/ai-gpu/pi-agent-local-dev.md').read_text()
