@@ -21,6 +21,10 @@ data:
         {
           "matchHost": "https://registry.vanillax.me/",
           "allowInternal": true
+        },
+        {
+          "matchHost": "https://gitea.vanillax.me/",
+          "allowInternal": true
         }
       ],
       "force": {
