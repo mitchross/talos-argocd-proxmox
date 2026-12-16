@@ -199,8 +199,21 @@ spec:
           requiredDuringSchedulingIgnoredDuringExecution:
             nodeSelectorTerms:
               - matchExpressions:
-                  - key: gpu-worker
+                  - key: node.vanillax.dev/pool
+                    operator: In
+                    values: [general]
+                  - key: node.vanillax.dev/class
+                    operator: NotIn
+                    values: [truenas-worker]
+                  - key: node-role.kubernetes.io/control-plane
                     operator: DoesNotExist
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: node.vanillax.dev/class
+                    operator: In
+                    values: [mini-pc-dell-ultra, asus-nuc-gen13, hp-elite-gen12, hp-elite-worker]
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
@@ -243,7 +256,7 @@ spec:
           volumeMounts:
             - { name: scratch-data, mountPath: /data }
           resources:
-            requests: { cpu: "500m", memory: "1Gi" }
+            requests: { cpu: "2", memory: "3Gi" }
             # 8 concurrent decodes need headroom beyond 6 cores to avoid CFS throttling.
             limits:   { cpu: "8", memory: "8Gi" }
       volumes:
@@ -285,8 +298,21 @@ spec:
           requiredDuringSchedulingIgnoredDuringExecution:
             nodeSelectorTerms:
               - matchExpressions:
-                  - key: gpu-worker
+                  - key: node.vanillax.dev/pool
+                    operator: In
+                    values: [general]
+                  - key: node.vanillax.dev/class
+                    operator: NotIn
+                    values: [truenas-worker]
+                  - key: node-role.kubernetes.io/control-plane
                     operator: DoesNotExist
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: node.vanillax.dev/class
+                    operator: In
+                    values: [mini-pc-dell-ultra, asus-nuc-gen13, hp-elite-gen12, hp-elite-worker]
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
@@ -331,7 +357,7 @@ spec:
             - { name: scratch-data, mountPath: /data }
           resources:
             requests: { cpu: "250m", memory: "768Mi" }
-            limits:   { cpu: "2", memory: "4Gi" }
+            limits:   { cpu: "4", memory: "4Gi" }
       volumes:
         - name: scratch-data
           emptyDir: {}
