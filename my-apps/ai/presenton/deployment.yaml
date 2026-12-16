@@ -17,7 +17,7 @@ spec:
     spec:
       initContainers:
       - name: reconcile-llm
-        image: ghcr.io/presenton/presenton:v0.9.12-beta@sha256:dd444e4384df0caeb7cb96a26bfa7543a12d2be19c83d661446b2087d09aed54
+        image: ghcr.io/presenton/presenton:v0.9.13-beta@sha256:7fefb638968244362db97a894799546e98f291032ca1beeed7f5a8cfaf344873
         command: ["/opt/venv/bin/python", "/opt/repo-scripts/reconcile-llm.py"]
         resources:
           requests: {cpu: 10m, memory: 32Mi}
@@ -31,7 +31,7 @@ spec:
       containers:
       - name: presenton
         # renovate: datasource=docker depName=ghcr.io/presenton/presenton
-        image: ghcr.io/presenton/presenton:v0.9.12-beta@sha256:dd444e4384df0caeb7cb96a26bfa7543a12d2be19c83d661446b2087d09aed54
+        image: ghcr.io/presenton/presenton:v0.9.13-beta@sha256:7fefb638968244362db97a894799546e98f291032ca1beeed7f5a8cfaf344873
         imagePullPolicy: IfNotPresent
         ports:
         - containerPort: 80
