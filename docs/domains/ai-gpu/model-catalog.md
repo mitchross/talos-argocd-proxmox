@@ -34,7 +34,6 @@ model. Clients call it directly at
 | Backend | Replicas | Cards | Model | Status |
 |---|---:|---:|---|---|
 | vLLM (Qwen4 component) | `1` | 2 | `qwen4-35b-a3b` | active |
-| vLLM (Huihui Qwen3.8 abliterated component) | n/a | 2 | `qwen4-35b-a3b` and the old aliases | off; component stays in Git |
 | Strata | `0` | 2 | `qwen3.8-flash-next` | parked |
 | ComfyUI | `0` | 1 | image generation | parked |
 
@@ -71,8 +70,8 @@ not mapped. Send only `low`, `high`, `xhigh` or `off` there; `minimal` or
 `medium` returns an error. A request with no `max_tokens` gets 16,384 tokens.
 A request that asks for more still gets 16,384.
 
-Huihui Qwen3.8-27B abliterated stays in Git as an off component
-(commented out in the vLLM kustomization). The Inkling and Qwen3.8 rollbacks were removed on 2026-12-11.
+The Huihui Qwen3.8-27B abliterated component and its custom dualfast image were removed on 2026-12-16.
+The Inkling and Qwen3.8 rollbacks were removed on 2026-12-11. Git history keeps all of them.
 The `-mtp1207` component is an opt-in test component with Qwen's December 7
 MTP weights. It ran 114 tok/s single stream under live load, slower than production ([#4329](https://github.com/mitchross/talos-argocd-proxmox/pull/4329), [#4333](https://github.com/mitchross/talos-argocd-proxmox/pull/4333)).
 

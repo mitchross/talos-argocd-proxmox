@@ -1,13 +1,11 @@
 # AI stack guide
 
-Local AI inference uses Thinking Machines Inkling 2 Mini (26B MoE, 3.5B active) on the
-club-3090 Inkling vLLM image with both RTX 3090s (TP=2), BF16 KV, DSpark speculation and
-native vision. GPU allocations are whole-card with time-slicing off. The server ceiling
-is 262,144 tokens. Qwen3.8-27B INT4 stays in Git as the rollback model.
+Local AI inference runs Qwen4-35B-A3B W4A16 on the stock `vllm/vllm-openai:qwen4` image
+with both RTX 3090s (TP=2), BF16 KV, MTP speculation and native vision. GPU allocations
+are whole-card with time-slicing off. The server ceiling is 262,144 tokens.
 
-Inkling always reasons and defaults to high effort. Clients pick minimal, low, medium
-or high through `chat_template_kwargs.reasoning_effort`; reasoning and answer share
-`max_tokens`, so keep it at 1,024 or more. See [the vLLM runbook](vllm/README.md) for the
+Qwen4 accepts only `xhigh`, `high`, `low` and `off` reasoning effort; vLLM maps the
+other names. Reasoning and answer share `max_tokens`. See [the vLLM runbook](vllm/README.md) for the
 canonical runtime, source references and acceptance checks.
 
 ComfyUI is parked while vLLM owns both cards. The API model is
