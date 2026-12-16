@@ -19,7 +19,7 @@ The target files are desired state until deployed and verified live.
 | Technitium DNS | 15.6.2 | Already latest stable; pinned in [Compose](technitium/docker-compose.yml) |
 | ProxCenter frontend | Native ARM64 1.4.14, Node 26.13.0 | [1.5.1](https://github.com/adminsyspro/proxcenter-ui/releases/tag/v1.5.1); rebuild with Node 26.13.1 / Alpine 3.24 |
 | ProxCenter PostgreSQL | 16.15-alpine3.24 | Same version, pinned in the [override](proxcenter/docker-compose.override.yml); a major bump needs a dump and restore |
-| booter (PXE) | 0.4.1, running in `~/booter` | 0.4.1 with `--talos-version=v1.14.7` in [Compose](booter/docker-compose.yml); see [booter/README.md](booter/README.md) |
+| booter (PXE) | 0.4.1, running in `~/booter` | 0.4.1 with `--talos-version=v1.14.8` in [Compose](booter/docker-compose.yml); see [booter/README.md](booter/README.md) |
 
 Upstream ProxCenter's [publishing workflow](https://github.com/adminsyspro/proxcenter-ui/blob/main/.github/workflows/docker-publish.yml)
 still builds only `linux/amd64`. Its stable `v1.5.1` release resolves to

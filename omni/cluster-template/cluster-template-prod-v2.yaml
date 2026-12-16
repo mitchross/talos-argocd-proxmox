@@ -5,7 +5,7 @@ name: talos-prod-cluster-v2
 kubernetes:
   version: v1.38.0
 talos:
-  version: v1.14.7
+  version: v1.14.8
 patches:
 # Never set .machine.kubelet: Talos 1.14 rejects it next to this document, and Omni's
 # Kubernetes upgrade patch always adds a KubeletConfig. The image follows kubernetes.version.
@@ -81,6 +81,7 @@ systemExtensions:
 - siderolabs/nfs-utils # renovate: datasource=docker depName=siderolabs/nfs-utils
 - siderolabs/nfsrahead # renovate: datasource=docker depName=siderolabs/nfsrahead
 - siderolabs/util-linux-tools # renovate: datasource=docker depName=siderolabs/util-linux-tools
+- siderolabs/drbd # renovate: datasource=docker depName=siderolabs/drbd
 patches:
 - name: disable-flannel
   inline:
@@ -272,6 +273,7 @@ systemExtensions:
 - siderolabs/nfs-utils # renovate: datasource=docker depName=siderolabs/nfs-utils
 - siderolabs/nfsrahead # renovate: datasource=docker depName=siderolabs/nfsrahead
 - siderolabs/util-linux-tools # renovate: datasource=docker depName=siderolabs/util-linux-tools
+- siderolabs/drbd # renovate: datasource=docker depName=siderolabs/drbd
 - siderolabs/qemu-guest-agent # renovate: datasource=docker depName=siderolabs/qemu-guest-agent
 - siderolabs/i915 # renovate: datasource=docker depName=siderolabs/i915
 patches:
@@ -351,6 +353,7 @@ systemExtensions:
 - siderolabs/nfs-utils # renovate: datasource=docker depName=siderolabs/nfs-utils
 - siderolabs/nfsrahead # renovate: datasource=docker depName=siderolabs/nfsrahead
 - siderolabs/util-linux-tools # renovate: datasource=docker depName=siderolabs/util-linux-tools
+- siderolabs/drbd # renovate: datasource=docker depName=siderolabs/drbd
 - siderolabs/i915 # renovate: datasource=docker depName=siderolabs/i915
 patches:
 - name: hp-elite-gen13-watchdog
@@ -437,6 +440,7 @@ machineClass:
 systemExtensions:
 - siderolabs/iscsi-tools # renovate: datasource=docker depName=siderolabs/iscsi-tools
 - siderolabs/util-linux-tools # renovate: datasource=docker depName=siderolabs/util-linux-tools
+- siderolabs/drbd # renovate: datasource=docker depName=siderolabs/drbd
 - siderolabs/nonfree-kmod-nvidia-production # renovate: datasource=docker depName=siderolabs/nonfree-kmod-nvidia-production
 - siderolabs/nvidia-container-toolkit-production # renovate: datasource=docker depName=siderolabs/nvidia-container-toolkit-production
 patches:
@@ -544,6 +548,7 @@ systemExtensions:
 - siderolabs/nfs-utils # renovate: datasource=docker depName=siderolabs/nfs-utils
 - siderolabs/nfsrahead # renovate: datasource=docker depName=siderolabs/nfsrahead
 - siderolabs/util-linux-tools # renovate: datasource=docker depName=siderolabs/util-linux-tools
+- siderolabs/drbd # renovate: datasource=docker depName=siderolabs/drbd
 - siderolabs/realtek-firmware # renovate: datasource=docker depName=siderolabs/realtek-firmware
 patches:
 - name: mini-pc-ultra-watchdog
@@ -640,6 +645,7 @@ systemExtensions:
 - siderolabs/nfs-utils # renovate: datasource=docker depName=siderolabs/nfs-utils
 - siderolabs/nfsrahead # renovate: datasource=docker depName=siderolabs/nfsrahead
 - siderolabs/util-linux-tools # renovate: datasource=docker depName=siderolabs/util-linux-tools
+- siderolabs/drbd # renovate: datasource=docker depName=siderolabs/drbd
 - siderolabs/realtek-firmware # renovate: datasource=docker depName=siderolabs/realtek-firmware
 patches:
 - name: hp-elite-gen12-watchdog
@@ -715,6 +721,7 @@ systemExtensions:
 - siderolabs/nfs-utils # renovate: datasource=docker depName=siderolabs/nfs-utils
 - siderolabs/nfsrahead # renovate: datasource=docker depName=siderolabs/nfsrahead
 - siderolabs/util-linux-tools # renovate: datasource=docker depName=siderolabs/util-linux-tools
+- siderolabs/drbd # renovate: datasource=docker depName=siderolabs/drbd
 patches:
 - name: asus-nuc-gen13-watchdog
   inline:
@@ -801,6 +808,7 @@ systemExtensions:
 - siderolabs/nfs-utils # renovate: datasource=docker depName=siderolabs/nfs-utils
 - siderolabs/nfsrahead # renovate: datasource=docker depName=siderolabs/nfsrahead
 - siderolabs/util-linux-tools # renovate: datasource=docker depName=siderolabs/util-linux-tools
+- siderolabs/drbd # renovate: datasource=docker depName=siderolabs/drbd
 patches:
 - name: truenas-worker
   inline:
