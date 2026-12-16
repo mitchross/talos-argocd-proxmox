@@ -288,13 +288,6 @@
       enabled: false,
     },
     {
-      description: 'Patched vLLM: manual review after image smoke; never auto-merge.',
-      matchPackageNames: ['ghcr.io/mitchross/vllm-qwen38-dualfast'],
-      versioning: 'regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)-(?<compatibility>dualfast)\\.(?<build>\\d+)$',
-      groupName: 'vllm dualfast image',
-      automerge: false,
-    },
-    {
       description: 'Umami fork (mitchross/umami): tags are <upstream x.y.z>-homelab.<n>; review each bump, startup runs migrations.',
       matchPackageNames: ['ghcr.io/mitchross/umami'],
       versioning: 'regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)-(?<compatibility>homelab)\\.(?<build>\\d+)$',

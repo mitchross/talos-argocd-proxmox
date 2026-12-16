@@ -15,7 +15,7 @@ This page describes the Git-declared inference configuration and how to verify t
 | Prefix cache / Engram | Enabled / local NVMe offload |
 | Application endpoint | vLLM directly, `http://vllm-service.vllm.svc.cluster.local:8080/v1`, no key |
 
-The [model picker](kustomization.yaml) selects the [active Qwen4 component](models/tech2wild-qwen4-35b-a3b-w4a16/kustomization.yaml). Kustomize applies that component over the [base Deployment](server/deployment.yaml), replacing its image, arguments and environment. Only the Huihui abliterated component uses the base's custom Qwen3.8 image.
+The [model picker](kustomization.yaml) selects the [active Qwen4 component](models/tech2wild-qwen4-35b-a3b-w4a16/kustomization.yaml). Kustomize applies that component over the [base Deployment](server/deployment.yaml), replacing its image, arguments and environment. The base holds only placeholders.
 
 vLLM serves the old `inkling-2-mini*` and `qwen3.8-27b*` names as aliases for Qwen4, so a client can call it with its old name. Use `qwen4-35b-a3b` for new clients. The aliases do not start additional models.
 
@@ -46,7 +46,6 @@ Two active lines fail the build on purpose. A model with a different served name
 
 | Folder in `models/` | Model | Notes |
 |---|---|---|
-| `huihui-qwen3.8-27b-abliterated-fp8` | [Abliterated FP8](https://huggingface.co/munekazu/Huihui-Qwen3.8-27B-abliterated-FP8) | Uncensored. 31 GB. Not booted on this image yet. |
 | `tech2wild-qwen4-35b-a3b-w4a16` | [Qwen4-35B-A3B W4A16 + FP8 n-gram](https://huggingface.co/Tech2wild/Qwen4-35B-A3B-W4A16-FP8PLE) | ON. 46 GB. Serves `qwen4-35b-a3b`; LiteLLM keeps the `inkling-2-mini*` and `qwen3.8-27b*` names as aliases. See below. |
 | `tech2wild-qwen4-35b-a3b-w4a16-mtp1207` | The same with Qwen's 1207 MTP weights, built locally | OFF. A/B candidate; stage it on the NAS first. See [MTP 1207 candidate](#mtp-1207-candidate-opt-in-off). |
 
@@ -335,50 +334,6 @@ The extra served name (`qwen4-35b-a3b-control` or `qwen4-35b-a3b-looped`) tells 
 - LAN: `https://vllm.vanillax.me/v1` or `https://llama.vanillax.me/v1`.
 
 Client wiring: [model catalog](../../../docs/domains/ai-gpu/model-catalog.md).
-
-## Qwen3.8 abliterated (off)
-
-These settings apply only to the `huihui-qwen3.8-27b-abliterated-fp8` component. The base `server/deployment.yaml` holds them; the active Qwen4 component replaces the image, arguments and environment.
-
-### Settings that bite
-
-| Setting | Value | Why |
-|---|---|---|
-| GPU memory | `0.90` | At startup, the log must show at least 262,144 KV tokens. Otherwise, raise it to `0.92` in Git. Never cut context. |
-| Context | 262,144 tokens | This is the native limit. Going past it needs YaRN; do not enable it. |
-| Slots | 16 | The KV pool, not the slot count, limits real load. |
-| Attention | FlashInfer | Triton rejects FP8 KV cache on 3090s. |
-| Speculation / MTP | off | Long sessions crash it (vLLM #50021). Turn it on only after a long-session test passes. |
-| INT4 activations | `VLLM_HUMMING_INPUT_QUANT_CONFIG={"dtype":"int8"}` | The boot log must show `[humming-w4a8] effective activations a_dtype=int8`. |
-| `VLLM_MARLIN_INPUT_DTYPE` | never set | vLLM v0.34 refuses to start with it. |
-| Power | 200 W per card | Do not raise it. |
-
-The image is `ghcr.io/mitchross/vllm-qwen38-dualfast`, built in homelab-images.
-Its fixes and the reasoning template are baked in, and nothing patches at boot.
-
-### Thinking
-
-The Qwen server thinks by default at `xhigh` effort, with a 16,384-token cap. The cap stops Qwen from overthinking.
-
-| Client sends in `chat_template_kwargs` | Result |
-|---|---|
-| nothing | thinking, `xhigh` |
-| `{"enable_thinking":true,"reasoning_effort":"low"}` | short thinking (4,096 cap) |
-| `{"enable_thinking":true,"reasoning_effort":"medium"}` | thinking (16,384 cap) |
-| `{"enable_thinking":false,"preserve_thinking":false}` | no thinking. Also send the off sampler below. |
-
-| Sampler | Thinking | Off |
-|---|---:|---:|
-| `temperature` | 1.0 | 0.7 |
-| `top_p` | 0.95 | 0.8 |
-| `top_k` | 20 | 20 |
-| `min_p` | 0.0 | 0.0 |
-| `presence_penalty` | 0.0 | 1.5 |
-| `repetition_penalty` | 1.05 | 1.0 |
-
-The thinking switch alone does not change the sampler, so send all six "off" values.
-When you change `repetition_penalty`, change the server, Open WebUI and Pi together.
-The Pi setup lives in the [Pi guide](../../../docs/domains/ai-gpu/pi-agent-local-dev.md).
 
 ## How the model reaches the GPU
 
