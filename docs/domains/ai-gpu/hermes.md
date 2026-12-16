@@ -2,7 +2,7 @@
 
 This page shows how this cluster hosts Hermes Agent, how to log in, and how to keep it running.
 Read it when you use, change or repair the Hermes in this cluster.
-Argo CD syncs [`my-apps/development/hermes`](https://github.com/mitchross/talos-argocd-proxmox/tree/main/my-apps/development/hermes) as the Application `my-apps-hermes`.
+Argo CD syncs [`my-apps/ai/hermes`](https://github.com/mitchross/talos-argocd-proxmox/tree/main/my-apps/ai/hermes) as the Application `my-apps-hermes`.
 
 Related pages:
 
@@ -10,7 +10,7 @@ Related pages:
 - [Run Hermes on another cluster](hermes-other-clusters.md) and [Run Hermes on your PC](hermes-one-computer.md) are install guides that need nothing from this repo.
 - [How I use Hermes](hermes-how-i-work.md) describes the daily workflow.
 - [One map for all your repos](home-repo.md) shows how Hermes and the desktop agents find the other repos.
-- The [Hermes CLAUDE.md](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/development/hermes/CLAUDE.md) says which repo owns which change.
+- The [Hermes CLAUDE.md](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/ai/hermes/CLAUDE.md) says which repo owns which change.
 
 !!! tip "Do this first"
     1. Turn on Tailscale if you are away from home.
@@ -241,7 +241,7 @@ Git is the source of truth. Never edit `config.yaml` or the skill in the pod, be
 
 | Change | Do this |
 |---|---|
-| Env vars, resources, route, backup | Open a PR to `my-apps/development/hermes/`. Argo CD rolls the pod. |
+| Env vars, resources, route, backup | Open a PR to `my-apps/ai/hermes/`. Argo CD rolls the pod. |
 | Model, providers, memory, plugins | Open a PR to `config/config.yaml`. The seed copies it over the volume on the next start. |
 | The ops skill or the digest | Open a PR to `skills/homelab-ops/SKILL.md`. |
 | Tools or agent versions | Open a PR to homelab-images `images/hermes-dev`, wait for the CI image, then open a digest PR here. See [The image](#the-image). |
@@ -251,7 +251,7 @@ Runtime state stays on the volume: sessions, cron jobs, skills that Hermes write
 
 ## Where each part lives
 
-Paths without a prefix are under `my-apps/development/hermes/`.
+Paths without a prefix are under `my-apps/ai/hermes/`.
 
 | Piece | Where | Notes |
 |---|---|---|
@@ -297,7 +297,7 @@ Paths without a prefix are under `my-apps/development/hermes/`.
 | The change is | Put it in | A rebuild restores it from |
 |---|---|---|
 | A program (`helm`, `bun`, a CLI) | The `hermes-dev` Dockerfile in homelab-images | The image |
-| A setting, a rule, a skill, a cron job or its script | `my-apps/development/hermes/` | Git, through the seed |
+| A setting, a rule, a skill, a cron job or its script | `my-apps/ai/hermes/` | Git, through the seed |
 | A secret | 1Password and `externalsecret.yaml` | 1Password |
 | State Hermes produces: sessions, Kanban, logins | Nothing to do. It lives on `hermes-data` | The kopiur backup only |
 
@@ -367,7 +367,7 @@ docker buildx imagetools inspect ghcr.io/mitchross/hermes-dev:main | grep Digest
 
 Put the digest in every `hermes-dev` reference in one PR.
 The references are the four containers in `deployment.yaml` (`seed`, `hermes`, `worktree-gc`, `usage-exporter`).
-Check with `git grep -n hermes-dev@ my-apps/development/hermes`.
+Check with `git grep -n hermes-dev@ my-apps/ai/hermes`.
 
 ### Build and test it yourself
 
@@ -424,7 +424,7 @@ The whole team shares the GPUs, about 68 output tokens a second in total. A smal
 
 Don't restart the Hermes pod to stop one chat: it kills every running card. The doctor restarts them within 5 minutes, but each bot starts its card over.
 
-To change it, edit `my-apps/development/hermes/qwen-lab/` and open a PR.
+To change it, edit `my-apps/ai/hermes/qwen-lab/` and open a PR.
 The seed rewrites each lab profile's `config.yaml`, `SOUL.md` and lab skills on every start.
 
 The lab talks to vLLM directly, so it has no key and no cloud fallback.
@@ -436,7 +436,7 @@ Search is SearXNG.
 
 ### Kanban, search and memory limits
 
-The [Hermes settings](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/development/hermes/config/config.yaml) limit Kanban to four workers across profiles.
+The [Hermes settings](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/ai/hermes/config/config.yaml) limit Kanban to four workers across profiles.
 Hermes's default scales with node RAM, which gives eight on the current node. The fixed cap bounds background database writes.
 Interactive chats and coding subprocesses can still run at the same time.
 
@@ -608,7 +608,7 @@ Automatic recall does not require another memory store, a local thinking agent, 
 
 ### Recover a blocked Kanban task
 
-At startup, [Kanban recovery](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/development/hermes/scripts/reconcile-kanban.py) checks ready tasks whose latest worker crashed.
+At startup, [Kanban recovery](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/ai/hermes/scripts/reconcile-kanban.py) checks ready tasks whose latest worker crashed.
 It uses Hermes's own PR guard and blocks guarded tasks through the supported CLI.
 It keeps the task history and the PR links.
 An expired guard or an explicit handoff keeps the task eligible for dispatch.
@@ -662,7 +662,7 @@ It reads these files from the checkout's fetched `origin/main`:
 | `scripts/external-skills.txt` | Cluster-only GitHub pins (empty while shared skills live in `home`) |
 | `skills/library/` | Saved cluster-specific skill directories, including local edits and archived copies |
 
-The [skill inventory](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/development/hermes/skills/README.md) lists the active split between `home` and cluster-only skills.
+The [skill inventory](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/ai/hermes/skills/README.md) lists the active split between `home` and cluster-only skills.
 
 The seed works in this order:
 

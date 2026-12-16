@@ -6,7 +6,7 @@ import subprocess
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
-APP = ROOT / "my-apps/development/hermes"
+APP = ROOT / "my-apps/ai/hermes"
 
 spec = importlib.util.spec_from_file_location("home_pull", APP / "cron/home-pull.py")
 home_pull = importlib.util.module_from_spec(spec)

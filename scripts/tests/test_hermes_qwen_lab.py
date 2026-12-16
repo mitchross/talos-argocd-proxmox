@@ -7,7 +7,7 @@ import subprocess
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
-APP = ROOT / 'my-apps/development/hermes'
+APP = ROOT / 'my-apps/ai/hermes'
 LAB = APP / 'qwen-lab'
 VLLM = 'http://vllm-service.vllm.svc.cluster.local:8080/v1'
 TEAM = {'qwen-lab', 'qwen-worker', 'qwen-reviewer', 'qwen-researcher', 'qwen-designer'}

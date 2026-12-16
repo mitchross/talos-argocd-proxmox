@@ -6,7 +6,7 @@ import unittest
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 HOME_REF = re.compile(r"mitchross/home\b|programming/home\b|workspace/home\b")
 # Hermes's own config runs only in Mitch's pod, where the seed clones home.
-SKIP = ("my-apps/development/hermes/",)
+SKIP = ("my-apps/ai/hermes/",)
 
 
 def agent_files():

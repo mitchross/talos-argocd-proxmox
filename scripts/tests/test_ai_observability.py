@@ -67,7 +67,7 @@ class AIObservabilityTests(unittest.TestCase):
         self.assertEqual(read('my-apps/ai/strata/deployment.yaml')['spec']['replicas'], 0)
         self.assertNotIn('--rope-scaling', args)
         self.assertEqual(args[args.index('--max-model-len') + 1], '262144')
-        hermes = read('my-apps/development/hermes/config/config.yaml')['providers']
+        hermes = read('my-apps/ai/hermes/config/config.yaml')['providers']
         self.assertTrue(hermes['homelab-vllm']['models']['qwen4-35b-a3b']['supports_vision'])
 
 class AllLLMClientsTests(unittest.TestCase):
@@ -87,7 +87,7 @@ class AllLLMClientsTests(unittest.TestCase):
 
     def test_hermes_and_hindsight_call_vllm_directly(self):
         vllm = 'http://vllm-service.vllm.svc.cluster.local:8080/v1'
-        providers = read('my-apps/development/hermes/config/config.yaml')['providers']
+        providers = read('my-apps/ai/hermes/config/config.yaml')['providers']
         self.assertEqual(list(providers), ['homelab-vllm'])
         self.assertEqual(providers['homelab-vllm']['base_url'], vllm)
         self.assertEqual(providers['homelab-vllm']['api_key'], 'no-key')

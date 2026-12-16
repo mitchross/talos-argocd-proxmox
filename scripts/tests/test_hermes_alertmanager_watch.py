@@ -11,7 +11,7 @@ from types import SimpleNamespace
 
 import pytest
 
-CRON = Path(__file__).resolve().parents[2] / 'my-apps/development/hermes/cron'
+CRON = Path(__file__).resolve().parents[2] / 'my-apps/ai/hermes/cron'
 
 
 def load(name, file):

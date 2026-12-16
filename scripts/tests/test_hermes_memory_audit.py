@@ -5,7 +5,7 @@ import io
 import json
 from pathlib import Path
 
-CRON = Path(__file__).resolve().parents[2] / 'my-apps/development/hermes/cron'
+CRON = Path(__file__).resolve().parents[2] / 'my-apps/ai/hermes/cron'
 spec = importlib.util.spec_from_file_location('memory_audit', CRON / 'memory-audit.py')
 audit = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(audit)

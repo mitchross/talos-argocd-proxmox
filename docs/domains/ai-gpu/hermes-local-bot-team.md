@@ -170,10 +170,10 @@ The running lab cards keep going in the background. The board and the doctor do 
 
 ## Source of truth
 
-- Lab config: `my-apps/development/hermes/qwen-lab/base.yaml` and `profiles.yaml`.
-- Shared rules: `my-apps/development/hermes/qwen-lab/SOUL.md` and the `skills` folder next to it.
-- Seed: `my-apps/development/hermes/scripts/seed-qwen-lab.py` and `seed.sh`.
-- Doctor: `my-apps/development/hermes/cron/qwen-lab-doctor.py` and `cron/jobs.txt`.
+- Lab config: `my-apps/ai/hermes/qwen-lab/base.yaml` and `profiles.yaml`.
+- Shared rules: `my-apps/ai/hermes/qwen-lab/SOUL.md` and the `skills` folder next to it.
+- Seed: `my-apps/ai/hermes/scripts/seed-qwen-lab.py` and `seed.sh`.
+- Doctor: `my-apps/ai/hermes/cron/qwen-lab-doctor.py` and `cron/jobs.txt`.
 - Tests: `scripts/tests/test_hermes_qwen_lab.py` and `test_hermes_qwen_lab_doctor.py`.
 
 To change the lab, edit those files and open a pull request. The seed applies the change on the next pod start.

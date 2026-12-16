@@ -98,7 +98,7 @@ JSON can't hold comments, so the traps a future editor will hit are listed here.
   metrics don't exist while MTP is off. A parked engine (0 replicas) has no
   target; the status tiles read Git replicas from kube-state-metrics first.
 - **Hermes AI split:** the `hermes_model_*` totals come from Hermes's
-  `state.db` (`usage-exporter` sidecar in `my-apps/development/hermes/`), so
+  `state.db` (`usage-exporter` sidecar in `my-apps/ai/hermes/`), so
   history before the sidecar started shows as 0. A model's first call on a new
   surface or task shows up about 3 minutes late: the sidecar serves a new label
   set as 0 first so `increase()` counts that call. Surface `local` is the Hermes
