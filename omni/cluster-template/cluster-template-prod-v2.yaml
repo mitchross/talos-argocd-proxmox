@@ -3,9 +3,9 @@
 kind: Cluster
 name: talos-prod-cluster-v2
 kubernetes:
-  version: v1.37.4
+  version: v1.38.0
 talos:
-  version: v1.14.8
+  version: v1.15.0-rc.0
 patches:
 # Never set .machine.kubelet: Talos 1.14 rejects it next to this document, and Omni's
 # Kubernetes upgrade patch always adds a KubeletConfig. The image follows kubernetes.version.
@@ -472,7 +472,7 @@ patches:
   inline:
     apiVersion: v1alpha1
     kind: KubeletConfig
-    image: ghcr.io/siderolabs/kubelet:v1.37.4
+    image: ghcr.io/siderolabs/kubelet:v1.38.0
     config:
       serializeImagePulls: false
       maxPods: 250
