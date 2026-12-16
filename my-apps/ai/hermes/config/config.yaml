@@ -47,7 +47,11 @@ memory:
   # Hindsight auto-extracts; the 10-turn built-in review kept filling MEMORY.md.
   nudge_interval: 0
 
-dashboard:
+# The gateway serves the Webapp; 0.0.0.0 so the HTTP route reaches it, 9119 keeps the Service and route unchanged.
+webapp:
+  enabled: true
+  host: 0.0.0.0
+  port: 9119
   public_url: https://hermes.vanillax.me
 
 # Tier 2 LAN peer spokes (:8642); keys come from HERMES_PEER_MAC_KEY and HERMES_PEER_CACHY_KEY via secrets.command.

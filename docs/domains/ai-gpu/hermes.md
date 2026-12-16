@@ -255,11 +255,11 @@ Paths without a prefix are under `my-apps/ai/hermes/`.
 
 | Piece | Where | Notes |
 |---|---|---|
-| Image | `ghcr.io/mitchross/hermes-dev` from [homelab-images](https://github.com/mitchross/homelab-images/tree/main/images/hermes-dev), pinned by digest in `deployment.yaml` | Official Hermes plus `claude`, `codex`, `kubectl`, `omnictl`, `talosctl`, `hubble`, `gh`, `tmux`. One container runs the gateway and the dashboard under s6-overlay |
+| Image | `ghcr.io/mitchross/hermes-dev` from [homelab-images](https://github.com/mitchross/homelab-images/tree/main/images/hermes-dev), pinned by digest in `deployment.yaml` | Official Hermes plus `claude`, `codex`, `kubectl`, `omnictl`, `talosctl`, `hubble`, `gh`, `tmux`. One container runs the gateway, which serves the Webapp, under s6-overlay |
 | Pod | `deployment.yaml` | 1 replica, `Recreate`, starts as root, s6 drops to uid 10000. Init container `seed` runs `scripts/seed.sh` first. Limits are 8 CPU and 16 GiB. The CPU limit caps how many workers Jest and cargo start. VPA sets the requests |
 | Sidecars | `deployment.yaml`, `scripts/gc-worktrees.sh`, `scripts/usage-exporter.py` | `worktree-gc` deletes idle build output. `usage-exporter` serves model usage totals on `:9464/metrics` |
 | Rust toolchains | `scripts/seed.sh` | `RUSTUP_HOME=/opt/data/tools/rustup` on the volume. The image's toolchain is linked as default `hermes-image`. A repo's `rust-toolchain.toml` version installs once on first use (`RUSTUP_AUTO_INSTALL=1`) |
-| Settings | `config/config.yaml` becomes a ConfigMap, and `scripts/seed.sh` copies it to `/opt/data/config.yaml` on every start | Model, providers, memory, dashboard URL, plugins, timezone |
+| Settings | `config/config.yaml` becomes a ConfigMap, and `scripts/seed.sh` copies it to `/opt/data/config.yaml` on every start | Model, providers, memory, Webapp URL, plugins, timezone |
 | Plugins | `scripts/seed.sh` | Installs `hindsight`, `homeassistant` and `advanced-delegation` into the volume on first start, plus `conduit_push` (Conduit iOS app) at a pinned commit |
 | Coding agents | `scripts/seed.sh`, `skills/homelab-ops/SKILL.md` | The seed clones the talos repo into `/opt/data/workspace`, writes the Hindsight hook configs, and installs the Claude Code and Codex hooks. The skill runs `claude -p` or `codex exec` in the background |
 | Brain | `claude-opus-5-5`, medium reasoning effort, through the Claude Code token (`config.yaml`) | Qwen (`providers.homelab-vllm`, local, no cost) and GitHub Copilot (`gh` login) stay selectable per session |
@@ -703,7 +703,7 @@ These failures do not block the init container.
 | Symptom | Check |
 |---|---|
 | `CreateContainerConfigError` | Run `kubectl -n hermes describe externalsecret hermes-secrets`. A 1Password field is missing |
-| Dashboard login loops back to the sign-in page | `HERMES_DASHBOARD_PUBLIC_URL` must equal the route hostname |
+| Webapp login loops back to the sign-in page | `webapp.public_url` in `config/config.yaml` must equal the route hostname |
 | Status shows the gateway registered but down | `HERMES_GATEWAY_BOOTSTRAP_STATE=running` must be set in `deployment.yaml` |
 | Hermes says `claude` or `codex` is not found | Restart the pod. The seed relinks the tools into `/opt/data/home`. Test through Hermes's terminal, not only with `kubectl exec` |
 | An agent says it is not logged in | Repeat [Log the coding agents in once](#log-the-coding-agents-in-once) for Codex or `gh`. For Claude, check `claude-code/oauth_token` in 1Password. There is no fallback agent, so Hermes stops and hands you the prompt |
