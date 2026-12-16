@@ -191,3 +191,8 @@
   value:
     name: RADAR_TILES_READ_S3
     value: '1'
+- op: add
+  path: /spec/template/spec/containers/0/env/-
+  value:
+    name: RADAR_PACKED_RTS_WRITE
+    value: '1'

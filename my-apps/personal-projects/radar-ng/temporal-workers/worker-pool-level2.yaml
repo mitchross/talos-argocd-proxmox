@@ -1,4 +1,4 @@
-# Level II pool (queue radar-ng-level2): emptyDir only, off the GPU node, no priorityClassName so MRMS preempts it.
+# Level II pool (queue radar-ng-level2): emptyDir only, general non-NAS minis, no priorityClassName so MRMS preempts it.
 apiVersion: temporal.io/v1alpha1
 kind: WorkerDeployment
 metadata:
@@ -34,8 +34,21 @@ spec:
           requiredDuringSchedulingIgnoredDuringExecution:
             nodeSelectorTerms:
               - matchExpressions:
-                  - key: gpu-worker
+                  - key: node.vanillax.dev/pool
+                    operator: In
+                    values: [general]
+                  - key: node.vanillax.dev/class
+                    operator: NotIn
+                    values: [truenas-worker]
+                  - key: node-role.kubernetes.io/control-plane
                     operator: DoesNotExist
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: node.vanillax.dev/class
+                    operator: In
+                    values: [mini-pc-dell-ultra, asus-nuc-gen13, hp-elite-gen12, hp-elite-worker]
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
