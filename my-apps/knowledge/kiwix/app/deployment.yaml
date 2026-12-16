@@ -57,12 +57,12 @@ spec:
               memory: 16Gi
           livenessProbe:
             httpGet:
-              path: /
+              # Built-in static asset: proves the HTTP threads answer without reading ZIMs from the NAS.
+              # / reads the library and timed out during NAS load, so liveness killed a live server.
+              path: /skin/kiwix.css
               port: http
             initialDelaySeconds: 30
             periodSeconds: 30
-            # / is a heavy catalog page; a slow (but alive) server must not be killed, because
-            # a restart flushes the warm page cache and forces more NAS re-reads.
             timeoutSeconds: 10
             failureThreshold: 5
           readinessProbe:
