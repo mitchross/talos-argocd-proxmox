@@ -101,6 +101,10 @@ spec:
               value: radar-ng
             - name: TEMPORAL_TASK_QUEUE
               value: radar-ng-open-meteo
+            - name: TEMPORAL_MAX_CONCURRENT_ACTIVITIES
+              value: "2"
+            - name: TEMPORAL_GRACEFUL_SHUTDOWN_S
+              value: "35"
             - name: OPENMETEO_BIN
               value: /app/openmeteo-api
             - name: OPENMETEO_DATA_DIR

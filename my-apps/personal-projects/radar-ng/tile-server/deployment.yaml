@@ -23,7 +23,7 @@ spec:
         app: tile-server
       annotations:
         # Bump to force a ReplicaSet roll when only env changes — a stale field-manager can mask env diffs under SSA.
-        config-rev: "2026-11-29-rfc389-no-volumes"
+        config-rev: "2026-12-16-perf-cache-headroom"
     spec:
       priorityClassName: app-critical
       # No gpu-worker preference: after a drain moves workers off the GPU node, preferring gpu-worker
@@ -160,6 +160,6 @@ spec:
               # Burst path OOMKilled at a 1Gi limit; keep request >=512Mi with the 2Gi limit.
               memory: 512Mi
             limits:
-              # Sized for the former Python api; the Rust api uses far less (see radar-ng benchmark-results.md).
+              # Sized for peak traffic plus bounded Moka state, metadata, and RTS1 slot caches.
               cpu: "3"
-              memory: 2Gi
+              memory: 3Gi

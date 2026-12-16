@@ -81,7 +81,7 @@ spec:
             - { name: scratch-data, mountPath: /data }
           resources:
             requests: { cpu: "500m", memory: "1Gi" }
-            limits:   { cpu: "6", memory: "6Gi" }
+            limits:   { cpu: "8", memory: "6Gi" }
       volumes:
         - name: scratch-data
           emptyDir: {}
@@ -194,6 +194,13 @@ spec:
         radar-ng.vanillax.dev/worker: "true"
     spec:
       priorityClassName: app-critical
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: gpu-worker
+                    operator: DoesNotExist
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
@@ -215,8 +222,8 @@ spec:
             - { name: WORKER_ROLE, value: hrrr }
             - { name: TEMPORAL_GRACEFUL_SHUTDOWN_S, value: "175" }
             - { name: SKIP_SCHEDULE_SEED, value: "1" }
-            # Fan-out is 4 hours at a time (FORECAST_CONCURRENCY), so 4 slots is the whole budget.
-            - { name: TEMPORAL_MAX_CONCURRENT_ACTIVITIES, value: "4" }
+            # Keep HRRR/GFS/winter/UV runs moving across up to 8 fan-out slots off the busy GPU node.
+            - { name: TEMPORAL_MAX_CONCURRENT_ACTIVITIES, value: "8" }
             - { name: TILE_DIR, value: /data/tiles }
             - { name: GRID_DIR, value: /data/grids }
             - { name: STATE_DIR, value: /data/state }
@@ -237,8 +244,8 @@ spec:
             - { name: scratch-data, mountPath: /data }
           resources:
             requests: { cpu: "500m", memory: "1Gi" }
-            # 4 concurrent decodes peak at ~3.9 cores; a 4-core limit throttled ~15% of CFS periods.
-            limits:   { cpu: "6", memory: "6Gi" }
+            # 8 concurrent decodes need headroom beyond 6 cores to avoid CFS throttling.
+            limits:   { cpu: "8", memory: "8Gi" }
       volumes:
         - name: scratch-data
           emptyDir: {}
@@ -273,6 +280,13 @@ spec:
         radar-ng.vanillax.dev/worker: "true"
     spec:
       priorityClassName: app-critical
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: gpu-worker
+                    operator: DoesNotExist
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
@@ -295,8 +309,8 @@ spec:
             - { name: TEMPORAL_GRACEFUL_SHUTDOWN_S, value: "85" }
             # Sole Schedule seeder + stall observer; never set this on a second pool.
             - { name: SEED_SCHEDULES, value: "1" }
-            # Lightning holds one slot ~50 min/h; air quality chunks, tropical and cleanup share the rest.
-            - { name: TEMPORAL_MAX_CONCURRENT_ACTIVITIES, value: "4" }
+            # Lightning holds one slot ~50 min/h; extra slots prevent air quality, tropical, and cleanup queuing.
+            - { name: TEMPORAL_MAX_CONCURRENT_ACTIVITIES, value: "8" }
             - { name: TILE_DIR, value: /data/tiles }
             - { name: GRID_DIR, value: /data/grids }
             - { name: STATE_DIR, value: /data/state }
