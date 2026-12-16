@@ -30,7 +30,7 @@ Three layers decide which model runs what:
    Replace `$HERMES_HOME` with the real path, because the quoted heredoc does not expand it. The check covers provider known, effort valid and tier offered. It does not prove a spawn works, so run one real delegated task per route after the restart.
 5. Fallback (the step that actually protects a subscription limit): add a top-level `fallback_providers:` list (each entry needs `provider` + `model`; named custom providers such as `homelab-vllm` work) and the same key on the expensive routes. Set `fallback.min_switch_reset_seconds: 120` so a limit that resets within 2 minutes gets waited out instead of switching models. Check that each entry resolves before the PR:
    ```bash
-   cd /opt/hermes && .venv/bin/python -c "import sys; sys.path.insert(0,'.'); from agent.auxiliary_client import resolve_provider_client as r; print(r('openai-codex','gpt-6.1-sol'))"
+   cd /opt/hermes && .venv/bin/python -c "import sys; sys.path.insert(0,'.'); from agent.auxiliary_client import resolve_provider_client as r; print(r('openai-codex','gpt-6.3-astra'))"
    ```
    Docs: `/docs/user-guide/features/fallback-providers` (the `hermes fallback` CLI writes the same key).
 6. Auxiliary: move cheap internal calls (titles, skills hub, MCP, Kanban triage) to a cheap or fast model. Keep `compression` and the `approval` classifier on a strong model, because a weak model there loses context or misjudges risky commands.

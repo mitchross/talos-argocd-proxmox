@@ -2,7 +2,7 @@
 # Read-only second-model reviewer pinned to OpenAI Codex (uses shared /opt/data/auth.json fallback).
 model:
   provider: openai-codex
-  default: gpt-6.2-sol
+  default: gpt-6.3-astra
 
 providers:
   homelab-vllm:
@@ -30,7 +30,7 @@ timezone: "America/Detroit"
 
 agent:
   max_turns: 40
-  reasoning_effort: high
+  reasoning_effort: low
   disabled_toolsets: [tts, connections, image_gen, video_gen, x_search, computer_use, browser]
 
 compression:
