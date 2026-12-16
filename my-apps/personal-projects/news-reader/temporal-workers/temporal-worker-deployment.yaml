@@ -66,4 +66,5 @@ spec:
               cpu: 50m
               memory: 256Mi
             limits:
-              memory: 512Mi
+              # Hourly digest bursts peak ~490Mi (84 articles); 512Mi left <10% headroom and fired the alert.
+              memory: 768Mi
