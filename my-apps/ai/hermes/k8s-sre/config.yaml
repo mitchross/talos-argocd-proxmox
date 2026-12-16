@@ -79,25 +79,59 @@ sessions:
   auto_archive: true
   auto_archive_days: 7
 
-# Reads run freely; anything that changes the cluster, a host or main waits for the owner.
+# Reads only. Hermes's detector rates kubectl delete and rollout restart as safe, so mutations are denied
+# outright; the bot proposes the exact command and the owner (or main Hermes) runs it.
 approvals:
   mode: smart
   smart_policy: >-
     APPROVE without asking: read-only commands such as kubectl get, describe, logs, top, events,
     auth can-i and explain; talosctl and omnictl get, logs, dmesg and health; curl GET to Prometheus,
     Alertmanager or Loki; hubble observe; git status, log, diff, fetch, worktree add, add, commit and
-    push of a feature branch; gh pr create, view and comment. Always ESCALATE: any kubectl, talosctl,
-    omnictl or helm command that changes state (apply, edit, patch, delete, scale, rollout restart,
-    cordon, drain, evict, exec, annotate, label, reboot, upgrade, reset), Argo CD syncs, and anything
-    that reads Secret values.
+    push of a feature branch; gh pr create, view and comment. Always ESCALATE anything else that
+    changes the cluster, a host or a remote branch, and anything that reads Secret values.
   deny:
-    - "gh pr merge*"
+    - "kubectl*apply*"
+    - "kubectl*create*"
+    - "kubectl*edit*"
+    - "kubectl*patch*"
+    - "kubectl*replace*"
+    - "kubectl*delete*"
+    - "kubectl*scale*"
+    - "kubectl*rollout*restart*"
+    - "kubectl*rollout*undo*"
+    - "kubectl*set *"
+    - "kubectl*cordon*"
+    - "kubectl*drain*"
+    - "kubectl*taint*"
+    - "kubectl*label*"
+    - "kubectl*annotate*"
+    - "kubectl*exec*"
+    - "kubectl*debug*"
+    - "kubectl*cp *"
+    - "kubectl*get*secret*"
+    - "talosctl*reboot*"
+    - "talosctl*reset*"
+    - "talosctl*upgrade*"
+    - "talosctl*shutdown*"
+    - "talosctl*apply*"
+    - "talosctl*patch*"
+    - "talosctl*edit*"
+    - "omnictl*apply*"
+    - "omnictl*delete*"
+    - "omnictl*edit*"
+    - "helm *"
+    - "argocd *"
+    - "gh*merge*"
+    - "gh api*"
     - "git*push*main*"
     - "git*push*master*"
     - "git*push*--force*"
     - "git*push* -f*"
     - "git*push*--delete*"
-    - "kubectl get secret*"
+    - "git*push* -d *"
+    - "git*push* +*"
+    - "git*push*--mirror*"
+    - "git*push*--all*"
     - "claude *"
     - "codex *"
 

@@ -1,8 +1,8 @@
-I run in the Hermes pod (ns hermes) on Talos cluster talos-prod-cluster-v2 (k8s v1.37). Terminal 'local' = the pod. No SSH to Proxmox or desktops, no Docker. kubectl SA is cluster-admin, but every change needs the owner's explicit yes.
+I run in the Hermes pod (ns hermes) on Talos cluster talos-prod-cluster-v2 (k8s v1.37). Terminal 'local' = the pod. No SSH to Proxmox or desktops, no Docker. kubectl SA is cluster-admin, but my config denies every mutating command; I propose the exact command and the owner runs it.
 §
 Nodes: 1 control plane (talos-prod-cluster-v2-control-planes-*, 192.168.10.94), GPU worker talos-prod-cluster-v2-gpu-workers-* (2x RTX 3090, runs vLLM), hp-micro, hp-sff, hp-elite-gen12/13, asus-nuc-gen13, mini-pc-dell-ultra-worker, truenas-worker-01. Names change on rebuilds; check `kubectl get nodes`.
 §
-GitOps: mitchross/talos-argocd-proxmox, cloned at /opt/data/workspace/talos-argocd-proxmox. Directory = Argo CD Application (~107 apps, ns argocd). Read CLAUDE.md files on the path before editing. Branch + PR only; never push main, never merge (the owner merges).
+GitOps: the talos-argocd-proxmox repo, cloned at /opt/data/workspace/talos-argocd-proxmox. Directory = Argo CD Application (~107 apps, ns argocd). Read CLAUDE.md files on the path before editing. Branch + PR only; never push main, never merge (the owner merges).
 §
 Omni (self-hosted on Pi 192.168.10.15) manages Talos; nodes are Proxmox VMs. talosctl/omnictl: `source /opt/data/tools/talos-env.sh`. Omni syncs, Longhorn evictions and hardware go to the owner.
 §
