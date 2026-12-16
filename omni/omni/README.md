@@ -52,7 +52,7 @@ up before you start. It is the step most likely to block you.
 
 ### Version
 
-`OMNI_IMG_TAG` in `omni.env` pins the version (currently `v1.14.1`). Read the
+`OMNI_IMG_TAG` in `omni.env` pins the version (currently `v1.15.0`). Read the
 [release notes](https://github.com/siderolabs/omni/releases) before you upgrade.
 Omni deprecates flags between minors.
 
@@ -316,6 +316,7 @@ outside Talos. Merged Git configuration deploys them over SSH.
 | `--siderolink-api-advertised-url` → `--machine-api-advertised-url` | v1.10 | Old name still works but warns and is hidden from `--help` |
 | `--sqlite-storage-path` became required | v1.4.0 | Omni will not start without it |
 | EULA acceptance flags added | v1.7.1 | `--eula-accept-name` / `--eula-accept-email` |
+| `omnictl serviceaccount create` requires `--role`; `--use-user-role` removed | v1.15.0 | Pass `--role=Admin` (the old default) |
 | `imageFactory*` options deprecated | v1.10 | Superseded by `registries.factories.primary` (config-file only) |
 | Config patches may no longer set Kubernetes CA / service account keys | v1.10 | Rejected on edit; existing unchanged patches keep working |
 
@@ -334,7 +335,7 @@ the CLI's gopenpgp library and fail with `EdDSA verification failure`.
 
 ```bash
 omnictl infraprovider create proxmox-hp-sff      # infrastructure provider
-omnictl serviceaccount create talos-prod-sa --use-user-role   # cluster access
+omnictl serviceaccount create talos-prod-sa --role=Admin   # cluster access
 ```
 
 Each prints an endpoint and a key **shown exactly once**. Capture it

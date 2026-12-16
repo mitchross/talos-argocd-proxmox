@@ -391,7 +391,7 @@ The default `omnictl kubeconfig` uses OIDC exec auth, which expires and needs a 
 
 ```bash
 # 1. Create the service account (1 year max TTL)
-omnictl serviceaccount create talos-prod-sa --use-user-role
+omnictl serviceaccount create talos-prod-sa --role=Admin
 
 # 2. Save BOTH OMNI_ENDPOINT and OMNI_SERVICE_ACCOUNT_KEY into 1Password immediately — the key is shown ONCE.
 
@@ -428,7 +428,7 @@ talosctl -n <node-ip> version --short
 
 ```bash
 omnictl serviceaccount destroy talos-prod-sa
-omnictl serviceaccount create talos-prod-sa --use-user-role
+omnictl serviceaccount create talos-prod-sa --role=Admin
 # Regenerate the kubeconfig with step 3 above, then update the key in 1Password.
 ```
 
