@@ -1,0 +1,108 @@
+# Git owns this file: my-apps/ai/hermes/k8s-sre, seeded on every start.
+# K8s SRE bot: local Qwen4 only, no cloud fallbacks. Reads freely; changes need an approval.
+model:
+  provider: homelab-vllm
+  default: qwen4-35b-a3b
+
+# vLLM runs without --api-key; the value is a placeholder, not a secret.
+providers:
+  homelab-vllm:
+    name: homelab-vllm
+    base_url: http://vllm-service.vllm.svc.cluster.local:8080/v1
+    api_key: no-key
+    extra_body:
+      chat_template_kwargs: {reasoning_effort: medium}
+    models:
+      qwen4-35b-a3b:
+        supports_vision: true
+
+fallback_providers: []
+
+terminal:
+  backend: local
+  cwd: /opt/data/workspace
+  timeout: 180
+
+web:
+  search_backend: searxng
+  keyless_fallback: false
+  keyless_rescue: false
+
+browser:
+  chromium_args: ["--no-sandbox", "--disable-dev-shm-usage"]
+
+# Same in-cluster Hindsight bank as the main agent, so cluster lessons are shared.
+memory:
+  provider: hindsight
+  external_prefetch_timeout: 125
+  hindsight:
+    mode: local_external
+    api_url: http://hindsight-service.hindsight.svc.cluster.local:8888
+    bank_id: hermes
+    recall_budget: mid
+  memory_enabled: true
+  user_profile_enabled: true
+  memory_char_limit: 4400
+  user_char_limit: 2200
+  nudge_interval: 0
+
+timezone: "America/Detroit"
+
+agent:
+  max_turns: 150
+  # Keep equal to extra_body above; the model ignores the top-level value.
+  reasoning_effort: medium
+  disabled_toolsets: [tts, connections, image_gen, video_gen, x_search, computer_use]
+
+compression:
+  threshold_tokens: 100000
+
+delegation:
+  provider: homelab-vllm
+  model: qwen4-35b-a3b
+  max_concurrent_children: 2
+  max_spawn_depth: 1
+
+# Every helper pinned to local Qwen4, or Hermes picks a cloud model for it.
+auxiliary:
+  compression: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: low, timeout: 300, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
+  approval: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: none, timeout: 120, extra_body: {chat_template_kwargs: {reasoning_effort: "off"}}}
+  mcp: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: none, timeout: 120, extra_body: {chat_template_kwargs: {reasoning_effort: "off"}}}
+  title_generation: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: none, timeout: 120, extra_body: {chat_template_kwargs: {reasoning_effort: "off"}}}
+  session_search: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: none, timeout: 120, extra_body: {chat_template_kwargs: {reasoning_effort: "off"}}}
+  memory_query_rewrite: {provider: homelab-vllm, model: qwen4-35b-a3b, timeout: 60, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
+  profile_describer: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: none, timeout: 120, extra_body: {chat_template_kwargs: {reasoning_effort: "off"}}}
+  curator: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: low, timeout: 900, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
+  background_review: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: low, timeout: 300, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
+
+sessions:
+  auto_archive: true
+  auto_archive_days: 7
+
+# Reads run freely; anything that changes the cluster, a host or main waits for the owner.
+approvals:
+  mode: smart
+  smart_policy: >-
+    APPROVE without asking: read-only commands such as kubectl get, describe, logs, top, events,
+    auth can-i and explain; talosctl and omnictl get, logs, dmesg and health; curl GET to Prometheus,
+    Alertmanager or Loki; hubble observe; git status, log, diff, fetch, worktree add, add, commit and
+    push of a feature branch; gh pr create, view and comment. Always ESCALATE: any kubectl, talosctl,
+    omnictl or helm command that changes state (apply, edit, patch, delete, scale, rollout restart,
+    cordon, drain, evict, exec, annotate, label, reboot, upgrade, reset), Argo CD syncs, and anything
+    that reads Secret values.
+  deny:
+    - "gh pr merge*"
+    - "git*push*main*"
+    - "git*push*master*"
+    - "git*push*--force*"
+    - "git*push* -f*"
+    - "git*push*--delete*"
+    - "kubectl get secret*"
+    - "claude *"
+    - "codex *"
+
+plugins:
+  enabled: [hindsight]
+  disabled: []
+
+_config_version: 57
