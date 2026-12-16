@@ -25,7 +25,7 @@ This block is the same in every repo. Other rules in this file may add to it, ne
 ## Operating contract
 
 - Discover repository facts, relevant history, and available runtime evidence before asking the user to restate them; ask for unresolved intent or unavailable facts.
-- Git describes desired state; live systems describe runtime state; Mink is dated historical context. Verify memories against current manifests, live state, and canonical docs; they do not override the current request or repository safety rules.
+- Git describes desired state; live systems describe runtime state; agent memory (Hindsight) is dated historical context. Verify memories against current manifests, live state, and canonical docs; they do not override the current request or repository safety rules.
 - State a root cause only when evidence distinguishes it from plausible alternatives; otherwise label it a hypothesis.
 - Preserve the user's requested objective, approach, and scope. Explain any necessary change of approach before substituting a solution.
 - An implementation request authorizes scoped investigation, edits, validation, feature-branch commit/push, PR creation, and CI review without repeated approval. Honor narrower requests, including analysis-only work.
@@ -81,8 +81,7 @@ When a machine joins, leaves, is renamed or is upgraded, update all three invent
 2. `homelab-rack-planner` (Gitea). It serves `homelab.vanillax.me` and reads `docs/inventory/` by path.
 3. `deal-scout` (GitHub). Its fleet hosts drive the Lab upgrade plan. Never put serial numbers there.
 
-## Mink Knowledge Capture
+## Agent memory
 
-Keep Mink updated during substantive work. Hooks may track session state automatically, but durable decisions, verified root causes, runbooks, and gotchas require explicit note capture with `mink note` or `/mink:note`.
-
-Use `mink note --project talos-argocd-proxmox --category resources` for durable references and `--category projects` for active decisions or followups. Do not capture routine edits, raw command output, or unverified hypotheses. Mention saved Mink note paths in the final response.
+Hindsight records agent sessions automatically. Treat recalled memories as dated evidence: verify them against the current code and live state.
+Put durable runbooks and gotchas in `docs/`.

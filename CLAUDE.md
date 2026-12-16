@@ -88,7 +88,7 @@ Comments earn their place in two ways only:
 
 Do **not** write changelog/jira-style comments: no per-version release-note summaries, no "assessed on date, no impact" entries, no restating upstream changelogs — git history and release pages already record that. A version bump only warrants a comment if it changes how something works or adds a new gotcha. Don't match the legacy comment density in older files; it's accumulated cruft, not the standard.
 
-**Hard cap: one line, two at most — never three.** Earning a comment does not earn a paragraph. Forensics go in the commit message, rationale in a Mink note, procedure in `docs/`. See `.claude/rules/comments.md`.
+**Hard cap: one line, two at most — never three.** Earning a comment does not earn a paragraph. Forensics go in the commit message, rationale in the PR body, procedure in `docs/`. See `.claude/rules/comments.md`.
 
 ## Critical Rules
 
@@ -199,7 +199,3 @@ of duplicating procedures.
 - **[docs/domains/argocd/argocd.md](docs/domains/argocd/argocd.md)** - ArgoCD documentation
 - **[docs/domains/argocd/entrypoints.md](docs/domains/argocd/entrypoints.md)** - ArgoCD root entrypoints, waves, and AppSet/custom-entrypoint decisions
 
-## Mink capture
-
-Shared capture and memory-authority rules live in `AGENTS.md` (imported above).
-Claude hook behavior is described in `.claude/rules/mink.md`.

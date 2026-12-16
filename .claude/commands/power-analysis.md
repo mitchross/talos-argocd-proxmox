@@ -42,7 +42,7 @@ excluded here can still appear in HA's raw historical charts.
   appliances and thermostat lag; never automatically set AC wattage from it.
 - The unusual-day residual is deviation from the fitted relationship after
   metered computers, not evidence naming an appliance or proving a fault.
-- Read Mink hardware notes when comparing machines. The 2950X host has BOTH
+- Check agent memory for hardware notes when comparing machines. The 2950X host has BOTH
   RTX 3090s; the spare DL360 GPU arrangement uses an external PSU and risers.
   Preserve the GPUs and workload in comparisons and include every power feed.
 - The historical spare-host inventory lists 2× E5-2680 v4; RAM records
@@ -66,6 +66,6 @@ excluded here can still appear in HA's raw historical charts.
   required capacity; RAM doesn't remove sustained/durable-write bottlenecks.
   Use `docs/nas-performance.md` for the measured evidence, not a generic RAM rule.
 
-Report the strongest findings and their practical limits. Save durable verified
-findings in Mink. If the user requests dashboard changes, follow the repository's
+Report the strongest findings and their practical limits. Put durable verified
+findings in `docs/domains/power/`. If the user requests dashboard changes, follow the repository's
 branch/PR workflow; an analysis request alone does not authorize deployment.

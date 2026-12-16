@@ -11,7 +11,7 @@ If it needs more than two lines, the extra belongs somewhere else:
 | Content | Goes to |
 |---|---|
 | Why this change, what broke, what was tried | commit message / PR body |
-| Investigation, symptoms, root-cause theory | Mink note (`mink note --category resources`) |
+| Investigation, symptoms, root-cause theory | PR body or `docs/` |
 | Procedure, runbook, architecture | `docs/` |
 | The one thing a future editor must not break | the in-file comment |
 
@@ -43,4 +43,4 @@ Should have been:
 # Builds at container start, not image build: rootfs must stay writable, ~1-2 min cold start.
 ```
 
-Everything else was commit-message and Mink-note material. It was already in both.
+Everything else was commit-message and PR material. It was already in both.

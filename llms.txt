@@ -10,7 +10,7 @@ runs as app-owned Deployments backed up by kopiur; CNPG/Barman is retired.
 
 ## Start here
 
-- [AGENTS.md](AGENTS.md) — Codex entrypoint and explicit Mink capture rules.
+- [AGENTS.md](AGENTS.md) — Codex entrypoint and agent rules.
 - [CLAUDE.md](CLAUDE.md) — shared repository rules, GitOps workflow, sync waves,
   secrets, storage, and links to directory-specific CLAUDE.md files.
 - [docs/index.md](docs/index.md) — canonical documentation map.
