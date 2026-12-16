@@ -247,6 +247,12 @@
       allowedVersions: '<17',
     },
     {
+      description: 'Talos 1.14 supports Kubernetes up to 1.37.x (MaximumKubernetesVersion in pkg/machinery/compatibility/talos114). Raise this cap in the PR that moves the Omni template to Talos 1.15.',
+      matchPackageNames: ['ghcr.io/siderolabs/kubelet'],
+      matchFileNames: ['omni/cluster-template/cluster-template-prod-v2.yaml'],
+      allowedVersions: '<1.38.0',
+    },
+    {
       description: 'temporal-worker-controller: chart and IMAGE share the same OCI repo (docker.io/temporalio/temporal-worker-controller). Image tags look like v1.5.x; chart tags look like 0.24.x. Constrain to chart-style (no `v` prefix, two-part minor) so Renovate cannot bump us onto an image tag (it did exactly that in #1224, breaking CI repo-wide for ~9 days because `helm pull` rejects a plain image OCI artifact with "manifest does not contain minimum number of descriptors").',
       matchPackageNames: [
         'docker.io/temporalio/temporal-worker-controller',
