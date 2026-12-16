@@ -57,7 +57,7 @@ Changes take effect in new sessions only.
 | `max_spawn_depth` / `orchestrator_enabled` | 1 = flat tree (children can't delegate) | Keep 1 unless running orchestrator workflows |
 | `child_timeout_seconds` | 0 = no inactivity cap (floor 30) | ~1800 so a stuck child gets reaped |
 | `worktree_isolation` | Each child gets its own git worktree (local backend + git repos) | `true` when children edit the same repo in parallel |
-| `max_iterations` | Step budget per child | Default fine |
+| `max_iterations` | Step budget per child | Unlimited by default in 1.0; set a number (ours: 60) |
 | `oneshot_max_children` | Total children for `hermes chat -q` runs only | Leave |
 | `independent_completions` | Results land per child instead of one message per call | Optional |
 | `surface_child_process_notifications` | Show children's background-process notices in the parent | Leave off |

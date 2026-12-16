@@ -99,6 +99,8 @@ fallback:
 delegation:
   provider: anthropic
   model: claude-sonnet-5-5
+  # Hermes 1.0 leaves helpers uncapped by default; a stuck child (seen with Qwen4) loops forever.
+  max_iterations: 60
   backend: model_map
   backends:
     model_map:
