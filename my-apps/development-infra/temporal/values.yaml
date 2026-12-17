@@ -111,7 +111,7 @@ web:
   # Chart default UI (<2.58.1) renders blank in Chrome 158+ (strict-dynamic CSP, temporalio/ui#4125).
   image:
     repository: temporalio/ui
-    tag: 2.60.1@sha256:f062bec6eee6cda24a485ebeb36ae89f0927370f92b4c9df84b3c15be9fc338e
+    tag: 2.61.0@sha256:182cf87609221e4629beb63e81642c04933b4527681f2ac0a669188e4cd2901a
   replicaCount: 1
   resources:
     requests:

@@ -19,7 +19,7 @@ spec:
     spec:
       containers:
       - name: copyparty
-        image: copyparty/ac:latest@sha256:f88ecbc57fcf36f8828c1f1e08e8827001316d235d81ea031fc9894129deec94
+        image: copyparty/ac:latest@sha256:a971eb3268b998ff4c5b844b797adb0ab34f9dfc8d6178c49f9d14755e63bdf0
         imagePullPolicy: IfNotPresent
         ports:
         - name: http
