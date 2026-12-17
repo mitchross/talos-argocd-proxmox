@@ -36,8 +36,8 @@ services:
       --siderolink-wireguard-advertised-addr=${SIDEROLINK_WIREGUARD_ADVERTISED_ADDR}
       --initial-users=${INITIAL_USER_EMAILS}
       --sqlite-storage-path=/_out/sqlite/omni.db
-      --eula-accept-name=${EULA_ACCEPT_NAME}
-      --eula-accept-email=${EULA_ACCEPT_EMAIL}
+      --eula-accept-name="${EULA_ACCEPT_NAME}"
+      --eula-accept-email="${EULA_ACCEPT_EMAIL}"
       --enable-talos-pre-release-versions=true
       --primary-factory-url=${PRIMARY_FACTORY_URL:-https://factory.talos.dev}
       --primary-factory-pxe-url=${PRIMARY_FACTORY_PXE_URL:-https://pxe.factory.talos.dev}
