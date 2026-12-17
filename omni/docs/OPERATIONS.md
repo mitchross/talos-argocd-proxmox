@@ -125,6 +125,13 @@ If machines are not appearing in Proxmox:
   pvesh set /cluster/mapping/pci/<name> \
     --map 'node=<host>,path=<pci-address>,id=<vendor:device>,subsystem-id=<subvendor:subdevice>,iommugroup=<n>'
   ```
+- **A VM boots Talos 1.15.0-rc.0 without `eth0`.** A kernel-module extension
+  (drbd, NVIDIA) reorders module loading, so `eni_vdpa` binds the virtio NIC
+  ([siderolabs/talos#15234](https://github.com/siderolabs/talos/issues/15234)).
+  The console lists `vdpa` but no `virtio_net`. Boot once with
+  `module_blacklist=eni_vdpa` (GRUB `e`; on the UKI GPU worker, boot the previous
+  entry), then keep the argument with `omnictl apply -f omni/kernel-args/`.
+  Remove it after a Talos release ships the fix.
 - **One stuck node stalls a whole Talos upgrade.** Omni upgrades one node at
   a time and waits for the cluster to be ready before moving on. A node that
   reports `failed to pull installer image: deadline exceeded` is usually
