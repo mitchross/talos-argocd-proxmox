@@ -35,5 +35,5 @@ spec:
   storageClassName: longhorn
   resources:
     requests:
-      # 18 GiB file; a re-extract holds the old file and the .tmp at once.
-      storage: 40Gi
+      # North America extract + atomic .tmp swap during rebuilds. Longhorn expands online.
+      storage: 80Gi
