@@ -821,6 +821,8 @@ patches:
     kind: KubeletConfig
     config:
       serializeImagePulls: false
+      # The system zvol sits on a consumer-SSD mirror; unbounded parallel unpacks stall it after a drain.
+      maxParallelImagePulls: 2
       systemReserved:
         cpu: 500m
         memory: 1Gi
