@@ -39,4 +39,8 @@ services:
       --eula-accept-name=${EULA_ACCEPT_NAME}
       --eula-accept-email=${EULA_ACCEPT_EMAIL}
       --enable-talos-pre-release-versions=true
+      --primary-factory-url=${PRIMARY_FACTORY_URL:-https://factory.talos.dev}
+      --primary-factory-pxe-url=${PRIMARY_FACTORY_PXE_URL:-https://pxe.factory.talos.dev}
+      --secondary-factory-url=${SECONDARY_FACTORY_URL:-https://factory.talos.dev}
+      --secondary-factory-pxe-url=${SECONDARY_FACTORY_PXE_URL:-https://pxe.factory.talos.dev}
       ${AUTH}
