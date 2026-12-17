@@ -542,7 +542,6 @@ helm install nvidia-device-plugin nvdp/nvidia-device-plugin \
 ```yaml
 # Pod must specify:
 spec:
-  runtimeClassName: nvidia  # Add this
   containers:
   - name: gpu-app
     resources:

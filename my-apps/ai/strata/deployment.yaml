@@ -25,7 +25,6 @@ spec:
         app: strata-server
     spec:
       enableServiceLinks: false
-      runtimeClassName: nvidia
       # Evicts ordinary pods (priority below 1000) to get its ~54 GiB back.
       # With no-preempt, a node restart let other apps fill the RAM first and
       # Strata sat Pending for 15 h (2026-11-07).

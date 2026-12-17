@@ -19,8 +19,8 @@ spec:
         prometheus.io/scrape: "true"
         prometheus.io/port: "9400"
         prometheus.io/path: "/metrics"
+        cdi.k8s.io/nvidia-gpus: nvidia.com/gpu=all
     spec:
-      runtimeClassName: nvidia
       hostNetwork: true
       hostPID: true
       tolerations:
