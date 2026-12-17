@@ -62,7 +62,8 @@ spec:
               memory: 512Mi
             limits:
               cpu: "1"
-              memory: 2Gi
+              # North America extract is ~5x CONUS; 2Gi OOM-killed the init container mid-extract.
+              memory: 12Gi
           volumeMounts:
             - name: repo-scripts
               mountPath: /opt/repo-scripts

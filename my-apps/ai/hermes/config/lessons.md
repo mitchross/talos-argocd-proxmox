@@ -34,3 +34,4 @@ Git owns it: `my-apps/ai/hermes/config/lessons.md` in talos-argocd-proxmox. The 
 - When Longhorn `actualSize` of `hermes-data` is far above `df /opt/data`, set `spec.unmapMarkSnapChainRemoved: enabled` on the volume. A recreated volume loses the field; each backup then copied 200 GiB and slowed the seed from 22 s to 240 s.
 - Put network ranges in an allow list, not one machine's address. A `/32` breaks when that machine's address changes (#4238, replaced by #4240).
 - When a Helm chart bump starts rendering envs natively, drop matching entries from values overrides. Duplicate env keys break server-side diffs and freeze sync status (#4428 → #4438).
+- ArgoCDAppStuckProgressing on an app with a data-extract init container can be an OOMKilled init, not a stuck rollout: read the init container's lastState. Widening an extract's bbox/area must scale its memory limit too (#4447 → #4454).
