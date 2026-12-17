@@ -19,7 +19,7 @@ spec:
         prometheus.io/scrape: "true"
         prometheus.io/port: "9400"
         prometheus.io/path: "/metrics"
-        cdi.k8s.io/nvidia-gpus: nvidia.com/gpu=all
+        nvidia.cdi.k8s.io/container.dcgm-exporter: management.nvidia.com/gpu=all
     spec:
       hostNetwork: true
       hostPID: true
