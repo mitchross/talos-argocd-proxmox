@@ -35,6 +35,13 @@ bots:
     action: WEIGH
     weight:
       adjust: 20
+  # Stacks on generic-browser (20 + 10 = 30, the difficulty-6 tier). This exact UA sent ~90k req/h
+  # to kiwix from US residential IPs and solved difficulty 3 (2026-12-16).
+  - name: swarm-linux-chrome-158
+    expression: userAgent == "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+    action: WEIGH
+    weight:
+      adjust: 10
 
 dnsbl: false
 
