@@ -71,6 +71,13 @@ patches:
       servers:
       - 192.168.10.1
       useNTS: false
+# Talos 1.15.0-rc.0 does not always autoload virtio_net; the Proxmox VMs then boot without eth0.
+- name: load-virtio-net
+  inline:
+    machine:
+      kernel:
+        modules:
+        - name: virtio_net
 ---
 kind: ControlPlane
 machineClass:
