@@ -28,6 +28,10 @@ helmCharts:
     toolkit:
       enabled: true
       installDir: /var/lib/nvidia
+      # Allow dcgm-exporter and nvidia-gpu-exporter to request management.nvidia.com/gpu=all via NRI.
+      env:
+      - name: NRI_MANAGEMENT_CDI_DEVICE_NAMESPACES
+        value: prometheus-stack,nvidia-gpu-exporter
     cdi:
       enabled: true
       nriPluginEnabled: true
