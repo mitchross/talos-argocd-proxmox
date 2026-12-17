@@ -131,7 +131,7 @@ If machines are not appearing in Proxmox:
   waiting on the Image Factory to finish building a large schematic (for
   example the NVIDIA extensions); it retries and succeeds once the image
   exists. Omni's primary factory is the self-hosted one on the Pi
-  (`--primary-factory-url=https://factory.vanillax.me:8443`), with
+  (`PRIMARY_FACTORY_URL=https://factory.vanillax.me:8443` in `omni.env`), with
   `factory.talos.dev` as the secondary. The Pi needs about 20 minutes for the first
   build of a schematic, so installer pulls time out until the image is cached. Wait
   for the build; do not change the schematic to retry. Find the blocker with
