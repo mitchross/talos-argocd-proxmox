@@ -26,7 +26,7 @@ users → https://comfyui.vanillax.me
 ```
 
 - Namespace: `comfyui`
-- GPU: one full RTX 3090 (Ampere, compute 8.6) via `runtimeClassName: nvidia`, `nvidia.com/gpu: 1`.
+- GPU: one full RTX 3090 (Ampere, compute 8.6) via `nvidia.com/gpu: 1`.
 - Priority: `gpu-workload-preemptible`. vLLM owns both cards, so ComfyUI stays at zero replicas.
 - Strategy: `Recreate`. This is mandatory. RWM SMB allows multi-attach in theory, but the app isn't safe to multi-write.
 

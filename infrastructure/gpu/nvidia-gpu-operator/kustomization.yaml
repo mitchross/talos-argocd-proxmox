@@ -12,7 +12,7 @@ configMapGenerator:
   files:
   - scripts/reconcile-power-limit.sh
 
-# Talos system extensions ship the driver + toolkit and write CDI specs; the chart manages only device plugin, GFD, validator.
+# Talos 1.15: the extension ships the driver; the chart installs the toolkit and injects GPUs via CDI + NRI (no nvidia RuntimeClass).
 helmCharts:
 - name: gpu-operator
   repo: https://helm.ngc.nvidia.com/nvidia
@@ -22,24 +22,20 @@ helmCharts:
   namespace: gpu-operator
   includeCRDs: true
   valuesInline:
-    operator:
-      # operator.defaultRuntime is deprecated (containerd is the only supported runtime); leave it unset.
-      runtimeClass: nvidia
-    # Talos system extensions own the driver + toolkit on the node.
+    # The Talos extension owns the driver; settings follow the Talos 1.15 NVIDIA guide.
     driver:
       enabled: false
     toolkit:
-      enabled: false
-    # Talos writes CDI specs to /run/cdi; `cdi.default` is deprecated in v26.3+, so only opt in here.
+      enabled: true
+      installDir: /var/lib/nvidia
     cdi:
       enabled: true
+      nriPluginEnabled: true
     # We already run siderolabs/node-feature-discovery cluster-wide.
     nfd:
       enabled: false
-    # The -production nvidia kmod extension puts driver libs at /usr/local/lib, NOT /usr/local/glibc/usr/lib;
-    # the wrong path makes the validator init container mkdir on Talos' read-only rootfs (CreateContainerError).
     hostPaths:
-      driverInstallDir: /usr/local/lib
+      driverInstallDir: /usr/local
     devicePlugin:
       enabled: true
       config:

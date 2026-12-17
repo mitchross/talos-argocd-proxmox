@@ -53,7 +53,6 @@ spec:
       nodeSelector:
         feature.node.kubernetes.io/pci-0300_10de.present: "true"
         gpu-worker: "true"
-      runtimeClassName: nvidia
       priorityClassName: gpu-workload-preemptible
       tolerations:
       - key: nvidia.com/gpu

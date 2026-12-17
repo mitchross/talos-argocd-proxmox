@@ -25,7 +25,6 @@ spec:
       # Service name vllm-service makes Docker-link env vars collide with vLLM's VLLM_* env scan (spams warnings).
       enableServiceLinks: false
       restartPolicy: Always
-      runtimeClassName: nvidia
       priorityClassName: gpu-workload-high
       terminationGracePeriodSeconds: 120
       nodeSelector:

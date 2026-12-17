@@ -18,9 +18,10 @@ spec:
       labels:
         app.kubernetes.io/name: nvidia-powerlimit
         app.kubernetes.io/component: power-management
+      annotations:
+        # containerd injects every GPU (and nvidia-smi) from the CDI spec.
+        cdi.k8s.io/nvidia-gpus: nvidia.com/gpu=all
     spec:
-      # CDI-injected nvidia-smi is available when runtimeClassName is "nvidia"
-      runtimeClassName: nvidia
       # Only schedule on the established RTX worker.
       nodeSelector:
         nvidia.com/gpu.present: "true"
