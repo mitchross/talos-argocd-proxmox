@@ -1,0 +1,11 @@
+---
+# omnictl apply -f omni/kernel-args/gpu-worker.yaml
+# Template kernelArgs cannot reach machine-class sets, so this per-machine resource
+# carries the siderolabs/talos#15234 workaround for the Threadripper GPU worker.
+metadata:
+  namespace: default
+  type: KernelArgs.omni.sidero.dev
+  id: d102a1c1-2b4e-4d63-a26b-2c8ea183927e
+spec:
+  args:
+    - module_blacklist=eni_vdpa

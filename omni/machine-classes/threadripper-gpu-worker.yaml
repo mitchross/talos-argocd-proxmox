@@ -9,7 +9,9 @@ spec:
   matchlabels: []
   autoprovision:
     providerid: proxmox-threadripper
-    kernelargs: []
+    # NVIDIA extensions on Talos 1.15.0-rc.0 let eni_vdpa take the virtio NIC (siderolabs/talos#15234).
+    kernelargs:
+      - module_blacklist=eni_vdpa
     metavalues: []
     providerdata: |
       # 30 of the host's 32 threads, now that this is the only guest. Never 32:
