@@ -29,6 +29,9 @@ def write(path: Path, text: str, mode: int = 0o644) -> None:
 
 def seed_profile() -> None:
     home = ROOT / "profiles" / PROFILE
+    # Refuse a symlinked profile dir so a bad link can never overwrite the default profile.
+    if home.is_symlink() or (home.exists() and home.resolve() != (ROOT.resolve() / "profiles" / PROFILE)):
+        raise RuntimeError(f"{home} is a symlink or outside {ROOT}/profiles; not writing")
     if not (home / "config.yaml").exists():
         log(f"creating profile {PROFILE}")
         r = subprocess.run([HERMES, "profile", "create", PROFILE, "--no-alias", "--description", DESCRIPTION],
