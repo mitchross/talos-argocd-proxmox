@@ -13,8 +13,7 @@ fetches each tile from USGS once and then serves it from disk.
 - **Server:** the Radar NG tile server (`imagery-rust`, `radar api` with `DISABLE_WORKFLOW_ROUTES=1`)
   in `rust-candidate.yaml`. The HTTPRoute rewrites `/imagery` to its `/basemap/imagery` route.
 - **Cache:** 20 Gi Longhorn PVC `imagery-rust-tiles`, capped at 18 GiB by `IMAGERY_DISK_MAX_BYTES`.
-  It is backup-exempt because it refills from the source. The old nginx PVC `imagery-tiles` is
-  unused and stays until its deletion is approved.
+  It is backup-exempt because it refills from the source.
 - **URL:** `https://maps.vanillax.me/imagery/{z}/{x}/{y}.jpg` (XYZ, zoom 0–16). The style that uses
   it is `https://maps.vanillax.me/styles/satellite.json`, served by `../versatiles`' map-styles
   nginx.
@@ -32,7 +31,7 @@ Zoom levels above 16 return 404 on purpose.
 
 ## Rollback
 
-To return to nginx, revert the cutover PR; the `imagery-tiles` PVC still holds its cache.
+To return to nginx, re-restore the nginx manifest and PVC from git history.
 To remove imagery entirely:
 
 Delete this directory and `styles/satellite.json` from `../versatiles`, then sync. Radar NG falls

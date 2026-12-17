@@ -4,7 +4,6 @@ namespace: imagery
 
 resources:
   - namespace.yaml
-  - pvc.yaml
   - httproute.yaml
   - rust-candidate.yaml
 
