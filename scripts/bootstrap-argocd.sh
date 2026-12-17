@@ -136,6 +136,31 @@ echo ""
 echo "⏳ Waiting for ArgoCD server to be available..."
 kubectl wait --for=condition=Available deployment/argocd-server -n argocd --timeout=300s
 
+# Step 4b: Hand field ownership to Argo CD
+# Helm 4 applies server-side as manager "helm". Fields it owns survive later removal
+# from values.yaml, and SSA diffs then fail (e.g. env value + valueFrom on one key).
+echo ""
+echo "🔑 Dropping the bootstrap \"helm\" field manager from Argo CD objects..."
+if command -v jq > /dev/null 2>&1; then
+  for scope in "-n argocd configmaps,secrets,services,serviceaccounts,deployments,statefulsets,roles,rolebindings,networkpolicies" \
+               "clusterroles,clusterrolebindings,customresourcedefinitions"; do
+    # shellcheck disable=SC2086 # $scope holds the namespace flag and the kind list.
+    kubectl get $scope -l app.kubernetes.io/part-of=argocd --show-managed-fields -o json \
+      | jq -c '.items[] | . as $o | [.metadata.managedFields | to_entries | reverse[] | select(.value.manager == "helm")
+          | {op: "test", path: "/metadata/managedFields/\(.key)/manager", value: "helm"},
+            {op: "remove", path: "/metadata/managedFields/\(.key)"}] as $ops
+          | select($ops | length > 0)
+          | {ref: "\($o.kind)/\($o.metadata.name)", ns: ($o.metadata.namespace // ""), ops: $ops}' \
+      | while read -r item; do
+          ns=$(jq -r .ns <<< "$item")
+          kubectl ${ns:+-n "$ns"} patch "$(jq -r .ref <<< "$item")" --type=json -p "$(jq -c .ops <<< "$item")" > /dev/null
+        done
+  done
+  echo "   ✅ argocd-controller is now the only applier"
+else
+  echo "   ⚠️  jq not found; skipped. Later removals from values.yaml may not reach the live objects."
+fi
+
 # Step 5: The ArgoCD HTTPRoute deploys with the Gateway at Wave 4 (infrastructure/networking/gateway/)
 
 # Step 6: Apply root application to start GitOps self-management
