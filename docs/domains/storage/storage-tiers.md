@@ -141,7 +141,7 @@ result is for one workload. It does not show that every database is slow on ever
 protocol. A 10 GbE link does not tell you the latency of a synchronous write.
 
 Check the `sync` property of a dataset before you compare database performance on it.
-Datasets that `truenas-nfs` creates use `sync=standard`, and so does `BigTank/k8s/rustfs`.
+Datasets that `truenas-nfs` creates use `sync=standard`, and so does `BigTank/rustfs`.
 Older app datasets under `BigTank/k8s` were set to `sync=disabled`. With `sync=disabled`,
 the NAS acknowledges a write before it reaches disk. An app that accepts a stall while the
 NAS is off does not thereby accept the loss of acknowledged writes. Run
