@@ -90,6 +90,8 @@ shims:
 schema:
   useHelmHooks: false
   backoffLimit: 20
+  # A stuck migration fails the sync instead of holding it open forever.
+  activeDeadlineSeconds: 1800
   resources:
     requests:
       cpu: 250m

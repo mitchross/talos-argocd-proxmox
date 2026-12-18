@@ -48,18 +48,14 @@ helmCharts:
     valuesFile: values.yaml
 
 patches:
-  # Scoped to Helm-rendered Jobs only — unscoped, it turns our seed Job's PostSync hook into Sync.
-  # Schema job must run in an earlier wave than the server Deployments or an image bump rolls pods before migrations finish.
+  # Schema Job is a plain wave -1 resource, not a hook: Argo self-heal syncs skip hooks (argo-cd#27875).
+  # Its name carries the chart version, so a bump creates a new Job; no TTL, or self-heal reruns it daily.
   - target:
       kind: Job
       labelSelector: helm.sh/chart
     patch: |
       - op: add
-        path: /metadata/annotations/argocd.argoproj.io~1hook
-        value: Sync
-      - op: add
         path: /metadata/annotations/argocd.argoproj.io~1sync-wave
         value: "-1"
-      - op: add
-        path: /metadata/annotations/argocd.argoproj.io~1hook-delete-policy
-        value: BeforeHookCreation
+      - op: remove
+        path: /spec/ttlSecondsAfterFinished
