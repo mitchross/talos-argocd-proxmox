@@ -52,7 +52,7 @@ up before you start. It is the step most likely to block you.
 
 ### Version
 
-`OMNI_IMG_TAG` in `omni.env` pins the version (currently `v1.15.0`). Read the
+`OMNI_IMG_TAG` in `omni.env` pins the version (currently `v1.15.1`). Read the
 [release notes](https://github.com/siderolabs/omni/releases) before you upgrade.
 Omni deprecates flags between minors. Compose passes `--enable-talos-pre-release-versions=true`, so Omni offers Talos release candidates.
 
