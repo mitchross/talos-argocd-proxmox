@@ -129,15 +129,21 @@ Why this is safe for an immutable Job:
 
 - The chart names it `temporal-schema-<chart version>-1`, and its image is the
   chart's default `admin-tools` tag. A chart bump makes a new Job; the old one
-  is pruned. Nothing else in the Job changes between chart bumps.
+  is pruned. A server image bump alone does not touch the Job.
 - No `ttlSecondsAfterFinished`: the finished Job stays, so Argo sees it as
   Synced and does not rerun it.
 - `activeDeadlineSeconds: 1800`: a stuck migration fails the sync visibly.
 
-If the Job fails, read its logs, fix the cause, then delete the Job. Argo
-self-heal creates it again. If you edit `schema.*` values without a chart
-bump, delete the old Job in the same change window, or the sync fails with
-"field is immutable".
+The Job also renders the DB host, user, secret, `admintools.*` and `schema.*`
+values. If you change any of them without a chart bump, the sync fails with
+"field is immutable". Delete the old Job, then start a full sync.
+
+If the Job fails:
+
+1. Read its logs and fix the cause.
+2. Delete the Job.
+3. Start a full sync. Argo does not auto-retry a failed sync of the same commit.
+4. Check the Job reached `Complete` before you trust the sync status.
 
 ---
 
