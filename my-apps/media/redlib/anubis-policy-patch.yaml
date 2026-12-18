@@ -1,5 +1,5 @@
 # Replaces the Component's default botPolicy.yaml; a configMapGenerator `behavior: replace` cannot (see common/anubis/README.md).
-# Same rules as the Component default; only the store differs (shared Valkey, so two Anubis replicas agree).
+# Component default rules plus non-browser (challenge non-browser UAs); the store is shared Valkey so two Anubis replicas agree.
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -40,6 +40,20 @@ data:
       - name: generic-browser
         user_agent_regex: >-
           Mozilla|Opera
+        action: WEIGH
+        weight:
+          adjust: 20
+      # Stacks on generic-browser (20 + 10 = 30, the difficulty-6 tier). This exact UA sent ~90k req/h
+      # to kiwix from US residential IPs and solved difficulty 3 (2026-12-16).
+      - name: swarm-linux-chrome-158
+        expression: userAgent == "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+        action: WEIGH
+        weight:
+          adjust: 10
+      # Clients without a browser UA otherwise weigh 0 and pass unchallenged (~9.9k req/day, 2026-12-17).
+      # Verified crawlers and keep-internet-working paths are ALLOWed above, before this rule.
+      - name: non-browser
+        expression: '!userAgent.contains("Mozilla") && !userAgent.contains("Opera")'
         action: WEIGH
         weight:
           adjust: 20
