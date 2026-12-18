@@ -185,21 +185,21 @@ spec:
             summary: the radar-ng-level2 task queue has no worker reporting slots
             description: The Level II shadow pool is not polling; the shadow host falls back to MRMS. Public radar is unaffected.
         - alert: RadarNgLevel2FeedStale
-          expr: max(radar_level2_feed_age_seconds) > 600
+          expr: min(radar_level2_feed_age_seconds) > 600
           for: 10m
           labels:
             severity: warning
           annotations:
-            summary: NOAA Level II feed is more than 10 minutes behind for a demanded station
-            description: The newest chunk of a demanded station is over 10 minutes old; clients fall back to MRMS.
+            summary: NOAA Level II feed is more than 10 minutes behind across all demanded stations
+            description: Every demanded station's newest chunk is over 10 minutes old (single-station NOAA outages are excluded); clients fall back to MRMS.
         - alert: RadarNgLevel2SweepStale
-          expr: max(radar_level2_sweep_age_seconds) > 900
+          expr: max by (station) (radar_level2_sweep_age_seconds > 900 and radar_level2_feed_age_seconds <= 600)
           for: 10m
           labels:
             severity: warning
           annotations:
-            summary: Level II low sweep is more than 15 minutes old
-            description: Chunks arrive but no new complete low sweep is published; check radar_level2_fallback_total by reason.
+            summary: Level II low sweep is more than 15 minutes old for {{ $labels.station }}
+            description: Chunks are arriving for {{ $labels.station }} but no new complete low sweep is published; check radar_level2_fallback_total by reason.
         - alert: RadarNgLevel2FallbackRateHigh
           expr: |
             sum(rate(radar_level2_poll_total{status="fallback"}[15m]))
