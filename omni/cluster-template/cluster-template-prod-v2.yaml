@@ -610,6 +610,12 @@ patches:
     rings:
       rx: 4096
       tx: 4096
+# Arrow Lake i915 wedges on kexec across Talos upgrades; force firmware powercycle reboots.
+- name: mini-pc-ultra-no-kexec
+  inline:
+    machine:
+      sysctls:
+        kernel.kexec_load_disabled: "1"
 ---
 # Dell Pro Micro QCM1250. Factory Windows on this NVMe is overwritten on install.
 kind: Machine
