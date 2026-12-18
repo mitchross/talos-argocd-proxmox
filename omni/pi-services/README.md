@@ -14,7 +14,7 @@ The target files are desired state until deployed and verified live.
 | --- | --- | --- |
 | Docker Engine / containerd | 29.9.3 / 2.4.2-3 | 29.10.1 / 2.4.2-4 from Docker's ARM64 apt repository |
 | Docker Compose / Buildx | 5.7.0 / 0.38.1 | 5.8.1 / 0.39.1 from Docker's ARM64 apt repository |
-| Omni | 1.14.1 | [1.15.0](https://github.com/siderolabs/omni/releases/tag/v1.15.0), pinned in [omni.env.example](../omni/omni.env.example); `serviceaccount create` now needs `--role` |
+| Omni | 1.14.1 | [1.15.1](https://github.com/siderolabs/omni/releases/tag/v1.15.1), pinned in [omni.env.example](../omni/omni.env.example); `serviceaccount create` now needs `--role` |
 | Proxmox providers | 0.3.0 | [0.4.0](https://github.com/siderolabs/omni-infra-provider-proxmox/releases/tag/v0.4.0), pinned in [Compose](../proxmox-providers/docker-compose.yml) |
 | Technitium DNS | 15.6.2 | Already latest stable; pinned in [Compose](technitium/docker-compose.yml) |
 | ProxCenter frontend | Native ARM64 1.4.14, Node 26.13.0 | [1.5.1](https://github.com/adminsyspro/proxcenter-ui/releases/tag/v1.5.1); rebuild with Node 26.13.1 / Alpine 3.24 |
