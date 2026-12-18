@@ -132,11 +132,14 @@ Why this is safe for an immutable Job:
   is pruned. A server image bump alone does not touch the Job.
 - No `ttlSecondsAfterFinished`: the finished Job stays, so Argo sees it as
   Synced and does not rerun it.
-- `activeDeadlineSeconds: 1800`: a stuck migration fails the sync visibly.
+- `activeDeadlineSeconds: 1800`: a stuck migration ends as a failed Job instead
+  of running forever. A multi-wave sync then fails; a sync where the Job is the
+  last task may already have reported success, so check the Job itself.
 
-The Job also renders the DB host, user, secret, `admintools.*` and `schema.*`
-values. If you change any of them without a chart bump, the sync fails with
-"field is immutable". Delete the old Job, then start a full sync.
+Changing anything in the Job's rendered pod spec without a chart bump makes
+the sync fail with "field is immutable". That covers the DB host, database
+names, user and secret, the `admin-tools` image and scheduling, and the schema
+resources. Delete the old Job, then start a full sync.
 
 If the Job fails:
 
