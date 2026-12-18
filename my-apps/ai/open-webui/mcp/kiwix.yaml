@@ -28,7 +28,7 @@ spec:
                     operator: DoesNotExist
       containers:
       - name: mcpo-kiwix
-        image: ghcr.io/open-webui/mcpo:main@sha256:ad9bb617e57476c0e78b37e0b83a657e70b0760f40ff53cb9eec1c864e565bd2
+        image: ghcr.io/open-webui/mcpo:main@sha256:325fd1f6638c8f92af9017da51632f677b80f69229db678ad67e0651b8748583
         ports:
         - containerPort: 8002
           name: http
