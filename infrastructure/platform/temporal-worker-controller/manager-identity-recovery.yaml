@@ -25,7 +25,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: recover-manager-identity
-              image: temporalio/admin-tools:1.32.3@sha256:3543f8b37ea077e2a220e56644ddb87024ad1b4311d217de57faed0b49ef40d5
+              image: temporalio/admin-tools:1.33.0@sha256:6a92ffde3fd4d949204e3216b0c749bcc536b2902ec808ea665059762fcca27f
               imagePullPolicy: IfNotPresent
               command:
                 - /scripts/recover-manager-identity.sh

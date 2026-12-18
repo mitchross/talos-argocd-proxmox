@@ -27,7 +27,7 @@ spec:
         fsGroupChangePolicy: OnRootMismatch
       containers:
       - name: clickhouse
-        image: clickhouse/clickhouse-server:26.11.22.26@sha256:cdcab7a4e8be06cd31237763e3303e841f88ec0a303f5db4ef60321ac8903289
+        image: clickhouse/clickhouse-server:26.11.24.18@sha256:ed6637bcf984284c9f19dd9ca90e4414934eac7fa7ff0549f324603bcb2d1e19
         imagePullPolicy: IfNotPresent
         securityContext:
           runAsUser: 101

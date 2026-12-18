@@ -29,7 +29,7 @@ spec:
             topologyKey: kubernetes.io/hostname
       containers:
         - name: paperless-ngx
-          image: ghcr.io/paperless-ngx/paperless-ngx:latest@sha256:7ac54577c0c9bf5df83fc15b3a51ba94d2d3fa85ae8e9fbe16aad16acf069978
+          image: ghcr.io/paperless-ngx/paperless-ngx:latest@sha256:a184e5c52e241e0ad03d2c3ab60e656824dcb43666f67253aaafae8e77f3692e
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8000

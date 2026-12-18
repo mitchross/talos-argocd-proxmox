@@ -23,7 +23,7 @@ spec:
       containers:
       - name: loader
         # renovate: datasource=docker depName=ghcr.io/open-webui/open-webui
-        image: ghcr.io/open-webui/open-webui:v0.14.0@sha256:91698f9fdb11b70a07db780f95a1d4dd06ffdfa36a0830424bb0ff4312e12c10
+        image: ghcr.io/open-webui/open-webui:v0.14.3@sha256:2d24491fbd95f0a331d7e24ea1a12d9e88f50eaa0bc6fbe1f02d35d599367b7d
         command:
         - python3
         - /opt/repo-scripts/load-functions.py
