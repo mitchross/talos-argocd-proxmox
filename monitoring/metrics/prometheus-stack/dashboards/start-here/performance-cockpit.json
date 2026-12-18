@@ -341,7 +341,7 @@
       },
       "targets": [
         {
-          "expr": "max(100 * (1 - avg by(instance) (rate(node_cpu_seconds_total{mode=\"idle\"}[5m]))))",
+          "expr": "max(100 * (1 - avg by(instance) (rate(node_cpu_seconds_total{job!=\"physical-node\",mode=\"idle\"}[5m]))))",
           "instant": true,
           "refId": "A"
         }
@@ -402,7 +402,7 @@
       },
       "targets": [
         {
-          "expr": "max(100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes))",
+          "expr": "max(100 * (1 - node_memory_MemAvailable_bytes{job!=\"physical-node\"} / node_memory_MemTotal_bytes{job!=\"physical-node\"}))",
           "instant": true,
           "refId": "A"
         }
@@ -463,7 +463,7 @@
       },
       "targets": [
         {
-          "expr": "max(100 * (1 - node_filesystem_avail_bytes{fstype!~\"tmpfs|overlay|squashfs\",mountpoint=~\"/|/var\"} / node_filesystem_size_bytes{fstype!~\"tmpfs|overlay|squashfs\",mountpoint=~\"/|/var\"}))",
+          "expr": "max(100 * (1 - node_filesystem_avail_bytes{job!=\"physical-node\",fstype!~\"tmpfs|overlay|squashfs\",mountpoint=~\"/|/var\"} / node_filesystem_size_bytes{job!=\"physical-node\",fstype!~\"tmpfs|overlay|squashfs\",mountpoint=~\"/|/var\"}))",
           "instant": true,
           "refId": "A"
         }
