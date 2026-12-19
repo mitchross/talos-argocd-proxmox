@@ -109,20 +109,44 @@ patches:
   - target: {kind: Job, labelSelector: helm.sh/chart}  # only the chart's Jobs
     patch: |
       - op: add
-        path: /metadata/annotations/argocd.argoproj.io~1hook
-        value: Sync
-      - op: add
         path: /metadata/annotations/argocd.argoproj.io~1sync-wave
         value: "-1"
-      - op: add
-        path: /metadata/annotations/argocd.argoproj.io~1hook-delete-policy
-        value: BeforeHookCreation
+      - op: remove
+        path: /spec/ttlSecondsAfterFinished
 ```
 
-The selector is intentional. Without it, the patch would also overwrite our
-own `temporal-namespace-seed` Job (the `PostSync` namespace creator) and
-move it to a pre-sync wave. That would deadlock, because the seed Job
-needs the server up.
+The selector is intentional. Without it, the patch would also hit our
+own `temporal-namespace-seed` Job (the `PostSync` namespace creator).
+
+The schema Job is a **plain resource, not an Argo hook**, unlike most Jobs in
+this repo. Argo CD skips every hook in a partial (self-heal) sync, and a
+known bug ([argo-cd#27875](https://github.com/argoproj/argo-cd/issues/27875))
+can turn a real upgrade into a self-heal sync. That happened on the 1.33.0
+bump: the servers rolled and the migration never ran. A plain resource is
+part of every sync that sees it missing.
+
+Why this is safe for an immutable Job:
+
+- The chart names it `temporal-schema-<chart version>-1`, and its image is the
+  chart's default `admin-tools` tag. A chart bump makes a new Job; the old one
+  is pruned. A server image bump alone does not touch the Job.
+- No `ttlSecondsAfterFinished`: the finished Job stays, so Argo sees it as
+  Synced and does not rerun it.
+- `activeDeadlineSeconds: 1800`: a stuck migration ends as a failed Job instead
+  of running forever. A multi-wave sync then fails; a sync where the Job is the
+  last task may already have reported success, so check the Job itself.
+
+Changing anything in the Job's rendered pod spec without a chart bump makes
+the sync fail with "field is immutable". That covers the DB host, database
+names, user and secret, the `admin-tools` image and scheduling, and the schema
+resources. Delete the old Job, then start a full sync.
+
+If the Job fails:
+
+1. Read its logs and fix the cause.
+2. Delete the Job.
+3. Start a full sync. Argo does not auto-retry a failed sync of the same commit.
+4. Check the Job reached `Complete` before you trust the sync status.
 
 ---
 
@@ -187,6 +211,9 @@ When bumping the server image:
 1. Read [Temporal server release notes](https://github.com/temporalio/temporal/releases).
 2. If the bump crosses a schema migration boundary, the schema Job
    runs automatically (sync-wave -1). Watch its logs the first time.
+3. The schema Job uses the chart's `admin-tools` image, so a server minor
+   bump (new schema) needs the matching chart bump. A server-only patch bump
+   is fine.
 
 ---
 
