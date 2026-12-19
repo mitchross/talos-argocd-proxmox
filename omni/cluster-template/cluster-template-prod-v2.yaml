@@ -541,6 +541,8 @@ systemExtensions:
 - siderolabs/intel-ucode # renovate: datasource=docker depName=siderolabs/intel-ucode
 - siderolabs/i915 # renovate: datasource=docker depName=siderolabs/i915
 - siderolabs/intel-npu # renovate: datasource=docker depName=siderolabs/intel-npu
+# mei_gsc_proxy lets i915 authenticate Meteor Lake HuC firmware through the GSC.
+- siderolabs/mei # renovate: datasource=docker depName=siderolabs/mei
 - siderolabs/iscsi-tools # renovate: datasource=docker depName=siderolabs/iscsi-tools
 - siderolabs/nfs-utils # renovate: datasource=docker depName=siderolabs/nfs-utils
 - siderolabs/nfsrahead # renovate: datasource=docker depName=siderolabs/nfsrahead
