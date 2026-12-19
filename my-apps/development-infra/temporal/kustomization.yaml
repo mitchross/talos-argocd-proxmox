@@ -57,5 +57,9 @@ patches:
       - op: add
         path: /metadata/annotations/argocd.argoproj.io~1sync-wave
         value: "-1"
+      # The name only tracks the chart version; recreate the Job when an admin-tools bump changes its spec.
+      - op: add
+        path: /metadata/annotations/argocd.argoproj.io~1sync-options
+        value: Force=true,Replace=true
       - op: remove
         path: /spec/ttlSecondsAfterFinished

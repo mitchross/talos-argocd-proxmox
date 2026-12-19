@@ -101,6 +101,11 @@ schema:
 
 admintools:
   enabled: true
+  # Keep equal to server.image.tag: the schema Job runs this image, so its migrations must match the server.
+  image:
+    repository: temporalio/admin-tools
+    tag: 1.33.0
+    pullPolicy: IfNotPresent
   resources:
     requests:
       cpu: 100m
