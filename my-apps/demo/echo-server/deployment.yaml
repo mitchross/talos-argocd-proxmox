@@ -29,7 +29,7 @@ spec:
         fsGroup: 1000
       containers:
         - name: echo-server
-          image: ghcr.io/mendhak/http-https-echo:43
+          image: ghcr.io/mendhak/http-https-echo:44
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
