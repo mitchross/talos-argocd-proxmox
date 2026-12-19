@@ -218,6 +218,12 @@
       automerge: false,
     },
     {
+      description: 'Temporal server and admin-tools move together: the schema Job runs admin-tools, and a newer server crashloops on an older schema.',
+      matchPackageNames: ['temporalio/server', 'temporalio/admin-tools'],
+      groupName: 'temporal server',
+      automerge: false,
+    },
+    {
       description: 'Frigate go2rtc builder bumps restart Frigate, so they get their own PR. Bump go2rtc-image/VERSION and the init image tag in app/deployment.yaml by hand before merging.',
       matchFileNames: ['my-apps/home-automation/frigate/go2rtc-image/**'],
       groupName: 'frigate go2rtc builder',
