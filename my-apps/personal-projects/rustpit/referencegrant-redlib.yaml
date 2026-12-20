@@ -1,0 +1,14 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: ReferenceGrant
+metadata:
+  name: redlib
+  namespace: rustpit
+spec:
+  from:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      namespace: redlib
+  to:
+    - group: ""
+      kind: Service
+      name: rustpit-gate

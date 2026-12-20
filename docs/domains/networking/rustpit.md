@@ -8,9 +8,9 @@ This page explains how rustpit filters public `redlib` traffic, how operators ma
 
 ## Request path and blast radius
 
-rustpit sits behind `redlib`'s Anubis pod on port `8080`. Anubis sends each request to the gate (`rustpit-gate`), and the gate sends it to a `rustpit` pod. The `rustpit` pod reads `CF-Connecting-IP`, `CF-IPCity`, `CF-IPCountry`, `Accept-Language`, `User-Agent`, the Anubis cookie hash, and an optional HMAC-signed sticky cookie. It evaluates rules in memory using `ArcSwap` and proxies matching visitors to a configured pit (`redlib-sfw` or the `redlib-decoy` decoy) or returns a local ban response.
+Cloudflare challenges public Redlib visitors. The external gateway sends requests directly to `rustpit-gate` on port `8080`. The gate forwards requests to a `rustpit` pod. The `rustpit` pod reads `CF-Connecting-IP`, `CF-IPCity`, `CF-IPCountry`, `Accept-Language`, `User-Agent`, and an optional HMAC-signed sticky cookie. It evaluates rules in memory using `ArcSwap` and proxies matching visitors to a configured pit (`redlib-sfw` or the `redlib-decoy` decoy) or returns a local ban response.
 
-Only `redlib` routes through rustpit. The Nginx `analytics-injector` stays unchanged in front of `gateway-external`, and all other public apps continue to route straight from `gateway-external` to their pods.
+The Nginx `analytics-injector` runs before `gateway-external`.
 
 ## Public visitors get SFW
 
@@ -60,7 +60,7 @@ To test the pit route, add a `route:decoy` rule for your own visitor ID in the c
 | A `rustpit` pod answers with zero active rules | The `rustpit` pod | `redlib-sfw` for every visitor. `RustpitNoRulesLoaded` fires |
 | No `rustpit` pod accepts a connection | The gate | `redlib-sfw` for every visitor. `RustpitGateFailSafe` fires |
 
-The gate is the `rustpit-gate` Deployment: two pods of the same image with `RUSTPIT_MODE=gate`. Anubis `TARGET` points at its Service.
+The gate is the `rustpit-gate` Deployment: two pods of the same image with `RUSTPIT_MODE=gate`. Redlib uses a cross-namespace HTTPRoute. Kiwix reaches the same gate through Anubis.
 
 - The gate sends each request to `http://rustpit.rustpit.svc.cluster.local:8080` and returns the answer unchanged.
 - When it cannot connect within 1 second, it sends the same request to `redlib-sfw`. A `GET` or `HEAD` also goes to `redlib-sfw` when the connection breaks before an answer.
@@ -84,11 +84,11 @@ Check which redlib each side gets. On the LAN the name resolves to the internal 
 ```bash
 # LAN and Tailscale: normal redlib. The settings page offers the NSFW switch.
 curl -s https://redlib.vanillax.me/settings | grep -c -e '<title>Redlib Settings' -e 'name="show_nsfw"'
-# Public path: Cloudflare, Anubis, rustpit, then redlib-sfw.
+# Public path: Cloudflare, the injector, the external gateway, rustpit, then redlib-sfw.
 curl -s --doh-url https://1.1.1.1/dns-query https://redlib.vanillax.me/settings | grep -c -e '<title>Redlib Settings' -e 'name="show_nsfw"'
 ```
 
-Expected result: `3` for the first command and `1` for the second. `0` means no redlib settings page answered, for example an Anubis challenge or an error page.
+Expected result: `3` for the first command and `1` for the second. `0` means no redlib settings page answered, for example a Cloudflare challenge or an error page.
 
 ## State, high availability, and per-pod visibility
 
@@ -214,9 +214,10 @@ kubectl get pods -n redlib -l app.kubernetes.io/name=redlib-sfw
 
 Expected result: two `rustpit` pods `1/1 Running` and two `redlib-sfw` pods `1/1 Running`.
 
-## Verify before flipping Anubis TARGET
+## Verify the Redlib route
 
-Run these read-only checks before merging the separate Anubis cutover pull request.
+Check that `redlib-route` reports `Accepted=True` and `ResolvedRefs=True` on the external gateway.
+The `redlib` ReferenceGrant in `rustpit` permits only the gate Service as a backend.
 
 1. Port-forward the rustpit data plane and verify `Host: redlib.vanillax.me` proxies to `redlib-sfw`:
 
@@ -232,9 +233,7 @@ curl -fsSI -H "Host: redlib.vanillax.me" http://127.0.0.1:18080/
 
 Expected result: `HTTP/1.1 200 OK` from the `redlib-sfw` backend.
 
-2. Confirm `redlib`'s Anubis forwards the original `Host: redlib.vanillax.me` header to its `TARGET` upstream (required because `hosts.yaml` routes by `Host`). Check `my-apps/media/redlib/anubis-patch.yaml` and Anubis logs before flipping `TARGET`.
-
-3. Verify the admin API and health probe on port `8081`:
+2. Verify the admin API and health probe on port `8081`:
 
 ```bash
 kubectl -n rustpit port-forward svc/rustpit 18081:8081
@@ -251,14 +250,6 @@ Expected result: `401` on `/api/rules` without a token and `200` on `/healthz`.
 
 ## Cutover and rollback
 
-Each Anubis `TARGET` change lives in its own one-line pull request (`my-apps/media/redlib/anubis-patch.yaml`).
-
-| `TARGET` | Path | Fail-safe |
-|---|---|---|
-| `http://rustpit-gate.rustpit.svc.cluster.local:8080` | Anubis, gate, `rustpit`, `redlib-sfw` | Full |
-| `http://rustpit.rustpit.svc.cluster.local:8080` | Anubis, `rustpit`, `redlib-sfw` | Zero rules only. `502` when both `rustpit` pods are down |
-| `http://redlib-sfw:8080` | Anubis, `redlib-sfw` | No rustpit: no pit and no ban |
-
 Before the cutover to the gate, both gate pods must be `Ready` and this check must pass:
 
 ```bash
@@ -268,9 +259,10 @@ curl -fsSI -H "Host: redlib.vanillax.me" http://127.0.0.1:18082/
 
 Expected result: `HTTP/1.1 200 OK`. The gate also answers `200` from `redlib-sfw` when it cannot reach `rustpit`, so confirm which path answered. Run `curl` about 10 times, wait 1 minute, then run the Prometheus query from [Public visitors get SFW](#public-visitors-get-sfw).
 
-Expected result: `gate_pass` has a rate, and `gate_fail_safe` and `gate_error` have none. Do not merge the `TARGET` change when `gate_fail_safe` has a rate.
+Expected result: `gate_pass` has a rate, and `gate_fail_safe` and `gate_error` have none. Do not merge the route change when `gate_fail_safe` has a rate.
 
-To roll back the gate, revert its `TARGET` pull request. `rustpit-ingress` still allows Anubis, so the earlier path works at once. To take rustpit out of the path, set `TARGET` to `http://redlib-sfw:8080`. Do not set it to `http://redlib:8080`: that serves normal `redlib` to every public visitor.
+To restore proof of work, revert the public route to `anubis:8923` in the Redlib namespace.
+Keep the gate as the Anubis target. Never send public traffic to the unrestricted `redlib` Service.
 
 ## Source of truth
 
@@ -281,6 +273,6 @@ To roll back the gate, revert its `TARGET` pull request. `rustpit-ingress` still
 | `fail_safe` pit | `my-apps/personal-projects/rustpit/hosts.yaml` |
 | Rules backup to 1Password | `my-apps/personal-projects/rustpit/pushsecret.yaml` |
 | `redlib-sfw` pit backend | `my-apps/media/redlib/sfw/deployment.yaml` |
-| `redlib` Anubis upstream target | `my-apps/media/redlib/anubis-patch.yaml` |
+| Redlib public route | `my-apps/media/redlib/httproute.yaml` |
 | Cluster-wide Cilium policy | `infrastructure/networking/cilium/policies/block-lan-access.yaml` |
 | Hermes secret wiring | `my-apps/ai/hermes/externalsecret.yaml` |

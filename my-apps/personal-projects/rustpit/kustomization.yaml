@@ -14,6 +14,7 @@ resources:
   - service-peers.yaml
   - gate-deployment.yaml
   - gate-service.yaml
+  - referencegrant-redlib.yaml
   - gate-pdb.yaml
   - gate-vpa.yaml
   - httproute.yaml

@@ -61,6 +61,11 @@ spec:
     matchLabels:
       app.kubernetes.io/name: rustpit-gate
   ingress:
+    - fromEntities: [ingress]
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
     - fromEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: redlib

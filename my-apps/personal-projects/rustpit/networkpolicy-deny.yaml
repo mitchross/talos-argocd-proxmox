@@ -75,7 +75,7 @@ kind: CiliumClusterwideNetworkPolicy
 metadata:
   name: rustpit-gate-deny-other-pods
 spec:
-  description: Only the redlib and kiwix Anubis may reach the rustpit gate data plane; only Prometheus may reach its metrics.
+  description: The gateway and the redlib and kiwix Anubis pods may reach the rustpit gate data plane; only Prometheus may reach its metrics.
   endpointSelector:
     matchLabels:
       app.kubernetes.io/name: rustpit-gate
