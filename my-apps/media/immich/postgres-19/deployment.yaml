@@ -29,7 +29,7 @@ spec:
       containers:
         - name: postgres
           # No args: the image's default command loads vchord.so and Immich's SSD tuning.
-          image: ghcr.io/immich-app/postgres:19-vectorchord1.5.0-pgvector0.8.7@sha256:58056067d55672613dde95d52abdac0beb83e626e8dd94cf53f818e2b64f288f
+          image: ghcr.io/immich-app/postgres:19-vectorchord1.5.0-pgvector0.8.7@sha256:a1c18549fff597b92a7b7dbe25aac3f0a284195b2ca49d89a5fb15a1a226e0c3
           securityContext:
             runAsUser: 999
             runAsGroup: 999
