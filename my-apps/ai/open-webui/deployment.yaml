@@ -28,7 +28,7 @@ spec:
       - name: open-webui
         # renovate: datasource=docker depName=ghcr.io/open-webui/open-webui
         # Plain (non-`-cuda`) tag keeps local Whisper on CPU without shipping CUDA.
-        image: ghcr.io/open-webui/open-webui:v0.14.3@sha256:2d24491fbd95f0a331d7e24ea1a12d9e88f50eaa0bc6fbe1f02d35d599367b7d
+        image: ghcr.io/open-webui/open-webui:v0.14.3@sha256:49abb55aed2a250949a39c37078a997b8ab3df6a4dee1affc3e52f706349d076
         imagePullPolicy: IfNotPresent
         ports:
         - containerPort: 8080

@@ -31,7 +31,7 @@ spec:
           type: RuntimeDefault
       containers:
       - name: cobalt
-        image: ghcr.io/imputnet/cobalt:11@sha256:28540f81d2cffbd9d089c08438e39a7689a7cee7e9a5b0f60de93a22d19f5dbe
+        image: ghcr.io/imputnet/cobalt:11@sha256:c1b2020054d178d874c9e5e1fd3324d04c7dce9c8038ff787562722639ef26f5
         imagePullPolicy: IfNotPresent
         env:
         - name: API_URL
