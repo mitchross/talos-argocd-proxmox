@@ -72,3 +72,27 @@ spec:
               1. Clean up unused volumes/snapshots
               2. Add more storage to the node
             runbook_url: "https://longhorn.io/docs/latest/troubleshooting/"
+    - name: longhorn.instance-manager
+      rules:
+        - alert: LonghornInstanceManagerUnavailable
+          # Admission failures can remove the pod between retries. Use the manager DaemonSet as the expected node set.
+          expr: |
+            max by (node) (
+              kube_pod_info{namespace="longhorn-system",created_by_kind="DaemonSet",created_by_name="longhorn-manager",node!=""}
+            )
+            and on (node) (kube_node_status_condition{condition="Ready",status="true"} == 1)
+            unless on (node) (
+              kube_pod_info{namespace="longhorn-system",created_by_kind="InstanceManager",node!=""}
+              and on (namespace, pod, uid)
+              (kube_pod_status_ready{namespace="longhorn-system",condition="true"} == 1)
+            )
+          for: 10m
+          labels:
+            severity: critical
+            component: longhorn
+            category: storage
+          annotations:
+            summary: "Longhorn has no ready instance manager on {{ $labels.node }}"
+            description: >-
+              Check instance manager state and admission events in longhorn-system.
+              Compare CPU requests with allocatable CPU on {{ $labels.node }} if events show OutOfcpu.

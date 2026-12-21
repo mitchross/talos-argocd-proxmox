@@ -4,7 +4,9 @@ on:
     paths:
       - 'infrastructure/controllers/opentelemetry-operator-observability/**'
       - 'monitoring/metrics/prometheus-stack/kopiur-alerts.yaml'
+      - 'monitoring/metrics/prometheus-stack/longhorn-alerts.yaml'
       - 'monitoring/metrics/prometheus-stack/tests/kopiur-alerts.test.yaml'
+      - 'monitoring/metrics/prometheus-stack/tests/longhorn-alerts.test.yaml'
       - 'scripts/prepare-telemetry-rule-tests.py'
       - 'scripts/tests/test_prepare_telemetry_rule_tests.py'
       - '.github/workflows/telemetry-rule-tests.yml'
@@ -13,7 +15,9 @@ on:
     paths:
       - 'infrastructure/controllers/opentelemetry-operator-observability/**'
       - 'monitoring/metrics/prometheus-stack/kopiur-alerts.yaml'
+      - 'monitoring/metrics/prometheus-stack/longhorn-alerts.yaml'
       - 'monitoring/metrics/prometheus-stack/tests/kopiur-alerts.test.yaml'
+      - 'monitoring/metrics/prometheus-stack/tests/longhorn-alerts.test.yaml'
       - 'scripts/prepare-telemetry-rule-tests.py'
       - 'scripts/tests/test_prepare_telemetry_rule_tests.py'
       - '.github/workflows/telemetry-rule-tests.yml'
@@ -34,10 +38,14 @@ jobs:
         run: python scripts/prepare-telemetry-rule-tests.py /tmp/otel-rule-tests
       - name: Prepare backup-rule tests
         run: python scripts/prepare-telemetry-rule-tests.py /tmp/otel-rule-tests --suite kopiur
+      - name: Prepare Longhorn rule tests
+        run: python scripts/prepare-telemetry-rule-tests.py /tmp/otel-rule-tests --suite longhorn
       - name: Check rules and evaluate synthetic time series
         run: |
           set -euo pipefail
           docker run --rm --entrypoint promtool -v /tmp/otel-rule-tests:/work:ro -w /work prom/prometheus:v3.5.0 check rules collector.rules.yaml
           docker run --rm --entrypoint promtool -v /tmp/otel-rule-tests:/work:ro -w /work prom/prometheus:v3.5.0 test rules collector-alerts.test.yaml
           docker run --rm --entrypoint promtool -v /tmp/otel-rule-tests:/work:ro -w /work prom/prometheus:v3.5.0 check rules kopiur.rules.yaml
+          docker run --rm --entrypoint promtool -v /tmp/otel-rule-tests:/work:ro -w /work prom/prometheus:v3.5.0 check rules longhorn.rules.yaml
           docker run --rm --entrypoint promtool -v /tmp/otel-rule-tests:/work:ro -w /work prom/prometheus:v3.5.0 test rules kopiur-alerts.test.yaml
+          docker run --rm --entrypoint promtool -v /tmp/otel-rule-tests:/work:ro -w /work prom/prometheus:v3.5.0 test rules longhorn-alerts.test.yaml

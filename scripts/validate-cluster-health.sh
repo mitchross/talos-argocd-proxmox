@@ -13,7 +13,7 @@
 #   ./scripts/validate-cluster-health.sh --node talos-prod-cluster-workers-48ddwn
 #
 # Exit: 0 HEALTHY (checked smoke signals only), 1 UNHEALTHY, 2 UNKNOWN/check failed.
-# Kubernetes nodes, pods, ArgoCD Applications and Longhorn volumes are required
+# Nodes, pods, ArgoCD Applications, Longhorn volumes and instance managers are required
 # in this repository. Missing APIs, access errors and invalid responses are UNKNOWN.
 # This snapshot does not authorize destructive operations.
 
@@ -65,7 +65,7 @@ hdr "SMOKE SUMMARY"
 
 check() {
   local label="$1" resource="$2" namespace="$3" filter="$4"
-  local response bad
+  local response bad placement
   local -a args=(get "$resource" -o json --request-timeout=10s)
   if [[ "$namespace" == ALL ]]; then args+=(-A)
   elif [[ -n "$namespace" ]]; then args+=(-n "$namespace"); fi
@@ -80,6 +80,24 @@ check() {
   if ! bad=$(jq -r "$filter" <<< "$response" 2>&1); then
     fail "UNKNOWN: $label response could not be evaluated: $bad"
     FAILED=$((FAILED+1)); return
+  fi
+  if [[ "$resource" == pods ]]; then
+    # Use pod topology labels because two VMs can share one physical host.
+    if ! placement=$(jq -r '
+      [.items[] | select(.metadata.deletionTimestamp == null and
+        any(.status.conditions[]?; .type == "Ready" and .status == "True")) |
+        .metadata as $m |
+        (if $m.namespace == "kube-system" then ($m.labels."k8s-app" // $m.labels.name)
+         elif $m.namespace == "longhorn-system" then $m.labels.app else null end) as $app |
+        select(($app // "") | test("^(kube-dns|cilium-operator|csi-(attacher|provisioner|resizer|snapshotter))$")) |
+        {app: $app, zone: $m.labels."topology.kubernetes.io/zone"}] |
+      group_by(.app)[] | select(length > 1 and (map(.zone) | unique | length) == 1 and .[0].zone != null) |
+      "\(.[0].app): all \(length) ready pods share zone \(.[0].zone)"' <<< "$response"); then
+      warn "UNKNOWN: cannot evaluate advisory pod placement"
+    elif [[ -n "$placement" ]]; then
+      warn "Placement risk (advisory only)"
+      printf '%s\n' "$placement"
+    fi
   fi
   if [[ -n "$bad" ]]; then
     fail "UNHEALTHY: $label"; printf '%s\n' "$bad" | head -30
@@ -104,9 +122,13 @@ check ArgoCD applications.argoproj.io argocd '
     .status.operationState.phase == "Failed" or .status.operationState.phase == "Error") |
   .metadata.name + " " + (.status.sync.status // "unknown sync") + " " +
     (.status.health.status // "unknown health") + " " + (.status.operationState.phase // "no operation")'
+check "Longhorn instance managers" instancemanagers.longhorn.io longhorn-system '
+  .items[] | select(.status.currentState != "running") |
+  (.spec.nodeID // "unknown node") + " " + .metadata.name + " " + (.status.currentState // "unknown state")'
 check Longhorn volumes.longhorn.io longhorn-system '
   .items[] | select(.status.robustness != "healthy") |
-  .metadata.name + " " + (.status.robustness // "unknown robustness")'
+  .metadata.name + " " + (.status.kubernetesStatus.pvcName // "no claim") + " " +
+    (.status.state // "unknown state") + " " + (.status.robustness // "unknown robustness")'
 
 result() {
   echo
