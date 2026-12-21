@@ -10,6 +10,7 @@ hosts:
     # Takes all unmatched traffic while no rule is active, and all traffic the gate cannot hand to a rustpit pod.
     fail_safe: sfw
   kiwix.vanillax.me:
+    umami_url: "https://umami.vanillax.me/websites/090e5199-ccf5-5518-8286-5da2906bdba2/sessions?distinctId=eq.{id}"
     default: http://kiwix.kiwix.svc.cluster.local:8080
     pits:
       # Kiwix stays public: with no rule active or no rustpit pod up, visitors still get Kiwix.
