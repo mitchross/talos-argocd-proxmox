@@ -29,7 +29,7 @@ spec:
       containers:
         - name: deal-scout
           # Source: github.com/mitchross/deal-scout, crates/dashboard/ (Rust)
-          image: ghcr.io/mitchross/deal-scout:v0.35.66@sha256:e38eab7da64f2e743f5d964fd37b4bdff78b99a3252268da34d7ec1c5ae78051
+          image: ghcr.io/mitchross/deal-scout:v0.35.67@sha256:b273fe984e746d8a0d9355ad7703d353038436cacaba015dbe8ee58024e28947
           imagePullPolicy: IfNotPresent
           env:
             # vLLM has no auth; the code skips the LLM when this is empty, so it gets a placeholder.
