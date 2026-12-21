@@ -1,0 +1,43 @@
+rule_files:
+  - longhorn.rules.yaml
+evaluation_interval: 1m
+tests:
+  - name: missing and rejected pods share one timer per ready node
+    interval: 1m
+    input_series:
+      - series: kube_node_status_condition{node="worker",condition="Ready",status="true"}
+        values: '1+0x12'
+      - series: kube_pod_info{node="worker",namespace="longhorn-system",created_by_kind="DaemonSet",created_by_name="longhorn-manager",pod="manager"}
+        values: '1+0x12'
+      - series: kube_pod_info{node="worker",namespace="longhorn-system",created_by_kind="InstanceManager",pod="im",uid="first"}
+        values: '1+0x3 stale'
+      - series: kube_pod_status_ready{namespace="longhorn-system",pod="im",uid="first",condition="true"}
+        values: '0+0x3 stale'
+      - series: kube_pod_info{node="worker",namespace="longhorn-system",created_by_kind="InstanceManager",pod="im",uid="second"}
+        values: '_x8 1+0x4'
+      - series: kube_pod_status_ready{namespace="longhorn-system",pod="im",uid="second",condition="true"}
+        values: '_x8 0+0x2 1 1'
+      - series: kube_node_status_condition{node="offline",condition="Ready",status="true"}
+        values: '0+0x12'
+      - series: kube_pod_info{node="offline",namespace="longhorn-system",created_by_kind="DaemonSet",created_by_name="longhorn-manager",pod="other"}
+        values: '1+0x12'
+    alert_rule_test:
+      - eval_time: 9m
+        alertname: LonghornInstanceManagerUnavailable
+        exp_alerts: []
+      - eval_time: 10m
+        alertname: LonghornInstanceManagerUnavailable
+        exp_alerts:
+          - exp_labels:
+              node: worker
+              severity: critical
+              component: longhorn
+              category: storage
+            exp_annotations:
+              summary: Longhorn has no ready instance manager on worker
+              description: >-
+                Check instance manager state and admission events in longhorn-system.
+                Compare CPU requests with allocatable CPU on worker if events show OutOfcpu.
+      - eval_time: 12m
+        alertname: LonghornInstanceManagerUnavailable
+        exp_alerts: []
