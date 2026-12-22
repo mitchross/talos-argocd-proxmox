@@ -212,6 +212,20 @@ This table shows where each part of the Pi setup lives on the workstation.
 | Request hook | `~/.pi/agent/extensions/qwen-sampling.ts`, a chezmoi external from this repo |
 | Packages | listed under `packages` in `~/.pi/agent/settings.json` |
 
+## Temporary Muse evaluation
+
+During the Muse trial, override these fields on the existing `vanillax-vllm` model in `~/.pi/agent/models.json`.
+Keep the other fields. Restart Pi. Use low, medium, high or xhigh effort. Avoid off.
+Restore the Qwen4 values below after rollback. The cluster switch does not update desktop files.
+
+```json
+{
+  "id": "qwen4-35b-a3b",
+  "contextWindow": 131072,
+  "maxTokens": 16384
+}
+```
+
 ## Reference: `~/.pi/agent/models.json`
 
 chezmoi writes the `vanillax-vllm` provider below and adds the

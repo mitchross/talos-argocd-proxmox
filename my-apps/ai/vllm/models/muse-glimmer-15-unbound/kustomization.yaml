@@ -1,0 +1,104 @@
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+
+patches:
+  - path: manifest-patch.yaml
+    target:
+      kind: ConfigMap
+      name: vllm-scripts
+  - target:
+      kind: Deployment
+      name: vllm-server
+    patch: |
+      - op: test
+        path: /spec/template/spec/containers/0/args/0
+        value: /models/SET-BY-MODEL-COMPONENT
+      - op: replace
+        path: /spec/template/spec/containers/0/image
+        value: vllm/vllm-openai:v0.35.0@sha256:626d4b152473e627bf5e90e91e4e37a654e9e3701c27926e89acec55a6cc3c56
+      - op: replace
+        path: /spec/template/spec/containers/0/args
+        value:
+          - /models/Muse-Glimmer-1.5-30B-Unbound-16014b26f611
+          - --served-model-name
+          - qwen4-35b-a3b
+          - inkling-2-mini
+          - qwen4-35b-a3b-local
+          - qwen4-35b-a3b-auto
+          - inkling-2-mini-local
+          - inkling-2-mini-auto
+          - qwen3.8-27b
+          - qwen3.8-27b-local
+          - qwen3.8-27b-auto
+          - --host
+          - 0.0.0.0
+          - --port
+          - "8000"
+          - --tensor-parallel-size
+          - "2"
+          - --disable-custom-all-reduce
+          - --dtype
+          - bfloat16
+          - --quantization
+          - fp8_per_tensor
+          - --kv-cache-dtype
+          - auto
+          - --gpu-memory-utilization
+          - "0.92"
+          - --max-model-len
+          - "131072"
+          - --max-num-seqs
+          - "2"
+          - --max-num-batched-tokens
+          - "4096"
+          - --enable-chunked-prefill
+          - --enable-prefix-caching
+          - --enforce-eager
+          - --limit-mm-per-prompt
+          - '{"image":2,"video":0}'
+          - --enable-auto-tool-choice
+          - --tool-call-parser
+          - muse
+          - --reasoning-parser
+          - muse
+          - --reasoning-effort-map
+          - '{"none":"low","minimal":"low","max":"xhigh"}'
+          - --default-chat-template-kwargs
+          - '{"reasoning_effort":"high"}'
+          - --override-generation-config
+          - '{"max_new_tokens":16384}'
+          - --enable-prompt-tokens-details
+          - --enable-force-include-usage
+      - op: replace
+        path: /spec/template/spec/containers/0/env
+        value:
+          - name: NVIDIA_DRIVER_CAPABILITIES
+            value: compute,utility
+          - name: HF_HUB_OFFLINE
+            value: "1"
+          - name: TRANSFORMERS_OFFLINE
+            value: "1"
+          - name: VLLM_NO_USAGE_STATS
+            value: "1"
+          - name: VLLM_WORKER_MULTIPROC_METHOD
+            value: spawn
+          - name: NCCL_P2P_DISABLE
+            value: "1"
+          - name: NCCL_CUMEM_ENABLE
+            value: "0"
+          - name: OMP_NUM_THREADS
+            value: "1"
+          - name: TRITON_CACHE_DIR
+            value: /root/.triton/cache
+      - op: test
+        path: /spec/template/spec/containers/0/volumeMounts/2/subPath
+        value: torch_compile
+      - op: replace
+        path: /spec/template/spec/containers/0/volumeMounts/2/subPath
+        value: muse15/torch_compile
+      - op: test
+        path: /spec/template/spec/containers/0/volumeMounts/3/subPath
+        value: triton
+      - op: replace
+        path: /spec/template/spec/containers/0/volumeMounts/3/subPath
+        value: muse15/triton

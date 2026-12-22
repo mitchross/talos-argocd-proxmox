@@ -176,10 +176,15 @@ class Qwen4PrestageTests(unittest.TestCase):
                 with self.subTest(f'{name}/{key[1]}'):
                     self.assertLessEqual(wave[key], hook_wave)
 
-    def test_active_component_keeps_eight_slots_and_the_full_context(self):
-        args = replaced(active_component(), '/spec/template/spec/containers/0/args')
-        self.assertEqual(args[args.index('--max-num-seqs') + 1], '8')
-        self.assertEqual(args[args.index('--max-model-len') + 1], '262144')
+    def test_qwen4_and_muse_capacity(self):
+        for component, slots, context in (
+            (QWEN4, '8', '262144'),
+            (APP / 'models/muse-glimmer-15-unbound', '2', '131072'),
+        ):
+            with self.subTest(component.name):
+                args = replaced(component, '/spec/template/spec/containers/0/args')
+                self.assertEqual(args[args.index('--max-num-seqs') + 1], slots)
+                self.assertEqual(args[args.index('--max-model-len') + 1], context)
 
     def test_other_models_compile_caches_are_left_alone(self):
         for component_dir, prefix in ((QWEN4, 'qwen4'),):
