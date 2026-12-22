@@ -162,6 +162,7 @@ What it provides:
 
 Resources in this cluster:
 - `gateway/gateway-internal-technitium.yaml` - Internal services, split-DNS (192.168.10.52)
+- `gateway/gateway-internal-dmz.yaml` - Internal services that the IoT network may also open (192.168.10.53)
 - `gateway/gateway-external.yaml` - External services (192.168.10.49)
 
 HTTPRoutes:
@@ -321,6 +322,7 @@ gatewayAPI:
   - `192.168.10.50`: free
   - `192.168.10.51`: reserved (was `project-zomboid`; confirm its Firewalla port forwards are gone before reuse)
   - `192.168.10.52`: `gateway-internal-technitium`
+  - `192.168.10.53`: `gateway-internal-dmz`
 - Managed by: Cilium L2 announcements (`cilium/l2-policy.yaml`)
 
 ### Adding a new LoadBalancer IP
@@ -341,7 +343,7 @@ Services only for protocols Gateway API can't carry (UDP, non-HTTP TCP, custom).
    metadata:
      name: my-service
      annotations:
-       lbipam.cilium.io/ips: "192.168.10.53"   # pin a currently free IP
+       lbipam.cilium.io/ips: "192.168.10.54"   # pin a currently free IP
    spec:
      type: LoadBalancer
      ports: [...]

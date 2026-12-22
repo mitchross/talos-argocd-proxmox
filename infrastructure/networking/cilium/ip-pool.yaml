@@ -12,7 +12,7 @@ metadata:
 spec:
   blocks:
     - cidr: "192.168.10.32/27"
-      # Reserved: .49 gateway-external, .50 gateway-internal, .52 gateway-internal-technitium.
+      # Reserved: .49 gateway-external, .50 gateway-internal, .52 gateway-internal-technitium, .53 gateway-internal-dmz.
   allowFirstLastIPs: "No"
   serviceSelector:
     matchLabels: {}
