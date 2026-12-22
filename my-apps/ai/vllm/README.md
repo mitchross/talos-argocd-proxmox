@@ -48,6 +48,7 @@ Two active lines fail the build on purpose. A model with a different served name
 |---|---|---|
 | `tech2wild-qwen4-35b-a3b-w4a16` | [Qwen4-35B-A3B W4A16 + FP8 n-gram](https://huggingface.co/Tech2wild/Qwen4-35B-A3B-W4A16-FP8PLE) | ON. 46 GB. Serves `qwen4-35b-a3b`; LiteLLM keeps the `inkling-2-mini*` and `qwen3.8-27b*` names as aliases. See below. |
 | `tech2wild-qwen4-35b-a3b-w4a16-mtp1207` | The same with Qwen's 1207 MTP weights, built locally | OFF. A/B candidate; stage it on the NAS first. See [MTP 1207 candidate](#mtp-1207-candidate-opt-in-off). |
+| `muse-glimmer-15-unbound` | Muse Glimmer 1.5 Unbound, online FP8 | OFF. Read the [evaluation gates and rollback](MUSE.md) before switching. |
 
 To add a model, copy a folder. Then pin the new repo revision and file checksums in its `manifest-patch.yaml`.
 

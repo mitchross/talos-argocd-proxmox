@@ -1,0 +1,118 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: vllm-scripts
+data:
+  model-manifest.json: |
+    {
+      "repo": "nokeepai/Muse-Glimmer-1.5-30B-Unbound",
+      "revision": "16014b26f61197ea81499b5eaf2d48a37cae8f50",
+      "directory": "Muse-Glimmer-1.5-30B-Unbound-16014b26f611",
+      "files": [
+        {
+          "name": "LICENSE",
+          "size": 11357,
+          "sha256": "971b825f19c93f8c84e19f22ef90aef7198662f26e27cc6c891f48954eae16b8"
+        },
+        {
+          "name": "NOTICE",
+          "size": 1111,
+          "sha256": "1dafcf7708d984395ef0ef2a56d9856cc19eba74ea722183749cccb9b7671201"
+        },
+        {
+          "name": "chat_template.jinja",
+          "size": 17034,
+          "sha256": "ea996e9c9830d740c1527fbd51a3dd88ef2633bbfce9a6e969b2d617af5f5be3"
+        },
+        {
+          "name": "config.json",
+          "size": 5179,
+          "sha256": "31b40c168a3f00c9ad4c4c480733b3329a11223fdd50b95d286350b3098cb30e"
+        },
+        {
+          "name": "generation_config.json",
+          "size": 178,
+          "sha256": "2d4f50d0d337945659503d0f6398e624cb38b7d43f9efb61272dac9851c6cff9"
+        },
+        {
+          "name": "model-00001-of-00012.safetensors",
+          "size": 2689663104,
+          "sha256": "92cbecd24438599fc8600ded73eb185ed89abc1dc4fb92d8613cbc9ae98bdcb9"
+        },
+        {
+          "name": "model-00002-of-00012.safetensors",
+          "size": 5157085800,
+          "sha256": "3ef54ff861f447a7ddeea8db0899b74f0e61f7297bf8db6634e62daea8b5c3db"
+        },
+        {
+          "name": "model-00003-of-00012.safetensors",
+          "size": 5275714584,
+          "sha256": "1b51f9e692892b6297448d78c0cdbd56465db9564830c6a26bbc61681356db5e"
+        },
+        {
+          "name": "model-00004-of-00012.safetensors",
+          "size": 5105266576,
+          "sha256": "1ca8e607a92419595d743c4e99366546ad429d8dcdfd5dfc61cb9395d99fabb6"
+        },
+        {
+          "name": "model-00005-of-00012.safetensors",
+          "size": 5105266600,
+          "sha256": "fe63c4eb0d00aecd22746ecf82ba42f3b88dca61e4e56daf8e82c08d1fecaf65"
+        },
+        {
+          "name": "model-00006-of-00012.safetensors",
+          "size": 5275714656,
+          "sha256": "743d17ab9c752fafdaf96a188c80ab9483c790f8d8bedc10723308d7e002b9c3"
+        },
+        {
+          "name": "model-00007-of-00012.safetensors",
+          "size": 5105266600,
+          "sha256": "510da6961ec2c1c61bfe631106d317619aef7f7aca4740a77b6b94bff96058ec"
+        },
+        {
+          "name": "model-00008-of-00012.safetensors",
+          "size": 5105266600,
+          "sha256": "69f90af34cc39c862572f892e6e16c7d04e91838ea062cb3660819cdfa482c9e"
+        },
+        {
+          "name": "model-00009-of-00012.safetensors",
+          "size": 5275714656,
+          "sha256": "e10dc416016298a7b60e4ea259b92ac8bb7d994b4f796288ba567a7190eb299d"
+        },
+        {
+          "name": "model-00010-of-00012.safetensors",
+          "size": 5105266600,
+          "sha256": "2dabe5f7b65228d8262eeb12409c8f99e70798c9c32cde2ed0cd9a53fe039e11"
+        },
+        {
+          "name": "model-00011-of-00012.safetensors",
+          "size": 5105266600,
+          "sha256": "cbe25c3f800e970eab979816e222d7c6b3105e66a45e2ed3055f8534b59cb334"
+        },
+        {
+          "name": "model-00012-of-00012.safetensors",
+          "size": 5247940376,
+          "sha256": "fb4dd7e008baeccc070ad3aa3a498a9838ae361dbdf9111e24e1ab485fbb291c"
+        },
+        {
+          "name": "model.safetensors.index.json",
+          "size": 132636,
+          "sha256": "4f2dfe74a36e18dc6ce8f2a45e9c44eb4bd513d689a37c0c17c0385add651780"
+        },
+        {
+          "name": "processor_config.json",
+          "size": 1119,
+          "sha256": "784f0c92dc2a04ba1656d5b7f76be180d3d53a28eb20be83d1b11f8bee6849f8"
+        },
+        {
+          "name": "tokenizer.json",
+          "size": 28129897,
+          "sha256": "c9dbee66967b58f31a7c27f723c3760da3526ccd0427578e8905b0abb0031c4d"
+        },
+        {
+          "name": "tokenizer_config.json",
+          "size": 79967,
+          "sha256": "69a5398d64dd4b539c8dda2cd66a36397950241d6846acd3e24c75ef3586137f"
+        }
+      ]
+    }
