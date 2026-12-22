@@ -60,7 +60,7 @@ spec:
             hostname: redlib.vanillax.me
             statusCode: 301
 ---
-# INTERNAL route (LAN / Tailscale only): never publish on gateway-external.
+# INTERNAL route (LAN / Tailscale / IoT Wi-Fi): never publish on gateway-external.
 # reddit.vanillax.me has no public record, so it cannot fall back to the public SFW path over IPv6 or a VPN.
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
@@ -71,7 +71,7 @@ spec:
   parentRefs:
     - group: gateway.networking.k8s.io
       kind: Gateway
-      name: gateway-internal-technitium
+      name: gateway-internal-dmz
       namespace: gateway
       sectionName: https
   hostnames:

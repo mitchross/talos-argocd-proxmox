@@ -4,6 +4,7 @@ resources:
 - namespace.yaml
 - gw-external.yaml
 - gateway-internal-technitium.yaml
+- gateway-internal-dmz.yaml
 - httproute-argocd.yaml
 - httproute-argocd-webhook.yaml
 - httproute-longhorn.yaml

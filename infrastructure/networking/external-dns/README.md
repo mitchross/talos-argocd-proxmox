@@ -10,14 +10,15 @@ Both instances can share one DNS suffix because their Gateway filters
 do not overlap:
 
 - Cloudflare watches `gateway-external`.
-- Technitium watches `gateway-internal-technitium`.
+- Technitium watches Gateways labeled `external-dns-scope: internal`:
+  `gateway-internal-technitium` and `gateway-internal-dmz`.
 
 ## Technitium instance
 
 The RFC2136 instance uses:
 
 - Zone: `vanillax.me` Conditional Forwarder zone
-- Gateway address: `192.168.10.52`
+- Gateway addresses: `192.168.10.52`, and `192.168.10.53` for the DMZ
 - TSIG key: `externaldns-vanillax`
 - TSIG algorithm: `hmac-sha256`
 - 1Password item: `external-dns-technitium-vanillax`

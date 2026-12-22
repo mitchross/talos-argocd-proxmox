@@ -16,7 +16,7 @@ The Nginx `analytics-injector` runs before `gateway-external`.
 
 `hosts.yaml` sets `default` to `redlib-sfw`, so a public visitor gets the SFW redlib unless a rule sends that visitor to the decoy or bans them. Normal `redlib` has no public route.
 
-LAN and Tailscale clients reach normal `redlib` through the `redlib-internal` route on `gateway-internal-technitium` (`my-apps/media/redlib/httproute.yaml`). Technitium answers `redlib.vanillax.me` with the internal gateway for those clients, pods included. That path skips Cloudflare, the Umami injector, Anubis and rustpit.
+LAN and Tailscale clients reach normal `redlib` through the `redlib-internal` route on `gateway-internal-dmz` (`my-apps/media/redlib/httproute.yaml`). Technitium answers `redlib.vanillax.me` with that gateway for those clients, pods included. That path skips Cloudflare, the Umami injector, Anubis and rustpit.
 
 Technitium overrides only the `A` record. A client with IPv6 internet access, for example a phone on a mobile network with Tailscale, can use Cloudflare's `AAAA` answer. That client gets the public SFW site.
 

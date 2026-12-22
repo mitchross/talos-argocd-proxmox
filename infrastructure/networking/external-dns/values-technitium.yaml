@@ -20,7 +20,7 @@ txtPrefix: "external-dns-"
 extraArgs:
   # Match the existing Gateway and HTTPRoute annotations to preserve DNS targets.
   - --annotation-prefix=external-dns.alpha.kubernetes.io/
-  - --gateway-label-filter=external-dns-gateway=gateway-internal-technitium
+  - --gateway-label-filter=external-dns-scope=internal
   - --rfc2136-host=192.168.10.15
   - --rfc2136-port=53
   - --rfc2136-zone=vanillax.me

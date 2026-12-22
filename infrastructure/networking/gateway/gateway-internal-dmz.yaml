@@ -1,0 +1,36 @@
+# Firewalla lets the IoT network reach this IP: every route attached here is open to IoT devices.
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: gateway-internal-dmz
+  namespace: gateway
+  labels:
+    external-dns-scope: internal
+spec:
+  addresses:
+    - type: IPAddress
+      value: 192.168.10.53
+  gatewayClassName: cilium
+  listeners:
+    - name: https
+      protocol: HTTPS
+      port: 443
+      hostname: "*.vanillax.me"
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: cert-vanillax
+            kind: Secret
+            group: ""
+        options:
+          gateway.networking.k8s.io/alpn-protocols: "h2,http/1.1"
+      # Only listed namespaces can attach, so no app lands in the DMZ by accident.
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchExpressions:
+              - key: kubernetes.io/metadata.name
+                operator: In
+                values:
+                  - redlib

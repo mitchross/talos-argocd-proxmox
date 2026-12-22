@@ -100,12 +100,18 @@ when one exists and forwards every other name upstream.
 | `external-dns-technitium` | RFC2136 A/TXT records for private HTTPRoutes |
 | Cloudflare ExternalDNS | Public records for `gateway-external` routes |
 | `gateway-internal-technitium` | Private routes at `192.168.10.52` |
+| `gateway-internal-dmz` | Private routes at `192.168.10.53` that the IoT network may also open |
 | `gateway-external` | Public Cloudflare routes at `192.168.10.49` |
 
 To give an app a private name, set the parent of its HTTPRoute to
 `gateway-internal-technitium`. The `external-dns-technitium` controller then writes
 the A and TXT records into Technitium. To give an app a public name, set the parent
 to `gateway-external`.
+
+Firewalla rules match an IP address, not a hostname. The Firewalla rule "Allow IoT to
+internal gateway" must target only `192.168.10.53`, TCP 443. To let IoT devices open
+another app, add its namespace to the `gateway-internal-dmz` selector. Then set that
+gateway as the parent of the app's HTTPRoute.
 
 ## Check that it works
 
@@ -212,6 +218,7 @@ separate internal certificate.
 | Certificate / Secret | `cert-vanillax` in namespace `gateway`, SAN `*.vanillax.me` |
 | `gateway-external` (`192.168.10.49`) | `certificateRefs: cert-vanillax` |
 | `gateway-internal-technitium` (`192.168.10.52`) | `certificateRefs: cert-vanillax` |
+| `gateway-internal-dmz` (`192.168.10.53`) | `certificateRefs: cert-vanillax` |
 
 The public path and the private path use the same hostnames under `*.vanillax.me`,
 so the same Let's Encrypt wildcard is valid on both. TLS authenticates the name, not
