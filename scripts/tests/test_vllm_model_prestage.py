@@ -101,6 +101,14 @@ class ServingPodUntouchedTests(unittest.TestCase):
                 command = jobs[name]['spec']['template']['spec']['containers'][0]['command']
                 self.assertEqual(command[:3], ['python3', '/opt/prestage/prestage_cache.py', action])
 
+    def test_serving_model_hooks_run_the_wrapper(self):
+        for path, action in (('download/job.yaml', 'download'), ('cache-sync/job.yaml', 'sync')):
+            with self.subTest(path):
+                spec = yaml.safe_load((APP / path).read_text())['spec']['template']['spec']
+                self.assertEqual(spec['containers'][0]['command'][:3],
+                                 ['python3', '/opt/prestage/prestage_cache.py', action])
+                self.assertIn('vllm-prestage', [v.get('configMap', {}).get('name') for v in spec['volumes']])
+
 
 if __name__ == '__main__':
     unittest.main()
