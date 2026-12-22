@@ -29,7 +29,7 @@ spec:
         node.vanillax.dev/class: hp-elite-worker
       containers:
       - name: machine-learning
-        image: ghcr.io/immich-app/immich-machine-learning:v4.0.0-openvino@sha256:14709dda5c57c34d3537eb21c21d4741e22835c5d385d131094097dc4307d75c
+        image: ghcr.io/immich-app/immich-machine-learning:v4.0.1-openvino@sha256:c2134c95f5c721825a799852f27be7399bbb3fe84744425dc24ee9c998017ff4
         ports:
         - name: http
           containerPort: 3003
