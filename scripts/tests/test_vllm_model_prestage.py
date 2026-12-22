@@ -108,6 +108,8 @@ class ServingPodUntouchedTests(unittest.TestCase):
                 self.assertEqual(spec['containers'][0]['command'][:3],
                                  ['python3', '/opt/prestage/prestage_cache.py', action])
                 self.assertIn('vllm-prestage', [v.get('configMap', {}).get('name') for v in spec['volumes']])
+                mounts = {m['mountPath'] for m in spec['containers'][0]['volumeMounts']}
+                self.assertLessEqual({'/opt/prestage', '/opt/repo-scripts'}, mounts)
 
 
 if __name__ == '__main__':
