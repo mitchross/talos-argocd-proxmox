@@ -12,7 +12,7 @@ resources:
   - storage/download-pvc.yaml
   - download/job.yaml
   - cache-sync/job.yaml
-  - prestage/jobs.yaml
+  # - prestage/jobs.yaml  # OFF — Qwen4 only
   - server/deployment.yaml
   - server/service.yaml
   - httproute.yaml
@@ -30,7 +30,7 @@ components:
   # - models/tech2wild-qwen4-35b-a3b-w4a16-looped   # OFF — same Qwen4 + LoopedQwen-next plugin, test window only (README: Looped Qwen4)
   - models/muse-glimmer-15-unbound              # ON  — evaluation only, see MUSE.md before switching
   # Not a model: stages the looped plugin and adapter as Sync hooks. Turn on in its own PR before the looped line (README: Looped Qwen4).
-  - looped-prestage                                 # ON  — staging only, no restart
+  # - looped-prestage                               # OFF — Qwen4 staging only
 
 configMapGenerator:
   - name: vllm-scripts

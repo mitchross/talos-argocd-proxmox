@@ -71,11 +71,11 @@ Defer the [5.16 GiB DFlash2 assistant](https://huggingface.co/meta-models/Muse-G
    Record the live image, model root, arguments, free memory and both cache markers. Check free space on NFS and local NVMe.
    Allow at least 60 GiB free on each for the 55.46 GiB checkpoint. Preserve both Qwen copies and compile caches.
 2. Capture the Qwen baseline below. Confirm the [model picker](kustomization.yaml) selects only Muse.
-   Leave looped-prestage unchanged. Verify exactly one Recreate Deployment, two whole GPUs, identical aliases and unchanged Service.
+   Keep prestage/jobs.yaml and looped-prestage disabled. Verify exactly one Recreate Deployment, two whole GPUs, identical aliases and unchanged Service.
 3. After owner merge, check Argo download, cache sync and wait-for-model-cache. Confirm both TP ranks loaded the expected model.
    Check logs for kernel choice, KV capacity and errors. Check /v1/models root before each run. The public alias stays qwen4-35b-a3b.
 4. Roll back on startup failure, incorrect tool types, empty answers, client errors, OOM, unstable latency or test completion.
-   Revert only the picker change by PR to models/tech2wild-qwen4-35b-a3b-w4a16. Let the owner merge.
+   Restore the original kustomization.yaml by PR, including models/tech2wild-qwen4-35b-a3b-w4a16 and both staging entries. Let the owner merge.
    The hooks skip verified Qwen directories when marker and sizes match. A missing archive can trigger a download.
    Verify Ready, Qwen root ending ee8dacf40c7a, 262144 context, vision and one streamed tool round trip.
 
