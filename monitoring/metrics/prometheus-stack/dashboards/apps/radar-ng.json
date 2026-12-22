@@ -1342,6 +1342,478 @@
         "overrides": []
       },
       "id": 119
+    },
+    {
+      "id": 120,
+      "type": "row",
+      "title": "Nowcast accuracy against observed MRMS radar",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 103,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 121,
+      "type": "stat",
+      "title": "30 min · Rain · Critical success index",
+      "description": "Rain (≥20 dBZ). Hits divided by hits, misses and false alarms combined. Higher is better. Correct dry pixels are excluded. 30-minute forecast. Rolling verification window (default 24 hours). Gaps mean no score was available.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 104,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "expr": "max (radar_ng_nowcast_csi{namespace=\"radar-ng\",threshold=\"rain\",lead_minutes=\"30\"})",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "unit": "percentunit",
+          "max": 1,
+          "decimals": 1,
+          "noValue": "No data"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value"
+      }
+    },
+    {
+      "id": 122,
+      "type": "stat",
+      "title": "30 min · Rain · Detection rate",
+      "description": "Rain (≥20 dBZ). Share of observed radar pixels above the threshold that were predicted. Higher is better. The remaining share was missed. 30-minute forecast. Rolling verification window (default 24 hours). Gaps mean no score was available.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 104,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "expr": "max (radar_ng_nowcast_pod{namespace=\"radar-ng\",threshold=\"rain\",lead_minutes=\"30\"})",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "unit": "percentunit",
+          "max": 1,
+          "decimals": 1,
+          "noValue": "No data"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value"
+      }
+    },
+    {
+      "id": 123,
+      "type": "stat",
+      "title": "30 min · Rain · False alarm ratio",
+      "description": "Rain (≥20 dBZ). Share of predicted pixels above the threshold where the later radar scan was below it. Lower is better. 30-minute forecast. Rolling verification window (default 24 hours). Gaps mean no score was available.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 104,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "expr": "max (radar_ng_nowcast_far{namespace=\"radar-ng\",threshold=\"rain\",lead_minutes=\"30\"})",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "unit": "percentunit",
+          "max": 1,
+          "decimals": 1,
+          "noValue": "No data"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value"
+      }
+    },
+    {
+      "id": 124,
+      "type": "stat",
+      "title": "Scored runs",
+      "description": "Distinct forecast runs scored in the rolling verification window (default 24 hours). A run can have only some lead times verified.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 104,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "expr": "max(radar_ng_nowcast_skill_runs{namespace=\"radar-ng\"})",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "unit": "short",
+          "decimals": 0,
+          "noValue": "No data"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value"
+      }
+    },
+    {
+      "id": 125,
+      "type": "timeseries",
+      "title": "Rain · Critical success index",
+      "description": "Rain (≥20 dBZ). Hits divided by hits, misses and false alarms combined. Higher is better. Correct dry pixels are excluded. Each line is a forecast lead time. Rolling verification window (default 24 hours). Gaps mean no score was available.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 108,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "max by (lead_minutes) (radar_ng_nowcast_csi{namespace=\"radar-ng\",threshold=\"rain\"})",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "legendFormat": "+{{lead_minutes}} min"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "unit": "percentunit",
+          "max": 1,
+          "decimals": 1,
+          "noValue": "No data"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 126,
+      "type": "timeseries",
+      "title": "Rain · Detection rate",
+      "description": "Rain (≥20 dBZ). Share of observed radar pixels above the threshold that were predicted. Higher is better. The remaining share was missed. Each line is a forecast lead time. Rolling verification window (default 24 hours). Gaps mean no score was available.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 108,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "max by (lead_minutes) (radar_ng_nowcast_pod{namespace=\"radar-ng\",threshold=\"rain\"})",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "legendFormat": "+{{lead_minutes}} min"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "unit": "percentunit",
+          "max": 1,
+          "decimals": 1,
+          "noValue": "No data"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 127,
+      "type": "timeseries",
+      "title": "Rain · False alarm ratio",
+      "description": "Rain (≥20 dBZ). Share of predicted pixels above the threshold where the later radar scan was below it. Lower is better. Each line is a forecast lead time. Rolling verification window (default 24 hours). Gaps mean no score was available.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 108,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "max by (lead_minutes) (radar_ng_nowcast_far{namespace=\"radar-ng\",threshold=\"rain\"})",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "legendFormat": "+{{lead_minutes}} min"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "unit": "percentunit",
+          "max": 1,
+          "decimals": 1,
+          "noValue": "No data"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 128,
+      "type": "timeseries",
+      "title": "Heavy rain · Critical success index",
+      "description": "Heavy rain (≥35 dBZ). Hits divided by hits, misses and false alarms combined. Higher is better. Correct dry pixels are excluded. Each line is a forecast lead time. Rolling verification window (default 24 hours). Gaps mean no score was available.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 116,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "max by (lead_minutes) (radar_ng_nowcast_csi{namespace=\"radar-ng\",threshold=\"heavy\"})",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "legendFormat": "+{{lead_minutes}} min"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "unit": "percentunit",
+          "max": 1,
+          "decimals": 1,
+          "noValue": "No data"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 129,
+      "type": "timeseries",
+      "title": "Heavy rain · Detection rate",
+      "description": "Heavy rain (≥35 dBZ). Share of observed radar pixels above the threshold that were predicted. Higher is better. The remaining share was missed. Each line is a forecast lead time. Rolling verification window (default 24 hours). Gaps mean no score was available.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 116,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "max by (lead_minutes) (radar_ng_nowcast_pod{namespace=\"radar-ng\",threshold=\"heavy\"})",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "legendFormat": "+{{lead_minutes}} min"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "unit": "percentunit",
+          "max": 1,
+          "decimals": 1,
+          "noValue": "No data"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 130,
+      "type": "timeseries",
+      "title": "Heavy rain · False alarm ratio",
+      "description": "Heavy rain (≥35 dBZ). Share of predicted pixels above the threshold where the later radar scan was below it. Lower is better. Each line is a forecast lead time. Rolling verification window (default 24 hours). Gaps mean no score was available.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 116,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "max by (lead_minutes) (radar_ng_nowcast_far{namespace=\"radar-ng\",threshold=\"heavy\"})",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "legendFormat": "+{{lead_minutes}} min"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "unit": "percentunit",
+          "max": 1,
+          "decimals": 1,
+          "noValue": "No data"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
     }
   ],
   "id": null,
