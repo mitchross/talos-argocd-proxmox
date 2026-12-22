@@ -1,7 +1,7 @@
 # Muse Glimmer 1.5 evaluation
 
-**Parked, 2026-12-22.** Keep Qwen4 active. The [component](models/muse-glimmer-15-unbound/kustomization.yaml) changes nothing until selected.
-Require owner approval for a test window. The switch interrupts all local clients.
+**Selected for temporary evaluation, 2026-12-22.** The [component](models/muse-glimmer-15-unbound/kustomization.yaml) replaces Qwen4 on sync.
+The owner merges the switch PR. The switch interrupts all local clients.
 
 ## Selection and limits
 
@@ -70,7 +70,7 @@ Defer the [5.16 GiB DFlash2 assistant](https://huggingface.co/meta-models/Muse-G
    Check the pinned image CLI and parser registrations offline before cutover. Confirm the startup probe budget covers cold loading.
    Record the live image, model root, arguments, free memory and both cache markers. Check free space on NFS and local NVMe.
    Allow at least 60 GiB free on each for the 55.46 GiB checkpoint. Preserve both Qwen copies and compile caches.
-2. Capture the Qwen baseline below. In a separate reviewed PR, switch only the [model picker](kustomization.yaml) from production Qwen4 to Muse.
+2. Capture the Qwen baseline below. Confirm the [model picker](kustomization.yaml) selects only Muse.
    Leave looped-prestage unchanged. Verify exactly one Recreate Deployment, two whole GPUs, identical aliases and unchanged Service.
 3. After owner merge, check Argo download, cache sync and wait-for-model-cache. Confirm both TP ranks loaded the expected model.
    Check logs for kernel choice, KV capacity and errors. Check /v1/models root before each run. The public alias stays qwen4-35b-a3b.
