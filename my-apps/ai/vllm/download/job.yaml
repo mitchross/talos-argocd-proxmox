@@ -21,7 +21,7 @@ spec:
           image: python:3.15-alpine@sha256:13776e2caf0d34b5e76aedb7cec8682d4912b694e2cfda15ec7391124c1d211b
           command:
             - python3
-            - /opt/repo-scripts/model_cache.py
+            - /opt/prestage/prestage_cache.py
             - download
           resources:
             requests:
@@ -29,10 +29,13 @@ spec:
               memory: 128Mi
             limits:
               cpu: "2"
-              memory: 1Gi
+              memory: 2Gi
           volumeMounts:
             - name: repo-scripts
               mountPath: /opt/repo-scripts
+              readOnly: true
+            - name: prestage
+              mountPath: /opt/prestage
               readOnly: true
             - name: models
               mountPath: /models
@@ -41,6 +44,9 @@ spec:
           configMap:
             name: vllm-scripts
             defaultMode: 0555
+        - name: prestage
+          configMap:
+            name: vllm-prestage
         - name: models
           persistentVolumeClaim:
             claimName: vllm-download-models
