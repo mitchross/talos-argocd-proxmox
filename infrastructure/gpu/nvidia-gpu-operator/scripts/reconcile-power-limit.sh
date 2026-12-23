@@ -2,7 +2,16 @@
 set -u
 
 echo "[powerlimit] waiting for nvidia-smi to become available..."
-until nvidia-smi >/dev/null 2>&1; do sleep 5; done
+waited=0
+until nvidia-smi >/dev/null 2>&1; do
+  # nvidia-smi is injected only at container create; exit so kubelet recreates the container after a boot race.
+  if [ "${waited}" -ge "${WAIT_TIMEOUT_SECONDS:-300}" ]; then
+    echo "[powerlimit] ERROR: nvidia-smi missing after ${waited}s; exiting so the container is recreated"
+    exit 1
+  fi
+  sleep 5
+  waited=$((waited + 5))
+done
 
 echo "[powerlimit] capping all GPUs at ${POWER_LIMIT_WATTS}W; reapplying every ${REAPPLY_SECONDS}s"
 while true; do
