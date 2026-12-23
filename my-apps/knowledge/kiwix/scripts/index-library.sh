@@ -13,9 +13,12 @@ rebuild() {
        cmp -s "$LIBRARY_DIR/files.next" "$LIBRARY_DIR/files.current"; then
         return 0
     fi
-    printf '%s\n' '<?xml version="1.0" encoding="UTF-8"?><library version="20110515"></library>' > "$LIBRARY_DIR/library.next.xml"
+    rm -f "$LIBRARY_DIR/library.next.xml"
     if [ "$#" -gt 0 ]; then
+        # kiwix-serve 4 dropped the legacy library.xml format; let kiwix-manage create the OPDS file.
         kiwix-manage "$LIBRARY_DIR/library.next.xml" add "$@" || return 1
+    else
+        return 0
     fi
     # Atomic publication keeps kiwix-serve from reading a partially written library.
     mv "$LIBRARY_DIR/library.next.xml" "$LIBRARY_DIR/library.xml"
