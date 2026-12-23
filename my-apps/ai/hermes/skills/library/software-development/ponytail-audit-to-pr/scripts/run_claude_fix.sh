@@ -4,7 +4,7 @@
 # Output: $SCRATCH/claude-fix-<worktree name>.json (result) and .err, one pair per worktree so parallel runs don't clobber each other. Never merges.
 # Don't run two of these on the same worktree at once: both write the same .json (stop the first by PID, not pkill -f).
 set -u
-WT=$1; PROMPT=$2; MODEL=${3:-claude-sonnet-5-5}; ENVF=${4:-}
+WT=$1; PROMPT=$2; MODEL=${3:-claude-sonnet-5-6}; ENVF=${4:-}
 SCRATCH=${TMPDIR:-/opt/data/cache/scratch}
 OUT="$SCRATCH/claude-fix-$(basename "$WT")"
 # shellcheck source=/dev/null

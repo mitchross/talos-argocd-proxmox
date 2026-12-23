@@ -3,7 +3,7 @@
 # Brain: Opus at medium effort (agent.reasoning_effort) through the Claude Code token (CLAUDE_CODE_OAUTH_TOKEN). Coding runs use Opus / GPT-6.3-astra, see the skill.
 model:
   provider: anthropic
-  default: claude-opus-5-5
+  default: claude-opus-5-6
 
 # Local Qwen4-35B-A3B on vLLM directly, no cloud fallback; when vLLM is down these fail.
 # vLLM runs without --api-key; the value is a placeholder, not a secret.
@@ -93,7 +93,7 @@ fallback_providers:
   - provider: openai-codex
     model: gpt-6.3-astra
   - provider: anthropic
-    model: claude-sonnet-5-5
+    model: claude-sonnet-5-6
 fallback:
   min_switch_reset_seconds: 120
 
@@ -102,7 +102,7 @@ fallback:
 # provider/model above are kept for when backend goes back to default.
 delegation:
   provider: anthropic
-  model: claude-sonnet-5-5
+  model: claude-sonnet-5-6
   # Hermes 1.0 leaves helpers uncapped by default; a stuck child (seen with Qwen4) loops forever.
   max_iterations: 60
   backend: model_map
@@ -117,7 +117,7 @@ delegation:
         - name: balanced
           description: "Claude Sonnet. Scale down to it for spelled-out edits, bulk rewrites and simple research."
           provider: anthropic
-          model: claude-sonnet-5-5
+          model: claude-sonnet-5-6
           fallback_providers:
             - provider: openai-codex
               model: gpt-6.3-astra
@@ -127,7 +127,7 @@ delegation:
           model: gpt-6.3-astra
           fallback_providers:
             - provider: anthropic
-              model: claude-sonnet-5-5
+              model: claude-sonnet-5-6
         - name: plan
           description: "Claude Fable 5.2 at high effort. Planning only: specs, task breakdowns, architecture. Not for doing the work."
           provider: anthropic
@@ -135,19 +135,19 @@ delegation:
           reasoning_effort: high
           fallback_providers:
             - provider: anthropic
-              model: claude-opus-5-5
+              model: claude-opus-5-6
         - name: opus
-          description: "Default: Claude Opus 5.5 at medium effort. Coding, fixes, reviews, writing, focused research. Use it as much as possible; use when unsure."
+          description: "Default: Claude Opus 5.6 at medium effort. Coding, fixes, reviews, writing, focused research. Use it as much as possible; use when unsure."
           provider: anthropic
-          model: claude-opus-5-5
+          model: claude-opus-5-6
           reasoning_effort: medium
           fallback_providers:
             - provider: openai-codex
               model: gpt-6.3-astra
         - name: deep
-          description: "Scale up: Claude Opus 5.5 at high effort. Hard debugging, design, root causes."
+          description: "Scale up: Claude Opus 5.6 at high effort. Hard debugging, design, root causes."
           provider: anthropic
-          model: claude-opus-5-5
+          model: claude-opus-5-6
           reasoning_effort: high
           fallback_providers:
             - provider: openai-codex
@@ -166,7 +166,7 @@ moa:
           model: gpt-6.3-astra
       aggregator:
         provider: anthropic
-        model: claude-opus-5-5
+        model: claude-opus-5-6
         reasoning_effort: medium
 
 # Internal helper calls and compaction run on local vLLM (qwen4-35b-a3b) instead of cloud quota.

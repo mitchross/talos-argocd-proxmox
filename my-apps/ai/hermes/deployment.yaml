@@ -103,7 +103,7 @@ spec:
               value: running
             # claude -p defaults to Sonnet on this plan; every run must report this model in its JSON modelUsage.
             - name: ANTHROPIC_MODEL
-              value: claude-opus-5-5
+              value: claude-opus-5-6
             # Conduit plugin's Watch live voice uses the image's aiortc venv instead of building one on the volume.
             - name: CONDUIT_WATCH_AUDIO_ENV
               value: /opt/conduit-watch-audio
