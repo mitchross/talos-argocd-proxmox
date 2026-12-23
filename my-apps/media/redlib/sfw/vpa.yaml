@@ -18,4 +18,4 @@ spec:
         controlledValues: RequestsOnly
         maxAllowed:
           cpu: "1"
-          memory: 1Gi
+          memory: 2Gi
