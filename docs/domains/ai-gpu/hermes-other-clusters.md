@@ -61,7 +61,7 @@ For a Claude subscription, the token goes in `CLAUDE_CODE_OAUTH_TOKEN`:
 ```yaml
 model:
   provider: anthropic
-  default: claude-sonnet-5-5
+  default: claude-sonnet-5-6
 terminal:
   backend: local
   cwd: /opt/data/workspace
