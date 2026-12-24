@@ -615,6 +615,7 @@ Two script-only jobs run every 15 minutes and read the board from `kanban.db`.
   If Argo CD is not Healthy after 6 hours, the worker gets the card with the names of the failing apps.
 - `cron/alertmanager-watch.py` completes a blocked alert card after its alerts stay quiet for 6 hours.
   It prints the last finding, so reopen the card if that finding still needs work.
+  Alerts that say only "the shed node is offline" share one card per outage. An outage ends after 6 hours without one.
 
 Neither job touches a card that was created blocked. An app repo's own release arrives later, through its version bump pull request.
 
