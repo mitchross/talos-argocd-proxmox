@@ -107,6 +107,19 @@ for tc in /opt/rust/rustup/toolchains/*-x86_64-unknown-linux-gnu; do
     && as_hermes env RUSTUP_HOME="$HERMES_HOME/tools/rustup" /opt/rust/cargo/bin/rustup default hermes-image >/dev/null \
     || echo "[seed] rustup link failed, continuing"
 done
+step skill-scanner
+scanner="$HERMES_HOME/tools/bin/gitleaks-8.28.0"
+if [ ! -x "$scanner" ]; then
+  archive=/tmp/hermes-gitleaks.tar.gz
+  checksum=a65b5253807a68ac0cafa4414031fd740aeb55f54fb7e55f386acb52e6a840eb
+  if curl -fsSL --max-time 45 -o "$archive" https://github.com/gitleaks/gitleaks/releases/download/v8.28.0/gitleaks_8.28.0_linux_x64.tar.gz \
+    && echo "$checksum  $archive" | sha256sum -c - >/dev/null \
+    && tar -xzf "$archive" -C /tmp gitleaks && install -D -m 0755 /tmp/gitleaks "$scanner"; then
+    echo "[seed] installed skill scanner"
+  else
+    echo "[seed] skill publishing disabled until scanner installation succeeds"
+  fi
+fi
 step craft-anything
 # Craft Anything MCP binary, pinned by release and sha256; bump with the craft-anything library skill.
 CA_VER=0.5.0 CA_SHA=d18c54ef05e5c7ef50f8c4959fee8983c0a4a1f141edc488d11f7029973c885b
