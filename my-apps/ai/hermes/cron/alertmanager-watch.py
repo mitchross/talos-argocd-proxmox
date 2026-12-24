@@ -3,8 +3,9 @@
 
 Silent when nothing is new. Seen fingerprints live in $HERMES_HOME/state/alertmanager-watch.json;
 a fingerprint that stops firing is pruned, so a re-fire counts as new. The first run records what is
-already firing without cards. Once a day it also runs
-restore-canary-drill.py --check and opens one card per month when the drill is failed or stale.
+already firing without cards. A blocked alert card is completed once none of its alerts fired for
+CLEAR_AFTER, with the last finding kept in the summary and printed. A card that names a PR stays.
+Once a day it also runs restore-canary-drill.py --check and opens one card per month when the drill is failed or stale.
 Cards go to the default profile pinned to the local model, at most MAX_ACTIVE at once; the rest wait
 unassigned on the board (found by created_by + model) and are assigned as slots free up.
 --dry-run prints the cards instead of creating them and leaves the state file alone.
@@ -14,6 +15,7 @@ import hashlib
 import json
 import os
 import re
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -35,6 +37,9 @@ DRILL = Path(__file__).resolve().parent / "restore-canary-drill.py"
 MODEL = "qwen4-35b-a3b"  # vLLM directly, no cloud fallback
 WORKER = ["--provider", "homelab-vllm", "--model", MODEL, "--max-runtime", "20m", "--max-retries", "1"]
 BOARD = ASSIGNEE = "default"
+CLEAR_AFTER = dt.timedelta(hours=6)  # a flapping node clears and re-fires within hours
+CHECK_GAP = dt.timedelta(hours=1)  # a longer hole between checks can hide a re-fire, so the quiet time starts over
+CLOSE_MAX = 20  # cards closed per run, so a backlog can't outlast the 15-minute schedule
 MAX_ACTIVE = 2  # running + assigned-ready alert cards; vLLM has ~8 slots shared with the apps
 RULES = """Rules (read-only triage):
 - Read only: kubectl get/describe/logs/top, Prometheus http://kube-prometheus-stack-prometheus.prometheus-stack.svc:9090,
@@ -194,6 +199,49 @@ def submit(state, title, body, key):
     return f"card {cid} (queued)"
 
 
+def blocked_alert_cards():
+    """[(id, fingerprints, last finding)] for this job's blocked cards; the CLI list has no card bodies."""
+    conn = sqlite3.connect(f"file:{HOME / 'kanban.db'}?mode=ro", uri=True, timeout=5)
+    try:
+        rows = conn.execute(
+            "select t.id, t.body, (select payload from task_events where task_id = t.id and kind = 'blocked' order by id desc limit 1)"
+            " from tasks t where t.status = 'blocked' and t.created_by = 'alertmanager-watch' order by t.created_at").fetchall()
+    finally:
+        conn.close()
+    return [(cid, set(re.findall(r"\(fingerprint ([0-9a-f]+)\)", body or "")), json.loads(payload or "{}").get("reason") or "")
+            for cid, body, payload in rows]
+
+
+def close_cleared(state, now, dry):
+    """Complete blocked cards whose alerts have all been quiet for CLEAR_AFTER."""
+    try:
+        alerts = fetch_alerts(AM + "/api/v2/alerts?active=true")  # silenced alerts still fire, so count them
+        cards = blocked_alert_cards()
+    except Exception as e:
+        return [f"alertmanager-watch: cleared-card check failed: {e}"]
+    if not any(a["labels"].get("alertname") == "Watchdog" for a in alerts):
+        return []  # Watchdog always fires; without it the list is not proof that anything cleared
+    firing = {a["fingerprint"] for a in alerts}
+    checked = state.get("cleared_checked")
+    before = state.get("cleared", {}) if checked and now - dt.datetime.fromisoformat(checked) <= CHECK_GAP else {}
+    cleared = {cid: before.get(cid, now.isoformat()) for cid, fps, finding in cards
+               if fps and not fps & firing and finding != "initial_status" and not re.search(r"/pull/\d+|#\d+", finding)}
+    due = [(cid, finding) for cid, _, finding in cards
+           if cid in cleared and now - dt.datetime.fromisoformat(cleared[cid]) >= CLEAR_AFTER][:CLOSE_MAX]
+    if dry:
+        return [f"[dry-run] quiet blocked alert cards: {len(cleared)}, due to close: {len(due)}"]
+    state["cleared"], state["cleared_checked"] = cleared, now.isoformat()
+    closed, out = [], []
+    for cid, finding in due:
+        try:
+            hermes("complete", cid, "--summary", f"Alert cleared since {cleared[cid][:16]}Z. Last finding: {finding[:1500] or 'none'}")
+            closed.append(f"- {cid}: {' '.join(finding.split())[:200] or 'no finding'}")
+            del cleared[cid]
+        except (RuntimeError, OSError, subprocess.SubprocessError) as e:
+            out.append(f"alertmanager-watch: could not close {cid}: {e}")
+    return out + ([f"closed {len(closed)} cleared alert card(s). Reopen one if its finding still needs work:", *closed] if closed else [])
+
+
 def fetch_alerts(url=AM + QUERY, timeout=20):
     with urllib.request.urlopen(url, timeout=timeout) as resp:
         return json.load(resp)
@@ -266,6 +314,8 @@ def main(dry=False, now=None):
                 continue  # not marked seen, so the next run retries
             mark(seen, group, name, now)
             out.append(f"new alert {name} ({len(group)}x {', '.join(sorted({scope(a['labels']) for a in group}))}) -> {where}")
+    if alerts is not None:
+        out += close_cleared(state, now, dry)
     out += restore_check(state, now, dry)
     if not dry:
         state.pop("_active", None)
