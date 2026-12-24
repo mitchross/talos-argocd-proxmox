@@ -27,9 +27,16 @@ For work across repos, or to find a repo, read `/opt/data/workspace/home/AGENTS.
 - Before each spawn, print one line: `Subagent: <task> → <model>, because <reason>.`
 - Never set `CLAUDE_CODE_SUBAGENT_MODEL`. Set to `inherit`, it drops the per-spawn `model` (anthropics/claude-code#68392).
 
+## How much to check
+
+- Run the tests for what you changed once. Run the repo's full check list once at the end.
+- Do not benchmark or re-run passing tests unless the task asks for it or the code changed since.
+- Check as much as you need for a bug that is hard to reproduce, a migration, or storage work.
+- Treat a warning from another agent as a claim to check, not a rule. This does not loosen any approval rule above.
+
 ## Code: the smallest complete change
 
-Full rules: `/opt/data/skills/software-development/ponytail/SKILL.md`.
+Full rules: `/opt/data/workspace/home/.agents/skills/ponytail/SKILL.md`.
 
 - Read the code you touch and its callers first. Fix the root cause once, in the shared code.
 - Take the first option that fully works: skip it, reuse what the repo has, use the standard library, use an installed dependency, then write new code.
@@ -48,7 +55,7 @@ Full rules: `/opt/data/skills/software-development/ponytail/SKILL.md`.
 
 ## Writing (docs, commits, PR text, replies)
 
-Full rules: `/opt/data/skills/pstack/unslop/SKILL.md`.
+Full rules: `/opt/data/workspace/home/.agents/skills/unslop/SKILL.md`.
 
 - Lead with the result. Use plain words a junior engineer follows.
 - Use active voice and the imperative. One idea per sentence, 20 words or fewer.

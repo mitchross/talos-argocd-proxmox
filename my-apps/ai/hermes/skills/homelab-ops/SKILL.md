@@ -92,7 +92,7 @@ Suggested next step: <one line, or "none">
 
 ## When a fix is needed: run a coding agent in this pod
 
-You cannot change the cluster. Claude Code (`claude`), Codex (`codex`), and Antigravity CLI (`agy`) are installed here, with the talos repo checked out at `/opt/data/workspace/talos-argocd-proxmox` and a GitHub login (`gh`) that opens pull requests. For native macOS/iOS builds delegate to peer `mac` (`hermes peer run mac`), and for local Linux/ROCm/Android builds delegate to peer `cachy` (`hermes peer run cachy`).
+Config changes go through Git. Claude Code (`claude`), Codex (`codex`), and Antigravity CLI (`agy`) are installed here, with the talos repo checked out at `/opt/data/workspace/talos-argocd-proxmox` and a GitHub login (`gh`) that opens pull requests. For native macOS/iOS builds delegate to peer `mac` (`hermes peer run mac`), and for local Linux/ROCm/Android builds delegate to peer `cachy` (`hermes peer run cachy`).
 
 Only start a coding agent when the user asks for a fix, or when the digest prompt says so. Steps:
 

@@ -2,19 +2,16 @@
 
 ## Always use pull requests
 
-For every repository change, create a branch, commit and push that branch,
-and open a pull request. Never push directly to `main` or another default
-branch. This applies to fixes, documentation, configuration, and urgent
-deployment repairs. A request to fix or deploy something is not permission
-to bypass the PR workflow. Merge a PR only when the user explicitly asks to merge that specific PR.
-This rule takes precedence over direct-push examples in `CLAUDE.md` files.
+Every change goes through a branch and a pull request, including documentation
+and urgent deployment repairs. A request to fix or deploy something is not
+permission to skip the PR.
 
 ## Git workflow
 
 This block is the same in every repo. Other rules in this file may add to it, never relax it.
 
 - Work on a feature branch and open a pull request. Never push to the default branch.
-- Never merge a pull request. The owner merges after review.
+- Never merge a pull request into the default branch. The owner merges those after review. You may merge a pull request whose base is a feature branch.
 - Keep one writer per checkout. A lone agent may use the main checkout on a feature branch. When another agent or task uses that checkout, work in a worktree.
 - Use your tool's own worktree feature: Claude Code `--worktree` (`.claude/worktrees/`), Hermes `-w` or `/worktree new` (`.worktrees/`), Codex app worktrees (`$CODEX_HOME/worktrees`). Cloud agents use their own sandbox and coordinate only through branches and pull requests.
 - Create a worktree by hand only under `~/.local/share/agent-worktrees/<repo>/<task>/`, never as a sibling folder next to the repo.

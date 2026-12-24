@@ -2,17 +2,15 @@
 
 @AGENTS.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
-
-> **Detailed instructions are in nested CLAUDE.md files** that load automatically based on which directory you're working in. This root file contains cross-cutting rules that apply everywhere.
+Cross-cutting rules for this repo. Nested `CLAUDE.md` files hold directory-specific rules.
 
 ## Project Overview
 
-This is a production-grade GitOps Kubernetes cluster running on **Talos OS** with **self-managing ArgoCD**. The key differentiator is that ArgoCD manages its own configuration and automatically discovers applications through directory structure - no manual Application manifests needed.
+GitOps Kubernetes cluster on **Talos OS**. ArgoCD manages its own configuration and discovers applications from the directory structure.
 
 **AI/LLM Backend**: **vLLM** is the GPU inference backend; never Ollama.
-**Active backend:** vLLM (stock `vllm-openai:qwen4` image) serves Qwen4-35B-A3B (W4A16) on both 3090s (TP=2, 8 sequences).
-Huihui Qwen3.8-27B abliterated stays in Git as the only other model component. Strata is parked at 0. Nothing falls back to the cloud: when vLLM is busy or down, requests wait or fail.
+**Default model:** vLLM (stock `vllm-openai:qwen4` image) serves Qwen4-35B-A3B (W4A16) on both 3090s (TP=2, 8 sequences).
+The uncommented `models/` line in `my-apps/ai/vllm/kustomization.yaml` is the model that runs now; an evaluation model can serve under the same API name. Strata is parked at 0. Nothing falls back to the cloud: when vLLM is busy or down, requests wait or fail.
 
 - API model: `qwen4-35b-a3b`. Apps call vLLM directly at `http://vllm-service.vllm.svc.cluster.local:8080/v1` with no key.
   vLLM also serves the old names (`inkling-2-mini*`, `qwen3.8-27b*`, `-local`, `-auto`) for clients not yet renamed.
@@ -65,7 +63,7 @@ See `docs/domains/argocd/argocd.md` for the dependency boundary:
 **Databases** are plain Postgres Deployments inside the owning app's directory
 (reference: `my-apps/development/gitea/postgres-19/`), backed up by kopiur on the
 daily tier (6h for data you can't re-create) with restore-before-bind — no operator or manual sync gates.
-CNPG is retired (see Agent guardrails); the Database AppSet row above covers `infrastructure/database/*/*`.
+CNPG is retired (see "Removed on purpose"); the Database AppSet row above covers `infrastructure/database/*/*`.
 
 **AppProjects** are intentionally permissive for this single-operator homelab.
 They provide UI grouping and policy intent, not multi-tenant security. Tighten
@@ -82,13 +80,9 @@ or external automation to write application manifests.
 
 ## Comment Style
 
-Comments earn their place in two ways only:
-1. **How it works** — mechanics not obvious from the YAML itself (e.g. how an ArgoCD app renders a chart, why `includeCRDs: true` IS the CRD lifecycle).
-2. **We got burned** — gotchas that caused a real incident or would silently break things (the "NEVER remove X" class).
-
-Do **not** write changelog/jira-style comments: no per-version release-note summaries, no "assessed on date, no impact" entries, no restating upstream changelogs — git history and release pages already record that. A version bump only warrants a comment if it changes how something works or adds a new gotcha. Don't match the legacy comment density in older files; it's accumulated cruft, not the standard.
-
-**Hard cap: one line, two at most — never three.** Earning a comment does not earn a paragraph. Forensics go in the commit message, rationale in the PR body, procedure in `docs/`. See `.claude/rules/comments.md`.
+Write a comment only for a mechanism the YAML does not show, or a gotcha that caused an incident or would silently break things.
+Keep it to one line, two at most. Release notes, forensics and rationale go in the commit or PR; procedures go in `docs/`.
+Older files carry a heavier comment density; do not match it. Examples: `.claude/rules/comments.md`.
 
 ## Critical Rules
 
@@ -97,7 +91,6 @@ Do **not** write changelog/jira-style comments: no per-version release-note summ
 - Name Service ports for HTTPRoute compatibility (`name: http`) — **fails silently without this**
 - Use Gateway API (not Ingress) — this cluster uses Gateway API exclusively
 - On **external** HTTPRoutes: add `labels: external-dns: "true"`, annotation `external-dns.alpha.kubernetes.io/target: vanillax.me`, and `sectionName: https` on the parentRef — **all three are required or DNS/routing silently fails**
-- Follow GitOps workflow for all changes
 - Keep repo-owned multi-line shell, SQL, Python, and JavaScript programs out of Kubernetes YAML and Helm values. Store them under the owning Application's `scripts/`, package them with a hash-suffixed Kustomize `configMapGenerator`, mount the ConfigMap read-only, and execute the file by path so a fresh clone has every deployment step.
 - Direct argv commands, probes, and single-purpose one-line checks may stay inline. Migrations, reconciliation logic, loops, heredocs, and other maintainable programs may not.
 - Store secrets in 1Password, reference via ExternalSecret
@@ -109,11 +102,10 @@ Do **not** write changelog/jira-style comments: no per-version release-note summ
 - Add new infrastructure component paths to `infrastructure/controllers/argocd/apps/appsets/infrastructure-appset.yaml` explicitly (not glob-discovered)
 - Move app folders and change the ApplicationSet paths that match them in **separate PRs** (add new paths → move → drop old paths). One commit doing both let the monitoring AppSet delete its apps with their PVCs (2026-09-28). See `docs/domains/argocd/entrypoints.md`
 - List ALL YAML files in each directory's `kustomization.yaml` under `resources:` — **unlisted files are never deployed**
-- Use sync waves when adding infrastructure components
-- Add ArgoCD hook annotations to all Kubernetes Jobs — `argocd.argoproj.io/hook: Sync` + `argocd.argoproj.io/hook-delete-policy: BeforeHookCreation`. K8s Jobs are immutable after creation; without these, image tag bumps from Renovate cause "field is immutable" sync failures. For standalone Jobs, add annotations directly. For Helm-rendered Jobs, use Kustomize patches targeting `kind: Job` Never use `Replace=true,Force=true` sync-options on Jobs (duplicate Job execution, [#24005](https://github.com/argoproj/argo-cd/issues/24005)).
+- Add ArgoCD hook annotations to all Kubernetes Jobs — `argocd.argoproj.io/hook: Sync` + `argocd.argoproj.io/hook-delete-policy: BeforeHookCreation`. K8s Jobs are immutable after creation; without these, image tag bumps from Renovate cause "field is immutable" sync failures. For standalone Jobs, add annotations directly. For Helm-rendered Jobs, use Kustomize patches targeting `kind: Job`. Never use `Replace=true,Force=true` sync-options on Jobs (duplicate Job execution, [#24005](https://github.com/argoproj/argo-cd/issues/24005)).
 - Check `helm show values <chart> | grep -A20 certManager` when adding any Helm chart with webhooks — if a `certManager.enabled` option exists, **set it to `true`**. Helm hook Jobs for webhook certs break under ArgoCD (SA deleted before Job runs = stuck forever = API server death)
 - After adding a backed-up PVC, verify the in-namespace `kopiur-rustfs` Secret (fanned in by the ClusterExternalSecret) and the kopiur CRs: `kubectl -n <ns> get secret kopiur-rustfs; kubectl -n <ns> get snapshotpolicy,snapshotschedule,restore,snapshot` (the `Snapshot` should reach `Succeeded` with non-zero files)
-- The pvc-plumber→kopiur migration is **closed** (2026-06-27): all PVCs use the kopiur component pattern; pvc-plumber + VolSync are removed. The mover runs as the PVC's data owner uid:gid (baseline PSS gives the mover no read capabilities). See `docs/domains/storage/kopiur-mover-permissions.md`. Never run the mover as plain `root` to fix a permission error; only root-owned data gets `runAsUser: 0` + the `privileged-movers` namespace annotation.
+- The kopiur mover runs as the PVC's data owner uid:gid (baseline PSS gives the mover no read capabilities). See `docs/domains/storage/kopiur-mover-permissions.md`. Never run the mover as plain `root` to fix a permission error; only root-owned data gets `runAsUser: 0` + the `privileged-movers` namespace annotation.
 - Keep the FULL bucket lifecycle policy in `infrastructure/backup/rustfs-lifecycle/lifecycle.json` when editing it — PUT replaces the whole RustFS lifecycle config. (One bucket-wide 60-day rule expires the retired CNPG Barman data.) `loki-lifecycle.json` expires orphaned Loki chunks; keep its 14 days above the longest Loki retention.
 - Use `strategy: type: Recreate` on Deployments with RWO PVCs — **RollingUpdate causes Multi-Attach deadlock**
 - Add an app-owned `vpa.yaml` for new long-running workloads, using
@@ -129,11 +121,8 @@ Do **not** write changelog/jira-style comments: no per-version release-note summ
   other's denominator.
 - Add a `minAvailable: 1` PDB to a single-replica controller; it blocks Talos
   drains. Increase replicas first or leave the PDB disabled.
-- Create manual ArgoCD `Application` resources (use directory discovery)
 - Use `kubectl edit` on Talos nodes (changes are ephemeral)
-- Bypass GitOps workflow for configuration changes
 - Hide deployment or migration behavior in an inline YAML block or an undocumented CLI command
-- Deploy without considering sync wave order
 - Add backup CRs to system namespace PVCs (kube-system, argocd, longhorn-system, kopiur-system)
 - Manually create or delete kopiur `SnapshotPolicy`/`SnapshotSchedule`/`Restore` (or `ReplicationSource`/`ReplicationDestination` — those CRDs are gone) out of band. Manage backups through the per-PVC stub + the `kopiur-backup` component in git.
 - Make observability a core dependency or install Prometheus Operator CRDs early just to satisfy bootstrap apps. `kube-prometheus-stack` is the sole owner of `monitoring.coreos.com` CRDs.
@@ -170,29 +159,25 @@ Project procedures live in `.claude/commands/` (also listed as skills); Codex us
 
 ## Additional Documentation
 
-### 🚰 Docs reading order for agents (START HERE, in order)
-1. **[docs/index.md](docs/index.md)** — canonical landing page + doc map.
-2. **[docs/easy-guide.md](docs/easy-guide.md)** — zero-to-hero explainer of the whole stack (GitOps → waves → kopiur → restore-before-bind) with the adoption ladder for porting the pattern elsewhere. **Best first read for humans and new operators.**
-3. **[docs/domains/storage/kopiur-backup-architecture.md](docs/domains/storage/kopiur-backup-architecture.md)** — the kopiur backup/restore architecture: the pieces, the Kustomize-component pattern, backup + restore flows (diagrams), add-a-backup checklist. **Start here for backups.**
-4. **[docs/domains/storage/kopiur-mover-permissions.md](docs/domains/storage/kopiur-mover-permissions.md)** — why the mover runs as the data owner (the #1 backup gotcha). Plus **[docs/storage-architecture.md](docs/storage-architecture.md)** for the Longhorn/NFS storage source-of-truth.
-5. **[docs/disaster-recovery.md](docs/disaster-recovery.md)** — full-cluster destroy/rebuild runbook, pre-nuke checklist, restore-wave expectations, restore canary. **DR source of truth.**
-6. **[docs/domains/](docs/index.md)** — per-domain docs (databases, ArgoCD, networking, storage deep-dives).
+Read the doc for the area you change. Full map: [docs/index.md](docs/index.md).
 
-New and substantially revised documentation follows
-**[docs/documentation-standard.md](docs/documentation-standard.md)**: distinguish
-current state from plans, explain repository-specific syntax, include expected
-results and rollback for risky steps, and link to one canonical source instead
-of duplicating procedures.
+- **[docs/domains/storage/kopiur-backup-architecture.md](docs/domains/storage/kopiur-backup-architecture.md)** - backups and restores: the component pattern, flows and checklist
+- **[docs/domains/storage/kopiur-mover-permissions.md](docs/domains/storage/kopiur-mover-permissions.md)** - why the mover runs as the data owner (the most common backup failure)
+- **[docs/storage-architecture.md](docs/storage-architecture.md)** - Longhorn and NFS source of truth
+- **[docs/disaster-recovery.md](docs/disaster-recovery.md)** - destroy and rebuild runbook, restore canary; DR source of truth
+- **[docs/easy-guide.md](docs/easy-guide.md)** - explainer of the whole stack for people new to it
+- **[docs/documentation-standard.md](docs/documentation-standard.md)** - read before you write or substantially revise a doc
 
-> ⚠️ **Agent guardrails when reading docs:**
-> - **Do NOT resurrect Kyverno** — it was removed from the backup path (no policies, no CRDs, no webhooks).
-> - **Do NOT add pvc-plumber/VolSync labels, `ReplicationSource`/`ReplicationDestination`, the `wait-for-rustfs` MAP, or `/audit` calls** — that whole stack was retired 2026-06-27. Backups are kopiur (per-PVC stub + `kopiur-backup` component); see `docs/domains/storage/kopiur-backup-architecture.md`.
-> - **Do NOT resurrect CNPG** — retired 2026-08-13 (operator, Barman plugin, recovery script, manual sync gates all deleted; old Barman buckets aging out via lifecycle policy). All Postgres is plain + kopiur. Redis stays backup-exempt.
-> - **Do NOT make observability foundational** — core apps bootstrap without Prometheus; do not resurrect an early Prometheus Operator CRD app.
-> - **Do NOT set Longhorn `dataLocality: best-effort` on general StorageClasses** — every pod move then copies the whole volume (a reboot re-copied 77 of 123 replicas). Disk-write rules: `docs/domains/storage/disk-writes.md`.
-> - **Do NOT re-add Coroot, Trivy Operator or Keep** — removed as duplicate telemetry / disk churn; the Prometheus + Loki + Tempo + Grafana stack is the one observability stack.
-> - **Do NOT re-enable the Longhorn V2 engine** — tried and retired 2026-06-12 (open Longhorn bugs #13315/#13314: interrupted rebuilds corrupt replica metadata). Forensics in git history; the DR doc carries the short version.
-> - Historical campaign/incident docs were pruned 2026-06-13 (git history retains them) — do not hunt for `docs/archive/`, `docs/plans/`, or `pvc-plumber-v4-*`/`v5-*` files.
+### Removed on purpose: do not bring back
+
+- **Kyverno**: removed from the backup path; a webhook deadlock took the cluster down on 2026-04-08.
+- **pvc-plumber and VolSync** (labels, `ReplicationSource`/`ReplicationDestination`, the `wait-for-rustfs` MAP, `/audit` calls): replaced by kopiur on 2026-06-27.
+- **CNPG**: retired 2026-08-13. All Postgres is plain + kopiur.
+- **Longhorn V2 engine**: interrupted rebuilds corrupt replica metadata (Longhorn bugs #13315/#13314).
+- **Coroot, Trivy Operator, Keep**: duplicate telemetry and disk churn. Prometheus + Loki + Tempo + Grafana is the one observability stack.
+- **Longhorn `dataLocality: best-effort` on general StorageClasses**: every pod move then copies the whole volume (a reboot re-copied 77 of 123 replicas). Disk-write rules: `docs/domains/storage/disk-writes.md`.
+
+Historical campaign and incident docs were pruned on 2026-06-13; look in git history, not for `docs/archive/` or `docs/plans/`.
 
 - **[docs/domains/networking/topology.md](docs/domains/networking/topology.md)** - Network architecture details
 - **[docs/domains/networking/policy.md](docs/domains/networking/policy.md)** - Cilium network policies
