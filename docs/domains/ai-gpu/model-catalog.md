@@ -5,24 +5,26 @@ and what it costs.
 
 New to the stack? Read [Local AI starter kit](index.md) first.
 
-Every client calls vLLM directly at `http://vllm-service.vllm.svc.cluster.local:8080/v1` with no key.
+Every client calls the model server directly at `http://vllm-service.vllm.svc.cluster.local:8080/v1` with no key.
 There is no gateway: LiteLLM is archived and Langfuse is parked with its data retained.
-vLLM serves one local chat model under these names:
+The Service keeps the name `vllm-service`, but `llama-server` answers during the [Muse trial](#local-muse-glimmer-15-30b-trial).
+It serves one local chat model under these names:
 
 | Model name | Where it runs | Cost | Paid fallback |
 |---|---|---|---|
-| `qwen4-35b-a3b` | the two RTX 3090s | free | no, the request waits or fails |
-| `qwen4-35b-a3b-local`, `qwen4-35b-a3b-auto` | the same vLLM engine | free | no, the request waits or fails |
+| `qwen4-35b-a3b` | one RTX 3090 | free | no, the request waits or fails |
+| `qwen4-35b-a3b-local`, `qwen4-35b-a3b-auto` | the same server | free | no, the request waits or fails |
 
 !!! tip "In 10 seconds"
-    - Qwen4-35B-A3B runs locally. Nothing overflows to the cloud: when vLLM is busy or down, requests wait or fail.
-    - Hermes helpers, Hindsight, Pi and Open WebUI all share vLLM's 8 slots.
+    - Muse Glimmer 1.5 30B runs locally under the name `qwen4-35b-a3b`. Nothing overflows to the cloud: when the server is busy or down, requests wait or fail.
+    - Hermes helpers, Hindsight, Pi and Open WebUI all share 3 slots.
     - Only Pi's `pi-direct-openrouter` launcher reaches a paid model, by explicit choice.
 
 Strata, a second local engine, is parked at 0 replicas.
 
 The old names `inkling-2-mini*` and `qwen3.8-27b*` (plain, `-local` and `-auto`)
-are vLLM served-name aliases for Qwen4, so a client outside this repo that was not renamed keeps working.
+still work in requests, so a client outside this repo that was not renamed keeps working.
+`/v1/models` lists only `qwen4-35b-a3b`.
 
 Speech-to-text is the OpenVINO Model Server in `my-apps/ai/whisper`, not a chat
 model. Clients call it directly at
@@ -33,14 +35,33 @@ model. Clients call it directly at
 
 | Backend | Replicas | Cards | Model | Status |
 |---|---:|---:|---|---|
-| vLLM (Qwen4 component) | `1` | 2 | `qwen4-35b-a3b` | active |
+| `vllm-server` (Muse component, `llama-server`) | `1` | 1 | `qwen4-35b-a3b` | active, trial |
+| `vllm-server` (Qwen4 or Muse Unbound component, vLLM) | off | 2 | `qwen4-35b-a3b` | rollback |
 | Strata | `0` | 2 | `qwen3.8-flash-next` | parked |
 | ComfyUI | `0` | 1 | image generation | parked |
 
-Both cards belong to vLLM. Other GPU workloads stay parked. To give the cards
+One card is free during the trial, but both rollback models need two. To give a card
 to another app, follow the [GPU scale-swap runbook](gpu-scale-swap.md).
 
-## Local: Qwen4-35B-A3B
+## Local: Muse Glimmer 1.5 30B (trial)
+
+| Property | Value |
+|---|---|
+| Engine | llama.cpp `server-cuda-b13681`, in the `muse-atomic-q4-llamacpp` component |
+| Weights | AtomicChat Muse Glimmer 1.5 30B Uncensored, `Q4_K_M` |
+| Placement | one RTX 3090. The BF16 vision projector runs on CPU |
+| Context | 262,144 tokens, shared by 3 slots |
+| Reasoning | `low` / `medium` / `high` / `xhigh`. It cannot turn thinking off |
+| Output | 16,384 tokens by default. An explicit `max_tokens` overrides it |
+| Power | 200 W |
+
+One long request can use most of the shared pool and leave little for the other two slots.
+`off` and `none` in `chat_template_kwargs.reasoning_effort` return HTTP 500. Send `low` instead.
+The [vLLM runbook](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/ai/vllm/README.md) lists every effort value that fails.
+
+## Rollback: Qwen4-35B-A3B
+
+This section describes the vLLM setup that returns after a rollback.
 
 | Property | Value |
 |---|---|

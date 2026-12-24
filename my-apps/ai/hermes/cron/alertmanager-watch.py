@@ -41,7 +41,7 @@ BOARD = ASSIGNEE = "default"
 CLEAR_AFTER = dt.timedelta(hours=6)  # a flapping node clears and re-fires within hours
 CHECK_GAP = dt.timedelta(hours=1)  # a longer hole between checks can hide a re-fire, so the quiet time starts over
 CLOSE_MAX = 20  # cards closed per run, so a backlog can't outlast the 15-minute schedule
-MAX_ACTIVE = 2  # running + assigned-ready alert cards; vLLM has ~8 slots shared with the apps
+MAX_ACTIVE = 2  # running + assigned-ready alert cards; the model server has 3 slots shared with the apps
 RULES = """Rules (read-only triage):
 - Read only: kubectl get/describe/logs/top, Prometheus http://kube-prometheus-stack-prometheus.prometheus-stack.svc:9090,
   Loki http://loki-read.loki-stack.svc:3100. Never kubectl apply/edit/patch/delete/scale/rollout restart, helm, argocd sync or talosctl writes.

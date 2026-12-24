@@ -35,21 +35,19 @@ stored in the database.
 | Chat/default | `qwen4-35b-a3b` |
 | Vision | `qwen4-35b-a3b` |
 | Task/title model | `qwen4-35b-a3b` |
-| Backend | Official vLLM Qwen4 preview image ([configuration](../vllm/README.md)) |
-| Target | Qwen4-35B-A3B W4A16 |
-| Server context ceiling | 262,144 |
-| Speculation | MTP=1 |
-| KV | BF16 |
-| Vision | Native encoder |
+| Backend | `llama-server` on one RTX 3090 ([configuration](../vllm/README.md)) |
+| Target | Muse Glimmer 1.5 30B `Q4_K_M` (trial) |
+| Server context ceiling | 262,144, shared by 3 slots |
+| Vision | BF16 projector on CPU |
 
-Qwen4 defaults to high effort. The reasoning policy filter maps off, none and minimal
-to no thinking; medium to high; and max to xhigh. Low, high and xhigh pass through.
+The reasoning policy filter defaults to high effort. It maps off, none and minimal to low,
+because Muse 1.5 cannot turn thinking off, and max to xhigh. Low, medium, high and xhigh pass through.
 The filter normalizes chat-template kwargs and top-level effort. It applies the Qwen4
 sampler (temperature 1.0, top_p 0.95, top_k 20, min_p 0, neutral penalties).
 Canonical kwargs take precedence over nested kwargs.
 
-Direct requests no longer inherit LiteLLM's default 16,384-token output cap or
-per-route limits. Keep client output budgets within the server's context ceiling.
+The server defaults to 16,384 output tokens when a client sends no `max_tokens`.
+An explicit value overrides it. Keep client output budgets within the server's context ceiling.
 
 The stored function ID `qwen_non_thinking_default` is deliberately retained:
 the function loader updates that existing global function in place under the
@@ -88,7 +86,7 @@ changes once per day.
 - `DEFAULT_MODELS`, `VISION_MODELS`, `TASK_MODEL`, `TASK_MODEL_EXTERNAL`: all `qwen4-35b-a3b`.
 - `AIOHTTP_CLIENT_TIMEOUT=1800`: matches long-generation Gateway timeouts.
 - `ENABLE_AUTOCOMPLETE_GENERATION=False`: avoids constant background LLM traffic.
-- `USE_CUDA_DOCKER=false`: Open WebUI stays CPU-only; vLLM owns both RTX 3090s.
+- `USE_CUDA_DOCKER=false`: Open WebUI stays CPU-only.
 
 ## Debugging
 
@@ -108,12 +106,12 @@ kubectl -n open-webui get pods
 kubectl -n open-webui describe deploy/open-webui
 ```
 
-After sync, confirm Qwen4 is listed in Open WebUI. Test a new chat, an existing chat,
+After sync, confirm `qwen4-35b-a3b` is listed in Open WebUI. Test a new chat, an existing chat,
 tool calling, vision, title generation and voice separately. The direct chat
 endpoint does not provide TTS. Revert this change if required functionality fails.
 
 ## GPU ownership
 
-Open WebUI itself does not request a GPU. vLLM requests both RTX 3090s; image
-generation remains parked. Use the GPU scale-swap runbook before changing
+Open WebUI itself does not request a GPU. The model server requests one RTX 3090;
+image generation remains parked. Use the GPU scale-swap runbook before changing
 ownership.

@@ -46,7 +46,7 @@ timezone: "America/Detroit"
 
 agent:
   max_turns: 150
-  # Keep equal to extra_body above; Hermes sends this one top-level, which Qwen4 ignores.
+  # Keep equal to extra_body above; Hermes sends this one top-level.
   reasoning_effort: high
   # Cloud-backed or connector toolsets stay off: TTS is Edge (cloud), connections are hosted.
   disabled_toolsets: [tts, connections, image_gen, video_gen, x_search, computer_use]

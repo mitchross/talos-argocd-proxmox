@@ -1,6 +1,25 @@
-# vLLM temporary Muse Glimmer 1.5 evaluation
+# Local model server
 
-The [Muse evaluation](MUSE.md) is selected for the next sync. The Qwen4 settings below describe the rollback configuration.
+**Running now:** the single-card [Muse Glimmer 1.5 trial](models/muse-atomic-q4-llamacpp/README.md).
+It is `llama-server`, not vLLM, behind the same Service and model name. The Qwen4 settings below describe the rollback.
+
+| Setting | Active value |
+|---|---|
+| Engine | llama.cpp `server-cuda-b13681`, pinned by digest |
+| Model | Muse Glimmer 1.5 30B Uncensored, `Q4_K_M`, BF16 vision projector on CPU |
+| API model | `qwen4-35b-a3b` |
+| GPUs | 1 RTX 3090, 200 W. The second card is free |
+| Context / slots | 262,144 tokens / 3 slots that share them |
+| Effort | `low`, `medium`, `high`, `xhigh` |
+
+Effort values that fail or do nothing on Muse 1.5, tested live on 2026-12-24:
+
+| Request field | Value | Result |
+|---|---|---|
+| `chat_template_kwargs.reasoning_effort` | `off`, `none` | HTTP 500 |
+| top-level `reasoning_effort` | `minimal` | HTTP 400 |
+| top-level `reasoning_effort` | `off`, `none` | accepted, still thinks |
+| `chat_template_kwargs.enable_thinking` | `false` | accepted, still thinks |
 
 ## Qwen4 rollback settings
 
@@ -48,7 +67,8 @@ Two active lines fail the build on purpose. A model with a different served name
 |---|---|---|
 | `tech2wild-qwen4-35b-a3b-w4a16` | [Qwen4-35B-A3B W4A16 + FP8 n-gram](https://huggingface.co/Tech2wild/Qwen4-35B-A3B-W4A16-FP8PLE) | OFF. 46 GB. Serves `qwen4-35b-a3b`; LiteLLM keeps the `inkling-2-mini*` and `qwen3.8-27b*` names as aliases. See below. |
 | `tech2wild-qwen4-35b-a3b-w4a16-mtp1207` | The same with Qwen's 1207 MTP weights, built locally | OFF. A/B candidate; stage it on the NAS first. See [MTP 1207 candidate](#mtp-1207-candidate-opt-in-off). |
-| `muse-glimmer-15-unbound` | Muse Glimmer 1.5 Unbound, online FP8 | ON. Read the [evaluation gates and rollback](MUSE.md) before switching. |
+| `muse-glimmer-15-unbound` | Muse Glimmer 1.5 Unbound, online FP8 on both cards | OFF. Rollback. Read the [evaluation gates](MUSE.md) before switching. |
+| `muse-atomic-q4-llamacpp` | Muse Glimmer 1.5 30B Uncensored `Q4_K_M` on `llama-server`, one card | ON for the trial. Read its [README](models/muse-atomic-q4-llamacpp/README.md). |
 
 To add a model, copy a folder. Then pin the new repo revision and file checksums in its `manifest-patch.yaml`.
 
@@ -350,11 +370,11 @@ Nothing is ever pruned, so old models stay on the NAS and NVMe.
 
 ```bash
 kubectl -n vllm get jobs,pods
-kubectl -n vllm logs deploy/vllm-server --tail=200   # look for the KV token count and DSpark
+kubectl -n vllm logs deploy/vllm-server --tail=200   # look for the context size and slot count
 kubectl -n vllm port-forward svc/vllm-service 18000:8080
 curl -fsS http://127.0.0.1:18000/v1/models
 curl -fsS http://127.0.0.1:18000/v1/chat/completions -H 'Content-Type: application/json' \
-  -d '{"model":"qwen4-35b-a3b","messages":[{"role":"user","content":"What is 19 + 23?"}],"max_tokens":2048,"reasoning_effort":"minimal"}'
+  -d '{"model":"qwen4-35b-a3b","messages":[{"role":"user","content":"What is 19 + 23?"}],"max_tokens":2048,"reasoning_effort":"low"}'
 ```
 
 Expect `42`. Then try one image, one tool call and each reasoning effort.

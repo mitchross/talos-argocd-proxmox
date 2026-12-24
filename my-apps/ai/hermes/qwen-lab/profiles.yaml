@@ -1,7 +1,7 @@
 # The Qwen Lab team. scripts/seed-qwen-lab.py creates each profile once, then rewrites its
 # config.yaml (base.yaml + config here), SOUL.md and lab skills on every start.
 # title/color/section only seed profile.yaml when it is missing, so desktop edits survive.
-# The whole team shares one local model, so thinking is the budget: helpers think at low (Qwen4 has no medium).
+# The whole team shares one local model, so thinking is the budget: helpers think at low.
 # Effort rides in extra_body; keep agent.reasoning_effort equal to it.
 qwen-lab:
   title: Qwen Lead

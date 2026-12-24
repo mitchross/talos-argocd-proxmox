@@ -17,9 +17,9 @@ The uncommented `models/` line in `my-apps/ai/vllm/kustomization.yaml` is the mo
   LiteLLM is archived (`my-apps/ai/_archive/litellm`); Langfuse is parked at 0 replicas with data retained. `scripts/validate-llm-direct.py` rejects a gateway URL in app config.
   Both `llama.vanillax.me` and `vllm.vanillax.me` route to the service.
 
-Both cards use whole-card allocations (`Recreate`, time-slicing disabled),
-with the existing 200 W per-card limit. Image generation must remain parked
-while vLLM requests both cards. Runtime, flags, staging and rollback:
+GPU workloads use whole-card allocations (`Recreate`, time-slicing disabled),
+with the existing 200 W per-card limit. The active model takes one card; both rollback
+models need two, so free the second card before a rollback. Runtime, flags, staging and rollback:
 `my-apps/ai/vllm/README.md`; app wiring: `docs/domains/ai-gpu/model-catalog.md`.
 
 ## Core Architecture Pattern: GitOps Self-Management

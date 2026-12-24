@@ -5,10 +5,10 @@ model:
   provider: anthropic
   default: claude-opus-5-6
 
-# Local Qwen4-35B-A3B on vLLM directly, no cloud fallback; when vLLM is down these fail.
-# vLLM runs without --api-key; the value is a placeholder, not a secret.
+# Local model (vllm/kustomization.yaml picks it), no cloud fallback; when the server is down these fail.
+# The server runs without --api-key; the value is a placeholder, not a secret.
 # supports_vision: Hermes reads it here (agent/image_routing.py, providers.<p>.models.<model>) to send
-# images natively; without it a custom model counts as text-only. vLLM keeps the vision tower.
+# images natively; without it a custom model counts as text-only.
 providers:
   homelab-vllm:
     name: homelab-vllm
@@ -111,7 +111,7 @@ delegation:
       default: opus
       options:
         - name: local
-          description: "Free and private Qwen4-35B-A3B on vLLM across both 3090s; never leaves the house. Bulk reading, summaries, private data."
+          description: "Free and private Muse Glimmer 1.5 30B on one 3090, 3 shared slots; never leaves the house. Bulk reading, summaries, private data."
           provider: homelab-vllm
           model: qwen4-35b-a3b
         - name: balanced

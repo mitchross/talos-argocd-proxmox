@@ -24,7 +24,7 @@ flowchart LR
         Hermes[Background agent: Hermes]
         Apps[Other apps]
     end
-    Local[Model server: vLLM<br/>Qwen4-35B-A3B on 2x RTX 3090<br/>free, private]
+    Local[Model server: llama-server<br/>Muse Glimmer 1.5 30B on 1x RTX 3090<br/>free, private]
     Metrics[Metrics: Prometheus + Grafana]
     Chat --> Local
     Pi --> Local
@@ -32,6 +32,10 @@ flowchart LR
     Apps --> Local
     Local -.-> Metrics
 ```
+
+!!! note "A trial is running"
+    Since 2026-12-24 one card runs Muse Glimmer 1.5 30B on `llama-server`. This guide teaches the vLLM and Qwen4 setup, which is the rollback.
+    The address and the model name `qwen4-35b-a3b` are the same for both. See the [model catalog](model-catalog.md).
 
 ## The parts
 

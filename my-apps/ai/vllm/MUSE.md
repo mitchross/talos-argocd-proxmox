@@ -1,6 +1,6 @@
 # Muse Glimmer 1.5 evaluation
 
-**Selected for temporary evaluation, 2026-12-22.** The [component](models/muse-glimmer-15-unbound/kustomization.yaml) replaces Qwen4 on sync.
+**Replaced on 2026-12-24 by the [single-card trial](models/muse-atomic-q4-llamacpp/README.md) (#4532).** This page covers the dual-card Unbound [component](models/muse-glimmer-15-unbound/kustomization.yaml), now a rollback.
 The owner merges the switch PR. The switch interrupts all local clients.
 
 ## Selection and limits

@@ -16,10 +16,11 @@ runtime flags, reasoning/sampling controls and rollback.
   selector Service.
 - Historical capacity and current client guidance: `docs/domains/ai-gpu/3090-llm-optimization.md`.
   A configured ceiling is not proof of concurrent near-ceiling vision capacity.
-- Strata is parked (`replicas: 0`); vLLM serves Qwen4 with `max-num-seqs=8`.
-- Nothing falls back to the cloud. Hermes helpers, Hindsight, Pi and the apps share vLLM's 8 slots and fail while the GPU node is down.
-  vLLM caps output at 16,384 tokens for every request (`--override-generation-config`); a request that asks for more still gets 16,384.
-  vLLM serves `qwen4-35b-a3b` plus the old names (`-local`, `-auto`, `inkling-2-mini*`, `qwen3.8-27b*`), so a client that was not renamed keeps working.
+- `enable_thinking: false` does nothing on Muse 1.5: it still thinks. Top-level `reasoning_effort: minimal` returns HTTP 400. Send `low` for the least thinking.
+- Strata is parked (`replicas: 0`).
+- Nothing falls back to the cloud. Hermes helpers, Hindsight, Pi and the apps share the server's 3 slots and one 262,144-token pool, and fail while the GPU node is down.
+  Output defaults to 16,384 tokens (`--n-predict`); an explicit `max_tokens` overrides it. The Qwen4 rollback caps every request at 16,384.
+  `/v1/models` lists only `qwen4-35b-a3b`. Requests that use an old name (`-local`, `-auto`, `inkling-2-mini*`, `qwen3.8-27b*`) still work.
 
 Pi's direct-local settings and launcher are managed in `mitchross/dotfiles`;
 keep their explicit high preference unchanged unless requested. Explicit client efforts still win.
@@ -28,9 +29,9 @@ its classifier runs the local model at low effort, greedy, 1024 tokens; every ti
 
 ## GPU Topology
 
-Whole-card allocations, time-slicing disabled, `Recreate` strategy. vLLM
-requests both RTX 3090s; Strata is parked;
-ComfyUI remains at zero replicas.
+Whole-card allocations, time-slicing disabled, `Recreate` strategy. The active
+model requests one RTX 3090 and the other is free. Both rollback models request two.
+Strata and ComfyUI remain at zero replicas.
 Use committed replica counts and the
 [scale-swap runbook](../../docs/domains/ai-gpu/gpu-scale-swap.md).
 
