@@ -69,6 +69,8 @@ def replaced(component_dir, path):
 
 
 def served_names(args):
+    if '--alias' in args:
+        return args[args.index('--alias') + 1].split(',')
     start = args.index('--served-model-name') + 1
     end = next(i for i in range(start, len(args)) if args[i].startswith('--'))
     return args[start:end]
@@ -98,6 +100,23 @@ class ServedNameTests(unittest.TestCase):
         for component_dir in sorted(p for p in (APP / 'models').iterdir() if p.is_dir()):
             with self.subTest(component_dir.name):
                 self.assertLessEqual(SERVED_NAMES, set(served_names(self.component_args(component_dir))))
+
+    def test_atomic_single_card_vision(self):
+        component = APP / 'models/muse-atomic-q4-llamacpp'
+        patch = yaml.safe_load((component / 'manifest-patch.yaml').read_text())
+        spec = json.loads(patch['data']['model-manifest.json'])
+        args = self.component_args(component)
+        paths = [f"/models/{spec['directory']}/{f['name']}" for f in spec['files']]
+        self.assertEqual([args[args.index(k) + 1] for k in ('--model', '--mmproj')], paths)
+        self.assertIn('--no-mmproj-offload', args)
+        self.assertIn('--no-context-shift', args)
+        for key, value in [('--ctx-size', '262144'), ('--parallel', '1'), ('--port', '8000'), ('--fit', 'off'), ('--n-predict', '16384')]:
+            self.assertEqual(args[args.index(key) + 1], value)
+        image = replaced(component, '/spec/template/spec/containers/0/image')
+        self.assertIn('@sha256:', image)
+        for group in ('requests', 'limits'):
+            path = f'/spec/template/spec/containers/0/resources/{group}/nvidia.com~1gpu'
+            self.assertEqual(replaced(component, path), '1')
 
     def test_qwen4_components_cap_output_at_16384(self):
         for component_dir in (QWEN4, LOOPED, APP / 'models/tech2wild-qwen4-35b-a3b-w4a16-control'):
