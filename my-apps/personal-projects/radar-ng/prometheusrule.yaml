@@ -219,6 +219,16 @@ spec:
           annotations:
             summary: Level II decode permits are queueing for over 30 seconds
             description: Two decode permits are the pool limit; check radar_level2_decodes_running and decode timings.
+        - alert: RadarNgLevel2DecodeStarved
+          expr: |
+            sum(rate(radar_level2_poll_skipped_total{reason="decode_saturated"}[15m])) > 0
+              and on() (sum(rate(radar_level2_poll_total[15m])) or vector(0)) == 0
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: Level II polls are all skipped for lack of decode budget
+            description: No poll ran for 15 minutes. Check radar_level2_decodes_running and radar_level2_sweep_cache_bytes against the 1 GiB hot budget.
         - alert: RadarNgLevel2CacheNearCap
           expr: max(radar_level2_object_bytes) > 0.8 * 16106127360
           for: 15m
