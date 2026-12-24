@@ -261,10 +261,10 @@ CI checks this block against the vLLM Deployment, so keep it the same as the dot
       "models": [
         {
           "id": "qwen4-35b-a3b",
-          "name": "Qwen4 35B A3B (vLLM, LAN, 262K, vision)",
+          "name": "Muse Glimmer 1.5 30B (llama.cpp, LAN, 262K, vision)",
           "reasoning": true,
           "thinkingLevelMap": {
-            "off": "off",
+            "off": "low",
             "minimal": null,
             "low": "low",
             "medium": "medium",

@@ -66,12 +66,12 @@ delegation:
 # Every helper pinned to local Qwen4, or Hermes picks a cloud model for it.
 auxiliary:
   compression: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: low, timeout: 300, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
-  approval: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: none, timeout: 120, extra_body: {chat_template_kwargs: {reasoning_effort: "off"}}}
-  mcp: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: none, timeout: 120, extra_body: {chat_template_kwargs: {reasoning_effort: "off"}}}
-  title_generation: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: none, timeout: 120, extra_body: {chat_template_kwargs: {reasoning_effort: "off"}}}
-  session_search: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: none, timeout: 120, extra_body: {chat_template_kwargs: {reasoning_effort: "off"}}}
+  approval: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: low, timeout: 120, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
+  mcp: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: low, timeout: 120, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
+  title_generation: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: low, timeout: 120, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
+  session_search: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: low, timeout: 120, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
   memory_query_rewrite: {provider: homelab-vllm, model: qwen4-35b-a3b, timeout: 60, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
-  profile_describer: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: none, timeout: 120, extra_body: {chat_template_kwargs: {reasoning_effort: "off"}}}
+  profile_describer: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: low, timeout: 120, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
   curator: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: low, timeout: 900, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
   background_review: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: low, timeout: 300, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
 

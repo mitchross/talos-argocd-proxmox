@@ -31,10 +31,10 @@ function newestImageOnly(payload: Record<string, unknown>): Record<string, unkno
 
 // The inkling and qwen3.8 ids are old names that vLLM still serves for Qwen4-35B-A3B.
 const LOCAL_MODELS = new Set(["qwen4-35b-a3b", "inkling-2-mini", "inkling-2-mini-local", "qwen3.8-27b", "qwen3.8-27b-local"]);
-// Qwen4 reads only xhigh/high/low/off and rejects anything else in chat_template_kwargs.
+// Muse 1.5 Jinja accepts only low/medium/high/xhigh (off/none HTTP 500); Qwen4 accepts low/high/xhigh.
 const EFFORTS: Record<string, string> = {
-  off: "off", none: "off", minimal: "off", low: "low",
-  medium: "high", high: "high", xhigh: "xhigh", max: "xhigh",
+  off: "low", none: "low", minimal: "low", low: "low",
+  medium: "medium", high: "high", xhigh: "xhigh", max: "xhigh",
 };
 
 function inklingKwargs(payload: Record<string, unknown>): Record<string, unknown> | undefined {

@@ -6,11 +6,8 @@ The Git-declared production backend is **vLLM**, never Ollama. See
 [`vllm/README.md`](vllm/README.md) for the pinned checkpoint, staging order,
 runtime flags, reasoning/sampling controls and rollback.
 
-- Default model ID: `qwen4-35b-a3b`; `Tech2wild/Qwen4-35B-A3B-W4A16-FP8PLE` in the
-  `models/tech2wild-qwen4-35b-a3b-w4a16` component. `vllm/kustomization.yaml` shows which component runs now; an evaluation model can serve under the same ID.
-- Stock `vllm/vllm-openai:qwen4` image, two RTX 3090s with TP=2, BF16 KV, 262,144-token ceiling, MTP speculation (1 token).
-- Effort in `chat_template_kwargs.reasoning_effort` must be `low`, `high`, `xhigh` or `off`; `minimal` and `medium` there return an error.
-  vLLM maps top-level `reasoning_effort`: `minimal` to no thinking, `medium` to `high`, `max` to `xhigh`. The server default is high.
+- Active model ID: `qwen4-35b-a3b` served by `models/muse-atomic-q4-llamacpp` (`llama-server` CUDA `b13681`, one RTX 3090, `--ctx-size 262144 --parallel 3 --kv-unified`, CPU `BF16` vision, GPU 1 free). `vllm/kustomization.yaml` selects the active component (`models/tech2wild-qwen4-35b-a3b-w4a16` and `models/muse-glimmer-15-unbound` remain available for rollback).
+- Effort in `chat_template_kwargs.reasoning_effort` must be `low`, `medium`, `high` or `xhigh` for Muse 1.5 (`off` and `none` return HTTP 500 from its Jinja template). Qwen4 accepts `low`, `high`, `xhigh` or `off`.
 - Sampler comes from the checkpoint: temperature 1.0, top_p 0.95, top_k 20.
 - Keep `max_tokens` at 1024 or more: reasoning shares the budget and small caps return empty content.
 - Application URL: `http://vllm-service.vllm.svc.cluster.local:8080/v1`, model `qwen4-35b-a3b`, no key. Every client in this repo calls vLLM directly.

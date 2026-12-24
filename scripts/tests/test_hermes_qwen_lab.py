@@ -36,7 +36,7 @@ def test_every_model_route_is_local_vllm():
         assert task in base['auxiliary'], task
 
 
-EFFORTS = {'off', 'low', 'high', 'xhigh'}  # Qwen4's chat_template_kwargs efforts
+EFFORTS = {'low', 'medium', 'high', 'xhigh'}  # Muse 1.5 Jinja efforts (off/none return HTTP 500)
 
 
 def _effort(cfg):
@@ -44,7 +44,7 @@ def _effort(cfg):
 
 
 def test_inkling_effort_rides_in_chat_template_kwargs():
-    # Inkling ignores top-level reasoning_effort, so each profile's extra_body must carry the same level.
+    # Keep extra_body reasoning_effort compatible with Muse 1.5 (no off/none).
     base = _base()
     assert _effort(base['providers']['homelab-vllm']) == base['agent']['reasoning_effort'] == 'high'
     for name, prof in _profiles().items():
@@ -54,8 +54,7 @@ def test_inkling_effort_rides_in_chat_template_kwargs():
         assert sent == (want or base['agent']['reasoning_effort']), name
     for task, cfg in base['auxiliary'].items():
         assert _effort(cfg) in EFFORTS | {None}, task
-        if cfg.get('reasoning_effort') == 'none':
-            assert _effort(cfg) == 'off', task
+        assert _effort(cfg) not in {'off', 'none'}, task
 
 
 def test_no_cloud_endpoints_or_keys_in_lab_files():

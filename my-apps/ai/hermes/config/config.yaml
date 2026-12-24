@@ -169,8 +169,8 @@ moa:
         model: claude-opus-5-6
         reasoning_effort: medium
 
-# Internal helper calls and compaction run on local vLLM (qwen4-35b-a3b) instead of cloud quota.
-# Qwen4 reads xhigh/high/low/off in chat_template_kwargs; approval stays on the main model.
+# Internal helper calls and compaction run on the local endpoint (qwen4-35b-a3b) instead of cloud quota.
+# Muse 1.5 Jinja accepts only low/medium/high/xhigh in chat_template_kwargs (off/none HTTP 500).
 auxiliary:
   compression:
     provider: homelab-vllm
@@ -191,11 +191,11 @@ auxiliary:
   session_search:
     provider: homelab-vllm
     model: qwen4-35b-a3b
-    reasoning_effort: none
+    reasoning_effort: low
     timeout: 120
     extra_body:
       chat_template_kwargs:
-        reasoning_effort: "off"
+        reasoning_effort: low
   memory_query_rewrite:
     provider: homelab-vllm
     model: qwen4-35b-a3b
@@ -215,59 +215,59 @@ auxiliary:
   profile_describer:
     provider: homelab-vllm
     model: qwen4-35b-a3b
-    reasoning_effort: none
+    reasoning_effort: low
     timeout: 120
     extra_body:
       chat_template_kwargs:
-        reasoning_effort: "off"
+        reasoning_effort: low
   group_router:
     provider: homelab-vllm
     model: qwen4-35b-a3b
-    reasoning_effort: none
+    reasoning_effort: low
     timeout: 120
     extra_body:
       chat_template_kwargs:
-        reasoning_effort: "off"
+        reasoning_effort: low
   title_generation:
     provider: homelab-vllm
     model: qwen4-35b-a3b
-    reasoning_effort: none
+    reasoning_effort: low
     timeout: 120
     extra_body:
       chat_template_kwargs:
-        reasoning_effort: "off"
+        reasoning_effort: low
   skills_hub:
     provider: homelab-vllm
     model: qwen4-35b-a3b
-    reasoning_effort: none
+    reasoning_effort: low
     timeout: 120
     extra_body:
       chat_template_kwargs:
-        reasoning_effort: "off"
+        reasoning_effort: low
   mcp:
     provider: homelab-vllm
     model: qwen4-35b-a3b
-    reasoning_effort: none
+    reasoning_effort: low
     timeout: 120
     extra_body:
       chat_template_kwargs:
-        reasoning_effort: "off"
+        reasoning_effort: low
   triage_specifier:
     provider: homelab-vllm
     model: qwen4-35b-a3b
-    reasoning_effort: none
+    reasoning_effort: low
     timeout: 120
     extra_body:
       chat_template_kwargs:
-        reasoning_effort: "off"
+        reasoning_effort: low
   kanban_decomposer:
     provider: homelab-vllm
     model: qwen4-35b-a3b
-    reasoning_effort: none
+    reasoning_effort: low
     timeout: 120
     extra_body:
       chat_template_kwargs:
-        reasoning_effort: "off"
+        reasoning_effort: low
 
 # Weekly skill review may also merge overlapping agent-made skills (archived, never deleted).
 curator:

@@ -91,15 +91,25 @@ class ServedNameTests(unittest.TestCase):
             return deployment['spec']['template']['spec']['containers'][0]['args']
 
     def test_active_component_serves_the_canonical_name_first_and_every_alias(self):
-        names = served_names(replaced(active_component(), '/spec/template/spec/containers/0/args'))
+        args = replaced(active_component(), '/spec/template/spec/containers/0/args')
+        names = served_names(args)
         self.assertEqual(names[0], 'qwen4-35b-a3b')
-        self.assertEqual(set(names), SERVED_NAMES)
-        self.assertEqual(len(names), len(set(names)))
+        if '--alias' in args:
+            # llama-server b13681 sorts --alias in a std::set; keep only the canonical ID so /v1/models
+            # advertises qwen4-35b-a3b while single-model mode still accepts legacy aliases on requests.
+            self.assertEqual(names, ['qwen4-35b-a3b'])
+        else:
+            self.assertEqual(set(names), SERVED_NAMES)
+            self.assertEqual(len(names), len(set(names)))
 
     def test_every_model_component_serves_every_alias(self):
         for component_dir in sorted(p for p in (APP / 'models').iterdir() if p.is_dir()):
             with self.subTest(component_dir.name):
-                self.assertLessEqual(SERVED_NAMES, set(served_names(self.component_args(component_dir))))
+                args = self.component_args(component_dir)
+                if '--alias' in args:
+                    self.assertEqual(served_names(args), ['qwen4-35b-a3b'])
+                else:
+                    self.assertLessEqual(SERVED_NAMES, set(served_names(args)))
 
     def test_atomic_single_card_vision(self):
         component = APP / 'models/muse-atomic-q4-llamacpp'
@@ -110,7 +120,9 @@ class ServedNameTests(unittest.TestCase):
         self.assertEqual([args[args.index(k) + 1] for k in ('--model', '--mmproj')], paths)
         self.assertIn('--no-mmproj-offload', args)
         self.assertIn('--no-context-shift', args)
-        for key, value in [('--ctx-size', '262144'), ('--parallel', '1'), ('--port', '8000'), ('--fit', 'off'), ('--n-predict', '16384')]:
+        self.assertIn('--kv-unified', args)
+        for key, value in [('--ctx-size', '262144'), ('--parallel', '3'), ('--port', '8000'), ('--fit', 'off'),
+                           ('--n-predict', '16384'), ('--alias', 'qwen4-35b-a3b')]:
             self.assertEqual(args[args.index(key) + 1], value)
         image = replaced(component, '/spec/template/spec/containers/0/image')
         self.assertIn('@sha256:', image)
