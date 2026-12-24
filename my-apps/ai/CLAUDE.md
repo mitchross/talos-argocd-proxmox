@@ -10,7 +10,7 @@ runtime flags, reasoning/sampling controls and rollback.
 - Effort in `chat_template_kwargs.reasoning_effort` must be `low`, `medium`, `high` or `xhigh` for Muse 1.5 (`off` and `none` return HTTP 500 from its Jinja template). Qwen4 accepts `low`, `high`, `xhigh` or `off`.
 - Sampler comes from the checkpoint: temperature 1.0, top_p 0.95, top_k 20.
 - Keep `max_tokens` at 1024 or more: reasoning shares the budget and small caps return empty content.
-- Application URL: `http://vllm-service.vllm.svc.cluster.local:8080/v1`, model `qwen4-35b-a3b`, no key. Every client in this repo calls vLLM directly.
+- Application URL: `http://vllm-service.vllm.svc.cluster.local:8080/v1`, model `qwen4-35b-a3b`, no key. Every client in this repo calls `vllm-service` directly.
 - Do not point an app at LiteLLM or Langfuse: `scripts/validate-llm-direct.py` rejects those URLs. LiteLLM is archived in `_archive/litellm`; Langfuse is parked at 0 replicas with its PVCs and backups kept.
 - Both LAN hostnames (`vllm.vanillax.me`, `llama.vanillax.me`) route to
   `vllm-service`, whichever engine runs. The names keep "vllm" so clients need no change.

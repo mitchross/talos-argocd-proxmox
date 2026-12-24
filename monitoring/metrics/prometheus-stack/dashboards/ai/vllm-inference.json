@@ -75,7 +75,7 @@
       "title": "",
       "options": {
         "mode": "markdown",
-        "content": "**One server, two possible engines.** The `vllm` namespace runs llama.cpp or vLLM, and only the running engine's rows have data. **Parked** means 0 replicas on purpose. Model, flags and rollback: `my-apps/ai/vllm/README.md`.",
+        "content": "**One server, two possible engines.** The `vllm` namespace runs llama.cpp or vLLM, and only the engine that ran in the selected time range has data. **Parked** means 0 replicas on purpose. Model, flags and rollback: `my-apps/ai/vllm/README.md`.",
         "code": {
           "language": "plaintext",
           "showLineNumbers": false,
@@ -340,7 +340,7 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "sum(increase(llamacpp:tokens_predicted_total{namespace=\"vllm\"}[$__range])) / sum(increase(llamacpp:tokens_predicted_seconds_total{namespace=\"vllm\"}[$__range]))",
+          "expr": "sum(increase(llamacpp:tokens_predicted_total{namespace=\"vllm\"}[$__range])) / (sum(increase(llamacpp:tokens_predicted_seconds_total{namespace=\"vllm\"}[$__range])) > 0)",
           "legendFormat": "__auto",
           "instant": true,
           "range": false
@@ -363,7 +363,7 @@
           },
           "mappings": [],
           "decimals": 1,
-          "noValue": "llama.cpp not running"
+          "noValue": "No requests in range, or llama.cpp not running"
         },
         "overrides": []
       },
@@ -406,7 +406,7 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "sum(increase(llamacpp:prompt_tokens_total{namespace=\"vllm\"}[$__range])) / sum(increase(llamacpp:prompt_seconds_total{namespace=\"vllm\"}[$__range]))",
+          "expr": "sum(increase(llamacpp:prompt_tokens_total{namespace=\"vllm\"}[$__range])) / (sum(increase(llamacpp:prompt_seconds_total{namespace=\"vllm\"}[$__range])) > 0)",
           "legendFormat": "__auto",
           "instant": true,
           "range": false
@@ -429,7 +429,7 @@
           },
           "mappings": [],
           "decimals": 0,
-          "noValue": "llama.cpp not running"
+          "noValue": "No requests in range, or llama.cpp not running"
         },
         "overrides": []
       },
@@ -730,7 +730,7 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "sum(rate(llamacpp:tokens_predicted_total{namespace=\"vllm\"}[$__rate_interval])) / sum(rate(llamacpp:tokens_predicted_seconds_total{namespace=\"vllm\"}[$__rate_interval]))",
+          "expr": "sum(rate(llamacpp:tokens_predicted_total{namespace=\"vllm\"}[$__rate_interval])) / (sum(rate(llamacpp:tokens_predicted_seconds_total{namespace=\"vllm\"}[$__rate_interval])) > 0)",
           "legendFormat": "tokens ÷ decode time",
           "instant": false,
           "range": true
@@ -770,7 +770,7 @@
           },
           "min": 0,
           "decimals": 1,
-          "noValue": "llama.cpp not running"
+          "noValue": "No requests in range, or llama.cpp not running"
         },
         "overrides": []
       },
@@ -2591,7 +2591,7 @@
           },
           "min": 0,
           "decimals": 1,
-          "noValue": "No spec-decode series: MTP is off on vLLM",
+          "noValue": "No spec-decode series: vLLM is not running, or MTP is off",
           "max": 1
         },
         "overrides": []

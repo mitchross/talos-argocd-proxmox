@@ -31,6 +31,7 @@ flowchart LR
 - **Which app sent a request.** Neither engine has a per-client label. Check the app's
   own logs, or Hermes AI split for Hermes.
 - **HTTP errors and refused connections.** vLLM counts finished requests only.
+  The llama.cpp panels have no request count.
   A 400 or a timeout shows in the calling app's logs.
 - **Per-request traces.** There is no trace store.
 - **Model aliases.** vLLM reports every request under its first served name,
