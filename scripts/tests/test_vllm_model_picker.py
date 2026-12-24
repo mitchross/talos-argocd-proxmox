@@ -179,7 +179,7 @@ class Qwen4PrestageTests(unittest.TestCase):
     def test_qwen4_and_muse_capacity(self):
         for component, slots, context in (
             (QWEN4, '8', '262144'),
-            (APP / 'models/muse-glimmer-15-unbound', '2', '131072'),
+            (APP / 'models/muse-glimmer-15-unbound', '3', '131072'),
         ):
             with self.subTest(component.name):
                 args = replaced(component, '/spec/template/spec/containers/0/args')
