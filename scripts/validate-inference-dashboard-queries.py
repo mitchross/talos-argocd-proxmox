@@ -127,6 +127,8 @@ def main():
                 verdict.append(f"{name}: expected empty (Strata not deployed then)")
             elif llamacpp and "vllm:" in expr and not name.startswith("vllm-era"):
                 verdict.append(f"{name}: expected empty (llama.cpp is serving, not vLLM)")
+            elif llamacpp and "llamacpp:" in expr and " / " not in expr and not name.startswith("vllm-era"):
+                verdict.append(f"{name}: UNEXPECTED empty while llama.cpp is serving")
             elif expect == "optional":
                 verdict.append(f"{name}: allowed empty (optional / unsupported metric)")
             elif expect == "live" and (served_now or name.startswith("vllm-era")):

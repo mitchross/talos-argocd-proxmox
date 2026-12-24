@@ -8,7 +8,7 @@ runtime flags, reasoning/sampling controls and rollback.
 
 - Active model ID: `qwen4-35b-a3b` served by `models/muse-atomic-q4-llamacpp` (`llama-server` CUDA `b13681`, one RTX 3090, `--ctx-size 262144 --parallel 3 --kv-unified`, CPU `BF16` vision, GPU 1 free). `vllm/kustomization.yaml` selects the active component (`models/tech2wild-qwen4-35b-a3b-w4a16` and `models/muse-glimmer-15-unbound` remain available for rollback).
 - Effort in `chat_template_kwargs.reasoning_effort` must be `low`, `medium`, `high` or `xhigh` for Muse 1.5 (`off` and `none` return HTTP 500 from its Jinja template). Qwen4 accepts `low`, `high`, `xhigh` or `off`.
-- Sampler comes from the checkpoint: temperature 1.0, top_p 0.95, top_k 20.
+- Live sampler defaults (`/props`): temperature 1.0, top_p 0.95, top_k 64, min_p 0.05. The Qwen4 rollback uses top_k 20.
 - Keep `max_tokens` at 1024 or more: reasoning shares the budget and small caps return empty content.
 - Application URL: `http://vllm-service.vllm.svc.cluster.local:8080/v1`, model `qwen4-35b-a3b`, no key. Every client in this repo calls `vllm-service` directly.
 - Do not point an app at LiteLLM or Langfuse: `scripts/validate-llm-direct.py` rejects those URLs. LiteLLM is archived in `_archive/litellm`; Langfuse is parked at 0 replicas with its PVCs and backups kept.

@@ -45,7 +45,7 @@ The rest of this page sets up Pi on a workstation.
 3. Run `source ~/.zshrc`.
 4. Run `pi-qwen-only` in a repo and ask "what does this repo do?".
 
-It worked when Pi answers and Grafana `/d/vllm-inference` counts one request.
+It worked when Pi answers and Grafana `/d/vllm-inference` shows generated tokens in the llama.cpp row.
 
 ## Credentials
 
