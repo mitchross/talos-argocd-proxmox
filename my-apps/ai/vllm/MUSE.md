@@ -1,6 +1,6 @@
 # Muse Glimmer 1.5 evaluation
 
-**Selected for temporary evaluation, 2026-12-22.** The [component](models/muse-glimmer-15-unbound/kustomization.yaml) replaces Qwen4 on sync.
+**Disabled.** The [Muse component](models/muse-glimmer-15-unbound/kustomization.yaml) remains available for a future trial.
 The owner merges the switch PR. The switch interrupts all local clients.
 
 ## Selection and limits

@@ -1,8 +1,8 @@
-# vLLM temporary Muse Glimmer 1.5 evaluation
+# vLLM Qwen4-35B-A3B on two RTX 3090s
 
-The [Muse evaluation](MUSE.md) is selected for the next sync. The Qwen4 settings below describe the rollback configuration.
+The model picker selects Qwen4. The [Muse evaluation](MUSE.md) is disabled.
 
-## Qwen4 rollback settings
+## Qwen4 settings
 
 | Setting | Git-declared value |
 |---|---|
@@ -15,7 +15,7 @@ The [Muse evaluation](MUSE.md) is selected for the next sync. The Qwen4 settings
 | Prefix cache / Engram | Enabled / local NVMe offload |
 | Application endpoint | vLLM directly, `http://vllm-service.vllm.svc.cluster.local:8080/v1`, no key |
 
-The [model picker](kustomization.yaml) can restore the [Qwen4 component](models/tech2wild-qwen4-35b-a3b-w4a16/kustomization.yaml). Kustomize applies that component over the [base Deployment](server/deployment.yaml), replacing its image, arguments and environment. The base holds only placeholders.
+The [model picker](kustomization.yaml) selects the [Qwen4 component](models/tech2wild-qwen4-35b-a3b-w4a16/kustomization.yaml). Kustomize applies that component over the [base Deployment](server/deployment.yaml), replacing its image, arguments and environment. The base holds only placeholders.
 
 vLLM serves the old `inkling-2-mini*` and `qwen3.8-27b*` names as aliases for Qwen4, so a client can call it with its old name. Use `qwen4-35b-a3b` for new clients. The aliases do not start additional models.
 
@@ -33,7 +33,7 @@ kubectl -n vllm get pods -l app=vllm-server -o wide
 kubectl -n vllm get pods -l app=vllm-server -o jsonpath='{range .items[*]}{.metadata.name}{" "}{.status.containerStatuses[?(@.name=="vllm-server")].imageID}{"\n"}{end}'
 ```
 
-After rollback, expect the Qwen4 image and a Ready serving pod. If Git and the live Deployment differ, inspect Argo CD sync status before changing any manifests.
+Expect the Qwen4 image and a Ready serving pod. If Git and the live Deployment differ, inspect Argo CD sync status before changing any manifests.
 
 ## Switch models
 
@@ -46,13 +46,13 @@ Two active lines fail the build on purpose. A model with a different served name
 
 | Folder in `models/` | Model | Notes |
 |---|---|---|
-| `tech2wild-qwen4-35b-a3b-w4a16` | [Qwen4-35B-A3B W4A16 + FP8 n-gram](https://huggingface.co/Tech2wild/Qwen4-35B-A3B-W4A16-FP8PLE) | OFF. 46 GB. Serves `qwen4-35b-a3b`; LiteLLM keeps the `inkling-2-mini*` and `qwen3.8-27b*` names as aliases. See below. |
+| `tech2wild-qwen4-35b-a3b-w4a16` | [Qwen4-35B-A3B W4A16 + FP8 n-gram](https://huggingface.co/Tech2wild/Qwen4-35B-A3B-W4A16-FP8PLE) | ON. 46 GB. vLLM serves all nine aliases directly. |
 | `tech2wild-qwen4-35b-a3b-w4a16-mtp1207` | The same with Qwen's 1207 MTP weights, built locally | OFF. A/B candidate; stage it on the NAS first. See [MTP 1207 candidate](#mtp-1207-candidate-opt-in-off). |
-| `muse-glimmer-15-unbound` | Muse Glimmer 1.5 Unbound, online FP8 | ON. Read the [evaluation gates and rollback](MUSE.md) before switching. |
+| `muse-glimmer-15-unbound` | Muse Glimmer 1.5 Unbound, online FP8 | OFF. Read the [evaluation gates and rollback](MUSE.md) before switching. |
 
 To add a model, copy a folder. Then pin the new repo revision and file checksums in its `manifest-patch.yaml`.
 
-## Qwen4-35B-A3B (rollback)
+## Qwen4-35B-A3B (active)
 
 The `tech2wild-qwen4-35b-a3b-w4a16` component runs tonyd2wild's
 [2x 3090 recipe](https://github.com/tonyd2wild/Qwen4-35B-A3B-RTX3090) tier 5 (no NVLink, MTP=1, BF16 KV, 262K):
