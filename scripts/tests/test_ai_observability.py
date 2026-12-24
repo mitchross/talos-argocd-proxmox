@@ -64,7 +64,7 @@ class AIObservabilityTests(unittest.TestCase):
     def test_vllm_is_the_only_local_engine_with_expected_capacity(self):
         deployment = read('my-apps/ai/vllm/server/deployment.yaml')
         active, args = active_args()
-        slots, context = (2, '131072') if active == 'models/muse-glimmer-15-unbound' else (8, '262144')
+        slots, context = (3, '131072') if active == 'models/muse-glimmer-15-unbound' else (8, '262144')
         self.assertEqual(int(args[args.index('--max-num-seqs') + 1]), slots)
         self.assertEqual(deployment['spec']['replicas'], 1)
         self.assertEqual(read('my-apps/ai/strata/deployment.yaml')['spec']['replicas'], 0)

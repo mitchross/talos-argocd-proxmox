@@ -48,7 +48,7 @@ patches:
           - --max-model-len
           - "131072"
           - --max-num-seqs
-          - "2"
+          - "3"
           - --max-num-batched-tokens
           - "4096"
           - --enable-chunked-prefill

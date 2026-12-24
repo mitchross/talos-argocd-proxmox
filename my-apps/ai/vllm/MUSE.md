@@ -53,7 +53,10 @@ Use BF16 KV. The [FlashAttention FP8 KV check](https://github.com/vllm-project/v
 
 One KV head per rank costs 2 × 128 × 2 bytes per layer per token.
 Budget 512 × (13 × context + 39 × 2048) bytes before block rounding. At 262,144 this becomes 1.66 GiB.
-Without sliding eviction the totals reach 3.25 and 6.5 GiB. Two slots share the pool.
+Without sliding eviction the totals reach 3.25 and 6.5 GiB. Three slots share the pool.
+The two-slot server reported 155,774 KV tokens on December 24 UTC. Only one full 131,072-token request fits at that capacity.
+After the restart, check the new capacity and compare queue time, first-token latency and preemptions under similar load.
+If preemptions persist or latency worsens, revert the three-slot commit by PR to keep Muse with two slots.
 Require measured hybrid capacity and image headroom before testing 262,144. The config ceiling of 1,048,576 gives no retrieval guarantee.
 
 Start eager with 4096-token prefill chunks and prefix caching. Compare 8192 only after measuring peaks.
@@ -105,7 +108,7 @@ Single-run client TTFT was 4.117 s and 0.256 s respectively. No Muse runtime res
 - Read a labeled chart and a screenshot. Swap images and verify the answers change. Test two images and text-only controls.
 - Place random retrieval keys at 5%, 50% and 95% depth. Test 8K, 32K, 64K and 128K total budgets with 2048 tokens reserved.
   Check exact matches across five seeds. Verify token counts before submission. Record any truncation or preemption.
-- Compare cold unique prefixes and repeated agent histories. Use one warmup and 20 measured requests per case at concurrency one and two.
+- Compare cold unique prefixes and repeated agent histories. Use one warmup and 20 measured requests per case at concurrency one, two and three.
   Report p50/p95 first reasoning and first answer latency, uncached prompt tokens per server prefill second, decode tokens/s and cache hits.
   Separate queue time. Do not infer prefill throughput from client TTFT.
 - Sample nvidia-smi, pod and node memory through startup and a one-hour mixed replay. Include four-client bursts to test queueing.
