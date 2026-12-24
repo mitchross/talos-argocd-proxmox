@@ -38,7 +38,7 @@ spec:
       initContainers:
         # Image from homelab-images/images/hermes-dev: official Hermes plus claude, codex, kubectl, gh, tmux.
         - name: seed
-          image: ghcr.io/mitchross/hermes-dev:v1.0.4@sha256:2e489f4f2b365201bc85ba42c25f59df9924efb190cfe16c838016eb85a28fca
+          image: ghcr.io/mitchross/hermes-dev:v1.1.0@sha256:4274a9bdb4f49fd1d93409d744980a325f986ccca7cf751e73fb0115de21f05e
           command: ["/bin/sh", "/etc/hermes-scripts/seed.sh"]
           envFrom:
             - secretRef:
@@ -78,7 +78,7 @@ spec:
               mountPath: /opt/scratch
       containers:
         - name: hermes
-          image: ghcr.io/mitchross/hermes-dev:v1.0.4@sha256:2e489f4f2b365201bc85ba42c25f59df9924efb190cfe16c838016eb85a28fca
+          image: ghcr.io/mitchross/hermes-dev:v1.1.0@sha256:4274a9bdb4f49fd1d93409d744980a325f986ccca7cf751e73fb0115de21f05e
           args: ["gateway", "run"]
           # s6-overlay must start as root; it drops the gateway to uid 10000 itself.
           securityContext:
@@ -168,7 +168,7 @@ spec:
         # Agent worktrees keep full build trees on the volume; 79Gi of `target/` filled it on 2026-10-31.
         # Shares the pod because the claim is ReadWriteOnce. Prunes build output only, never a worktree.
         - name: worktree-gc
-          image: ghcr.io/mitchross/hermes-dev:v1.0.4@sha256:2e489f4f2b365201bc85ba42c25f59df9924efb190cfe16c838016eb85a28fca
+          image: ghcr.io/mitchross/hermes-dev:v1.1.0@sha256:4274a9bdb4f49fd1d93409d744980a325f986ccca7cf751e73fb0115de21f05e
           command: ["/bin/sh", "/etc/hermes-scripts/gc-worktrees.sh"]
           securityContext:
             runAsNonRoot: true
@@ -199,7 +199,7 @@ spec:
               readOnly: true
         # Reads state.db (read-only) and serves model usage for Prometheus; see scripts/usage-exporter.py.
         - name: usage-exporter
-          image: ghcr.io/mitchross/hermes-dev:v1.0.4@sha256:2e489f4f2b365201bc85ba42c25f59df9924efb190cfe16c838016eb85a28fca
+          image: ghcr.io/mitchross/hermes-dev:v1.1.0@sha256:4274a9bdb4f49fd1d93409d744980a325f986ccca7cf751e73fb0115de21f05e
           command: ["python3", "/etc/hermes-scripts/usage-exporter.py"]
           securityContext:
             runAsNonRoot: true
