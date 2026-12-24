@@ -92,7 +92,7 @@ Set up remote kernel logging before you trust any diagnosis of that host. See
 | VM | vCPU | RAM | Host RAM | Disks |
 |---|---|---|---|---|
 | `hp-sff-control-plane` | 4 | 12 GiB | 62 GiB | 100 GiB on its own SSD (`hp-sff-cp-vmstore`) |
-| `hp-sff-worker` | 6 | 40 GiB | (same host) | 128 GiB boot + 690 GiB Longhorn + 920 GiB Longhorn (`hp-sff-ssd2-vmstore`) |
+| `hp-sff-worker` | 6 | 32 GiB | (same host) | 128 GiB boot + 690 GiB Longhorn + 920 GiB Longhorn (`hp-sff-ssd2-vmstore`) |
 | `threadripper-gpu-worker` | 30 | 100 GiB | 125 GiB | 16 GiB boot + 434 GiB EPHEMERAL + 450 GiB models + 440 GiB flash + 800 GiB bulk; 2x RTX 3090 |
 | `hp-micro-worker` | 4 | 12 GiB | 15 GiB | 128 GiB boot + 850 GiB Longhorn (unschedulable) |
 
@@ -104,7 +104,8 @@ instead, so a reinstalled host needs that storage recreated first. See the
 Measured `/var` usage was 253 GiB, leaving about 181 GiB before filesystem
 overhead. The control-plane template reserves 32 GiB ETCD and 64 GiB EPHEMERAL
 on its existing 100 GiB disk. This isolates capacity, with no promised I/O gain.
-These sizes apply to replacement VMs. Rollback requires reprovisioning, not shrinking.
+These sizes apply to replacement VMs. Disk rollback requires reprovisioning, not shrinking.
+CPU and RAM change by cold resize; see [Operating rules](#operating-rules).
 
 Two ceilings matter:
 
