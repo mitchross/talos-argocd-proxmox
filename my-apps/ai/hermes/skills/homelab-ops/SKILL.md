@@ -77,6 +77,8 @@ kubectl get events -A --field-selector type=Warning --sort-by=.lastTimestamp --n
 ```
 Group repeated warnings by object. Skip warnings already covered by checks 2 to 5.
 
+Read `/opt/data/.skill-sync/alerts` if present. Include unresolved skill names and reasons in Warnings. Never include file contents.
+
 ## Digest format
 
 ```

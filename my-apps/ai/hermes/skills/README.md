@@ -5,6 +5,26 @@ Existing library and registry copies retain local edits. Pinned skills reinstall
 The snapshot records identifiers, not immutable content or secrets.
 See [the operator guide](../../../../docs/domains/ai-gpu/hermes.md#skill-recovery) for fallback and login recovery.
 
+## Hourly library sync
+
+At minute 17, `skill-sync` compares each skill with `origin/main` and its last shared copy in `/opt/data/.skill-sync`.
+The job uses a temporary clone. It leaves the working checkout untouched.
+
+- Git-only edits reach the volume on the next run.
+- Live edits open or update one public PR per skill. Gitleaks must pass before each push.
+- Compatible edits from both sides use a three-way merge. The merged proposal stays off the volume until approval and merge.
+- After merge, the job checks for later live edits before it installs the approved files.
+- Overlaps, deletions, closed PRs and scanner failures appear in `/opt/data/.skill-sync/alerts` and the daily digest.
+
+On first run, different copies and existing live-only skills have no shared history.
+Review them once. Align the live files with approved Git content to establish a baseline.
+For a closed PR, align both copies before making another edit.
+
+New skills can publish automatically after the first inventory.
+Keep private material outside the skill tree. Secret scanning cannot detect all private information.
+The job skips archives and excludes shared, bundled, Hub and pinned skills unless the library explicitly tracks them.
+It rejects links, hidden files, unsupported formats and files over 1 MB. Python bytecode caches stay local.
+
 ## Shared desktop + Hermes skills (`home` repo)
 
 Shared skills used across Mac, CachyOS, and K8s Hermes live in `mitchross/home` under `.agents/skills/` (cloned to `/opt/data/workspace/home/.agents/skills` by `seed.sh` and refreshed hourly by `cron/home-pull.py`).
