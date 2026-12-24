@@ -1,0 +1,115 @@
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+
+patches:
+  - path: manifest-patch.yaml
+    target:
+      kind: ConfigMap
+      name: vllm-scripts
+  - target:
+      kind: Deployment
+      name: vllm-server
+    patch: |
+      - op: test
+        path: /spec/template/spec/containers/0/args/0
+        value: /models/SET-BY-MODEL-COMPONENT
+      - op: replace
+        path: /spec/template/spec/containers/0/image
+        value: vllm/vllm-openai:qwen4@sha256:63a160daa7b2c7eac713d2097c6d84d52d4ccf9a935788acdd610a563d39d286
+      - op: replace
+        path: /spec/template/spec/containers/0/args
+        value:
+          - /models/Qwen4-35B-A3B-Unbound-W4A16-AutoRound-6615e202fb2e
+          - --served-model-name
+          - qwen4-35b-a3b
+          - inkling-2-mini
+          - qwen4-35b-a3b-local
+          - qwen4-35b-a3b-auto
+          - inkling-2-mini-local
+          - inkling-2-mini-auto
+          - qwen3.8-27b
+          - qwen3.8-27b-local
+          - qwen3.8-27b-auto
+          - --host
+          - 0.0.0.0
+          - --port
+          - "8000"
+          - --trust-remote-code
+          - --tensor-parallel-size
+          - "2"
+          - --disable-custom-all-reduce
+          - --engram-config.disk_offload
+          - "true"
+          - --max-model-len
+          - "262144"
+          - --gpu-memory-utilization
+          - "0.94"
+          - --max-num-seqs
+          - "8"
+          - --kv-cache-dtype
+          - auto
+          - --limit-mm-per-prompt
+          - '{"image":32,"video":0}'
+          - --enable-auto-tool-choice
+          - --tool-call-parser
+          - qwen4
+          - --reasoning-parser
+          - qwen4
+          - --speculative-config
+          - '{"method":"mtp","num_speculative_tokens":1,"index_share_for_mtp_iteration":true}'
+          - --reasoning-effort-map
+          - '{"minimal":"none","medium":"high","max":"xhigh"}'
+          - --enable-prefix-caching
+          - --default-chat-template-kwargs
+          - '{"preserve_thinking":false}'
+          - --override-generation-config
+          - '{"max_new_tokens":16384}'
+          - --enable-prompt-tokens-details
+          - --enable-force-include-usage
+      - op: replace
+        path: /spec/template/spec/containers/0/env
+        value:
+          - name: NVIDIA_DRIVER_CAPABILITIES
+            value: compute,utility
+          - name: HF_HUB_OFFLINE
+            value: "1"
+          - name: TRANSFORMERS_OFFLINE
+            value: "1"
+          - name: VLLM_NO_USAGE_STATS
+            value: "1"
+          - name: VLLM_WORKER_MULTIPROC_METHOD
+            value: spawn
+          - name: NCCL_P2P_DISABLE
+            value: "1"
+          - name: NCCL_CUMEM_ENABLE
+            value: "0"
+          - name: OMP_NUM_THREADS
+            value: "1"
+          - name: TRITON_CACHE_DIR
+            value: /root/.triton/cache
+      - op: test
+        path: /spec/template/spec/containers/0/volumeMounts/2/subPath
+        value: torch_compile
+      - op: replace
+        path: /spec/template/spec/containers/0/volumeMounts/2/subPath
+        value: unbound/torch_compile
+      - op: test
+        path: /spec/template/spec/containers/0/volumeMounts/3/subPath
+        value: triton
+      - op: replace
+        path: /spec/template/spec/containers/0/volumeMounts/3/subPath
+        value: unbound/triton
+  # Run the image check against the checkpoint staged by the normal download and sync hooks.
+  - target:
+      kind: Job
+      name: vllm-qwen4-preflight
+    patch: |
+      - op: test
+        path: /spec/template/spec/initContainers/0/command/4
+        value: /opt/prestage/qwen4-35b-a3b.json
+      - op: replace
+        path: /spec/template/spec/initContainers/0/command/4
+        value: /opt/repo-scripts/model-manifest.json
+      - op: replace
+        path: /spec/template/spec/containers/0/args/0
+        value: /models/Qwen4-35B-A3B-Unbound-W4A16-AutoRound-6615e202fb2e

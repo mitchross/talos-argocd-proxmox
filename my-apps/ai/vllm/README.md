@@ -1,13 +1,13 @@
 # vLLM Qwen4-35B-A3B on two RTX 3090s
 
-The model picker selects Qwen4. The [Muse evaluation](MUSE.md) is disabled.
+The model picker selects uncensored Qwen4 Unbound. The [Muse evaluation](MUSE.md) is disabled.
 
 ## Qwen4 settings
 
 | Setting | Git-declared value |
 |---|---|
 | Engine | Official Qwen4 preview image, `vllm/vllm-openai:qwen4`, pinned by digest |
-| Model | Qwen4-35B-A3B W4A16 + FP8 n-gram table |
+| Model | Qwen4-35B-A3B Unbound W4A16 + FP8 n-gram table |
 | API model | `qwen4-35b-a3b` |
 | GPUs | 2 RTX 3090, TP2, 200 W per card |
 | Context / slots | 262,144 tokens / 8 sequences |
@@ -15,7 +15,7 @@ The model picker selects Qwen4. The [Muse evaluation](MUSE.md) is disabled.
 | Prefix cache / Engram | Enabled / local NVMe offload |
 | Application endpoint | vLLM directly, `http://vllm-service.vllm.svc.cluster.local:8080/v1`, no key |
 
-The [model picker](kustomization.yaml) selects the [Qwen4 component](models/tech2wild-qwen4-35b-a3b-w4a16/kustomization.yaml). Kustomize applies that component over the [base Deployment](server/deployment.yaml), replacing its image, arguments and environment. The base holds only placeholders.
+The [model picker](kustomization.yaml) selects the [Unbound component](models/qwen4-unbound-w4a16/kustomization.yaml). Kustomize applies that component over the [base Deployment](server/deployment.yaml), replacing its image, arguments and environment. The base holds only placeholders.
 
 vLLM serves the old `inkling-2-mini*` and `qwen3.8-27b*` names as aliases for Qwen4, so a client can call it with its old name. Use `qwen4-35b-a3b` for new clients. The aliases do not start additional models.
 
@@ -46,13 +46,24 @@ Two active lines fail the build on purpose. A model with a different served name
 
 | Folder in `models/` | Model | Notes |
 |---|---|---|
-| `tech2wild-qwen4-35b-a3b-w4a16` | [Qwen4-35B-A3B W4A16 + FP8 n-gram](https://huggingface.co/Tech2wild/Qwen4-35B-A3B-W4A16-FP8PLE) | ON. 46 GB. vLLM serves all nine aliases directly. |
+| `qwen4-unbound-w4a16` | [Unbound v1.4](https://huggingface.co/mariovata/Qwen4-35B-A3B-Unbound-W4A16-AutoRound/tree/6615e202fb2ea9932fddb7ee5839821a622bfc91) | ON. 42.3 GB. Keep prestage/jobs.yaml enabled for preflight. |
+| `tech2wild-qwen4-35b-a3b-w4a16` | [Qwen4-35B-A3B W4A16 + FP8 n-gram](https://huggingface.co/Tech2wild/Qwen4-35B-A3B-W4A16-FP8PLE) | OFF. 46 GB. vLLM serves all nine aliases directly. |
 | `tech2wild-qwen4-35b-a3b-w4a16-mtp1207` | The same with Qwen's 1207 MTP weights, built locally | OFF. A/B candidate; stage it on the NAS first. See [MTP 1207 candidate](#mtp-1207-candidate-opt-in-off). |
 | `muse-glimmer-15-unbound` | Muse Glimmer 1.5 Unbound, online FP8 | OFF. Read the [evaluation gates and rollback](MUSE.md) before switching. |
 
 To add a model, copy a folder. Then pin the new repo revision and file checksums in its `manifest-patch.yaml`.
 
-## Qwen4-35B-A3B (active)
+## Qwen4 Unbound (active)
+
+The public model name stays `qwen4-35b-a3b`. Check the model root for `Unbound-W4A16-AutoRound-6615e202fb2e`.
+This build quantizes routed experts and attention projections to INT4. It retains the BF16 vision tower and its own MTP weights.
+The publisher tested one GPU with a memory patch. This deployment uses the unmodified Qwen4 image on two GPUs.
+The preflight Job checks the Unbound tokenizer and flags before the server restarts. The stock staging Jobs keep the rollback copy available.
+Check live vision, tool calls and KV capacity after sync. The stock measurements below do not establish Unbound performance.
+
+For rollback, select `tech2wild-qwen4-35b-a3b-w4a16` instead of `qwen4-unbound-w4a16` in a PR. Keep the cache directories.
+
+## Stock Qwen4-35B-A3B (rollback)
 
 The `tech2wild-qwen4-35b-a3b-w4a16` component runs tonyd2wild's
 [2x 3090 recipe](https://github.com/tonyd2wild/Qwen4-35B-A3B-RTX3090) tier 5 (no NVLink, MTP=1, BF16 KV, 262K):
@@ -104,7 +115,7 @@ At cutover, refresh the Pi hook on every workstation and `/reload` Pi: a cached 
 ## MTP-only checkpoint refresh (experimental, not deployed)
 
 Qwen's [December 7 MTP update](https://huggingface.co/Qwen/Qwen4-35B-A3B/commit/e45bb9529f2e6c3f4c2c91984926a3e1619f296d)
-changes the draft module, not the main model according to Qwen. The active Tech2wild
+changes the draft module, not the main model according to Qwen. The stock Tech2wild
 checkpoint still pins the original quantized weights. Changing the speculative token
 count does not install updated MTP weights.
 
@@ -264,7 +275,7 @@ This is route B′ from #4219. The two test model entries are off. The picker se
 | Entry | What it is |
 |---|---|
 | `looped-prestage` | Stages the plugin and adapter, then runs a report-only check. Not a model. |
-| `models/tech2wild-qwen4-35b-a3b-w4a16-control` | The stock control: the active Qwen4 component with MTP off and 131072 context. |
+| `models/tech2wild-qwen4-35b-a3b-w4a16-control` | The stock control: the stock Qwen4 component with MTP off and 131072 context. |
 | `models/tech2wild-qwen4-35b-a3b-w4a16-looped` | The control plus the [LoopedQwen-next](https://github.com/jasontitus/loopedqwen-next) vLLM plugin and the [Looped-Qwen4-35B-A3B](https://huggingface.co/sliderforthewin/Looped-Qwen4-35B-A3B) adapter. |
 
 Both the plugin and the adapter are pinned by commit and SHA-256:
