@@ -20,7 +20,7 @@ spec:
     spec:
       containers:
         - name: ais-relay
-          image: ghcr.io/mitchross/worldmonitor-relay:sha-96d29d1@sha256:96c47f6aeba8c726d3cb44ee1c13a79fd57321e72662588246405a38cb656992
+          image: ghcr.io/mitchross/worldmonitor-relay:sha-720f062@sha256:8534298ab2ad4aa4c93b6686d00cd427d9ab048209f41562c64959bf74e726ff
           imagePullPolicy: IfNotPresent
           envFrom:
             - configMapRef:
@@ -47,6 +47,9 @@ spec:
                   key: AISSTREAM_API_KEY
             - name: PORT
               value: "3004"
+            # No notification worker runs here, so queued events would never drain.
+            - name: RELAY_NOTIFICATIONS_ENABLED
+              value: "false"
           ports:
             - name: http
               containerPort: 3004
