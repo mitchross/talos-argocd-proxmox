@@ -78,7 +78,11 @@ The `sdX` letters on this host change when a drive is added. Identify drives by 
 | Physical drive | Class | Proxmox storage | VM disk | Talos mount | Longhorn disk | Holds |
 |---|---|---|---|---|---|---|
 | SK hynix BC501 256 GB (`nvme0`) | consumer NVMe | host root + `local-lvm` | 128 GiB | `/var` | — | Talos system |
-| PNY CS900 1 TB (`sda`) | consumer SATA | `hp-ssd-vmstore` | 850 GiB | `/var/mnt/longhorn-hp-micro-ssd` | `hp-micro-ssd` (scheduling **off**) | nothing: a Wi-Fi link is too slow and flaky for replicas |
+
+The PNY CS900 1 TB (serial `…01C6`) moved from this host to `hp-elite-gen12` on 2026-12-23.
+It held no replicas. Longhorn still lists `hp-micro-ssd`, which is not ready and has scheduling off.
+Proxmox still lists `hp-ssd-vmstore`, which is inactive. The `hp-micro-worker` machine class still
+requests an 850 GiB disk on `hp-ssd-vmstore`. Remove that request before you recreate this VM.
 
 ## Bare-metal workers (no Proxmox)
 
@@ -93,6 +97,7 @@ with `install.diskSelector` on `disk.serial`. `hp-elite-gen13` and
 | `mini-pc-dell-ultra-worker` (Dell Pro Micro) | KIOXIA BG7 256 GB NVMe (serial `3GTCT3A8Z438`) | consumer NVMe | system + `/var` | — | Talos system, images, logs, `emptyDir` |
 | `mini-pc-dell-ultra-worker` | APPLE SSD SM0256 256 GB SATA (no serial; matched by model) | consumer SATA | `/var/mnt/longhorn-dell-ultra-ssd` | `dell-ultra-ssd` (`wired-storage`) | ordinary volumes |
 | `hp-elite-gen12` (HP Elite Mini 800 G9) | Samsung MZVL2256 256 GB NVMe (serial `S63XNA0TC92107`) | consumer NVMe | system + `/var` | — | Talos system, images, logs, `emptyDir` |
+| same | PNY CS900 1 TB SATA (serial `…01C6`), 2.5" bay | consumer SATA | — | — | nothing: Talos does not use it. It still has the LVM label from the shed host |
 | `asus-nuc-gen13` (ASUS NUC 13 Pro) | Kingston OM8TAP4512K1-A00, 512 GB M.2 2280 NVMe (477 GiB), serial `50026B73848B87DD` | — | system + `/var` | — | Talos only |
 | same | Intel DC S3700 400 GB SATA (**enterprise, PLP**), serial `BTTV32010018400HGN`, 2.5" bottom-cover bay | — | `/var/mnt/longhorn-asus-nuc-ssd` | `asus-nuc-ssd` (tags `flash`, `asus-nuc-ssd`; `wired-storage`) | a `flash` disk: copies of `longhorn-flash-ha` and two-copy `flash` volumes |
 | `hp-elite-gen13` (HP Elite Mini 600 G9) | WD SN530 256 GB NVMe (serial `22245M458316`) | consumer NVMe | system + `/var` | — | Talos system, images, logs, `emptyDir` |
