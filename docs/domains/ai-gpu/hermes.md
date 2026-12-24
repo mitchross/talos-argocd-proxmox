@@ -287,7 +287,7 @@ Paths without a prefix are under `my-apps/ai/hermes/`.
 | Ops skill | `skills/homelab-ops/SKILL.md` | Six read-only checks, the digest format, and risk-based rules for Omni, Talos and the Pi. Copied to the volume on every start |
 | Placement skill | `skills/hermes-change-placement/SKILL.md` | Tells Hermes which repo owns a change to itself: image, talos Git, 1Password or the volume. Copied to the volume on every start |
 | Daily digest | `scripts/seed.sh` | Cron job `homelab-digest` at 08:00 (America/Detroit), skill `homelab-ops`. Output goes under `cron/output/` until a chat platform exists |
-| Watch jobs | `cron/jobs.txt`, `cron/*.py`, `scripts/seed.sh` | Four script-only cron jobs. The seed restores a missing script and creates a missing job. It never overwrites a live copy |
+| Watch jobs | `cron/jobs.txt`, `cron/*.py`, `scripts/seed.sh` | Four script-only cron jobs. The seed rewrites each script from Git and creates a missing job. It never changes a job that exists |
 | Memory audit | `cron/memory-audit.py` (job `memory-audit`, Sunday 23:30 local) | Script-only. It re-queues failed Hindsight consolidations, retries failed saves, refreshes pages that failed, and rebuilds a page from scratch when its last rebuild is 14 days old. It sets the `hermes-data` trim field again when a rebuilt volume lost it. It reports a volume that holds 20 GiB and 2x more than its files, and a `hermes-data` backup older than 24 hours. It then opens one Kanban card a week: an agent checks the page claims against Git and the cluster and saves `Correction: <topic>` documents |
 | Project continuity | `scripts/projects.txt`, `scripts/project-status.py`, `config.yaml` `hooks` | The seed registers each listed project. The hook adds live Kanban and PR status to a chat's first turn. See [Project continuity](#project-continuity) |
 | Drift report | `scripts/report-drift.sh` | Runs at the end of the seed. Lists volume content that Git and the image do not install, in `/opt/data/logs/seed-drift.log` |
@@ -605,6 +605,18 @@ The seven Advanced Delegation routes select worker models; they do not trigger p
 Keep the pod terminal as the default execution environment.
 Selected Mac and CachyOS execution through SSH remains a separate goal, subject to verified access and execution boundaries.
 Automatic recall does not require another memory store, a local thinking agent, or an orchestration framework.
+
+### Blocked cards that move on their own
+
+Two script-only jobs run every 15 minutes and read the board from `kanban.db`.
+
+- `cron/radar-kanban-unlock.py` covers every repo. It reads the pull requests that a card's block reason names.
+  After they merge and Argo CD runs the talos ones, it sends the card back to a worker for the remaining steps.
+  If Argo CD is not Healthy after 6 hours, the worker gets the card with the names of the failing apps.
+- `cron/alertmanager-watch.py` completes a blocked alert card after its alerts stay quiet for 6 hours.
+  It prints the last finding, so reopen the card if that finding still needs work.
+
+Neither job touches a card that was created blocked. An app repo's own release arrives later, through its version bump pull request.
 
 ### Recover a blocked Kanban task
 

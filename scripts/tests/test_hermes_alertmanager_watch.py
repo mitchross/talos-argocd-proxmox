@@ -37,7 +37,7 @@ def alert(fp, name='KubeNodeNotReady', severity='warning', **labels):
 @pytest.fixture
 def env(monkeypatch, tmp_path):
     """Fake Alertmanager response, card sink and a passing drill check; returns a mutable harness."""
-    h = SimpleNamespace(alerts=[], cards=[], assigned=[], active=0, drill_rc=0, drill_out='', now=NOON)
+    h = SimpleNamespace(alerts=[], blocked=[], cards=[], assigned=[], active=0, drill_rc=0, drill_out='', now=NOON)
     monkeypatch.setattr(watch, 'STATE', tmp_path / 'state' / 'alertmanager-watch.json')
 
     def fetch(*a, **k):
@@ -52,6 +52,7 @@ def env(monkeypatch, tmp_path):
         return f't_{len(h.cards)}'
     monkeypatch.setattr(watch, 'create_card', create)
     monkeypatch.setattr(watch, 'drain_queue', lambda: h.active)
+    monkeypatch.setattr(watch, 'blocked_alert_cards', lambda: h.blocked)
     monkeypatch.setattr(watch.subprocess, 'run',
                         lambda *a, **k: subprocess.CompletedProcess(a, h.drill_rc, h.drill_out, ''))
     h.run = lambda dry=False: watch.main(dry=dry, now=h.now)
@@ -263,6 +264,36 @@ def test_failed_create_retries_next_run(env, monkeypatch, capsys):
     env.run()
     assert 'card create failed' in capsys.readouterr().out
     assert 'x' not in json.loads(watch.STATE.read_text())['seen']
+
+
+def test_cleared_cards_close_after_the_quiet_period(env, monkeypatch, capsys):
+    done = []
+    monkeypatch.setattr(watch, 'hermes', lambda *a, **k: done.append(a) or '')
+    dog, fire = alert('d0', 'Watchdog', 'none'), alert('aa')
+    env.blocked = [('t_gone', {'bb'}, 'node lost power'), ('t_half', {'aa', 'cc'}, ''), ('t_drill', set(), ''),
+                   ('t_pr', {'dd'}, 'merge talos#9'), ('t_parked', {'ee'}, 'initial_status')]
+    env.alerts = [dog, fire]
+
+    def quiet_for(hours):
+        for _ in range(hours):
+            env.now += watch.CHECK_GAP
+            env.run()
+
+    env.run()
+    quiet_for(5)
+    env.alerts = [dog, fire, alert('bb')]  # fired again: the quiet time starts over
+    quiet_for(1)
+    env.alerts = [dog, fire]
+    quiet_for(5)
+    env.alerts = [fire]  # no Watchdog: Alertmanager may have just restarted
+    quiet_for(2)
+    env.alerts = [dog, fire]  # the hole was over an hour, so it starts over again
+    quiet_for(6)
+    assert done == []
+    quiet_for(1)
+    assert [a[:2] for a in done] == [('complete', 't_gone')]
+    assert 'node lost power' in done[0][3]
+    assert '- t_gone: node lost power' in capsys.readouterr().out
 
 
 def test_dry_run_writes_nothing(env, capsys):
