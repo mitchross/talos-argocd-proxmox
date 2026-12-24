@@ -69,6 +69,8 @@ never in a wrapper.
 | `add-backup` | back up a PVC with kopiur |
 | `new-database` | add a plain Postgres database |
 | `place-storage` | choose a PVC's storage class and size |
+| `verify` | check a change before a commit |
+| `verify-deploy` | confirm that a merged PR is live |
 
 ## Hardware inventory
 
