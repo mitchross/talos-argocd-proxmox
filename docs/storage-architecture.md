@@ -99,7 +99,7 @@ space. The full layout for each host is in the [disk map](domains/storage/disk-m
 | `hp-sff-ssd`, `dell-ultra-ssd` (`wired-storage` nodes; the GPU node carries the tag too) | consumer SATA | ordinary replicas |
 | `hp-elite-nvme` (hp-elite-gen13, worn Intel 660p QLC) | consumer QLC | nothing new (`allowScheduling: false`, no tags) |
 | hp-sff control-plane disk | Intel DC S3610, enterprise SATA with power-loss protection | **etcd only**. Keeps Longhorn traffic off the single control plane's disk |
-| `hp-micro-ssd` (shed) | budget SATA behind Wi-Fi | nothing (`allowScheduling: false`). Never holds replicas or second copies |
+| `hp-micro-ssd` (shed) | none: the drive moved to `hp-elite-gen12` on 2026-12-23 | nothing (not ready, `allowScheduling: false`) |
 
 Only `clone-ok` disks take backup clones, because every kopiur run clones the whole volume
 before it reads it. Two disks on two hosts carry the tag. If one of those hosts is down,

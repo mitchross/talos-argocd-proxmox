@@ -86,8 +86,8 @@ staging clones share these disks, so count both when you plan capacity.
 The Omni cluster template sets up Longhorn data disks on the HP SFF worker (two disks),
 the Threadripper, `hp-elite-gen13`, `mini-pc-dell-ultra-worker` and `truenas-worker-01`. Those five nodes carry
 the `wired-storage` tag. The HP Micro in the shed sits behind a Wi-Fi bridge. Its disks
-are registered, but scheduling is disabled on them. `hp-elite-gen12` is compute-only and
-has no Longhorn disk. The [fleet inventory](../../inventory/2026-11-03-fleet-inventory.md)
+are registered, but scheduling is disabled on them. Its data disk moved to `hp-elite-gen12`
+on 2026-12-23. `hp-elite-gen12` is compute-only and has no Longhorn disk. The [fleet inventory](../../inventory/2026-11-03-fleet-inventory.md)
 lists the machines.
 
 [Storage architecture](../../storage-architecture.md#two-copies-for-data-that-cant-be-re-created)
