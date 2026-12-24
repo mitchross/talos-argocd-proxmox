@@ -45,7 +45,7 @@ spec:
         # finds its files (no ~92 GB download). The 0.2.x entrypoint skips names that already exist and its
         # old-files check does not follow the links.
         - name: keep-old-paths
-          image: ghcr.io/mitchross/strata:0.1.82.0-16d6fc8-sm86@sha256:9c735370f2c18dcce7741aa7a8b69f13741d13a0c9cc232875f752a19e0dca0f
+          image: ghcr.io/mitchross/strata:0.1.93.0-b931c30-sm86@sha256:27f6006cada9e0f6cca2df423caea81878d0667aaf7674d449f4917e06e16bf6
           imagePullPolicy: IfNotPresent
           command:
             - /bin/sh
@@ -68,7 +68,7 @@ spec:
           # Built from Niko1221/Strata's own Dockerfile at a pinned commit by mitchross/homelab-images (images/strata).
           # The entrypoint runs `strata launch --no-tui` with the strata-settings variables: a first start or changed
           # settings run setup (download, pack, run settings), then it serves. Finished steps are not repeated.
-          image: ghcr.io/mitchross/strata:0.1.82.0-16d6fc8-sm86@sha256:9c735370f2c18dcce7741aa7a8b69f13741d13a0c9cc232875f752a19e0dca0f
+          image: ghcr.io/mitchross/strata:0.1.93.0-b931c30-sm86@sha256:27f6006cada9e0f6cca2df423caea81878d0667aaf7674d449f4917e06e16bf6
           imagePullPolicy: IfNotPresent
           envFrom:
             - configMapRef:
