@@ -15,6 +15,21 @@ New to the stack? Read [Local AI starter kit](index.md) first.
     - All running requests share one memory pool, so one huge request leaves less room for the rest.
     - Read the real pool size from the vLLM boot log. Do not calculate it.
 
+## Single-card Muse 1.5 trial (active)
+
+Since 2026-12-24, `llama-server` (`server-cuda-b13681`) runs `AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF` (`Q4_K_M`) on one RTX 3090 at the 200 W cap. The second card stays idle at `1 MiB` (~`22 W`). The BF16 vision projector runs on CPU.
+
+| Measurement | Value |
+|---|---|
+| VRAM used (live, 3 shared slots) | `18,240 MiB` (`17.8 GiB`) of `24,576 MiB` on GPU 0 |
+| KV pool | 262,144 tokens (`Q8_0`, `--parallel 3 --kv-unified`) |
+| `compare_models.py` (`--thinking low`, 3 repeats) | `18.64 tok/s` `short-chat` decode, `6.96 s` (`839.8 tok/s`) `prefill-8k`, `18.15 tok/s` coding, `14.04 tok/s` reverse engineering |
+| Prefix cache (8K warm, 1-slot trial) | `8,386` cached (`94.1%`), `0.67 s` server prefill (`14.6×` faster than `9.77 s` cold) |
+| 32K cold (1-slot trial) | `3/3` keys, `40.12 s` server prefill (`875.3 tok/s`), `19.76 tok/s` decode |
+| Full multimodal window (1-slot trial) | `258,950` prompt tokens + image, `3/3` keys + green triangle, `439.9 s` (`588.6 tok/s`) prefill, `11.74 tok/s` decode, `0` restarts |
+
+Full numbers and the paired dual-card vLLM Muse Unbound comparison are in the [2026-12-24 baseline](https://github.com/mitchross/talos-argocd-proxmox/blob/main/benchmarks/ai-realworld-load/baselines/2026-12-24-muse-15-single-3090-llamacpp/README.md). The sections below describe the vLLM rollback setup.
+
 ## How the memory works
 
 The KV cache is the GPU memory that holds the tokens of requests in progress.

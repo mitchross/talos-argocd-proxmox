@@ -97,7 +97,12 @@ python "$probe" --base-url "$url" --model qwen4-35b-a3b --reasoning-effort low -
 
 Qwen returned JADE-4471 on 3,177 prompt tokens and streamed get_weather for Rotterdam.
 A separate greedy lookup preserved postal code "79110" and integer floor 3. Qwen returned ORCHID after the mock tool result.
-Single-run client TTFT was 4.117 s and 0.256 s respectively. No Muse runtime results yet.
+Single-run client TTFT was 4.117 s and 0.256 s respectively.
+
+Measured 2026-12-24 paired results ([baseline](../../../benchmarks/ai-realworld-load/baselines/2026-12-24-muse-15-single-3090-llamacpp/README.md)):
+
+- Dual-card Unbound vLLM rollback (`131,072` cap): `21,276 MiB` VRAM per card, ~`394 W` combined GPU peak, vision 3/3, tool call pass, Python NFC + K8s pass, 32K retrieval `3/3` (`40.67 s` TTFT, `7.41 tok/s` decode).
+- Single-card Atomic `Q4_K_M` `llama-server` trial (`262,144` unified Q8_0 KV, CPU BF16 vision): `18,236 MiB` VRAM on 1 card during the 1-slot trial (`18,240 MiB` live with 3 shared slots), `203 W` GPU 0 + `22 W` idle GPU 1, vision 3/3, tool call pass, Python NFC + K8s pass, 32K retrieval `3/3` (`40.12 s` server prefill, `19.76 tok/s` decode), and full `258,950`-token + image pass (`3/3` keys + green triangle, `0` restarts).
 
 - Score five tasks each in Python, Rust, TypeScript and Kubernetes. Use hidden edge cases, isolated unit tests, strict type checks and kubeconform.
   Include Unicode deduplication, overflow-safe sums, nullable API data and a Service selector mismatch. Never apply generated manifests.
