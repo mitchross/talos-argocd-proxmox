@@ -36,7 +36,7 @@ spec:
               app.kubernetes.io/component: redis-rest
       containers:
         - name: redis-rest
-          image: ghcr.io/mitchross/worldmonitor-redis-rest:sha-96d29d1@sha256:d609c4db0b084150296019e5d738c5d3780689f3803949ae11a6edb0fa015d2c
+          image: ghcr.io/mitchross/worldmonitor-redis-rest:sha-720f062@sha256:4978e3b0dca9f3cbb6067455ee6019503ce55595cc33d3080dd5bca04b8c3c29
           imagePullPolicy: IfNotPresent
           env:
             - name: SRH_TOKEN
