@@ -5,6 +5,7 @@ Silent when nothing is new. Seen fingerprints live in $HERMES_HOME/state/alertma
 a fingerprint that stops firing is pruned, so a re-fire counts as new. The first run records what is
 already firing without cards. A blocked alert card is completed once none of its alerts fired for
 CLEAR_AFTER, with the last finding kept in the summary and printed. A card that names a PR stays.
+The shed node's offline alerts share one card per outage.
 Once a day it also runs restore-canary-drill.py --check and opens one card per month when the drill is failed or stale.
 Cards go to the default profile pinned to the local model, at most MAX_ACTIVE at once; the rest wait
 unassigned on the board (found by created_by + model) and are assigned as slots free up.
@@ -55,11 +56,22 @@ IGNORED_SEVERITIES = {"none", "info"}
 # Same matcher and window as the shed-router-reboot mute in monitoring/metrics/prometheus-stack/values.yaml.
 SHED_NODE = re.compile(r"talos-prod-cluster-v2-hp-micro-workers-.*")
 SHED_START, SHED_END = dt.time(2, 35), dt.time(3, 15)
+SHED_OFFLINE = {"KubeletInstanceUnreachable", "KubeNodeNotReady", "KubeNodeReadinessFlapping", "KubeNodeUnreachable"}
+SHED_GROUP = "ShedNodeOffline"
+SHED_QUIET = dt.timedelta(hours=6)  # the link flaps for hours; an outage ends after this long without an offline alert
+SHED_HINT = """The shed node sits behind a Wi-Fi bridge and runs on solar power. This card covers the whole outage: later offline alerts get no card.
+Tell a link fault from a power fault: compare node_boot_time_seconds before and after. No new boot means the link dropped."""
 
 
 def shed_noise(labels, now):
     local = now.astimezone(LOCAL_TZ).time()
     return bool(SHED_NODE.fullmatch(labels.get("node", ""))) and SHED_START <= local < SHED_END
+
+
+def group_name(labels):
+    """The alertname, or SHED_GROUP for the alerts that only say the shed node is offline."""
+    name = labels.get("alertname", "unknown")
+    return SHED_GROUP if name in SHED_OFFLINE and SHED_NODE.fullmatch(labels.get("node", "")) else name
 
 
 def actionable(alert, now):
@@ -75,17 +87,20 @@ def scope(labels):
 
 
 def group_new(alerts, seen, now):
-    """{alertname: [alert, ...]} of actionable alerts not in seen, or re-fired (new startsAt) since."""
+    """{group name: [alert, ...]} of actionable alerts not in seen, or re-fired (new startsAt) since."""
     groups = {}
     for a in alerts:
         prev = seen.get(a["fingerprint"])
         if actionable(a, now) and (prev is None or prev.get("startsAt") != a.get("startsAt")):
-            groups.setdefault(a["labels"].get("alertname", "unknown"), []).append(a)
+            groups.setdefault(group_name(a["labels"]), []).append(a)
     return groups
 
 
 def card(name, alerts):
-    """(title, body, idempotency key) for one alertname group."""
+    """(title, body, idempotency key) for one group."""
+    shed = name == SHED_GROUP
+    match = f'alertname=~"{"|".join(sorted(SHED_OFFLINE))}"' if shed else f'alertname="{name}"'
+    node = f""" --data-urlencode 'filter=node=~"{SHED_NODE.pattern}"'""" if shed else ""
     alerts = sorted(alerts, key=lambda a: a["fingerprint"])
     scopes = sorted({scope(a["labels"]) for a in alerts})
     where = ", ".join(scopes[:3]) + (f" +{len(scopes) - 3} more" if len(scopes) > 3 else "")
@@ -96,9 +111,10 @@ def card(name, alerts):
     lines = [
         f"Alertmanager reported {len(alerts)} new firing alert(s) named {name}.",
         "",
-        f"First check it still fires: curl -sG {AM}/api/v2/alerts --data-urlencode 'filter=alertname=\"{name}\"'."
+        f"First check it still fires: curl -sG {AM}/api/v2/alerts --data-urlencode 'filter={match}'{node}."
         " If it returns [], say it resolved and kanban_complete.",
         "",
+        *([SHED_HINT, ""] if shed else []),
         RULES,
     ]
     for a in alerts:
@@ -200,16 +216,19 @@ def submit(state, title, body, key):
 
 
 def blocked_alert_cards():
-    """[(id, fingerprints, last finding)] for this job's blocked cards; the CLI list has no card bodies."""
+    """[(id, fingerprints, last finding)] for this job's blocked cards; the CLI list has no card bodies.
+
+    The shed card also carries SHED_GROUP, because offline alerts that joined the outage later are not in its body."""
     conn = sqlite3.connect(f"file:{HOME / 'kanban.db'}?mode=ro", uri=True, timeout=5)
     try:
         rows = conn.execute(
-            "select t.id, t.body, (select payload from task_events where task_id = t.id and kind = 'blocked' order by id desc limit 1)"
+            "select t.id, t.title, t.body, (select payload from task_events where task_id = t.id and kind = 'blocked' order by id desc limit 1)"
             " from tasks t where t.status = 'blocked' and t.created_by = 'alertmanager-watch' order by t.created_at").fetchall()
     finally:
         conn.close()
-    return [(cid, set(re.findall(r"\(fingerprint ([0-9a-f]+)\)", body or "")), json.loads(payload or "{}").get("reason") or "")
-            for cid, body, payload in rows]
+    return [(cid, set(re.findall(r"\(fingerprint ([0-9a-f]+)\)", body or "")) | ({SHED_GROUP} if SHED_GROUP in title else set()),
+             json.loads(payload or "{}").get("reason") or "")
+            for cid, title, body, payload in rows]
 
 
 def close_cleared(state, now, dry):
@@ -221,7 +240,7 @@ def close_cleared(state, now, dry):
         return [f"alertmanager-watch: cleared-card check failed: {e}"]
     if not any(a["labels"].get("alertname") == "Watchdog" for a in alerts):
         return []  # Watchdog always fires; without it the list is not proof that anything cleared
-    firing = {a["fingerprint"] for a in alerts}
+    firing = {a["fingerprint"] for a in alerts} | {group_name(a["labels"]) for a in alerts if group_name(a["labels"]) == SHED_GROUP}
     checked = state.get("cleared_checked")
     before = state.get("cleared", {}) if checked and now - dt.datetime.fromisoformat(checked) <= CHECK_GAP else {}
     cleared = {cid: before.get(cid, now.isoformat()) for cid, fps, finding in cards
@@ -302,7 +321,12 @@ def main(dry=False, now=None):
                 mark(seen, group, name, now)
             if groups:
                 out.append(f"alertmanager-watch: baseline, {len(current)} alert(s) already firing, not carded: {', '.join(sorted(groups))}")
+        shed_seen = state.get("shed_offline_seen")
+        same_outage = bool(shed_seen) and now - dt.datetime.fromisoformat(shed_seen) < SHED_QUIET
         for name, group in sorted(group_new(alerts, seen, now).items()):
+            if name == SHED_GROUP and same_outage:
+                mark(seen, group, name, now)
+                continue
             title, body, key = card(name, group)
             if dry:
                 out.append(f"[dry-run] would create card {title!r} key={key}\n{body}")
@@ -314,6 +338,8 @@ def main(dry=False, now=None):
                 continue  # not marked seen, so the next run retries
             mark(seen, group, name, now)
             out.append(f"new alert {name} ({len(group)}x {', '.join(sorted({scope(a['labels']) for a in group}))}) -> {where}")
+        if any(group_name(a["labels"]) == SHED_GROUP and (same_outage or a["fingerprint"] in seen) for a in alerts):  # muted ones extend it too
+            state["shed_offline_seen"] = now.isoformat()
     if alerts is not None:
         out += close_cleared(state, now, dry)
     out += restore_check(state, now, dry)

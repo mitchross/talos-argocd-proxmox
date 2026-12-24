@@ -5,6 +5,7 @@ import importlib.util
 import os
 import sys
 import json
+import sqlite3
 import subprocess
 from pathlib import Path
 from types import SimpleNamespace
@@ -72,6 +73,88 @@ def test_shed_node_muted_only_in_router_window():
     assert watch.actionable(alert('a', node=SHED), NOON)
     assert watch.actionable(alert('a', node='talos-prod-cluster-v2-gpu-workers-jxfkdr'), SHED_WINDOW)
     assert watch.actionable(alert('a', node=SHED), dt.datetime(2026, 11, 29, 8, 15, tzinfo=dt.timezone.utc))
+
+
+def test_shed_outage_gets_one_card(env):
+    env.alerts = []
+    env.run()
+    env.alerts = [alert('k', 'KubeletInstanceUnreachable', node=SHED), alert('v', 'LonghornVolumeFaulted', 'critical', node=SHED),
+                  alert('g', node='talos-prod-cluster-v2-gpu-workers-jxfkdr')]
+    env.run()
+    assert sorted(c[0].split()[2] for c in env.cards) == ['KubeNodeNotReady', 'LonghornVolumeFaulted', 'ShedNodeOffline']
+    body = next(c[1] for c in env.cards if 'ShedNodeOffline' in c[0])
+    assert 'filter=node=~"talos-prod-cluster-v2-hp-micro-workers-.*"' in body and 'filter=alertname=~"KubeNodeNotReady|' in body
+    assert 'Wi-Fi bridge' in body and 'fingerprint k' in body
+
+    env.alerts = [alert('n', node=SHED), alert('u', 'KubeNodeUnreachable', node=SHED)]
+    env.run()
+    env.alerts = []
+    env.now += watch.SHED_QUIET - dt.timedelta(minutes=15)
+    env.run()
+    env.alerts = [alert('f', 'KubeNodeReadinessFlapping', node=SHED)]  # flapped again: still the same outage
+    env.run()
+    assert len(env.cards) == 3
+    env.alerts = []
+    env.run()
+    env.now += watch.SHED_QUIET
+    env.alerts = [alert('k', 'KubeletInstanceUnreachable', node=SHED)]
+    env.run()
+    assert len(env.cards) == 4
+
+
+def test_muted_reboot_extends_an_outage_but_never_starts_one(env):
+    env.now = SHED_WINDOW
+    env.run()
+    env.alerts = [alert('n', node=SHED)]
+    env.run()
+    assert env.cards == [] and 'shed_offline_seen' not in json.loads(watch.STATE.read_text())
+    env.now = SHED_WINDOW - dt.timedelta(hours=5, minutes=50)
+    env.run()
+    env.now = SHED_WINDOW
+    env.run()
+    env.now = SHED_WINDOW + dt.timedelta(minutes=30)  # window over, 6h20m after the first alert
+    env.run()
+    assert len(env.cards) == 1
+
+
+def test_shed_card_stays_while_any_offline_alert_fires(env, monkeypatch):
+    done = []
+    monkeypatch.setattr(watch, 'hermes', lambda *a, **k: done.append(a) or '')
+    env.blocked = [('t_shed', {'k', watch.SHED_GROUP}, 'link down')]
+    env.alerts = [alert('d0', 'Watchdog', 'none'), alert('u', 'KubeNodeUnreachable', node=SHED)]
+    for _ in range(8):
+        env.run()
+        env.now += watch.CHECK_GAP
+    assert done == []
+    env.alerts = env.alerts[:1]
+    for _ in range(7):
+        env.run()
+        env.now += watch.CHECK_GAP
+    assert [a[1] for a in done] == ['t_shed']
+
+
+def test_blocked_cards_tag_the_shed_card(tmp_path, monkeypatch):
+    conn = sqlite3.connect(tmp_path / 'kanban.db')
+    conn.executescript("create table tasks(id, title, body, status, created_by, created_at);"
+                       "create table task_events(id integer primary key, task_id, kind, payload);"
+                       "insert into tasks values ('t_1', 'homelab alert: ShedNodeOffline x', '(fingerprint ab)', 'blocked', 'alertmanager-watch', 1),"
+                       "('t_2', 'homelab alert: TargetDown x', '(fingerprint cd)', 'blocked', 'alertmanager-watch', 2);"
+                       """insert into task_events values (1, 't_1', 'blocked', '{"reason": "link"}');""")
+    conn.close()
+    monkeypatch.setattr(watch, 'HOME', tmp_path)
+    assert watch.blocked_alert_cards() == [('t_1', {'ab', 'ShedNodeOffline'}, 'link'), ('t_2', {'cd'}, '')]
+
+
+def test_failed_shed_card_is_retried(env, monkeypatch):
+    env.alerts = []
+    env.run()
+    env.alerts = [alert('k', 'KubeletInstanceUnreachable', node=SHED)]
+    create = watch.create_card
+    monkeypatch.setattr(watch, 'create_card', lambda *a, **k: (_ for _ in ()).throw(RuntimeError('db locked')))
+    env.run()
+    monkeypatch.setattr(watch, 'create_card', create)
+    env.run()
+    assert len(env.cards) == 1
 
 
 def test_card_groups_by_alertname():
