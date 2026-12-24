@@ -4,6 +4,21 @@
 
 NVIDIA's DCGM Exporter feeds GPU metrics into the Prometheus/Grafana stack.
 
+## RTX 3090 sensors
+
+DCGM returns zero for memory temperature on these cards. The ServiceMonitor drops that series for this model.
+The GPU Overview dashboard uses `rtx3090_vram_temperature_celsius` and `rtx3090_hotspot_temperature_celsius`.
+The legend shows the last, mean and maximum readings over the selected range.
+
+The gpu-thermals DaemonSet reads two registers through read-only PCI sysfs mappings on NVIDIA 10de:2204 only.
+It uses the NVIDIA device minor as the GPU label. It requests no GPU, host mount or Linux capability.
+The offsets are unofficial. See the [VRAM](https://github.com/olealgoritme/gddr6/blob/586c77ac61ae06a2992bc8e86b9def95c8151e96/lib/src/gddr6.c)
+and [hotspot](https://github.com/jjziets/gddr6_temps/blob/4f21c2f6ec7ef9f5d22111810fdf8a33fe410448/nvml_direct_access.c) implementations.
+
+After sync, check for two series per metric. Compare PCI addresses with DCGM.
+Missing readings leave gaps. If neither card returns data, the scrape fails.
+Check the exporter logs and visibility of /proc/driver/nvidia/gpus and /sys/bus/pci/devices.
+
 ## Components added
 
 ### 1. DCGM Exporter (`dcgm-exporter.yaml`)

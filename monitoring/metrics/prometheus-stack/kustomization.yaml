@@ -18,9 +18,15 @@ resources:
   - admission-webhook-alerts.yaml # API-server-side webhook reachability; pod health cannot prove it
   - capacity-rules.yaml # per-workload peak series for the Capacity dashboard
   - dcgm-exporter.yaml
+  - gpu-thermals.yaml
   - gpu-alerts.yaml
   - dashboards # Grafana dashboards, one subdirectory per folder
   - network-policy.yaml # Allow Grafana and the rustpit console to query Prometheus
+
+configMapGenerator:
+  - name: gpu-thermals
+    files:
+      - gpu-thermals.py
 
 # These CRD schemas push client-side apply's last-applied annotation past the 256KB cap — keep per-CRD ServerSideApply+Replace.
 patches:
