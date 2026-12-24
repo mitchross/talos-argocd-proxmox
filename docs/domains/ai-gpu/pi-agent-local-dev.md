@@ -29,9 +29,9 @@ Both agents call vLLM directly. There is no gateway: LiteLLM is archived.
 
 ```mermaid
 flowchart LR
-    PC[Pi on your PC] -->|https://vllm.vanillax.me| vLLM[vLLM on 2x3090, free]
+    PC[Pi on your PC] -->|https://vllm.vanillax.me| LLM[llama.cpp on one 3090, free]
     PC -.->|pi-direct-openrouter, explicit opt-in only| OR[OpenRouter, paid]
-    Hermes[Hermes pod] -->|vllm-service.vllm:8080| vLLM
+    Hermes[Hermes pod] -->|vllm-service.vllm:8080| LLM
     Hermes -->|brain| Anthropic[Claude subscription]
 ```
 
@@ -49,7 +49,7 @@ It worked when Pi answers and Grafana `/d/vllm-inference` counts one request.
 
 ## Credentials
 
-vLLM takes no key, so the local route needs no credential.
+The model server takes no key, so the local route needs no credential.
 Only `pi-direct-openrouter` needs one. Create it once, outside chezmoi:
 
 ```bash

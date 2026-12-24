@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the local LLM inference dashboard (vLLM).
+"""Generate the local LLM inference dashboard (llama.cpp or vLLM in namespace vllm).
 
 Every selector here pins `namespace="vllm"` and keeps `model_name`, so any other engine
 exporting `vllm:*` metric names in another namespace can never mix in. Edit this script,
@@ -314,19 +314,61 @@ def pod_resources(ns):
 
 # --------------------------------------------------------------------------- vLLM board
 
+def llamacpp_panels(ns):
+    """llama-server exports gauges and counters only: no model label and no latency histograms."""
+    def m(name):
+        return f'llamacpp:{name}{{namespace="{ns}"}}'
+
+    def per(num, den, window, fn):
+        return f"sum({fn}({m(num)}[{window}])) / sum({fn}({m(den)}[{window}]))"
+
+    off = "llama.cpp not running"
+    return [
+        row("llama.cpp (llama-server)"),
+        (stat("Slots busy", [target(f"sum({m('requests_processing')})", expect="optional")], no_value=off), 4, 4),
+        (stat("Requests waiting for a slot", [target(f"sum({m('requests_deferred')})", expect="optional")],
+              no_value=off, steps=(("green", None), ("orange", 1))), 5, 4),
+        (stat("Per-stream decode speed (llama.cpp, range)", [target(
+            per("tokens_predicted_total", "tokens_predicted_seconds_total", "$__range", "increase"),
+            expect="optional")], unit="tok/s", decimals=1, no_value=off,
+              desc="Generated tokens ÷ summed per-request decode time: the speed one stream sees."), 5, 4),
+        (stat("Prefill speed (llama.cpp, range)", [target(
+            per("prompt_tokens_total", "prompt_seconds_total", "$__range", "increase"), expect="optional")],
+              unit="tok/s", decimals=0, no_value=off, desc="Computed (not cached) prompt tokens ÷ prompt time."), 5, 4),
+        (stat("Paused requests (range)", [target(f"sum(increase({m('kv_preemptions_total')}[$__range]))",
+                                                 expect="optional")], decimals=0, no_value=off,
+              steps=(("green", None), ("orange", 1)),
+              desc="The shared KV pool was full, so a request was paused and recomputed later."), 5, 4),
+        (timeseries("Slots busy vs waiting", [
+            target(f"sum({m('requests_processing')})", "busy", expect="optional"),
+            target(f"sum({m('requests_deferred')})", "waiting", expect="optional")], "short", decimals=0,
+            no_value=off), 8, 8),
+        (timeseries("Tokens per second (llama.cpp, wall clock)", [
+            target(f"sum(rate({m('tokens_predicted_total')}[$__rate_interval]))", "generated", expect="optional"),
+            target(f"sum(rate({m('prompt_tokens_total')}[$__rate_interval]))", "prompt: computed", expect="optional"),
+            target(f"sum(rate({m('prompt_tokens_cached_total')}[$__rate_interval]))", "prompt: from cache",
+                   expect="optional")], "tok/s", decimals=1, no_value=off,
+            desc="All slots together. Idle time counts as 0."), 8, 8),
+        (timeseries("Per-stream decode speed (llama.cpp)", [target(
+            per("tokens_predicted_total", "tokens_predicted_seconds_total", "$__rate_interval", "rate"),
+            "tokens ÷ decode time", expect="optional")], "tok/s", decimals=1, no_value=off), 8, 8),
+    ]
+
+
 def vllm_board():
     ns, by, lp = "vllm", "model_name", ""
     s = lambda extra="": sel(ns, extra)                                          # noqa: E731
     gen = f"vllm:generation_tokens_total{s()}"
     computed, cached = s('source="local_compute"'), s('source="local_cache_hit"')
     intro = text(
-        "**vLLM only.** Every query here is pinned to `namespace=\"vllm\"`, so nothing here mixes engines. "
-        "When the engine tile says **Parked**, vLLM is at 0 replicas on purpose and empty panels are expected: "
-        "widen the time range to see earlier runs. Model, flags and staging: `my-apps/ai/vllm/README.md`.")
+        "**One server, two possible engines.** The `vllm` namespace runs llama.cpp or vLLM, and only the running "
+        "engine's rows have data. **Parked** means 0 replicas on purpose. "
+        "Model, flags and rollback: `my-apps/ai/vllm/README.md`.")
     panels = [
-        (intro, 24, 3),
-        row("Now"),
-        (status_stat(ns), 4, 4),
+        (intro, 20, 4),
+        (status_stat(ns, "Model server"), 4, 4),
+        *llamacpp_panels(ns),
+        row("vLLM: now"),
         (stat("Requests running", [target(f"sum by ({by}) (vllm:num_requests_running{s()})", expect="live")],
               no_value="Engine not running"), 3, 4),
         (stat("Requests waiting", [target(f"sum by ({by}) (vllm:num_requests_waiting{s()})", expect="live")],
@@ -424,13 +466,13 @@ def vllm_board():
             by), "accepted ÷ drafted", expect="optional")], "percentunit", max_=1, decimals=1,
             no_value="No spec-decode series: MTP is off on vLLM",
             desc="Only exists when vLLM runs with speculative decoding."), 12, 8),
-        row("Hardware (cards held by vLLM)"),
+        row("Hardware (cards held by the model server)"),
         *[(p, 6, 8) for p in hardware_dcgm(ns)],
         *[(p, 12, 7) for p in pod_resources(ns)],
     ]
     return dashboard(
         "vllm-inference", "vLLM Inference",
-        "vLLM only (namespace vllm): engine state, throughput, decode and prefill speed, latency, queue, KV "
+        "Local model server (namespace vllm, llama.cpp or vLLM): engine state, throughput, decode and prefill speed, latency, queue, KV "
         "cache and its GPUs. Parked (0 replicas) is a normal state when another engine has the cards.",
         ["ai", "vllm", "llm"], layout(panels), "now-6h", [model_variable(ns)])
 

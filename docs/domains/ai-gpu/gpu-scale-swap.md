@@ -43,7 +43,7 @@ for those two.
 
 - Pick the target state from the table above. Confirm the total is two cards or fewer.
 - Read [What stops while vLLM is at 0](#what-stops-while-vllm-is-at-0). Every LLM client loses its backend during that time.
-- If the incoming app is a different LLM backend, plan the Service and HTTPRoute change for the same commit. Both LAN hostnames, `vllm.vanillax.me` and `llama.vanillax.me`, route to vLLM.
+- If the incoming app is a different LLM backend, plan the Service and HTTPRoute change for the same commit. Both LAN hostnames, `vllm.vanillax.me` and `llama.vanillax.me`, route to the same Service, `vllm-service`.
 
 ## Swap the cards
 

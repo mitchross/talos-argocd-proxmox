@@ -92,6 +92,8 @@ def main():
     live = {ns: classify(query(args.prometheus, f'up{{namespace="{ns}", job="{e["job"]}"}} == 1', now)) == "finite"
             for ns, e in gen.ENGINES.items()}
 
+    llamacpp = classify(query(args.prometheus, 'llamacpp:requests_processing{namespace="vllm"}', now)) == "finite"
+
     rows, failures = [], []
     items = gen.expectations()
     for board in gen.build().values():
@@ -123,6 +125,8 @@ def main():
                 verdict.append(f"{name}: expected empty (engine parked now)")
             elif engine == "strata" and name.startswith("vllm-era"):
                 verdict.append(f"{name}: expected empty (Strata not deployed then)")
+            elif llamacpp and "vllm:" in expr and not name.startswith("vllm-era"):
+                verdict.append(f"{name}: expected empty (llama.cpp is serving, not vLLM)")
             elif expect == "optional":
                 verdict.append(f"{name}: allowed empty (optional / unsupported metric)")
             elif expect == "live" and (served_now or name.startswith("vllm-era")):

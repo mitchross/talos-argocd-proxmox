@@ -2,7 +2,7 @@
 
 ## LLM Backend
 
-The Git-declared production backend is **vLLM**, never Ollama. See
+The active backend is **llama.cpp** (`llama-server`) in the `vllm` namespace, as a trial. vLLM is the rollback. Never use Ollama. See
 [`vllm/README.md`](vllm/README.md) for the pinned checkpoint, staging order,
 runtime flags, reasoning/sampling controls and rollback.
 
@@ -12,8 +12,8 @@ runtime flags, reasoning/sampling controls and rollback.
 - Keep `max_tokens` at 1024 or more: reasoning shares the budget and small caps return empty content.
 - Application URL: `http://vllm-service.vllm.svc.cluster.local:8080/v1`, model `qwen4-35b-a3b`, no key. Every client in this repo calls vLLM directly.
 - Do not point an app at LiteLLM or Langfuse: `scripts/validate-llm-direct.py` rejects those URLs. LiteLLM is archived in `_archive/litellm`; Langfuse is parked at 0 replicas with its PVCs and backups kept.
-- Both LAN hostnames (`vllm.vanillax.me`, `llama.vanillax.me`) route to the vLLM
-  selector Service.
+- Both LAN hostnames (`vllm.vanillax.me`, `llama.vanillax.me`) route to
+  `vllm-service`, whichever engine runs. The names keep "vllm" so clients need no change.
 - Historical capacity and current client guidance: `docs/domains/ai-gpu/3090-llm-optimization.md`.
   A configured ceiling is not proof of concurrent near-ceiling vision capacity.
 - `enable_thinking: false` does nothing on Muse 1.5: it still thinks. Top-level `reasoning_effort: minimal` returns HTTP 400. Send `low` for the least thinking.

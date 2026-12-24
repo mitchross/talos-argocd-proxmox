@@ -2,7 +2,7 @@
   "id": null,
   "uid": "vllm-inference",
   "title": "vLLM Inference",
-  "description": "vLLM only (namespace vllm): engine state, throughput, decode and prefill speed, latency, queue, KV cache and its GPUs. Parked (0 replicas) is a normal state when another engine has the cards.",
+  "description": "Local model server (namespace vllm, llama.cpp or vLLM): engine state, throughput, decode and prefill speed, latency, queue, KV cache and its GPUs. Parked (0 replicas) is a normal state when another engine has the cards.",
   "tags": [
     "ai",
     "vllm",
@@ -75,7 +75,7 @@
       "title": "",
       "options": {
         "mode": "markdown",
-        "content": "**vLLM only.** Every query here is pinned to `namespace=\"vllm\"`, so nothing here mixes engines. When the engine tile says **Parked**, vLLM is at 0 replicas on purpose and empty panels are expected: widen the time range to see earlier runs. Model, flags and staging: `my-apps/ai/vllm/README.md`.",
+        "content": "**One server, two possible engines.** The `vllm` namespace runs llama.cpp or vLLM, and only the running engine's rows have data. **Parked** means 0 replicas on purpose. Model, flags and rollback: `my-apps/ai/vllm/README.md`.",
         "code": {
           "language": "plaintext",
           "showLineNumbers": false,
@@ -85,27 +85,14 @@
       "gridPos": {
         "x": 0,
         "y": 0,
-        "w": 24,
-        "h": 3
+        "w": 20,
+        "h": 4
       },
       "id": 1
     },
     {
-      "type": "row",
-      "title": "Now",
-      "collapsed": false,
-      "panels": [],
-      "gridPos": {
-        "x": 0,
-        "y": 3,
-        "w": 24,
-        "h": 1
-      },
-      "id": 2
-    },
-    {
       "type": "stat",
-      "title": "vLLM engine",
+      "title": "Model server",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -187,12 +174,637 @@
       },
       "description": "From Git replicas, the vLLM scrape target and its own state. Parked means 0 replicas on purpose (the other engine has the cards), not an outage.",
       "gridPos": {
-        "x": 0,
-        "y": 4,
+        "x": 20,
+        "y": 0,
         "w": 4,
         "h": 4
       },
+      "id": 2
+    },
+    {
+      "type": "row",
+      "title": "llama.cpp (llama-server)",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 24,
+        "h": 1
+      },
       "id": 3
+    },
+    {
+      "type": "stat",
+      "title": "Slots busy",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "sum(llamacpp:requests_processing{namespace=\"vllm\"})",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "noValue": "llama.cpp not running"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 4,
+        "h": 4
+      },
+      "id": 4
+    },
+    {
+      "type": "stat",
+      "title": "Requests waiting for a slot",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "sum(llamacpp:requests_deferred{namespace=\"vllm\"})",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "noValue": "llama.cpp not running"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "gridPos": {
+        "x": 4,
+        "y": 5,
+        "w": 5,
+        "h": 4
+      },
+      "id": 5
+    },
+    {
+      "type": "stat",
+      "title": "Per-stream decode speed (llama.cpp, range)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "sum(increase(llamacpp:tokens_predicted_total{namespace=\"vllm\"}[$__range])) / sum(increase(llamacpp:tokens_predicted_seconds_total{namespace=\"vllm\"}[$__range]))",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "tok/s",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "decimals": 1,
+          "noValue": "llama.cpp not running"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "description": "Generated tokens ÷ summed per-request decode time: the speed one stream sees.",
+      "gridPos": {
+        "x": 9,
+        "y": 5,
+        "w": 5,
+        "h": 4
+      },
+      "id": 6
+    },
+    {
+      "type": "stat",
+      "title": "Prefill speed (llama.cpp, range)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "sum(increase(llamacpp:prompt_tokens_total{namespace=\"vllm\"}[$__range])) / sum(increase(llamacpp:prompt_seconds_total{namespace=\"vllm\"}[$__range]))",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "tok/s",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "decimals": 0,
+          "noValue": "llama.cpp not running"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "description": "Computed (not cached) prompt tokens ÷ prompt time.",
+      "gridPos": {
+        "x": 14,
+        "y": 5,
+        "w": 5,
+        "h": 4
+      },
+      "id": 7
+    },
+    {
+      "type": "stat",
+      "title": "Paused requests (range)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "sum(increase(llamacpp:kv_preemptions_total{namespace=\"vllm\"}[$__range]))",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "decimals": 0,
+          "noValue": "llama.cpp not running"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "description": "The shared KV pool was full, so a request was paused and recomputed later.",
+      "gridPos": {
+        "x": 19,
+        "y": 5,
+        "w": 5,
+        "h": 4
+      },
+      "id": 8
+    },
+    {
+      "type": "timeseries",
+      "title": "Slots busy vs waiting",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "sum(llamacpp:requests_processing{namespace=\"vllm\"})",
+          "legendFormat": "busy",
+          "instant": false,
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "B",
+          "expr": "sum(llamacpp:requests_deferred{namespace=\"vllm\"})",
+          "legendFormat": "waiting",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "pointSize": 4,
+            "spanNulls": false,
+            "lineInterpolation": "linear",
+            "axisSoftMin": 0,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "min": 0,
+          "decimals": 0,
+          "noValue": "llama.cpp not running"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 9,
+        "w": 8,
+        "h": 8
+      },
+      "id": 9
+    },
+    {
+      "type": "timeseries",
+      "title": "Tokens per second (llama.cpp, wall clock)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "sum(rate(llamacpp:tokens_predicted_total{namespace=\"vllm\"}[$__rate_interval]))",
+          "legendFormat": "generated",
+          "instant": false,
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "B",
+          "expr": "sum(rate(llamacpp:prompt_tokens_total{namespace=\"vllm\"}[$__rate_interval]))",
+          "legendFormat": "prompt: computed",
+          "instant": false,
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "C",
+          "expr": "sum(rate(llamacpp:prompt_tokens_cached_total{namespace=\"vllm\"}[$__rate_interval]))",
+          "legendFormat": "prompt: from cache",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "tok/s",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "pointSize": 4,
+            "spanNulls": false,
+            "lineInterpolation": "linear",
+            "axisSoftMin": 0,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "min": 0,
+          "decimals": 1,
+          "noValue": "llama.cpp not running"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "All slots together. Idle time counts as 0.",
+      "gridPos": {
+        "x": 8,
+        "y": 9,
+        "w": 8,
+        "h": 8
+      },
+      "id": 10
+    },
+    {
+      "type": "timeseries",
+      "title": "Per-stream decode speed (llama.cpp)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "sum(rate(llamacpp:tokens_predicted_total{namespace=\"vllm\"}[$__rate_interval])) / sum(rate(llamacpp:tokens_predicted_seconds_total{namespace=\"vllm\"}[$__rate_interval]))",
+          "legendFormat": "tokens ÷ decode time",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "tok/s",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "pointSize": 4,
+            "spanNulls": false,
+            "lineInterpolation": "linear",
+            "axisSoftMin": 0,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "min": 0,
+          "decimals": 1,
+          "noValue": "llama.cpp not running"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 9,
+        "w": 8,
+        "h": 8
+      },
+      "id": 11
+    },
+    {
+      "type": "row",
+      "title": "vLLM: now",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 17,
+        "w": 24,
+        "h": 1
+      },
+      "id": 12
     },
     {
       "type": "stat",
@@ -251,12 +863,12 @@
         "showPercentChange": false
       },
       "gridPos": {
-        "x": 4,
-        "y": 4,
+        "x": 0,
+        "y": 18,
         "w": 3,
         "h": 4
       },
-      "id": 4
+      "id": 13
     },
     {
       "type": "stat",
@@ -319,12 +931,12 @@
         "showPercentChange": false
       },
       "gridPos": {
-        "x": 7,
-        "y": 4,
+        "x": 3,
+        "y": 18,
         "w": 3,
         "h": 4
       },
-      "id": 5
+      "id": 14
     },
     {
       "type": "stat",
@@ -385,12 +997,12 @@
       },
       "description": "Wall clock across all running requests: idle time counts, so it reads 0 between requests.",
       "gridPos": {
-        "x": 10,
-        "y": 4,
+        "x": 6,
+        "y": 18,
         "w": 4,
         "h": 4
       },
-      "id": 6
+      "id": 15
     },
     {
       "type": "stat",
@@ -461,12 +1073,12 @@
       },
       "description": "Share of vLLM's GPU KV block pool in use (1 = full); a full pool queues or preempts.",
       "gridPos": {
-        "x": 14,
-        "y": 4,
+        "x": 10,
+        "y": 18,
         "w": 4,
         "h": 4
       },
-      "id": 7
+      "id": 16
     },
     {
       "type": "stat",
@@ -527,12 +1139,12 @@
       },
       "description": "Prompt tokens served from the GPU prefix cache instead of recomputed.",
       "gridPos": {
-        "x": 18,
-        "y": 4,
+        "x": 14,
+        "y": 18,
         "w": 3,
         "h": 4
       },
-      "id": 8
+      "id": 17
     },
     {
       "type": "stat",
@@ -592,12 +1204,12 @@
         "showPercentChange": false
       },
       "gridPos": {
-        "x": 21,
-        "y": 4,
+        "x": 17,
+        "y": 18,
         "w": 3,
         "h": 4
       },
-      "id": 9
+      "id": 18
     },
     {
       "type": "row",
@@ -606,11 +1218,11 @@
       "panels": [],
       "gridPos": {
         "x": 0,
-        "y": 8,
+        "y": 22,
         "w": 24,
         "h": 1
       },
-      "id": 10
+      "id": 19
     },
     {
       "type": "stat",
@@ -672,11 +1284,11 @@
       "description": "Generated tokens ÷ summed per-request decode time. Concurrent requests each count their own time, so this is the speed one stream sees, not the batch total.",
       "gridPos": {
         "x": 0,
-        "y": 9,
+        "y": 23,
         "w": 6,
         "h": 4
       },
-      "id": 11
+      "id": 20
     },
     {
       "type": "stat",
@@ -738,11 +1350,11 @@
       "description": "Token-weighted across every stream in the range; long answers dominate. Not one request.",
       "gridPos": {
         "x": 6,
-        "y": 9,
+        "y": 23,
         "w": 6,
         "h": 4
       },
-      "id": 12
+      "id": 21
     },
     {
       "type": "stat",
@@ -804,11 +1416,11 @@
       "description": "Computed (not cached) prompt tokens ÷ summed per-request prefill time.",
       "gridPos": {
         "x": 12,
-        "y": 9,
+        "y": 23,
         "w": 6,
         "h": 4
       },
-      "id": 13
+      "id": 22
     },
     {
       "type": "stat",
@@ -870,11 +1482,11 @@
       "description": "All generated tokens ÷ the whole range, idle time included: a busy-ness number, not speed.",
       "gridPos": {
         "x": 18,
-        "y": 9,
+        "y": 23,
         "w": 6,
         "h": 4
       },
-      "id": 14
+      "id": 23
     },
     {
       "type": "row",
@@ -883,11 +1495,11 @@
       "panels": [],
       "gridPos": {
         "x": 0,
-        "y": 13,
+        "y": 27,
         "w": 24,
         "h": 1
       },
-      "id": 15
+      "id": 24
     },
     {
       "type": "timeseries",
@@ -983,11 +1595,11 @@
       "description": "Idle time counts as 0. Prompt tokens split into computed (prefill work) and prefix-cache hits.",
       "gridPos": {
         "x": 0,
-        "y": 14,
+        "y": 28,
         "w": 8,
         "h": 8
       },
-      "id": 16
+      "id": 25
     },
     {
       "type": "timeseries",
@@ -1072,11 +1684,11 @@
       "description": "Speed one stream sees while generating, averaged over every stream in the window.",
       "gridPos": {
         "x": 8,
-        "y": 14,
+        "y": 28,
         "w": 8,
         "h": 8
       },
-      "id": 17
+      "id": 26
     },
     {
       "type": "timeseries",
@@ -1149,11 +1761,11 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 14,
+        "y": 28,
         "w": 8,
         "h": 8
       },
-      "id": 18
+      "id": 27
     },
     {
       "type": "row",
@@ -1162,11 +1774,11 @@
       "panels": [],
       "gridPos": {
         "x": 0,
-        "y": 22,
+        "y": 36,
         "w": 24,
         "h": 1
       },
-      "id": 19
+      "id": 28
     },
     {
       "type": "timeseries",
@@ -1262,11 +1874,11 @@
       "description": "Includes queue wait and prefill.",
       "gridPos": {
         "x": 0,
-        "y": 23,
+        "y": 37,
         "w": 6,
         "h": 8
       },
-      "id": 20
+      "id": 29
     },
     {
       "type": "timeseries",
@@ -1362,11 +1974,11 @@
       "description": "Reasoning is on by default, so long answers are normal.",
       "gridPos": {
         "x": 6,
-        "y": 23,
+        "y": 37,
         "w": 6,
         "h": 8
       },
-      "id": 21
+      "id": 30
     },
     {
       "type": "timeseries",
@@ -1462,11 +2074,11 @@
       "description": "Gap between two output tokens of one stream.",
       "gridPos": {
         "x": 12,
-        "y": 23,
+        "y": 37,
         "w": 6,
         "h": 8
       },
-      "id": 22
+      "id": 31
     },
     {
       "type": "timeseries",
@@ -1551,11 +2163,11 @@
       "description": "Waiting for a batch slot or KV room before prefill starts.",
       "gridPos": {
         "x": 18,
-        "y": 23,
+        "y": 37,
         "w": 6,
         "h": 8
       },
-      "id": 23
+      "id": 32
     },
     {
       "type": "row",
@@ -1564,11 +2176,11 @@
       "panels": [],
       "gridPos": {
         "x": 0,
-        "y": 31,
+        "y": 45,
         "w": 24,
         "h": 1
       },
-      "id": 24
+      "id": 33
     },
     {
       "type": "timeseries",
@@ -1642,11 +2254,11 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 32,
+        "y": 46,
         "w": 8,
         "h": 8
       },
-      "id": 25
+      "id": 34
     },
     {
       "type": "timeseries",
@@ -1730,11 +2342,11 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 32,
+        "y": 46,
         "w": 8,
         "h": 8
       },
-      "id": 26
+      "id": 35
     },
     {
       "type": "timeseries",
@@ -1808,11 +2420,11 @@
       "description": "stop = normal finish, length = hit the max-token limit, abort = client went away.",
       "gridPos": {
         "x": 16,
-        "y": 32,
+        "y": 46,
         "w": 8,
         "h": 8
       },
-      "id": 27
+      "id": 36
     },
     {
       "type": "timeseries",
@@ -1919,11 +2531,11 @@
       "description": "Tokens per request; bigger prompts and answers change every speed and latency number.",
       "gridPos": {
         "x": 0,
-        "y": 40,
+        "y": 54,
         "w": 12,
         "h": 8
       },
-      "id": 28
+      "id": 37
     },
     {
       "type": "timeseries",
@@ -1998,24 +2610,24 @@
       "description": "Only exists when vLLM runs with speculative decoding.",
       "gridPos": {
         "x": 12,
-        "y": 40,
+        "y": 54,
         "w": 12,
         "h": 8
       },
-      "id": 29
+      "id": 38
     },
     {
       "type": "row",
-      "title": "Hardware (cards held by vLLM)",
+      "title": "Hardware (cards held by the model server)",
       "collapsed": false,
       "panels": [],
       "gridPos": {
         "x": 0,
-        "y": 48,
+        "y": 62,
         "w": 24,
         "h": 1
       },
-      "id": 30
+      "id": 39
     },
     {
       "type": "timeseries",
@@ -2088,11 +2700,11 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 49,
+        "y": 63,
         "w": 6,
         "h": 8
       },
-      "id": 31
+      "id": 40
     },
     {
       "type": "timeseries",
@@ -2169,11 +2781,11 @@
       "description": "Red line = the 220 W per-card cap set on the host.",
       "gridPos": {
         "x": 6,
-        "y": 49,
+        "y": 63,
         "w": 6,
         "h": 8
       },
-      "id": 32
+      "id": 41
     },
     {
       "type": "timeseries",
@@ -2245,11 +2857,11 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 49,
+        "y": 63,
         "w": 6,
         "h": 8
       },
-      "id": 33
+      "id": 42
     },
     {
       "type": "timeseries",
@@ -2321,11 +2933,11 @@
       },
       "gridPos": {
         "x": 18,
-        "y": 49,
+        "y": 63,
         "w": 6,
         "h": 8
       },
-      "id": 34
+      "id": 43
     },
     {
       "type": "timeseries",
@@ -2398,11 +3010,11 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 57,
+        "y": 71,
         "w": 12,
         "h": 7
       },
-      "id": 35
+      "id": 44
     },
     {
       "type": "timeseries",
@@ -2485,11 +3097,11 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 57,
+        "y": 71,
         "w": 12,
         "h": 7
       },
-      "id": 36
+      "id": 45
     }
   ]
 }

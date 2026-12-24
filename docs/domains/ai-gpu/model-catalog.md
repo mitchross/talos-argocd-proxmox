@@ -130,7 +130,7 @@ The LiteLLM gateway and its `pi-auto` router are archived in `my-apps/ai/_archiv
 | Apps → vLLM | `http://vllm-service.vllm.svc.cluster.local:8080/v1` | none |
 | Workstations → vLLM | `https://vllm.vanillax.me/v1` | none |
 | Pi → DeepSeek (opt-in) | OpenRouter | `~/.pi/agent/openrouter-api-key` |
-| LAN hostnames | `llama.vanillax.me`, `vllm.vanillax.me` | none; both route to vLLM |
+| LAN hostnames | `llama.vanillax.me`, `vllm.vanillax.me` | none; both route to `vllm-service`, whichever engine runs |
 
 Every declared LLM consumer calls vLLM directly: Open WebUI, Perplexica/Vane,
 Presenton, Hindsight, Hermes, Home Assistant, Karakeep, ComfyUI's vision
