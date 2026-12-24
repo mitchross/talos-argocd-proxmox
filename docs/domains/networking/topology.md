@@ -53,7 +53,7 @@ The Threadripper host and TrueNAS each have one 10G interface on the main LAN:
 
 | Machine | Interface | Address | Speed |
 |---------|-----------|---------|-------|
-| Threadripper Proxmox | bridge `vmbr0` on NIC `ens2` | 192.168.10.14/24 | 10G |
+| Threadripper Proxmox | bridge `vmbr0` on NIC `nic0` | 192.168.10.14/24 | 10G |
 | TrueNAS | `enp67s0` | 192.168.10.133/24 | 10G SFP+ |
 
 ## How pod traffic crosses nodes
