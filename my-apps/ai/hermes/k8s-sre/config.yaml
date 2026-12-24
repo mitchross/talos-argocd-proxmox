@@ -1,5 +1,5 @@
 # Git owns this file: my-apps/ai/hermes/k8s-sre, seeded on every start.
-# K8s SRE bot: local Qwen4 only, no cloud fallbacks. Reads freely; changes need an approval.
+# K8s SRE bot: local model only, no cloud fallbacks. Reads freely; changes need an approval.
 model:
   provider: homelab-vllm
   default: qwen4-35b-a3b
@@ -63,15 +63,15 @@ delegation:
   max_concurrent_children: 2
   max_spawn_depth: 1
 
-# Every helper pinned to local Qwen4, or Hermes picks a cloud model for it.
+# Every helper pinned to the local model, or Hermes picks a cloud model for it.
 auxiliary:
   compression: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: low, timeout: 300, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
-  approval: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: none, timeout: 120, extra_body: {chat_template_kwargs: {reasoning_effort: "off"}}}
-  mcp: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: none, timeout: 120, extra_body: {chat_template_kwargs: {reasoning_effort: "off"}}}
-  title_generation: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: none, timeout: 120, extra_body: {chat_template_kwargs: {reasoning_effort: "off"}}}
-  session_search: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: none, timeout: 120, extra_body: {chat_template_kwargs: {reasoning_effort: "off"}}}
+  approval: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: low, timeout: 120, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
+  mcp: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: low, timeout: 120, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
+  title_generation: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: low, timeout: 120, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
+  session_search: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: low, timeout: 120, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
   memory_query_rewrite: {provider: homelab-vllm, model: qwen4-35b-a3b, timeout: 60, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
-  profile_describer: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: none, timeout: 120, extra_body: {chat_template_kwargs: {reasoning_effort: "off"}}}
+  profile_describer: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: low, timeout: 120, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
   curator: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: low, timeout: 900, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
   background_review: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: low, timeout: 300, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
 

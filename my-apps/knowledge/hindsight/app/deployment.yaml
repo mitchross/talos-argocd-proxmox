@@ -75,7 +75,7 @@ spec:
             # Default 100000; observed reflect calls carried 28-38k input tokens.
             - name: HINDSIGHT_API_REFLECT_MAX_CONTEXT_TOKENS
               value: "40000"
-            # 2 of vLLM's 8 slots, leaving the rest for Hermes helpers, Pi and the local route.
+            # 2 of the server's 3 slots, leaving one for Hermes helpers, Pi and the local route.
             - name: HINDSIGHT_API_LLM_MAX_CONCURRENT
               value: "2"
             # Bound native inference and database work on the shared CPU nodes.

@@ -5,10 +5,10 @@ model:
   provider: anthropic
   default: claude-opus-5-6
 
-# Local Qwen4-35B-A3B on vLLM directly, no cloud fallback; when vLLM is down these fail.
-# vLLM runs without --api-key; the value is a placeholder, not a secret.
+# Local model (vllm/kustomization.yaml picks it), no cloud fallback; when the server is down these fail.
+# The server runs without --api-key; the value is a placeholder, not a secret.
 # supports_vision: Hermes reads it here (agent/image_routing.py, providers.<p>.models.<model>) to send
-# images natively; without it a custom model counts as text-only. vLLM keeps the vision tower.
+# images natively; without it a custom model counts as text-only.
 providers:
   homelab-vllm:
     name: homelab-vllm
@@ -111,7 +111,7 @@ delegation:
       default: opus
       options:
         - name: local
-          description: "Free and private Qwen4-35B-A3B on vLLM across both 3090s; never leaves the house. Bulk reading, summaries, private data."
+          description: "Free and private Muse Glimmer 1.5 30B on one 3090, 3 shared slots; never leaves the house. Bulk reading, summaries, private data."
           provider: homelab-vllm
           model: qwen4-35b-a3b
         - name: balanced
@@ -169,8 +169,8 @@ moa:
         model: claude-opus-5-6
         reasoning_effort: medium
 
-# Internal helper calls and compaction run on local vLLM (qwen4-35b-a3b) instead of cloud quota.
-# Qwen4 reads xhigh/high/low/off in chat_template_kwargs; approval stays on the main model.
+# Internal helper calls and compaction run on the local endpoint (qwen4-35b-a3b) instead of cloud quota.
+# Muse 1.5 Jinja accepts only low/medium/high/xhigh in chat_template_kwargs (off/none HTTP 500).
 auxiliary:
   compression:
     provider: homelab-vllm
@@ -191,11 +191,11 @@ auxiliary:
   session_search:
     provider: homelab-vllm
     model: qwen4-35b-a3b
-    reasoning_effort: none
+    reasoning_effort: low
     timeout: 120
     extra_body:
       chat_template_kwargs:
-        reasoning_effort: "off"
+        reasoning_effort: low
   memory_query_rewrite:
     provider: homelab-vllm
     model: qwen4-35b-a3b
@@ -215,59 +215,59 @@ auxiliary:
   profile_describer:
     provider: homelab-vllm
     model: qwen4-35b-a3b
-    reasoning_effort: none
+    reasoning_effort: low
     timeout: 120
     extra_body:
       chat_template_kwargs:
-        reasoning_effort: "off"
+        reasoning_effort: low
   group_router:
     provider: homelab-vllm
     model: qwen4-35b-a3b
-    reasoning_effort: none
+    reasoning_effort: low
     timeout: 120
     extra_body:
       chat_template_kwargs:
-        reasoning_effort: "off"
+        reasoning_effort: low
   title_generation:
     provider: homelab-vllm
     model: qwen4-35b-a3b
-    reasoning_effort: none
+    reasoning_effort: low
     timeout: 120
     extra_body:
       chat_template_kwargs:
-        reasoning_effort: "off"
+        reasoning_effort: low
   skills_hub:
     provider: homelab-vllm
     model: qwen4-35b-a3b
-    reasoning_effort: none
+    reasoning_effort: low
     timeout: 120
     extra_body:
       chat_template_kwargs:
-        reasoning_effort: "off"
+        reasoning_effort: low
   mcp:
     provider: homelab-vllm
     model: qwen4-35b-a3b
-    reasoning_effort: none
+    reasoning_effort: low
     timeout: 120
     extra_body:
       chat_template_kwargs:
-        reasoning_effort: "off"
+        reasoning_effort: low
   triage_specifier:
     provider: homelab-vllm
     model: qwen4-35b-a3b
-    reasoning_effort: none
+    reasoning_effort: low
     timeout: 120
     extra_body:
       chat_template_kwargs:
-        reasoning_effort: "off"
+        reasoning_effort: low
   kanban_decomposer:
     provider: homelab-vllm
     model: qwen4-35b-a3b
-    reasoning_effort: none
+    reasoning_effort: low
     timeout: 120
     extra_body:
       chat_template_kwargs:
-        reasoning_effort: "off"
+        reasoning_effort: low
 
 # Weekly skill review may also merge overlapping agent-made skills (archived, never deleted).
 curator:

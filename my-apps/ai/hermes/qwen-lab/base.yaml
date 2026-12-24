@@ -6,7 +6,7 @@ model:
   default: qwen4-35b-a3b
 
 # vLLM runs without --api-key; the value is a placeholder, not a secret.
-# Effort rides in extra_body (xhigh/high/low/off).
+# Effort rides in extra_body (low/medium/high/xhigh for Muse 1.5; off/none HTTP 500).
 providers:
   homelab-vllm:
     name: homelab-vllm
@@ -46,7 +46,7 @@ timezone: "America/Detroit"
 
 agent:
   max_turns: 150
-  # Keep equal to extra_body above; Hermes sends this one top-level, which Qwen4 ignores.
+  # Keep equal to extra_body above; Hermes sends this one top-level.
   reasoning_effort: high
   # Cloud-backed or connector toolsets stay off: TTS is Edge (cloud), connections are hosted.
   disabled_toolsets: [tts, connections, image_gen, video_gen, x_search, computer_use]
@@ -62,20 +62,19 @@ delegation:
   max_concurrent_children: 2
   max_spawn_depth: 1
 
-# Every helper task pinned to local Qwen4 at low effort, or Hermes picks a cloud model for it.
-# The model ignores the top-level effort Hermes sends, so each extra_body sets it: off where Hermes asks none.
+# Every helper task pinned to local endpoint at low effort (Muse 1.5 rejects off/none).
 auxiliary:
   vision: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: low, timeout: 300, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
   compression: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: low, timeout: 300, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
-  approval: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: none, timeout: 120, extra_body: {chat_template_kwargs: {reasoning_effort: "off"}}}
-  mcp: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: none, timeout: 120, extra_body: {chat_template_kwargs: {reasoning_effort: "off"}}}
-  title_generation: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: none, timeout: 120, extra_body: {chat_template_kwargs: {reasoning_effort: "off"}}}
+  approval: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: low, timeout: 120, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
+  mcp: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: low, timeout: 120, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
+  title_generation: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: low, timeout: 120, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
   memory_query_rewrite: {provider: homelab-vllm, model: qwen4-35b-a3b, timeout: 60, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
   triage_specifier: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: low, timeout: 300, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
   kanban_decomposer: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: low, timeout: 300, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
-  profile_describer: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: none, timeout: 120, extra_body: {chat_template_kwargs: {reasoning_effort: "off"}}}
+  profile_describer: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: low, timeout: 120, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
   goal_judge: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: low, timeout: 300, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
-  group_router: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: none, timeout: 120, extra_body: {chat_template_kwargs: {reasoning_effort: "off"}}}
+  group_router: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: low, timeout: 120, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
   curator: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: low, timeout: 900, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
   review: {provider: homelab-vllm, model: qwen4-35b-a3b}
   background_review: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: low, timeout: 300, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}

@@ -1,18 +1,18 @@
 # AI stack guide
 
-Local AI inference runs Qwen4-35B-A3B W4A16 on the stock `vllm/vllm-openai:qwen4` image
-with both RTX 3090s (TP=2), BF16 KV, MTP speculation and native vision. GPU allocations
+Local AI inference is on a trial: Muse Glimmer 1.5 30B `Q4_K_M` on `llama-server`, on one RTX 3090
+with native vision. See the [component README](vllm/models/muse-atomic-q4-llamacpp/README.md).
+Qwen4-35B-A3B on vLLM with both cards is the rollback. GPU allocations
 are whole-card with time-slicing off. The server ceiling is 262,144 tokens.
 
-Qwen4 accepts only `xhigh`, `high`, `low` and `off` reasoning effort; vLLM maps the
-other names. Reasoning and answer share `max_tokens`. See [the vLLM runbook](vllm/README.md) for the
+Muse 1.5 accepts only `low`, `medium`, `high` and `xhigh` reasoning effort. It cannot turn thinking off. Reasoning and answer share `max_tokens`. See [the vLLM runbook](vllm/README.md) for the
 canonical runtime, source references and acceptance checks.
 
-ComfyUI is parked while vLLM owns both cards. The API model is
-`qwen4-35b-a3b`; vLLM also answers to the old `inkling-2-mini*` and `qwen3.8-27b*` names.
+ComfyUI is parked. The API model is `qwen4-35b-a3b` for every backend;
+the server also answers to the old `inkling-2-mini*` and `qwen3.8-27b*` names.
 
-[Strata](strata/README.md) is parked. vLLM uses both cards with 8 sequence slots.
-Nothing falls back to the cloud: when vLLM is busy or down, requests wait or fail.
+[Strata](strata/README.md) is parked. The active model has 3 slots that share one token pool.
+Nothing falls back to the cloud: when the server is busy or down, requests wait or fail.
 LiteLLM is archived in `_archive/litellm`. [Langfuse](langfuse/README.md) is parked at 0 replicas with its data kept.
 
 For coding, follow the [Pi.dev setup guide](../../docs/domains/ai-gpu/pi-agent-local-dev.md).
@@ -36,7 +36,7 @@ Select `qwen4-35b-a3b`. See the
 
 ## Image generation (ComfyUI)
 
-ComfyUI is parked while vLLM owns both cards. The workflows below are retained
+ComfyUI is parked. The workflows below are retained
 for a deliberate [GPU scale-swap](../../docs/domains/ai-gpu/gpu-scale-swap.md).
 
 ### Text-to-image: Z-Image-Turbo
@@ -209,7 +209,7 @@ Image-to-text and reverse prompt (ComfyUI direct):
 
 Background tasks (title generation, chat tagging, follow-up suggestions) use
 `qwen4-35b-a3b`. Open WebUI defaults to high reasoning; lightweight tasks
-may opt down to minimal explicitly, following the policy in the vLLM runbook.
+may opt down to low explicitly.
 
 ### RAG tuning
 

@@ -20,7 +20,7 @@ Both agents call vLLM directly. There is no gateway: LiteLLM is archived.
 | Where does it run? | your PC, in a terminal | one pod in the cluster, all day |
 | How do you talk to it? | `pi` in a terminal | `https://hermes.vanillax.me` (Tailscale) |
 | What is it good for? | coding in a repo on your PC | cluster health checks, daily digest, chat, opening PRs while you are away |
-| Which model is its brain? | local Qwen4-35B-A3B; `pi-direct-openrouter` is the explicit cloud opt-in | Claude Opus, with `qwen4-35b-a3b` in the picker as a no-cost choice |
+| Which model is its brain? | local Muse Glimmer 1.5 (served as `qwen4-35b-a3b`); `pi-direct-openrouter` is the explicit cloud opt-in | Claude Opus, with `qwen4-35b-a3b` in the picker as a no-cost choice |
 | Who writes code? | Pi itself, with the brain model | Codex or Claude Code inside the pod |
 | Where is its config? | `~/.pi/agent/`, written by chezmoi from `mitchross/dotfiles` | [`my-apps/ai/hermes/config/config.yaml`](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/ai/hermes/config/config.yaml) |
 | Which URL? | `https://vllm.vanillax.me/v1`, no key | `http://vllm-service.vllm.svc.cluster.local:8080/v1`, no key |
@@ -73,7 +73,7 @@ alias pi-direct-openrouter='pi --model vanillax-direct-openrouter/~deepseek/deep
 
 | Launcher | Model | Use it for |
 |---|---|---|
-| `pi` / `pi-qwen-only` | local Qwen4-35B-A3B, xhigh | everyday work; nothing leaves the LAN |
+| `pi` / `pi-qwen-only` | the local model, xhigh | everyday work; nothing leaves the LAN |
 | `pi-direct-openrouter` | DeepSeek Flash via OpenRouter | explicit cloud opt-in, or vLLM is down |
 
 Nothing falls back to the cloud: when vLLM is busy or down, the request waits or fails.
@@ -81,11 +81,11 @@ Only `pi-direct-openrouter` leaves the LAN, and OpenRouter bills it.
 
 ## Reasoning defaults
 
-Pi defaults to `xhigh` on Qwen4. Pick a lower level per session when you want less.
+Pi defaults to `xhigh` on the local model. Pick a lower level per session when you want less.
 Higher effort uses more time and more output tokens. It does not promise better answers.
 
-Qwen4 accepts only `xhigh`, `high`, `low` and `off` in `chat_template_kwargs.reasoning_effort`.
-Any other value returns `unsupported reasoning_effort value`. The sampler hook maps Pi's levels, see [Qwen4 profile](#qwen4-profile).
+The local model is Muse Glimmer 1.5. It accepts only `low`, `medium`, `high` and `xhigh` in `chat_template_kwargs.reasoning_effort`.
+`off` and `none` return HTTP 500. The sampler hook maps Pi's levels, see [Local profile](#local-profile).
 
 A resumed session keeps its saved thinking level.
 Start a new session with `/new` after you change defaults.
@@ -111,7 +111,7 @@ Every tool call runs on the workstation. Only the model request goes to vLLM.
 
 ## Subagents
 
-Children inherit the parent's model, so under `pi-qwen-only` they run on local Qwen4.
+Children inherit the parent's model, so under `pi-qwen-only` they run on the local model.
 
 ## Images
 
@@ -122,27 +122,27 @@ To compare two images at once, use `pi-direct-openrouter`.
 
 The sampler hook is the Pi extension `~/.pi/agent/extensions/qwen-sampling.ts`.
 Its source is [`scripts/pi/qwen-sampling.ts`](https://github.com/mitchross/talos-argocd-proxmox/blob/main/scripts/pi/qwen-sampling.ts) in this repo.
-It runs only for the `vanillax-vllm` provider and these model IDs: `qwen4-35b-a3b`, and the old `inkling-2-mini`, `inkling-2-mini-local`, `qwen3.8-27b` and `qwen3.8-27b-local` aliases that vLLM still serves.
+It runs only for the `vanillax-vllm` provider and these model IDs: `qwen4-35b-a3b`, and the old `inkling-2-mini`, `inkling-2-mini-local`, `qwen3.8-27b` and `qwen3.8-27b-local` names that the server still accepts.
 It does two things:
 
 1. It keeps only the newest image.
-2. It applies the Qwen4 profile.
+2. It applies the local profile.
 
-### Qwen4 profile
+### Local profile
 
 The hook sends Qwen4's `generation_config.json` sampler on every local request:
 `temperature: 1.0`, `top_p: 0.95`, `top_k: 20`, `min_p: 0.0`, and zero penalties so a stale value cannot stick.
 It moves Pi's thinking level to `chat_template_kwargs.reasoning_effort`:
 
-| Pi level | Qwen4 effort |
+| Pi level | Effort sent |
 |---|---|
-| off, minimal | off |
-| low | low |
-| medium, high | high |
+| off, minimal, low | low |
+| medium | medium |
+| high | high |
 | xhigh, max | xhigh |
 | none sent | server default |
 
-It drops `enable_thinking` and `preserve_thinking`, which Qwen4 does not need.
+It drops `enable_thinking` and `preserve_thinking`, which the local model does not need.
 
 ### Keep the sampler current
 
@@ -176,12 +176,12 @@ Expect these values:
 
 | Model | Context | Output |
 |---|---|---|
-| Qwen4-35B-A3B | 262,144 | 48K |
+| `qwen4-35b-a3b` (Muse Glimmer 1.5) | 262,144 | 48K |
 | DeepSeek Flash | roughly 1M | the deliberate 32K Pi cap |
 
 Check the outgoing request kwargs, not the answer length.
 The local route sends `chat_template_kwargs.reasoning_effort=xhigh` by default.
-Repeat the check with high, low and off.
+Repeat the check with high, low and off. Off must send low.
 The [vLLM acceptance matrix](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/ai/vllm/README.md#check-it-works)
 covers tools, images and multi-turn history.
 A run that exhausts its output budget is inconclusive.
@@ -211,20 +211,6 @@ This table shows where each part of the Pi setup lives on the workstation.
 | Defaults, Ctrl+P scope | `~/.pi/agent/settings.json`, from dotfiles `dot_pi/agent/modify_settings.json` |
 | Request hook | `~/.pi/agent/extensions/qwen-sampling.ts`, a chezmoi external from this repo |
 | Packages | listed under `packages` in `~/.pi/agent/settings.json` |
-
-## Temporary Muse evaluation
-
-During the Muse trial, override these fields on the existing `vanillax-vllm` model in `~/.pi/agent/models.json`.
-Keep the other fields. Restart Pi. Use low, medium, high or xhigh effort. Avoid off.
-Restore the Qwen4 values below after rollback. The cluster switch does not update desktop files.
-
-```json
-{
-  "id": "qwen4-35b-a3b",
-  "contextWindow": 131072,
-  "maxTokens": 16384
-}
-```
 
 ## Reference: `~/.pi/agent/models.json`
 
@@ -261,10 +247,10 @@ CI checks this block against the vLLM Deployment, so keep it the same as the dot
       "models": [
         {
           "id": "qwen4-35b-a3b",
-          "name": "Qwen4 35B A3B (vLLM, LAN, 262K, vision)",
+          "name": "Muse Glimmer 1.5 30B (llama.cpp, LAN, 262K, vision)",
           "reasoning": true,
           "thinkingLevelMap": {
-            "off": "off",
+            "off": "low",
             "minimal": null,
             "low": "low",
             "medium": "medium",

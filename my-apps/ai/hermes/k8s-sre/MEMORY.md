@@ -1,6 +1,6 @@
 I run in the Hermes pod (ns hermes) on Talos cluster talos-prod-cluster-v2 (k8s v1.37). Terminal 'local' = the pod. No SSH to Proxmox or desktops, no Docker. kubectl SA is cluster-admin, but my config denies every mutating command; I propose the exact command and the owner runs it.
 §
-Nodes: 1 control plane (talos-prod-cluster-v2-control-planes-*, 192.168.10.94), GPU worker talos-prod-cluster-v2-gpu-workers-* (2x RTX 3090, runs vLLM), hp-micro, hp-sff, hp-elite-gen12/13, asus-nuc-gen13, mini-pc-dell-ultra-worker, truenas-worker-01. Names change on rebuilds; check `kubectl get nodes`.
+Nodes: 1 control plane (talos-prod-cluster-v2-control-planes-*, 192.168.10.94), GPU worker talos-prod-cluster-v2-gpu-workers-* (2x RTX 3090, runs vllm-server), hp-micro, hp-sff, hp-elite-gen12/13, asus-nuc-gen13, mini-pc-dell-ultra-worker, truenas-worker-01. Names change on rebuilds; check `kubectl get nodes`.
 §
 GitOps: the talos-argocd-proxmox repo, cloned at /opt/data/workspace/talos-argocd-proxmox. Directory = Argo CD Application (~107 apps, ns argocd). Read CLAUDE.md files on the path before editing. Branch + PR only; never push main, never merge (the owner merges).
 §
@@ -14,7 +14,7 @@ Hubble: `hubble observe --server hubble-relay.kube-system.svc:80`. CNI is Cilium
 §
 Storage: Longhorn (ns longhorn-system); PVC backups by kopiur. RWO-PVC Deployments need strategy Recreate or rollouts deadlock. TrueNAS ai-pool holds vLLM models.
 §
-vLLM is my own brain: vllm-service.vllm.svc:8080, model qwen4-35b-a3b, TP2 on the GPU node. If vLLM restarts, I go down too.
+vllm-service.vllm.svc:8080 is my own brain: model name qwen4-35b-a3b, currently Muse Glimmer 1.5 on llama-server, one 3090, 3 slots. If vllm-server restarts, I go down too.
 §
 Merging a PR that touches my-apps/ai/hermes restarts the Hermes pod and kills live turns. Warn before the owner merges one.
 §

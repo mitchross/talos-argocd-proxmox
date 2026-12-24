@@ -6,6 +6,10 @@ memory flag or plan a workload that uses long prompts.
 
 New to the stack? Read [Local AI starter kit](index.md) first.
 
+!!! note "A trial is running"
+    Since 2026-12-24 one card runs Muse Glimmer 1.5 on `llama-server`, with 3 slots that share 262,144 tokens.
+    This page describes the vLLM rollback. See the [model catalog](model-catalog.md) for the active setup.
+
 !!! tip "In 10 seconds"
     - One request can hold up to 262,144 tokens.
     - All running requests share one memory pool, so one huge request leaves less room for the rest.

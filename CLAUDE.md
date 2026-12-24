@@ -8,18 +8,18 @@ Cross-cutting rules for this repo. Nested `CLAUDE.md` files hold directory-speci
 
 GitOps Kubernetes cluster on **Talos OS**. ArgoCD manages its own configuration and discovers applications from the directory structure.
 
-**AI/LLM Backend**: **vLLM** is the GPU inference backend; never Ollama.
-**Default model:** vLLM (stock `vllm-openai:qwen4` image) serves Qwen4-35B-A3B (W4A16) on both 3090s (TP=2, 8 sequences).
-The uncommented `models/` line in `my-apps/ai/vllm/kustomization.yaml` is the model that runs now; an evaluation model can serve under the same API name. Strata is parked at 0. Nothing falls back to the cloud: when vLLM is busy or down, requests wait or fail.
+**AI/LLM Backend**: **vLLM** is the default GPU inference architecture; never Ollama.
+**Active model:** `models/muse-atomic-q4-llamacpp` (`llama-server` CUDA `b13681`) serves AtomicChat Muse Glimmer 1.5 30B Uncensored `Q4_K_M` + CPU `BF16` vision on **one RTX 3090** (`--ctx-size 262144 --parallel 3 --kv-unified`, 200 W cap), leaving GPU 1 free.
+The uncommented `models/` line in `my-apps/ai/vllm/kustomization.yaml` is the model that runs now; `models/muse-glimmer-15-unbound` and `models/tech2wild-qwen4-35b-a3b-w4a16` stay ready for rollback. Strata is parked at 0. Nothing falls back to the cloud: when the server is busy or down, requests wait or fail.
 
-- API model: `qwen4-35b-a3b`. Apps call vLLM directly at `http://vllm-service.vllm.svc.cluster.local:8080/v1` with no key.
-  vLLM also serves the old names (`inkling-2-mini*`, `qwen3.8-27b*`, `-local`, `-auto`) for clients not yet renamed.
+- API model: `qwen4-35b-a3b`. Apps call `http://vllm-service.vllm.svc.cluster.local:8080/v1` with no key.
+  `--alias qwen4-35b-a3b` keeps `/v1/models` reporting `id: "qwen4-35b-a3b"`; single-model `llama-server` still accepts legacy names (`inkling-2-mini*`, `qwen3.8-27b*`) on `/v1/chat/completions`.
   LiteLLM is archived (`my-apps/ai/_archive/litellm`); Langfuse is parked at 0 replicas with data retained. `scripts/validate-llm-direct.py` rejects a gateway URL in app config.
-  Both `llama.vanillax.me` and `vllm.vanillax.me` route to vLLM.
+  Both `llama.vanillax.me` and `vllm.vanillax.me` route to the service.
 
-Both cards use whole-card allocations (`Recreate`, time-slicing disabled),
-with the existing 200 W per-card limit. Image generation must remain parked
-while vLLM requests both cards. Runtime, flags, staging and rollback:
+GPU workloads use whole-card allocations (`Recreate`, time-slicing disabled),
+with the existing 200 W per-card limit. The active model takes one card; both rollback
+models need two, so free the second card before a rollback. Runtime, flags, staging and rollback:
 `my-apps/ai/vllm/README.md`; app wiring: `docs/domains/ai-gpu/model-catalog.md`.
 
 ## Core Architecture Pattern: GitOps Self-Management

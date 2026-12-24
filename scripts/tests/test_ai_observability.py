@@ -70,7 +70,7 @@ class AIObservabilityTests(unittest.TestCase):
         deployment = read('my-apps/ai/vllm/server/deployment.yaml')
         active, args = active_args()
         if active == 'models/muse-atomic-q4-llamacpp':
-            slots, context = 1, '262144'
+            slots, context = 3, '262144'
             actual_slots = int(args[args.index('--parallel') + 1])
             actual_context = args[args.index('--ctx-size') + 1]
         else:

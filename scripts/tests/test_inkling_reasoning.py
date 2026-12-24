@@ -15,8 +15,8 @@ module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
 SAMPLER = dict(temperature=1.0, top_p=0.95, top_k=20, min_p=0.0,
                presence_penalty=0.0, repetition_penalty=1.0)
-# Qwen4 knows only these; vLLM turns 'none' into 'off'.
-QWEN4_EFFORTS = {'xhigh', 'high', 'low', 'none'}
+# Muse 1.5 Jinja accepts only low/medium/high/xhigh (off/none return HTTP 500).
+VALID_EFFORTS = {'low', 'medium', 'high', 'xhigh'}
 
 
 def component_args(folder):
@@ -46,7 +46,7 @@ class LocalFilterTests(unittest.IsolatedAsyncioTestCase):
     async def test_default_request_is_explicit_high_with_qwen4_sampler(self):
         self.assert_mode(await self.request())
         for effort in module.EFFORTS.values():
-            self.assertIn(effort, QWEN4_EFFORTS)
+            self.assertIn(effort, VALID_EFFORTS)
 
     async def test_every_local_name_and_alias_is_covered(self):
         for model in ('inkling-2-mini', 'inkling-2-mini-local', 'inkling-2-mini-auto',
@@ -64,7 +64,7 @@ class LocalFilterTests(unittest.IsolatedAsyncioTestCase):
                     self.assert_mode(await self.request(**options), effort)
 
     async def test_openai_levels_map_onto_qwen4_and_invalid_effort_fails(self):
-        for given, expected in (('minimal', 'none'), ('medium', 'high'), ('max', 'xhigh'), ('none', 'none'), ('off', 'none')):
+        for given, expected in (('minimal', 'low'), ('medium', 'medium'), ('max', 'xhigh'), ('none', 'low'), ('off', 'low')):
             with self.subTest(given=given):
                 self.assert_mode(await self.request(reasoning_effort=given), expected)
         with self.assertRaises(ValueError):
@@ -72,10 +72,10 @@ class LocalFilterTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_thinking_switches_become_an_effort(self):
         body = await self.request(chat_template_kwargs={'enable_thinking': False, 'preserve_thinking': False})
-        self.assert_mode(body, 'none')
+        self.assert_mode(body, 'low')
         body = await self.request(chat_template_kwargs={'enable_thinking': True, 'preserve_thinking': True},
                                   reasoning_effort='medium')
-        self.assert_mode(body, 'high')
+        self.assert_mode(body, 'medium')
 
     async def test_stale_samplers_cannot_override_either_forwarding_shape(self):
         body = await self.request(temperature=0.7, top_p=1.0, top_k=0, repetition_penalty=1.05,
@@ -90,11 +90,11 @@ class LocalFilterTests(unittest.IsolatedAsyncioTestCase):
                 self.assert_mode(await self.request(**options))
 
     async def test_explicit_lower_effort_wins_conflicting_nested_default(self):
-        for effort in ('low', 'none'):
+        for effort, expected in (('low', 'low'), ('none', 'low')):
             body = await self.request(
                 chat_template_kwargs={'reasoning_effort': effort},
                 extra_body={'chat_template_kwargs': {'reasoning_effort': 'high'}})
-            self.assert_mode(body, effort)
+            self.assert_mode(body, expected)
 
     async def test_tool_image_and_multiturn_payloads_are_preserved(self):
         messages = [
@@ -112,12 +112,12 @@ class LocalFilterTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(body['tool_choice'], 'auto')
 
     async def test_later_webui_defaults_cannot_restore_stale_effort(self):
-        for selected in ['none', 'low', 'high', 'xhigh']:
+        for selected, expected in [('none', 'low'), ('low', 'low'), ('high', 'high'), ('xhigh', 'xhigh')]:
             body = await self.request(reasoning_effort=selected)
             for target in [body, body['extra_body']]:
                 # WebUI fills missing model parameters after inlet filters.
                 target.setdefault('reasoning_effort', 'medium')
-            self.assert_mode(body, selected)
+            self.assert_mode(body, expected)
 
     async def test_other_models_are_untouched(self):
         body = {'model': 'deepseek-flash', 'reasoning_effort': 'high', 'temperature': 0.2}
@@ -156,7 +156,7 @@ class DeclaredPolicyTests(unittest.TestCase):
         # Pi may send any of these; scripts/pi/qwen-sampling.ts maps each to an effort Qwen4 accepts.
         hook = (ROOT / 'scripts/pi/qwen-sampling.ts').read_text()
         for level in {v for v in model['thinkingLevelMap'].values() if v is not None}:
-            self.assertRegex(hook, rf'\b{level}: "(off|low|high|xhigh)"')
+            self.assertRegex(hook, rf'\b{level}: "(low|medium|high|xhigh)"')
         settings = next(c for c in configs if 'defaultThinkingLevel' in c)
         self.assertEqual(settings['defaultModel'], 'qwen4-35b-a3b')
         self.assertEqual(settings['defaultThinkingLevel'], 'xhigh')
