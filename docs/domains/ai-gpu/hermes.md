@@ -41,7 +41,7 @@ flowchart LR
     subgraph Cluster["Talos K8s Cluster (Argo CD)"]
         GW["gateway-internal-technitium"] --> Dash["Hermes Dashboard :9119"]
         Dash --> Hub["Default Hermes (v1.0 · Opus 5.6)\nclaude -p · codex exec · agy -p\nFable 5.2 plan · Qwen4 compaction/aux"]
-        Hub <--> Rev["Codex Reviewer Profile\ngpt-6.1-sol · read-only\nponytail-review"]
+        Hub <--> Rev["Codex Reviewer Profile\ngpt-6.3-astra · read-only\nponytail-review"]
         QLab["Qwen Lab (5 profiles)\nLocal vLLM sandbox"]
         HS[("Hindsight DB (PG 19)\nbank: hermes · 6h kopiur\nLocal Qwen4 extraction")]
         VLLM["vLLM (2x 3090 · 8 slots)\nqwen4-35b-a3b (262K · 32 imgs)"]
@@ -89,7 +89,7 @@ It calls vLLM directly and never falls back to a cloud model; when vLLM is down,
 GitHub Copilot comes from the `gh` login.
 The choice holds for that session.
 
-When Claude rate-limits or returns an error, the chat moves to Codex (`gpt-6.1-sol`), then to Claude Sonnet 5.6.
+When Claude rate-limits or returns an error, the chat moves to Codex (`gpt-6.3-astra`), then to Claude Sonnet 5.6.
 Hermes waits instead of switching when the limit resets within 2 minutes.
 
 The brain only navigates and coordinates. Other models do the delegated work:
@@ -97,13 +97,13 @@ The brain only navigates and coordinates. Other models do the delegated work:
 | Work | Model | Set in |
 |---|---|---|
 | Subagents (`delegate_task`) | Route `opus` (Opus 5.6, medium) by default. `plan` (Fable 5.2) writes plans. `codex` takes exploratory work and second opinions. Hermes scales the rest up to `deep` (Opus high) or down to `balanced` (Sonnet) or `local` (Qwen4-35B-A3B on vLLM). It states each pick in one line before it starts | `config/config.yaml`, `delegation`; `config/SOUL.md` |
-| Code changes | A Fable 5.2 planning pass for multi-step changes, then Claude Code on Opus 5.6 at high effort. Sonnet 5.6 for spelled-out fixes. Codex `gpt-6.1-sol` for exploratory spikes and rate-limit backup, plus `agy -p` as a Gemini-family third backend. Inside a run, Claude Code picks each of its own subagents' models and prints the pick | `skills/homelab-ops/SKILL.md`, `config/agent-rules.md` |
-| Second-model PR review | Dedicated read-only `codex-reviewer` profile (`openai-codex/gpt-6.1-sol`, high effort, fresh context, `ponytail-review`) | `codex-reviewer/`, `scripts/seed-codex-reviewer.py` |
+| Code changes | A Fable 5.2 planning pass for multi-step changes, then Claude Code on Opus 5.6 at high effort. Sonnet 5.6 for spelled-out fixes. Codex `gpt-6.3-astra` for exploratory spikes and rate-limit backup, plus `agy -p` as a Gemini-family third backend. Inside a run, Claude Code picks each of its own subagents' models and prints the pick | `skills/homelab-ops/SKILL.md`, `config/agent-rules.md` |
+| Second-model PR review | Dedicated read-only `codex-reviewer` profile (`openai-codex/gpt-6.3-astra`, low effort, fresh context, `ponytail-review`) | `codex-reviewer/`, `scripts/seed-codex-reviewer.py` |
 | Compaction and internal helpers | `qwen4-35b-a3b` on vLLM directly (`low` or `"off"` via `chat_template_kwargs`), including `compression`, `background_review`, `session_search`, `memory_query_rewrite`, `curator`, `profile_describer`, `group_router`, and titles; `approval` stays on the main model | `config/config.yaml`, `auxiliary` |
 | Native Mac / CachyOS builds | Tier 2 LAN peer spokes (`mac` at `192.168.100.100:8642`, `cachy` at `192.168.10.186:8642`), configured via `dotfiles` (chezmoi) on `homelab-vllm` (`qwen4-35b-a3b`) | `config/config.yaml` (`bot_peers`), `peers-egress.yaml` |
 
 Kanban workers run the profile's main model (Opus) unless the card names another one.
-To send a card to Codex, create it with `--provider openai-codex --model gpt-6.1-sol`.
+To send a card to Codex, create it with `--provider openai-codex --model gpt-6.3-astra`.
 
 ## Log the coding agents in once
 
@@ -168,7 +168,7 @@ sequenceDiagram
     participant H as K8s Hermes Hub
     participant A as Coding Agent (claude / codex / agy)
     participant P as Peer Spoke (mac :8642 / cachy :8642)
-    participant R as Codex Reviewer (gpt-6.1-sol)
+    participant R as Codex Reviewer (gpt-6.3-astra)
     participant G as GitHub & Argo CD
     Y->>H: "implement feature X and test on iOS"
     H->>A: branch + implement + unit tests
@@ -195,7 +195,7 @@ Expected: `["claude-opus-5-6"]`.
 kubectl -n hermes exec deploy/hermes -c hermes -- /command/s6-setuidgid hermes env HOME=/opt/data codex exec --skip-git-repo-check --sandbox read-only "Reply with exactly: OK" 2>&1 | grep -E "^(model|reasoning effort):"
 ```
 
-Expected: `model: gpt-6.1-sol` and `reasoning effort: high`.
+Expected: `model: gpt-6.3-astra` and `reasoning effort: low`.
 
 ## Add a chat platform
 
@@ -263,7 +263,7 @@ Paths without a prefix are under `my-apps/ai/hermes/`.
 | Plugins | `scripts/seed.sh` | Installs `hindsight`, `homeassistant` and `advanced-delegation` into the volume on first start, plus `conduit_push` (Conduit iOS app) at a pinned commit |
 | Coding agents | `scripts/seed.sh`, `skills/homelab-ops/SKILL.md` | The seed clones the talos repo into `/opt/data/workspace`, writes the Hindsight hook configs, and installs the Claude Code and Codex hooks. The skill runs `claude -p` or `codex exec` in the background |
 | Brain | `claude-opus-5-6`, medium reasoning effort, through the Claude Code token (`config.yaml`) | Qwen (`providers.homelab-vllm`, local, no cost) and GitHub Copilot (`gh` login) stay selectable per session |
-| Coding agents' models | `ANTHROPIC_MODEL=claude-opus-5-6` + `--effort high`; `.codex/config.toml` `gpt-6.1-sol` + `high` | The skill passes the model and the effort on every run and reports both on every hand-off. See [Pick the brain](#pick-the-brain) |
+| Coding agents' models | `ANTHROPIC_MODEL=claude-opus-5-6` + `--effort high`; `.codex/config.toml` `gpt-6.3-astra` + `low` | The skill passes the model and the effort on every run and reports both on every hand-off. See [Pick the brain](#pick-the-brain) |
 | Claude login | 1Password `claude-code/oauth_token` feeds `CLAUDE_CODE_OAUTH_TOKEN` | From `claude setup-token` on the Max plan. No browser login in the pod |
 | Gitea login | 1Password `gitea/git_token` feeds `GITEA_TOKEN` | Git credential helper for `https://gitea.vanillax.me`. Clone and push work. There is no `tea` CLI |
 | Dashboard login | 1Password `hermes/dashboard_password` and `dashboard_secret` feed Secret `hermes-secrets` | Username `vanillax`. The secret signs sessions, so logins survive restarts |

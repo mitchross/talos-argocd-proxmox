@@ -6,8 +6,8 @@ The Git-declared production backend is **vLLM**, never Ollama. See
 [`vllm/README.md`](vllm/README.md) for the pinned checkpoint, staging order,
 runtime flags, reasoning/sampling controls and rollback.
 
-- Model ID: `qwen4-35b-a3b`; `Tech2wild/Qwen4-35B-A3B-W4A16-FP8PLE` in the
-  `models/tech2wild-qwen4-35b-a3b-w4a16` component. Inkling 2 Mini and Qwen3.8-27B components stay as rollback.
+- Default model ID: `qwen4-35b-a3b`; `Tech2wild/Qwen4-35B-A3B-W4A16-FP8PLE` in the
+  `models/tech2wild-qwen4-35b-a3b-w4a16` component. `vllm/kustomization.yaml` shows which component runs now; an evaluation model can serve under the same ID.
 - Stock `vllm/vllm-openai:qwen4` image, two RTX 3090s with TP=2, BF16 KV, 262,144-token ceiling, MTP speculation (1 token).
 - Effort in `chat_template_kwargs.reasoning_effort` must be `low`, `high`, `xhigh` or `off`; `minimal` and `medium` there return an error.
   vLLM maps top-level `reasoning_effort`: `minimal` to no thinking, `medium` to `high`, `max` to `xhigh`. The server default is high.
