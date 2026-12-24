@@ -12,11 +12,11 @@ spec:
     kernelargs: []
     metavalues: []
     providerdata: |
-      # i5-8500, 6 physical cores / 62 GiB on the host, shared with the
-      # control-plane VM: 40 + 12 GiB leaves ~10 GiB for Proxmox and qemu.
+      # i5-8500, 6 physical cores / 62 GiB on the host, shared with the 12 GiB control-plane VM.
+      # iGPU passthrough pins all of it: above ~49 GiB of VM memory on this host, ksmtuned starts ksmd.
       cores: 6
       sockets: 1
-      memory: 40960
+      memory: 32768
       # Boot disk carries Talos + the container image cache; 64 GiB put the peer
       # workers in DiskPressure.
       disk_size: 128

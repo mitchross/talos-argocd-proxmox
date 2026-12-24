@@ -17,7 +17,7 @@ spec:
       cores: 4
       sockets: 1
       # Steady state is ~7.5 GiB; 12 GiB keeps etcd headroom. With the worker's
-      # 40 GiB that leaves ~10 GiB of the host's 62 GiB for Proxmox and qemu.
+      # 32 GiB that leaves ~18 GiB of the host's 62 GiB for Proxmox and qemu.
       memory: 12288
       disk_size: 100
       # A dedicated second SSD, thick LVM. Keeping etcd off hp-prodesk-vmstore
