@@ -94,6 +94,8 @@ JSON can't hold comments, so the traps a future editor will hit are listed here.
   TTFT starts after its queue, and it has no queue-time histogram. Its ITL
   histogram holds each request's mean gap. `strata:cpu`/`strata:ram_*` are the
   whole node. `strata:live_slots` exists only with `PARALLEL` > 1.
+- **llama.cpp:** `llama-server` exports `llamacpp:*` with no model label and no
+  latency histograms.
 - **vLLM:** one engine (`engine="0"`) spans both cards. Speculative-decoding
   metrics don't exist while MTP is off. A parked engine (0 replicas) has no
   target; the status tiles read Git replicas from kube-state-metrics first.

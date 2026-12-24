@@ -127,18 +127,18 @@ The LiteLLM gateway and its `pi-auto` router are archived in `my-apps/ai/_archiv
 
 | Caller | Endpoint | Auth |
 |---|---|---|
-| Apps → vLLM | `http://vllm-service.vllm.svc.cluster.local:8080/v1` | none |
-| Workstations → vLLM | `https://vllm.vanillax.me/v1` | none |
+| Apps → model server | `http://vllm-service.vllm.svc.cluster.local:8080/v1` | none |
+| Workstations → model server | `https://vllm.vanillax.me/v1` | none |
 | Pi → DeepSeek (opt-in) | OpenRouter | `~/.pi/agent/openrouter-api-key` |
-| LAN hostnames | `llama.vanillax.me`, `vllm.vanillax.me` | none; both route to vLLM |
+| LAN hostnames | `llama.vanillax.me`, `vllm.vanillax.me` | none; both route to `vllm-service`, whichever engine runs |
 
-Every declared LLM consumer calls vLLM directly: Open WebUI, Perplexica/Vane,
+Every declared LLM consumer calls `vllm-service` directly: Open WebUI, Perplexica/Vane,
 Presenton, Hindsight, Hermes, Home Assistant, Karakeep, ComfyUI's vision
 bridge, WorldMonitor, Deal Scout, News Reader and Radar-ng. Each one asks for
-`qwen4-35b-a3b` unless you change its model explicitly. vLLM needs no key, so
+`qwen4-35b-a3b` unless you change its model explicitly. The server needs no key, so
 an app that requires a key field sends a placeholder such as `no-key`.
 Hindsight extracts facts at low effort, at most 2 requests at a time, so
-memory saves queue or fail while vLLM is down.
+memory saves queue or fail while the model server is down.
 
 `scripts/validate-llm-direct.py` rejects a LiteLLM or Langfuse URL in app configuration.
 
@@ -155,5 +155,5 @@ resumes. A corrupt copy fails verification.
 
 ## Rollback
 
-vLLM is the only GPU inference backend. To roll back a model or flag change,
+`vllm-service` is the only GPU inference backend: llama.cpp now, vLLM after a rollback. To roll back a model or flag change,
 revert the commit. The staging hooks run again against the retained cache.

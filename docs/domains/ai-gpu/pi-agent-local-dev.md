@@ -13,7 +13,7 @@ If the model side is unfamiliar, read the [Local AI starter kit](index.md) first
 ## Choose an agent
 
 An agent is an LLM that can also run tools: read files, run commands, edit code.
-Both agents call vLLM directly. There is no gateway: LiteLLM is archived.
+Both agents call the model server directly. There is no gateway: LiteLLM is archived.
 
 | Question | Pi | Hermes |
 |---|---|---|
@@ -29,9 +29,9 @@ Both agents call vLLM directly. There is no gateway: LiteLLM is archived.
 
 ```mermaid
 flowchart LR
-    PC[Pi on your PC] -->|https://vllm.vanillax.me| vLLM[vLLM on 2x3090, free]
+    PC[Pi on your PC] -->|https://vllm.vanillax.me| LLM[llama.cpp on one 3090, free]
     PC -.->|pi-direct-openrouter, explicit opt-in only| OR[OpenRouter, paid]
-    Hermes[Hermes pod] -->|vllm-service.vllm:8080| vLLM
+    Hermes[Hermes pod] -->|vllm-service.vllm:8080| LLM
     Hermes -->|brain| Anthropic[Claude subscription]
 ```
 
@@ -45,11 +45,11 @@ The rest of this page sets up Pi on a workstation.
 3. Run `source ~/.zshrc`.
 4. Run `pi-qwen-only` in a repo and ask "what does this repo do?".
 
-It worked when Pi answers and Grafana `/d/vllm-inference` counts one request.
+It worked when Pi answers and Grafana `/d/vllm-inference` shows generated tokens in the llama.cpp row.
 
 ## Credentials
 
-vLLM takes no key, so the local route needs no credential.
+The model server takes no key, so the local route needs no credential.
 Only `pi-direct-openrouter` needs one. Create it once, outside chezmoi:
 
 ```bash
@@ -74,9 +74,9 @@ alias pi-direct-openrouter='pi --model vanillax-direct-openrouter/~deepseek/deep
 | Launcher | Model | Use it for |
 |---|---|---|
 | `pi` / `pi-qwen-only` | the local model, xhigh | everyday work; nothing leaves the LAN |
-| `pi-direct-openrouter` | DeepSeek Flash via OpenRouter | explicit cloud opt-in, or vLLM is down |
+| `pi-direct-openrouter` | DeepSeek Flash via OpenRouter | explicit cloud opt-in, or the model server is down |
 
-Nothing falls back to the cloud: when vLLM is busy or down, the request waits or fails.
+Nothing falls back to the cloud: when the model server is busy or down, the request waits or fails.
 Only `pi-direct-openrouter` leaves the LAN, and OpenRouter bills it.
 
 ## Reasoning defaults
@@ -107,7 +107,7 @@ Pi ships `read`, `bash`, `edit` and `write`. Packages add more:
 | `@narumitw/pi-statusline` | replaces the footer with a detailed status line |
 
 chezmoi adds these to `settings.json`. To add one by hand, run `pi install npm:<package>`.
-Every tool call runs on the workstation. Only the model request goes to vLLM.
+Every tool call runs on the workstation. Only the model request goes to the cluster.
 
 ## Subagents
 

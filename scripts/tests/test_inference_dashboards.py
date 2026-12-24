@@ -28,7 +28,7 @@ STRATA_NATIVE = {
     "strata:gpu_mem_used_bytes", "strata:gpu_mem_total_bytes", "strata:gpu_temp_celsius", "strata:gpu_power_watts",
     "strata:cpu", "strata:ram_used_bytes", "strata:ram_total_bytes"}
 ENGINE_UIDS = {"vllm-inference": "vllm"}
-METRIC = re.compile(r"\b((?:vllm|strata):[a-z0-9_]+)")
+METRIC = re.compile(r"\b((?:vllm|strata|llamacpp):[a-z0-9_]+)")
 SELECTOR = re.compile(r"([A-Za-z_:][A-Za-z0-9_:]*)\{([^}]*)\}")
 AGG = re.compile(r"\b(sum|max|min|avg|count)\s*(?:by\s*\(([^)]*)\))?\s*\(")
 
@@ -124,7 +124,7 @@ class HealthSemantics(unittest.TestCase):
 
     def test_status_tiles_on_every_board(self):
         found = sorted((n, p["title"]) for n, p in self.status_panels())
-        self.assertEqual(found, [("vllm-inference.json", "vLLM engine")])
+        self.assertEqual(found, [("vllm-inference.json", "Model server")])
 
     def test_parked_is_neutral_and_checked_before_down(self):
         for name, panel in self.status_panels():

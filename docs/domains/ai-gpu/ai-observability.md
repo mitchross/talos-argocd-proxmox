@@ -5,14 +5,15 @@ dashboard looks wrong or an app's LLM calls seem slow.
 
 New to the stack? Read [Local AI starter kit](index.md) first.
 
-Every client calls vLLM directly at
+Every client calls the model server directly at
 `http://vllm-service.vllm.svc.cluster.local:8080/v1`. There is no gateway, so
-the only request metrics are vLLM's own `vllm:*` series, scraped by Prometheus.
+the only request metrics are the server's own, scraped by Prometheus: `llamacpp:*`
+while llama.cpp runs, `vllm:*` after a rollback to vLLM.
 
 ```mermaid
 flowchart LR
-    Clients[Pi, Open WebUI, Hermes, apps] --> vLLM[vLLM on 2x RTX 3090]
-    vLLM -->|/metrics| Prom[Prometheus → Grafana]
+    Clients[Pi, Open WebUI, Hermes, apps] --> LLM[llama.cpp on one RTX 3090]
+    LLM -->|/metrics| Prom[Prometheus → Grafana]
     DCGM[dcgm-exporter] --> Prom
     Hermes[Hermes usage-exporter] --> Prom
 ```
@@ -21,15 +22,16 @@ flowchart LR
 
 | Tool | Answers |
 |---|---|
-| Grafana `/d/vllm-inference`, vLLM Inference | engine state, requests, queue depth, decode/prefill speed, latency, KV cache, finish reasons, its GPUs |
+| Grafana `/d/vllm-inference`, vLLM Inference | engine state, busy slots, waiting requests, decode/prefill speed, its GPUs. Latency, KV cache and finish reasons only for vLLM |
 | Grafana `/d/gpu-overview`, GPU Overview | GPU power, memory, temperature, utilisation |
 | Grafana `/d/hermes-ai-split`, Hermes AI split | Hermes calls and tokens by provider, model and surface |
 
 ## What is not measured
 
-- **Which app sent a request.** vLLM has no per-client label. Check the app's
+- **Which app sent a request.** Neither engine has a per-client label. Check the app's
   own logs, or Hermes AI split for Hermes.
 - **HTTP errors and refused connections.** vLLM counts finished requests only.
+  The llama.cpp panels have no request count.
   A 400 or a timeout shows in the calling app's logs.
 - **Per-request traces.** There is no trace store.
 - **Model aliases.** vLLM reports every request under its first served name,

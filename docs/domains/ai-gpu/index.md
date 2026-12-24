@@ -14,7 +14,7 @@ this lab. Every part below runs here, so each step ends with a check you can run
 Run a large language model (LLM) on your own graphics cards, so everyday work
 is free and stays private. Every app and agent calls the model server directly.
 There is no proxy: LiteLLM is archived in `my-apps/ai/_archive/litellm` and Langfuse is parked with its data kept.
-Nothing falls back to a cloud model. When vLLM is busy or down, requests wait or fail.
+Nothing falls back to a cloud model. When the model server is busy or down, requests wait or fail.
 
 ```mermaid
 flowchart LR
@@ -41,9 +41,9 @@ flowchart LR
 
 | Part | What it does | Here | Lives in |
 |---|---|---|---|
-| GPUs | Do the math that runs the model | 2x RTX 3090, 24 GB each, 200 W cap | GPU worker node |
-| Model | The weights: a large file of numbers that produces answers | Qwen4-35B-A3B W4A16 | NAS, copied to local disk |
-| Model server | Loads the model on the GPUs and answers over an OpenAI-style API | vLLM | [`my-apps/ai/vllm/`](https://github.com/mitchross/talos-argocd-proxmox/tree/main/my-apps/ai/vllm) |
+| GPUs | Do the math that runs the model | 2x RTX 3090, 24 GB each, 200 W cap. The model uses one | GPU worker node |
+| Model | The weights: a large file of numbers that produces answers | Muse Glimmer 1.5 30B Q4_K_M, served as `qwen4-35b-a3b` | NAS, copied to local disk |
+| Model server | Loads the model on the GPUs and answers over an OpenAI-style API | llama.cpp (vLLM is the rollback) | [`my-apps/ai/vllm/`](https://github.com/mitchross/talos-argocd-proxmox/tree/main/my-apps/ai/vllm) |
 | Chat UI | A ChatGPT-style web page for people | Open WebUI | [`my-apps/ai/open-webui/`](https://github.com/mitchross/talos-argocd-proxmox/tree/main/my-apps/ai/open-webui) |
 | Desk agent | Codes with you in a terminal: reads files, runs commands, edits | Pi | `~/.pi/agent/` on each PC |
 | Background agent | Runs without you: checks, daily digest, chat, opens PRs | Hermes | [`my-apps/ai/hermes/`](https://github.com/mitchross/talos-argocd-proxmox/tree/main/my-apps/ai/hermes) |
@@ -51,7 +51,7 @@ flowchart LR
 | Metrics | Requests, speed, queue, GPU power | Prometheus + Grafana | [`dashboards/ai/`](https://github.com/mitchross/talos-argocd-proxmox/tree/main/monitoring/metrics/prometheus-stack/dashboards/ai) |
 
 All clients use one URL. Apps in the cluster use `http://vllm-service.vllm.svc.cluster.local:8080/v1`.
-PCs use `https://vllm.vanillax.me/v1`. vLLM takes no key.
+PCs use `https://vllm.vanillax.me/v1`. `https://llama.vanillax.me/v1` reaches the same server. It takes no key.
 
 ## Same parts on one PC or on Kubernetes
 
