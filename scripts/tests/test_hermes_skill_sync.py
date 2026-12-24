@@ -1,5 +1,6 @@
 """Exercise the real Git and filesystem paths with a local remote and stub GitHub."""
 import importlib.util
+import json
 from pathlib import Path
 import tempfile
 
@@ -163,3 +164,52 @@ def test_existing_untracked_skill_stays_private(env):
     assert "baseline" in sync()[0]
     assert "baseline" in sync()[0]
     assert not calls
+
+
+def test_initial_sync_requires_both_reviewed_copies(env):
+    live, main, repo, commit, calls, sync = env
+    put(live / "SKILL.md", "old")
+    original = s.snapshot(live)
+    pair = {"live": s.fingerprint(original), "main": s.fingerprint(s.snapshot(main))}
+    put(repo / s.APP / "skills/initial-sync.json", json.dumps({str(KEY): pair}))
+    commit()
+    put(live / "SKILL.md", "later edit")
+    assert "stale" in sync()[0]
+    assert (live / "SKILL.md").read_text() == "later edit"
+    put(live / "SKILL.md", "old")
+    put(main / "SKILL.md", "changed upstream")
+    commit()
+    assert "stale" in sync()[0]
+    backup = s.STATE / "backups" / f"{KEY}.json"
+    assert not backup.exists()
+    put(main / "SKILL.md", ORIGINAL)
+    commit()
+    assert not sync()
+    assert json.loads(backup.read_text()) == original
+    assert s.snapshot(live) == s.snapshot(main)
+    assert not calls
+    put(live / "SKILL.md", "old")
+    assert not sync()
+    assert len(calls) == 1
+    assert (live / "SKILL.md").read_text() == "old"
+
+
+def test_initial_sync_resumes_without_overwriting_new_edits(env):
+    live, main, repo, commit, _, sync = env
+    for name in ("SKILL.md", "reference.md"):
+        put(live / name, "old")
+    put(main / "reference.md", "new")
+    original = s.snapshot(live)
+    pair = {"live": s.fingerprint(original), "main": s.fingerprint(s.snapshot(main))}
+    put(repo / s.APP / "skills/initial-sync.json", json.dumps({str(KEY): pair}))
+    commit()
+    backup = s.STATE / "backups" / f"{KEY}.json"
+    put(backup, json.dumps(original))
+    put(live / "SKILL.md", ORIGINAL)
+    put(live / "reference.md", "later edit")
+    assert "changed" in sync()[0]
+    assert (live / "reference.md").read_text() == "later edit"
+    put(live / "reference.md", "old")
+    assert not sync()
+    assert s.snapshot(live) == s.snapshot(main)
+    assert json.loads(backup.read_text()) == original

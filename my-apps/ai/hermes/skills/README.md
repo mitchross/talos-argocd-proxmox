@@ -17,7 +17,12 @@ The job uses a temporary clone. It leaves the working checkout untouched.
 - Overlaps, deletions, closed PRs and scanner failures appear in `/opt/data/.skill-sync/alerts` and the daily digest.
 
 On first run, different copies and existing live-only skills have no shared history.
-Review them once. Align the live files with approved Git content to establish a baseline.
+Review them once. For a tracked skill, record both reviewed fingerprints in `skills/initial-sync.json` through a PR.
+Use `fingerprint(snapshot(absolute_skill_directory))` from `cron/skill-sync.py` for each copy.
+The fingerprint covers paths, contents and executable flags. A change on either side blocks installation.
+On a match, the job saves the original under `/opt/data/.skill-sync/backups/` before installing Git files.
+Once a baseline exists, the job ignores the entry. Remove used entries during routine cleanup.
+For live-only skills, review the files before adding them to the library.
 For a closed PR, align both copies before making another edit.
 
 New skills can publish automatically after the first inventory.
