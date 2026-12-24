@@ -48,7 +48,7 @@ Invoke every command through the `terminal` tool. Edit the worktree copy of `my-
    - `deep`: `anthropic` / `claude-opus-5-6` at `reasoning_effort: high`
    Keep `delegation.provider/model` too, so switching `backend: default` is the rollback.
 4. Add the chat fallback chain: `openai-codex/gpt-6.3-astra`, then `anthropic/claude-sonnet-5-6` (no cloud LiteLLM entry), with `min_switch_reset_seconds: 120`. Give the Claude routes a `fallback_providers` entry pointing at Codex.
-5. Move the cheap helper tasks to `homelab-vllm/qwen4-35b-a3b` with `auxiliary.<task>.extra_body.chat_template_kwargs.reasoning_effort` (`low`; thinking shares `max_tokens`, and Muse 1.5 returns HTTP 500 for `off` and `none`): titles, `skills_hub`, `mcp`, `triage_specifier`, `kanban_decomposer`. `compression` and `background_review` also runs on Qwen4. Keep `approval` on the main model.
+5. Move the cheap helper tasks to `homelab-vllm/qwen4-35b-a3b` with `auxiliary.<task>.extra_body.chat_template_kwargs.reasoning_effort` (`low`; thinking shares `max_tokens`, and Muse 1.5 returns HTTP 500 for `off` and `none`): titles, `skills_hub`, `mcp`, `triage_specifier`, `kanban_decomposer`. `compression` and `background_review` also run on the local model. Keep `approval` on the main model.
 6. Add `advanced-delegation` to `plugins.enabled` and to the plugin loop in `scripts/seed.sh`. Update the model-policy line in the Hermes `CLAUDE.md`.
 7. Validate: run `scripts/validate_routes.py <worktree config.yaml>`. Every route and fallback must print OK.
 8. Commit, push and open the PR. Cite both docs pages in the body. Tell the user to merge between jobs, then open a NEW chat.

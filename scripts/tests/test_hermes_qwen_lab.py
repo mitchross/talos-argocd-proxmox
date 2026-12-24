@@ -54,7 +54,8 @@ def test_inkling_effort_rides_in_chat_template_kwargs():
         assert sent == (want or base['agent']['reasoning_effort']), name
     for task, cfg in base['auxiliary'].items():
         assert _effort(cfg) in EFFORTS | {None}, task
-        assert _effort(cfg) not in {'off', 'none'}, task
+        # Top-level minimal returns HTTP 400 on llama-server.
+        assert cfg.get('reasoning_effort') in EFFORTS | {None}, task
 
 
 def test_no_cloud_endpoints_or_keys_in_lab_files():
