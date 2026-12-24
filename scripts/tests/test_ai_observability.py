@@ -50,13 +50,18 @@ class AIObservabilityTests(unittest.TestCase):
         model = provider['models'][0]
         self.assertEqual(model['contextWindow'], 262144)
         active, args = active_args()
-        start = args.index('--served-model-name') + 1
-        served = args[start:next(i for i in range(start, len(args)) if args[i].startswith('--'))]
+        if '--alias' in args:
+            served = args[args.index('--alias') + 1].split(',')
+            ctx = int(args[args.index('--ctx-size') + 1])
+        else:
+            start = args.index('--served-model-name') + 1
+            served = args[start:next(i for i in range(start, len(args)) if args[i].startswith('--'))]
+            ctx = int(args[args.index('--max-model-len') + 1])
         self.assertIn(model['id'], served)
         if active == 'models/muse-glimmer-15-unbound':
             override = next(b for b in blocks if b.get('id') == model['id'])
             model = model | override
-        self.assertEqual(model['contextWindow'], int(args[args.index('--max-model-len') + 1]))
+        self.assertEqual(model['contextWindow'], ctx)
         self.assertIn('CachyOS workstation inventory', guide)
         self.assertIn('`@narumitw/pi-subagents`', guide)
         self.assertIn('diff -u ~/.pi/agent/extensions/qwen-sampling.ts', guide)
@@ -64,12 +69,19 @@ class AIObservabilityTests(unittest.TestCase):
     def test_vllm_is_the_only_local_engine_with_expected_capacity(self):
         deployment = read('my-apps/ai/vllm/server/deployment.yaml')
         active, args = active_args()
-        slots, context = (3, '131072') if active == 'models/muse-glimmer-15-unbound' else (8, '262144')
-        self.assertEqual(int(args[args.index('--max-num-seqs') + 1]), slots)
+        if active == 'models/muse-atomic-q4-llamacpp':
+            slots, context = 1, '262144'
+            actual_slots = int(args[args.index('--parallel') + 1])
+            actual_context = args[args.index('--ctx-size') + 1]
+        else:
+            slots, context = (3, '131072') if active == 'models/muse-glimmer-15-unbound' else (8, '262144')
+            actual_slots = int(args[args.index('--max-num-seqs') + 1])
+            actual_context = args[args.index('--max-model-len') + 1]
+        self.assertEqual(actual_slots, slots)
         self.assertEqual(deployment['spec']['replicas'], 1)
         self.assertEqual(read('my-apps/ai/strata/deployment.yaml')['spec']['replicas'], 0)
         self.assertNotIn('--rope-scaling', args)
-        self.assertEqual(args[args.index('--max-model-len') + 1], context)
+        self.assertEqual(actual_context, context)
         hermes = read('my-apps/ai/hermes/config/config.yaml')['providers']
         self.assertTrue(hermes['homelab-vllm']['models']['qwen4-35b-a3b']['supports_vision'])
 

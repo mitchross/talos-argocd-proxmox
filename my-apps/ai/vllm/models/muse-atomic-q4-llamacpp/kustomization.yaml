@@ -1,0 +1,65 @@
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+
+patches:
+  - path: manifest-patch.yaml
+    target:
+      kind: ConfigMap
+      name: vllm-scripts
+  - target:
+      kind: Deployment
+      name: vllm-server
+    patch: |
+      - op: test
+        path: /spec/template/spec/containers/0/args/0
+        value: /models/SET-BY-MODEL-COMPONENT
+      - op: replace
+        path: /spec/template/spec/containers/0/image
+        value: ghcr.io/ggml-org/llama.cpp:server-cuda-b13681@sha256:c6ad467a2ce52c369a72e9f81140c0ebfd725b176f1351dfdb247d8d96d79f47
+      - op: replace
+        path: /spec/template/spec/containers/0/env
+        value:
+          - name: NVIDIA_DRIVER_CAPABILITIES
+            value: compute,utility
+      - op: replace
+        path: /spec/template/spec/containers/0/resources/requests/nvidia.com~1gpu
+        value: "1"
+      - op: replace
+        path: /spec/template/spec/containers/0/resources/limits/nvidia.com~1gpu
+        value: "1"
+      - op: replace
+        path: /spec/template/spec/containers/0/args
+        value:
+          - --model
+          - /models/Muse-Atomic-Q4-e7a89419e5ef/Muse-Glimmer-1.5-30B-Uncensored-Q4_K_M.gguf
+          - --mmproj
+          - /models/Muse-Atomic-Q4-e7a89419e5ef/mmproj-Muse-Glimmer-1.5-30B-Uncensored-BF16.gguf
+          - --no-mmproj-offload
+          - --image-max-tokens
+          - "4096"
+          - --alias
+          - qwen4-35b-a3b,inkling-2-mini,qwen4-35b-a3b-local,qwen4-35b-a3b-auto,inkling-2-mini-local,inkling-2-mini-auto,qwen3.8-27b,qwen3.8-27b-local,qwen3.8-27b-auto
+          - --host
+          - 0.0.0.0
+          - --port
+          - "8000"
+          - --no-webui
+          - --metrics
+          - --jinja
+          - --ctx-size
+          - "262144"
+          - --parallel
+          - "1"
+          - --n-gpu-layers
+          - "all"
+          - --flash-attn
+          - "on"
+          - --cache-type-k
+          - q8_0
+          - --cache-type-v
+          - q8_0
+          - --fit
+          - "off"
+          - --no-context-shift
+          - --n-predict
+          - "16384"

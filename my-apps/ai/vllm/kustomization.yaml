@@ -28,7 +28,8 @@ components:
   # - models/tech2wild-qwen4-35b-a3b-w4a16-mtp1207  # OFF — same, with Qwen's 1207 MTP weights; stage on the NAS first (README: MTP 1207 candidate)
   # - models/tech2wild-qwen4-35b-a3b-w4a16-control  # OFF — stock control at 131072, no MTP, test window only (README: Looped Qwen4)
   # - models/tech2wild-qwen4-35b-a3b-w4a16-looped   # OFF — same Qwen4 + LoopedQwen-next plugin, test window only (README: Looped Qwen4)
-  - models/muse-glimmer-15-unbound              # ON  — evaluation only, see MUSE.md before switching
+  # - models/muse-glimmer-15-unbound              # OFF during the single-card trial
+  - models/muse-atomic-q4-llamacpp               # ON for the trial only. See models/muse-atomic-q4-llamacpp/README.md
   # Not a model: stages the looped plugin and adapter as Sync hooks. Turn on in its own PR before the looped line (README: Looped Qwen4).
   # - looped-prestage                               # OFF — Qwen4 staging only
 
