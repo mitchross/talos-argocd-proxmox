@@ -81,8 +81,10 @@ and the same wait-then-verify steps apply.
 Open WebUI, Perplexica, Presenton, Hermes, Home Assistant and any Pi
 session on the cluster endpoint lose their local backend.
 
-ComfyUI's vision-to-image helper calls the chat backend. vLLM needs both
-cards, so the helper has no backend while ComfyUI holds a card.
+ComfyUI's vision-to-image helper calls the chat backend. The Qwen4 and Muse
+Unbound vLLM rollbacks need both cards, so the helper has no backend under a
+rollback while ComfyUI holds a card. The active single-card Muse trial uses one
+card and leaves the second card spare.
 
 ## Rules
 

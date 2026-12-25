@@ -54,6 +54,7 @@ to another app, follow the [GPU scale-swap runbook](gpu-scale-swap.md).
 | Reasoning | `low` / `medium` / `high` / `xhigh`. It cannot turn thinking off |
 | Output | 16,384 tokens by default. An explicit `max_tokens` overrides it |
 | Power | 200 W |
+| Measured | `17.8 GiB` (`18,240 MiB`) VRAM on one card, `18.64 tok/s` `short-chat` decode (`--thinking low`, 1/3 slots busy before start), `94.1%` warm 8K prefix-cache hit (`0.67 s` prefill), `258,950`-token + image retrieval pass ([baseline](https://github.com/mitchross/talos-argocd-proxmox/blob/main/benchmarks/ai-realworld-load/baselines/2026-12-24-muse-15-single-3090-llamacpp/README.md)) |
 
 One long request can use most of the shared pool. When the pool is full, the server pauses a request and recomputes it later, so it gets slower.
 `off` and `none` in `chat_template_kwargs.reasoning_effort` return HTTP 500. Send `low` instead.
