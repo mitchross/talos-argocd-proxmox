@@ -10,7 +10,7 @@ providers:
     base_url: http://vllm-service.vllm.svc.cluster.local:8080/v1
     api_key: no-key
     models:
-      qwen4-35b-a3b:
+      muse-glimmer-1.5-30b-uncensored:
         supports_vision: true
 
 fallback_providers: []
@@ -37,9 +37,9 @@ compression:
   threshold_tokens: 160000
 
 auxiliary:
-  compression: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: low, timeout: 300, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
-  title_generation: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: low, timeout: 120, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
-  background_review: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: low, timeout: 300, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
+  compression: {provider: homelab-vllm, model: muse-glimmer-1.5-30b-uncensored, reasoning_effort: low, timeout: 300, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
+  title_generation: {provider: homelab-vllm, model: muse-glimmer-1.5-30b-uncensored, reasoning_effort: low, timeout: 120, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
+  background_review: {provider: homelab-vllm, model: muse-glimmer-1.5-30b-uncensored, reasoning_effort: low, timeout: 300, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
 
 sessions:
   auto_archive: true

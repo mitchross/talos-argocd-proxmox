@@ -44,11 +44,11 @@ flowchart LR
         Hub <--> Rev["Codex Reviewer Profile\ngpt-6.3-astra · read-only\nponytail-review"]
         QLab["Qwen Lab (5 profiles)\nLocal vLLM sandbox"]
         HS[("Hindsight DB (PG 19)\nbank: hermes · 6h kopiur\nLocal model extraction")]
-        VLLM["llama-server (1x 3090 · 3 slots)\nMuse 1.5 as qwen4-35b-a3b (262K)"]
+        VLLM["llama-server (1x 3090 · 3 slots)\nMuse 1.5 as muse-glimmer-1.5-30b-uncensored (262K)"]
         Vol[("hermes-data PVC · 6h kopiur")]
     end
 
-    subgraph Peers["Tier 2 LAN Peer Spokes (:8642 · qwen4-35b-a3b + local LLM)"]
+    subgraph Peers["Tier 2 LAN Peer Spokes (:8642 · muse-glimmer-1.5-30b-uncensored + local LLM)"]
         MacPeer["Mac Peer (192.168.100.100:8642)\nXcode · Expo iOS · Simulator\nBlocks ~/programming/work"]
         CachyPeer["CachyOS Peer (192.168.10.186:8642)\nROCm · Linux · Android\nBlocks ~/programming/work"]
     end
@@ -84,7 +84,7 @@ The model picker sits at the bottom right of the chat box.
 Click "Refresh models" once after a new login.
 
 New sessions, the daily digest and Kanban workers on the default profile start on Claude Opus 5.6 (`claude-opus-5-6`) at medium effort, under the Anthropic provider.
-The `homelab-vllm` provider lists `qwen4-35b-a3b`, which runs on the cluster's GPUs at no cost.
+The `homelab-vllm` provider lists `muse-glimmer-1.5-30b-uncensored`, which runs on the cluster's GPUs at no cost.
 That name currently serves Muse Glimmer 1.5 30B ([model catalog](model-catalog.md)).
 It never falls back to a cloud model; when the server is down, it fails.
 GitHub Copilot comes from the `gh` login.
@@ -100,8 +100,8 @@ The brain only navigates and coordinates. Other models do the delegated work:
 | Subagents (`delegate_task`) | Route `opus` (Opus 5.6, medium) by default. `plan` (Fable 5.2) writes plans. `codex` takes exploratory work and second opinions. Hermes scales the rest up to `deep` (Opus high) or down to `balanced` (Sonnet) or `local` (the cluster model). It states each pick in one line before it starts | `config/config.yaml`, `delegation`; `config/SOUL.md` |
 | Code changes | A Fable 5.2 planning pass for multi-step changes, then Claude Code on Opus 5.6 at high effort. Sonnet 5.6 for spelled-out fixes. Codex `gpt-6.3-astra` for exploratory spikes and rate-limit backup, plus `agy -p` as a Gemini-family third backend. Inside a run, Claude Code picks each of its own subagents' models and prints the pick | `skills/homelab-ops/SKILL.md`, `config/agent-rules.md` |
 | Second-model PR review | Dedicated read-only `codex-reviewer` profile (`openai-codex/gpt-6.3-astra`, low effort, fresh context, `ponytail-review`) | `codex-reviewer/`, `scripts/seed-codex-reviewer.py` |
-| Compaction and internal helpers | `qwen4-35b-a3b` on the cluster GPU (`low` via `chat_template_kwargs`; Muse 1.5 rejects `off`), including `compression`, `background_review`, `session_search`, `memory_query_rewrite`, `curator`, `profile_describer`, `group_router`, and titles; `approval` stays on the main model | `config/config.yaml`, `auxiliary` |
-| Native Mac / CachyOS builds | Tier 2 LAN peer spokes (`mac` at `192.168.100.100:8642`, `cachy` at `192.168.10.186:8642`), configured via `dotfiles` (chezmoi) on `homelab-vllm` (`qwen4-35b-a3b`) | `config/config.yaml` (`bot_peers`), `peers-egress.yaml` |
+| Compaction and internal helpers | `muse-glimmer-1.5-30b-uncensored` on the cluster GPU (`low` via `chat_template_kwargs`; Muse 1.5 rejects `off`), including `compression`, `background_review`, `session_search`, `memory_query_rewrite`, `curator`, `profile_describer`, `group_router`, and titles; `approval` stays on the main model | `config/config.yaml`, `auxiliary` |
+| Native Mac / CachyOS builds | Tier 2 LAN peer spokes (`mac` at `192.168.100.100:8642`, `cachy` at `192.168.10.186:8642`), configured via `dotfiles` (chezmoi) on `homelab-vllm` (`muse-glimmer-1.5-30b-uncensored`) | `config/config.yaml` (`bot_peers`), `peers-egress.yaml` |
 
 Kanban workers run the profile's main model (Opus) unless the card names another one.
 To send a card to Codex, create it with `--provider openai-codex --model gpt-6.3-astra`.

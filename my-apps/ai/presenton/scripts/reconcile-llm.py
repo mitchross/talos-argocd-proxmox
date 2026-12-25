@@ -10,7 +10,7 @@ def reconcile(directory: Path) -> None:
     policy = {
         "LLM": "custom",
         "CUSTOM_LLM_URL": "http://vllm-service.vllm.svc.cluster.local:8080/v1",
-        "CUSTOM_MODEL": "qwen4-35b-a3b",
+        "CUSTOM_MODEL": "muse-glimmer-1.5-30b-uncensored",
         # vLLM has no auth; a placeholder replaces the saved LiteLLM key.
         "CUSTOM_LLM_API_KEY": "no-key",
     }

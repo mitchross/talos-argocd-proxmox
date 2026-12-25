@@ -50,7 +50,7 @@ class LocalFilterTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_every_local_name_and_alias_is_covered(self):
         for model in ('inkling-2-mini', 'inkling-2-mini-local', 'inkling-2-mini-auto',
-                      'qwen3.8-27b', 'qwen3.8-27b-local', 'qwen3.8-27b-auto', 'qwen4-35b-a3b'):
+                      'qwen3.8-27b', 'qwen3.8-27b-local', 'qwen3.8-27b-auto', 'qwen4-35b-a3b', 'muse-glimmer-1.5-30b-uncensored'):
             with self.subTest(model=model):
                 self.assert_mode(await self.request(model, reasoning_effort='low'), 'low')
 
@@ -152,16 +152,16 @@ class DeclaredPolicyTests(unittest.TestCase):
         self.assertFalse(compat['supportsReasoningEffort'])
         self.assertTrue(compat['chatTemplateKwargs']['reasoning_effort']['omitWhenOff'])
         model = provider['models'][0]
-        self.assertEqual(model['id'], 'qwen4-35b-a3b')
+        self.assertEqual(model['id'], 'muse-glimmer-1.5-30b-uncensored')
         # Pi may send any of these; scripts/pi/qwen-sampling.ts maps each to an effort Qwen4 accepts.
         hook = (ROOT / 'scripts/pi/qwen-sampling.ts').read_text()
         for level in {v for v in model['thinkingLevelMap'].values() if v is not None}:
             self.assertRegex(hook, rf'\b{level}: "(low|medium|high|xhigh)"')
         settings = next(c for c in configs if 'defaultThinkingLevel' in c)
-        self.assertEqual(settings['defaultModel'], 'qwen4-35b-a3b')
+        self.assertEqual(settings['defaultModel'], 'muse-glimmer-1.5-30b-uncensored')
         self.assertEqual(settings['defaultThinkingLevel'], 'xhigh')
-        self.assertEqual(settings['modelThinkingLevels']['vanillax-vllm/qwen4-35b-a3b'], 'xhigh')
-        self.assertIn("alias pi-qwen-only='pi --model vanillax-vllm/qwen4-35b-a3b --thinking xhigh", doc)
+        self.assertEqual(settings['modelThinkingLevels']['vanillax-vllm/muse-glimmer-1.5-30b-uncensored'], 'xhigh')
+        self.assertIn("alias pi-qwen-only='pi --model vanillax-vllm/muse-glimmer-1.5-30b-uncensored --thinking xhigh", doc)
         self.assertNotIn('litellm.vanillax.me', doc)
 
 if __name__ == '__main__':

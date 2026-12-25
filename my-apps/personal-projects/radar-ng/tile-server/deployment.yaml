@@ -85,7 +85,7 @@ spec:
             - name: LLM_BASE_URL
               value: http://vllm-service.vllm.svc.cluster.local:8080/v1
             - name: LLM_MODEL
-              value: qwen4-35b-a3b
+              value: muse-glimmer-1.5-30b-uncensored
             # vLLM has no auth; a placeholder keeps the briefing card on.
             - name: LLM_API_KEY
               value: no-key

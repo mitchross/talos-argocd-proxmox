@@ -69,7 +69,7 @@ The sidebar has eight sections. Read them top to bottom the first time.
 | Databases | Plain Postgres Deployments, backed up by kopiur |
 | Secrets | 1Password Connect and External Secrets Operator |
 | Observability | kube-prometheus-stack, Loki, Tempo, and OpenTelemetry |
-| Local AI | `llama-server` runs Muse Glimmer 1.5 30B on one RTX 3090 (trial; Qwen4-35B-A3B on vLLM is the rollback). Apps call it directly; `qwen4-35b-a3b` is the model name. |
+| Local AI | `llama-server` runs Muse Glimmer 1.5 30B on one RTX 3090 (trial; Qwen4-35B-A3B on vLLM is the rollback). Apps call it directly; `muse-glimmer-1.5-30b-uncensored` is the model name. |
 | Hosts | Ansible configures the Proxmox hosts and the Pi. Argo CD does not manage them. |
 
 The [fleet inventory](inventory/2026-11-03-fleet-inventory.md) lists the machines.

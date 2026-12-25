@@ -1,9 +1,9 @@
-"""Apply the local model's reasoning effort and sampler to WebUI requests (single-3090 Muse 1.5 behind qwen4-35b-a3b)."""
+"""Apply the local model's reasoning effort and sampler to WebUI requests (single-3090 Muse 1.5, muse-glimmer-1.5-30b-uncensored)."""
 
 from typing import Optional
 
 MODELS = {"inkling-2-mini", "inkling-2-mini-local", "inkling-2-mini-auto",
-          "qwen3.8-27b", "qwen3.8-27b-local", "qwen3.8-27b-auto", "qwen4-35b-a3b"}
+          "qwen3.8-27b", "qwen3.8-27b-local", "qwen3.8-27b-auto", "qwen4-35b-a3b", "muse-glimmer-1.5-30b-uncensored"}
 # Muse 1.5 Jinja accepts only low/medium/high/xhigh (off/none HTTP 500); Qwen4 accepts low/high/xhigh.
 EFFORTS = {None: "high", "none": "low", "off": "low", "minimal": "low",
            "low": "low", "medium": "medium", "high": "high", "xhigh": "xhigh", "max": "xhigh"}

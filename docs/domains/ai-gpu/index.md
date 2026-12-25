@@ -35,14 +35,14 @@ flowchart LR
 
 !!! note "A trial is running"
     Since 2026-12-24 one card runs Muse Glimmer 1.5 30B on `llama-server`. This guide teaches the vLLM and Qwen4 setup, which is the rollback.
-    The address and the model name `qwen4-35b-a3b` are the same for both. See the [model catalog](model-catalog.md).
+    The address and the model name `muse-glimmer-1.5-30b-uncensored` are the same for both. See the [model catalog](model-catalog.md).
 
 ## The parts
 
 | Part | What it does | Here | Lives in |
 |---|---|---|---|
 | GPUs | Do the math that runs the model | 2x RTX 3090, 24 GB each, 200 W cap. The model uses one | GPU worker node |
-| Model | The weights: a large file of numbers that produces answers | Muse Glimmer 1.5 30B Q4_K_M, served as `qwen4-35b-a3b` | NAS, copied to local disk |
+| Model | The weights: a large file of numbers that produces answers | Muse Glimmer 1.5 30B Q4_K_M, served as `muse-glimmer-1.5-30b-uncensored` | NAS, copied to local disk |
 | Model server | Loads the model on the GPUs and answers over an OpenAI-style API | llama.cpp (vLLM is the rollback) | [`my-apps/ai/vllm/`](https://github.com/mitchross/talos-argocd-proxmox/tree/main/my-apps/ai/vllm) |
 | Chat UI | A ChatGPT-style web page for people | Open WebUI | [`my-apps/ai/open-webui/`](https://github.com/mitchross/talos-argocd-proxmox/tree/main/my-apps/ai/open-webui) |
 | Desk agent | Codes with you in a terminal: reads files, runs commands, edits | Pi | `~/.pi/agent/` on each PC |
@@ -89,7 +89,7 @@ flowchart LR
 
 Track your progress:
 
-- [ ] 1. `curl …/v1/models` prints `qwen4-35b-a3b`
+- [ ] 1. `curl …/v1/models` prints `muse-glimmer-1.5-30b-uncensored`
 - [ ] 2. Open WebUI answers a chat message
 - [ ] 3. That message shows in Grafana
 - [ ] 4. Pi answers, and Hermes's Status page shows the gateway running
@@ -106,7 +106,7 @@ Put the model server on the GPUs and load the model.
 | Two cards (TP=2) | One card works; two read long prompts faster ([one card or two](3090-llm-optimization.md#one-card-or-two)) |
 | 200 W per card | Less heat and noise for a small speed loss |
 
-The step is done when this command prints `qwen4-35b-a3b`:
+The step is done when this command prints `muse-glimmer-1.5-30b-uncensored`:
 
 ```bash
 curl -s https://vllm.vanillax.me/v1/models | jq -r '.data[].id'
@@ -117,7 +117,7 @@ the [GPU scale-swap runbook](gpu-scale-swap.md).
 
 ### 2. Connect the first users
 
-Point the chat UI and apps at the vLLM service URL with the model `qwen4-35b-a3b`.
+Point the chat UI and apps at the vLLM service URL with the model `muse-glimmer-1.5-30b-uncensored`.
 `scripts/validate-llm-direct.py` rejects a gateway URL in app config.
 For every URL, see [model catalog § Wiring](model-catalog.md#wiring).
 

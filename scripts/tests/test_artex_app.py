@@ -82,7 +82,7 @@ class ArtexManifestTest(unittest.TestCase):
         data = cm["data"]
         self.assertEqual(data["ARTEX_LLM_PROVIDER"], "ollama")
         self.assertEqual(data["ARTEX_LLM_BASE_URL"], "http://vllm-service.vllm.svc.cluster.local:8080/v1")
-        self.assertEqual(data["ARTEX_LLM_MODEL"], "qwen4-35b-a3b")
+        self.assertEqual(data["ARTEX_LLM_MODEL"], "muse-glimmer-1.5-30b-uncensored")
         self.assertEqual(data["ARTEX_LLM_PRIVATE_ENDPOINTS"], "vllm-service.vllm.svc.cluster.local:8080")
         self.assertEqual(data["ARTEX_UPDATE_CHECK"], "0")
         env = self.get("Deployment", "artex")["spec"]["template"]["spec"]["containers"][0]["env"]

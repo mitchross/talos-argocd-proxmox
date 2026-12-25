@@ -50,7 +50,8 @@ spec:
             # back to facts-only prose when a backend or model id is stale.
             - name: DIGEST_LLM_URL
               value: http://vllm-service.vllm.svc.cluster.local:8080/v1/chat/completions
-            # deal-scout's local_model() accepts only inkling* and qwen* names.
+            # Current deployed image only accepts qwen* in assist::local_model(); llama-server still accepts qwen4-35b-a3b.
+            # Switch these to muse-glimmer-1.5-30b-uncensored after mitchross/deal-scout ships muse* support.
             - name: DIGEST_LLM_MODEL
               value: qwen4-35b-a3b
             - name: ASK_LLM_MODEL

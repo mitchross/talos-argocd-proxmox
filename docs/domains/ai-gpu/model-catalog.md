@@ -12,11 +12,11 @@ It serves one local chat model under these names:
 
 | Model name | Where it runs | Cost | Paid fallback |
 |---|---|---|---|
-| `qwen4-35b-a3b` | one RTX 3090 | free | no, the request waits or fails |
+| `muse-glimmer-1.5-30b-uncensored` | one RTX 3090 | free | no, the request waits or fails |
 | `qwen4-35b-a3b-local`, `qwen4-35b-a3b-auto` | the same server | free | no, the request waits or fails |
 
 !!! tip "In 10 seconds"
-    - Muse Glimmer 1.5 30B runs locally under the name `qwen4-35b-a3b`. Nothing overflows to the cloud: when the server is busy or down, requests wait or fail.
+    - Muse Glimmer 1.5 30B runs locally under the name `muse-glimmer-1.5-30b-uncensored`. Nothing overflows to the cloud: when the server is busy or down, requests wait or fail.
     - Hermes helpers, Hindsight, Pi and Open WebUI all share 3 slots.
     - Only Pi's `pi-direct-openrouter` launcher reaches a paid model, by explicit choice.
 
@@ -24,7 +24,7 @@ Strata, a second local engine, is parked at 0 replicas.
 
 The old names `inkling-2-mini*` and `qwen3.8-27b*` (plain, `-local` and `-auto`)
 still work in requests, so a client outside this repo that was not renamed keeps working.
-`/v1/models` lists only `qwen4-35b-a3b`.
+`/v1/models` lists only `muse-glimmer-1.5-30b-uncensored`.
 
 Speech-to-text is the OpenVINO Model Server in `my-apps/ai/whisper`, not a chat
 model. Clients call it directly at
@@ -35,7 +35,7 @@ model. Clients call it directly at
 
 | Backend | Replicas | Cards | Model | Status |
 |---|---:|---:|---|---|
-| `vllm-server` (Muse component, `llama-server`) | `1` | 1 | `qwen4-35b-a3b` | active, trial |
+| `vllm-server` (Muse component, `llama-server`) | `1` | 1 | `muse-glimmer-1.5-30b-uncensored` | active, trial |
 | `vllm-server` (Qwen4 or Muse Unbound component, vLLM) | off | 2 | `qwen4-35b-a3b` | rollback |
 | Strata | `0` | 2 | `qwen3.8-flash-next` | parked |
 | ComfyUI | `0` | 1 | image generation | parked |
@@ -136,7 +136,7 @@ The LiteLLM gateway and its `pi-auto` router are archived in `my-apps/ai/_archiv
 Every declared LLM consumer calls `vllm-service` directly: Open WebUI, Perplexica/Vane,
 Presenton, Hindsight, Hermes, Home Assistant, Karakeep, ComfyUI's vision
 bridge, WorldMonitor, Deal Scout, News Reader and Radar-ng. Each one asks for
-`qwen4-35b-a3b` unless you change its model explicitly. The server needs no key, so
+`muse-glimmer-1.5-30b-uncensored` unless you change its model explicitly. The server needs no key, so
 an app that requires a key field sends a placeholder such as `no-key`.
 Hindsight extracts facts at low effort, at most 2 requests at a time, so
 memory saves queue or fail while the model server is down.

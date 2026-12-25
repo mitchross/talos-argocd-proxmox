@@ -14,7 +14,7 @@ Hubble: `hubble observe --server hubble-relay.kube-system.svc:80`. CNI is Cilium
 §
 Storage: Longhorn (ns longhorn-system); PVC backups by kopiur. RWO-PVC Deployments need strategy Recreate or rollouts deadlock. TrueNAS ai-pool holds vLLM models.
 §
-vllm-service.vllm.svc:8080 is my own brain: model name qwen4-35b-a3b, currently Muse Glimmer 1.5 on llama-server, one 3090, 3 slots. If vllm-server restarts, I go down too.
+vllm-service.vllm.svc:8080 is my own brain: model name muse-glimmer-1.5-30b-uncensored, currently Muse Glimmer 1.5 on llama-server, one 3090, 3 slots. If vllm-server restarts, I go down too.
 §
 Merging a PR that touches my-apps/ai/hermes restarts the Hermes pod and kills live turns. Warn before the owner merges one.
 §

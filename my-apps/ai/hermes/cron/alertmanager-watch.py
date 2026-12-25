@@ -35,7 +35,8 @@ HOME = Path(os.environ.get("HERMES_HOME", "/opt/data"))
 STATE = HOME / "state" / "alertmanager-watch.json"
 H = "/opt/hermes/bin/hermes"
 DRILL = Path(__file__).resolve().parent / "restore-canary-drill.py"
-MODEL = "qwen4-35b-a3b"  # vLLM directly, no cloud fallback
+MODEL = "muse-glimmer-1.5-30b-uncensored"  # vLLM directly, no cloud fallback
+LEGACY_MODELS = {"qwen4-35b-a3b"}  # keep queued/running pre-rename cards in MAX_ACTIVE accounting
 WORKER = ["--provider", "homelab-vllm", "--model", MODEL, "--max-runtime", "20m", "--max-retries", "1"]
 BOARD = ASSIGNEE = "default"
 CLEAR_AFTER = dt.timedelta(hours=6)  # a flapping node clears and re-fires within hours
@@ -167,7 +168,7 @@ def board_cards():
         rows = json.loads(out[out.index("["):])  # the CLI may print helper lines before the JSON
     except (RuntimeError, OSError, subprocess.SubprocessError, ValueError):
         return None
-    mine = [t for t in rows if t.get("created_by") == "alertmanager-watch" and t.get("model_override") == MODEL]
+    mine = [t for t in rows if t.get("created_by") == "alertmanager-watch" and t.get("model_override") in ({MODEL} | LEGACY_MODELS)]
     active = sum(1 for t in mine if t.get("assignee") and t.get("status") in ("ready", "running"))
     queued = [t["id"] for t in sorted(mine, key=lambda t: t.get("created_at") or 0)
               if not t.get("assignee") and t.get("status") == "ready"]

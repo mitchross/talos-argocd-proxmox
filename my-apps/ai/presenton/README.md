@@ -1,6 +1,6 @@
 # Presenton
 
-Presentation generation and Mem0 call vLLM directly using `qwen4-35b-a3b`.
+Presentation generation and Mem0 call vLLM directly using `muse-glimmer-1.5-30b-uncensored`.
 vLLM has no auth, so the key fields hold the placeholder `no-key`. CPU embeddings
 and Pexels image search keep their existing configuration. Presenton sends no
 output cap of its own; vLLM applies its 16,384-token default.

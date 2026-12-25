@@ -7,7 +7,7 @@ install({ on: (event, callback) => {
   assert.equal(event, "before_provider_request");
   handler = callback;
 } });
-const context = { sessionManager: { getSessionId: () => "session-test" }, model: { provider: "vanillax-vllm", id: "qwen4-35b-a3b" } };
+const context = { sessionManager: { getSessionId: () => "session-test" }, model: { provider: "vanillax-vllm", id: "muse-glimmer-1.5-30b-uncensored" } };
 const SAMPLER = [1, 0.95, 20, 0, 0, 1];
 const sampler = (r) => [r.temperature, r.top_p, r.top_k, r.min_p, r.presence_penalty, r.repetition_penalty];
 
@@ -51,7 +51,7 @@ test("omitted or unknown effort leaves the server default", () => {
 });
 
 test("every local alias gets the Qwen4 profile", () => {
-  for (const id of ["qwen4-35b-a3b", "inkling-2-mini", "inkling-2-mini-local", "qwen3.8-27b", "qwen3.8-27b-local"]) {
+  for (const id of ["muse-glimmer-1.5-30b-uncensored", "qwen4-35b-a3b", "inkling-2-mini", "inkling-2-mini-local", "qwen3.8-27b", "qwen3.8-27b-local"]) {
     const result = handler({ payload: { chat_template_kwargs: { reasoning_effort: "low" } } },
       { ...context, model: { provider: "vanillax-vllm", id } });
     assert.deepEqual(sampler(result), SAMPLER);

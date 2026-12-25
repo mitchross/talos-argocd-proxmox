@@ -53,7 +53,7 @@ spec:
             - name: LLM_URL
               value: "http://vllm-service.vllm.svc.cluster.local:8080/v1/chat/completions"
             - name: LLM_MODEL
-              value: "qwen4-35b-a3b"
+              value: "muse-glimmer-1.5-30b-uncensored"
             - name: REDDIT_FRONTEND
               value: "https://redlib.vanillax.me"
           securityContext:

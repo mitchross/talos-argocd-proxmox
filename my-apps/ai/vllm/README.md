@@ -7,7 +7,7 @@ It is `llama-server`, not vLLM, behind the same Service and model name. The Qwen
 |---|---|
 | Engine | llama.cpp `server-cuda-b13681`, pinned by digest |
 | Model | Muse Glimmer 1.5 30B Uncensored, `Q4_K_M`, BF16 vision projector on CPU |
-| API model | `qwen4-35b-a3b` |
+| API model | `muse-glimmer-1.5-30b-uncensored` |
 | GPUs | 1 RTX 3090, 200 W. The second card is free |
 | Context / slots | 262,144 tokens / 3 slots that share them |
 | Effort | `low`, `medium`, `high`, `xhigh` |

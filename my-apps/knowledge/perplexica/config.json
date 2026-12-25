@@ -22,8 +22,8 @@
       },
       "chatModels": [
         {
-          "name": "Qwen4-35B-A3B (vLLM, 2x3090)",
-          "key": "qwen4-35b-a3b"
+          "name": "Muse Glimmer 1.5 30B Uncensored (llama.cpp, 1x3090)",
+          "key": "muse-glimmer-1.5-30b-uncensored"
         }
       ],
       "embeddingModels": []

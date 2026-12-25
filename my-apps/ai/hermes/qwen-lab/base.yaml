@@ -3,7 +3,7 @@
 # Local-only: the only model endpoint is vLLM in the cluster. No LiteLLM, no fallbacks, no cloud keys.
 model:
   provider: homelab-vllm
-  default: qwen4-35b-a3b
+  default: muse-glimmer-1.5-30b-uncensored
 
 # vLLM runs without --api-key; the value is a placeholder, not a secret.
 # Effort rides in extra_body (low/medium/high/xhigh for Muse 1.5; off/none HTTP 500).
@@ -15,7 +15,7 @@ providers:
     extra_body:
       chat_template_kwargs: {reasoning_effort: high}
     models:
-      qwen4-35b-a3b:
+      muse-glimmer-1.5-30b-uncensored:
         supports_vision: true
 
 fallback_providers: []
@@ -58,26 +58,26 @@ compression:
 # Subagents run on the same local model; few at a time so the apps keep vLLM slots.
 delegation:
   provider: homelab-vllm
-  model: qwen4-35b-a3b
+  model: muse-glimmer-1.5-30b-uncensored
   max_concurrent_children: 2
   max_spawn_depth: 1
 
 # Every helper task pinned to local endpoint at low effort (Muse 1.5 rejects off/none).
 auxiliary:
-  vision: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: low, timeout: 300, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
-  compression: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: low, timeout: 300, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
-  approval: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: low, timeout: 120, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
-  mcp: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: low, timeout: 120, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
-  title_generation: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: low, timeout: 120, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
-  memory_query_rewrite: {provider: homelab-vllm, model: qwen4-35b-a3b, timeout: 60, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
-  triage_specifier: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: low, timeout: 300, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
-  kanban_decomposer: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: low, timeout: 300, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
-  profile_describer: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: low, timeout: 120, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
-  goal_judge: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: low, timeout: 300, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
-  group_router: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: low, timeout: 120, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
-  curator: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: low, timeout: 900, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
-  review: {provider: homelab-vllm, model: qwen4-35b-a3b}
-  background_review: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: low, timeout: 300, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
+  vision: {provider: homelab-vllm, model: muse-glimmer-1.5-30b-uncensored, reasoning_effort: low, timeout: 300, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
+  compression: {provider: homelab-vllm, model: muse-glimmer-1.5-30b-uncensored, reasoning_effort: low, timeout: 300, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
+  approval: {provider: homelab-vllm, model: muse-glimmer-1.5-30b-uncensored, reasoning_effort: low, timeout: 120, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
+  mcp: {provider: homelab-vllm, model: muse-glimmer-1.5-30b-uncensored, reasoning_effort: low, timeout: 120, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
+  title_generation: {provider: homelab-vllm, model: muse-glimmer-1.5-30b-uncensored, reasoning_effort: low, timeout: 120, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
+  memory_query_rewrite: {provider: homelab-vllm, model: muse-glimmer-1.5-30b-uncensored, timeout: 60, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
+  triage_specifier: {provider: homelab-vllm, model: muse-glimmer-1.5-30b-uncensored, reasoning_effort: low, timeout: 300, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
+  kanban_decomposer: {provider: homelab-vllm, model: muse-glimmer-1.5-30b-uncensored, reasoning_effort: low, timeout: 300, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
+  profile_describer: {provider: homelab-vllm, model: muse-glimmer-1.5-30b-uncensored, reasoning_effort: low, timeout: 120, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
+  goal_judge: {provider: homelab-vllm, model: muse-glimmer-1.5-30b-uncensored, reasoning_effort: low, timeout: 300, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
+  group_router: {provider: homelab-vllm, model: muse-glimmer-1.5-30b-uncensored, reasoning_effort: low, timeout: 120, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
+  curator: {provider: homelab-vllm, model: muse-glimmer-1.5-30b-uncensored, reasoning_effort: low, timeout: 900, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
+  review: {provider: homelab-vllm, model: muse-glimmer-1.5-30b-uncensored}
+  background_review: {provider: homelab-vllm, model: muse-glimmer-1.5-30b-uncensored, reasoning_effort: low, timeout: 300, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
 
 sessions:
   auto_archive: true

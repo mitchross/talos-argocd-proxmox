@@ -8,7 +8,7 @@ are whole-card with time-slicing off. The server ceiling is 262,144 tokens.
 Muse 1.5 accepts only `low`, `medium`, `high` and `xhigh` reasoning effort. It cannot turn thinking off. Reasoning and answer share `max_tokens`. See [the vLLM runbook](vllm/README.md) for the
 canonical runtime, source references and acceptance checks.
 
-ComfyUI is parked. The API model is `qwen4-35b-a3b` for every backend;
+ComfyUI is parked. The API model is `muse-glimmer-1.5-30b-uncensored` for every backend;
 the server also answers to the old `inkling-2-mini*` and `qwen3.8-27b*` names.
 
 [Strata](strata/README.md) is parked. The active model has 3 slots that share one token pool.
@@ -31,7 +31,7 @@ export OPENAI_BASE_URL="https://vllm.vanillax.me/v1"
 export OPENAI_API_KEY="no-key"
 ```
 
-Select `qwen4-35b-a3b`. See the
+Select `muse-glimmer-1.5-30b-uncensored`. See the
 [model catalog](../../docs/domains/ai-gpu/model-catalog.md) for client wiring.
 
 ## Image generation (ComfyUI)
@@ -82,7 +82,7 @@ Upload an image, then ask questions. This goes through the active vLLM backend, 
 ComfyUI can also call the chat backend's vision API directly via the
 `comfyui-llamacpp-client` node (URL:
 `http://vllm-service.vllm.svc.cluster.local:8080`). That workflow is parked with
-ComfyUI and requests `qwen4-35b-a3b`, which the active backend serves.
+ComfyUI and requests `muse-glimmer-1.5-30b-uncensored`, which the active backend serves.
 
 ## Video generation (ComfyUI)
 
@@ -208,7 +208,7 @@ Image-to-text and reverse prompt (ComfyUI direct):
 ### Task model
 
 Background tasks (title generation, chat tagging, follow-up suggestions) use
-`qwen4-35b-a3b`. Open WebUI defaults to high reasoning; lightweight tasks
+`muse-glimmer-1.5-30b-uncensored`. Open WebUI defaults to high reasoning; lightweight tasks
 may opt down to low explicitly.
 
 ### RAG tuning
