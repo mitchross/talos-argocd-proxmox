@@ -22,7 +22,7 @@ badges:
     title: Argo CD
     icon: si:argo
     # The value is the healthy count; count_values puts the total in a label.
-    query: scalar(count(argocd_app_info{sync_status="Synced",health_status="Healthy"})) * count_values("total", count(argocd_app_info))
+    query: scalar(count(argocd_app_info{health_status="Healthy"}) or vector(0)) * count_values("total", count(argocd_app_info))
     valueExpr: string(int(result)) + " / " + labels[?"total"].orValue("?") + " healthy"
     colorExpr: 'string(int(result)) == labels[?"total"].orValue("?") ? "#2ea043" : "yellow"'
   - id: cluster_age
@@ -32,7 +32,7 @@ badges:
     colorExpr: '"#2ea043"'
   - id: nodes
     title: Nodes
-    query: count(kube_node_status_condition{condition="Ready",status="true"} == 1)
+    query: sum(kube_node_status_condition{condition="Ready",status="true"})
     valueExpr: string(int(result))
     colorExpr: '"#2ea043"'
   - id: pods
