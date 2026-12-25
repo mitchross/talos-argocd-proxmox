@@ -1,0 +1,16 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: mlflow
+
+resources:
+  - namespace.yaml
+  - pvc.yaml
+  - deployment.yaml
+  - service.yaml
+  - httproute.yaml
+  - servicemonitor.yaml
+  - vpa.yaml
+  - kopiur/mlflow-data.yaml
+
+components:
+  - ../../common/kopiur-backup
