@@ -62,6 +62,7 @@ Apps live at `monitoring/<type>/<app>` (`metrics/`, `logs/`, `tracing/`). The Ar
 | OTEL Agent | Same (CRD: `collector-agent.yaml`) | DaemonSet, scrapes pod logs via filelog |
 | OTEL Gateway | Same (CRD: `collector-gateway.yaml`) | Enriches logs and routes logs/traces to their backends |
 | Prometheus | `monitoring/metrics/prometheus-stack/` | Metrics storage, alerting, Grafana |
+| kromgo | `monitoring/metrics/kromgo/` | Public badge images for the root README; only the queries in `config.yaml` are reachable |
 | Loki | `monitoring/logs/loki-stack/` | Log storage (S3 on RustFS) |
 | Tempo | `monitoring/tracing/tempo/` | Trace storage (S3 on RustFS) |
 | Dozzle | `monitoring/logs/dozzle/` | Live container log viewer |
