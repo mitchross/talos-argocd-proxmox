@@ -5,7 +5,10 @@
     "enable_logging": true,
     "log_retention_days": 30,
     "drop_excess_requests": false,
-    "enforce_auth_on_inference": false
+    "enforce_auth_on_inference": false,
+    "whitelisted_routes": [
+      "/metrics"
+    ]
   },
   "config_store": {
     "enabled": true,

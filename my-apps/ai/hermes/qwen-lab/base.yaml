@@ -10,7 +10,7 @@ model:
 providers:
   homelab-vllm:
     name: homelab-vllm
-    base_url: http://vllm-service.vllm.svc.cluster.local:8080/v1
+    base_url: http://bifrost.bifrost.svc.cluster.local:8080/v1
     api_key: no-key
     extra_body:
       chat_template_kwargs: {reasoning_effort: high}

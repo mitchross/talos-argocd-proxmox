@@ -11,8 +11,8 @@ import urllib.error
 import numpy as np
 from PIL import Image
 
-_DEFAULT_SERVER = "http://vllm-service.vllm.svc.cluster.local:8080"
-# Qwen4-35B-A3B multimodal on vLLM: one model for image-to-prompt captioning and any text chain that follows.
+_DEFAULT_SERVER = "http://bifrost.bifrost.svc.cluster.local:8080"
+# Bifrost routes to the active local multimodal backend (Muse Glimmer 1.5 30B on the RTX 3090).
 _DEFAULT_MODEL = "muse-glimmer-1.5-30b-uncensored"
 
 
@@ -38,12 +38,16 @@ def _chat_completion(server_url, model, messages, temperature, max_tokens):
     }
 
     # Saved workflows may still carry a retired backend URL.
-    legacy = {"http://llama-cpp-service.llama-cpp.svc.cluster.local:8080", "http://litellm-service.litellm.svc.cluster.local:4000"}
+    legacy = {
+        "http://llama-cpp-service.llama-cpp.svc.cluster.local:8080",
+        "http://litellm-service.litellm.svc.cluster.local:4000",
+        "http://vllm-service.vllm.svc.cluster.local:8080",
+    }
     server_url = server_url.rstrip("/")
     if server_url in legacy:
         server_url = _DEFAULT_SERVER
     if server_url != _DEFAULT_SERVER:
-        raise ValueError("This node only calls the in-cluster vLLM service")
+        raise ValueError("This node only calls the in-cluster Bifrost gateway")
     url = f"{server_url}/v1/chat/completions"
     req = urllib.request.Request(
         url,

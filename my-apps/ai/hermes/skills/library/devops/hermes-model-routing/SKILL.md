@@ -29,7 +29,7 @@ Sets up per-subagent model routes (the official `advanced-delegation` plugin), h
 Invoke every command through the `terminal` tool. Edit the worktree copy of `my-apps/ai/hermes/config/config.yaml` with `patch`. Validate with `scripts/validate_routes.py`.
 
 ## Quick Reference
-- Model ids per provider: `/opt/data/provider_models_cache.json`. Local list: `GET http://vllm-service.vllm.svc.cluster.local:8080/v1/models` (the canonical name plus the old LiteLLM names as aliases).
+- Model ids per provider: `/opt/data/provider_models_cache.json`. Local list: `GET http://bifrost.bifrost.svc.cluster.local:8080/v1/models` (Bifrost routes `llamacpp-nvidia/muse-glimmer-1.5-30b-uncensored` and bare `muse-glimmer-1.5-30b-uncensored` to `llamacpp-server`).
 - Install the plugin: `hermes plugins install advanced-delegation`. It lands in `/opt/data/plugins/advanced-delegation`. Pin a commit with `--ref <40-char-sha>`. Run non-interactively with `--enable --yes-deps`.
 - Route block: `delegation.backend: model_map`, `delegation.backends.model_map.{default, options[]}`. Each option has `name`, `description`, `provider`, `model`, optional `reasoning_effort`, `service_tier` and `fallback_providers`.
 - Chat fallback: top-level `fallback_providers: [{provider, model}]` plus `fallback.min_switch_reset_seconds`.

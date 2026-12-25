@@ -65,7 +65,7 @@ class PowerSummarySensorTest(unittest.IsolatedAsyncioTestCase):
                 patch.object(self.module, 'parse_response', return_value=self.valid):
             await self.entity.async_update()
         self.assertEqual(self.session.post.call_args.args[0],
-                         'http://vllm-service.vllm.svc.cluster.local:8080/v1/chat/completions')
+                         'http://bifrost.bifrost.svc.cluster.local:8080/v1/chat/completions')
         self.assertNotIn('headers', self.session.post.call_args.kwargs)
 
     async def test_http_failure_timeout_and_invalid_output_clear_old_text(self):

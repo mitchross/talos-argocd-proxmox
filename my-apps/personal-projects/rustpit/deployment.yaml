@@ -109,7 +109,7 @@ spec:
             - name: RUSTPIT_AUDIT_DATABASE_URL
               value: "postgres://rustpit_audit:$(RUSTPIT_AUDIT_DB_PASSWORD)@umami-postgres-19.umami.svc.cluster.local:5432/umami"
             - name: RUSTPIT_AUDIT_LLM_URL
-              value: "http://vllm-service.vllm.svc.cluster.local:8080/v1"
+              value: "http://bifrost.bifrost.svc.cluster.local:8080/v1"
             - name: RUSTPIT_AUDIT_LLM_MODEL
               value: "muse-glimmer-1.5-30b-uncensored"
           ports:

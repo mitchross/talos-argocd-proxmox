@@ -51,7 +51,7 @@ spec:
             - name: LITELLM_API_KEY
               value: no-key
             - name: LLM_URL
-              value: "http://vllm-service.vllm.svc.cluster.local:8080/v1/chat/completions"
+              value: "http://bifrost.bifrost.svc.cluster.local:8080/v1/chat/completions"
             - name: LLM_MODEL
               value: "muse-glimmer-1.5-30b-uncensored"
             - name: REDDIT_FRONTEND

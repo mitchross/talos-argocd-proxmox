@@ -1,50 +1,62 @@
-# Bifrost AI Gateway
+# Bifrost AI and MCP gateway
 
-Bifrost is the cluster's unified AI and MCP gateway (`maximhq/bifrost:v2.9.2`). This initial deployment runs alongside the existing `vllm-service` (RTX 3090 `llama-server`) with no apps repointed yet.
+Bifrost is the single front door for every local AI app and coding agent in this homelab (`maximhq/bifrost:v2.9.2`). Instead of pointing fourteen apps at individual GPU servers, every app points at Bifrost. Bifrost forwards requests to the right graphics card, logs usage, and exposes Prometheus metrics.
+
+```mermaid
+flowchart LR
+    accTitle: Bifrost request routing overview
+    accDescr: Apps and workstations send OpenAI, Anthropic Messages, and MCP traffic to Bifrost, which routes requests to the RTX 3090 llama-server backend today and reports metrics to Prometheus.
+
+    Apps["Cluster apps and agents"]:::input --> BF["Bifrost gateway\nbifrost.bifrost.svc:8080\n/v1 · /anthropic/v1/messages · /mcp"]:::runtime
+    PC["Workstations: Pi, Hermes spokes, Claude Code"]:::input --> BF
+    BF --> NV["llamacpp-nvidia\nvllm-service (RTX 3090, 24 GB)"]:::done
+    BF -.->|"/metrics"| Prom["Prometheus and Grafana"]:::external
+
+    classDef input fill:#f4a28533,stroke:#d96b43
+    classDef runtime fill:#70bcc433,stroke:#087e8b
+    classDef done fill:#7bc39733,stroke:#2e8b57
+    classDef external fill:#f0c67433,stroke:#c48b20
+```
 
 ## Endpoints
 
-- LAN / Web UI: `https://bifrost.vanillax.me` (`/`)
-- In-cluster OpenAI-compatible API: `http://bifrost.bifrost.svc.cluster.local:8080/v1` (LAN: `https://bifrost.vanillax.me/v1`)
-- In-cluster Anthropic Messages API: `http://bifrost.bifrost.svc.cluster.local:8080/anthropic/v1/messages` (LAN: `https://bifrost.vanillax.me/anthropic/v1/messages`)
+- Web UI: `https://bifrost.vanillax.me` (`/`)
+- OpenAI API: `http://bifrost.bifrost.svc.cluster.local:8080/v1` (LAN: `https://bifrost.vanillax.me/v1`)
+- Anthropic Messages API: `http://bifrost.bifrost.svc.cluster.local:8080/anthropic/v1/messages` (LAN: `https://bifrost.vanillax.me/anthropic/v1/messages`)
 - MCP gateway: `http://bifrost.bifrost.svc.cluster.local:8080/mcp` (LAN: `https://bifrost.vanillax.me/mcp`)
 - Health: `GET /health`
 - Prometheus metrics: `GET /metrics`
 
 ## Configuration
 
-`config.json` is mounted read-only at `/app/data/config.json` from a hash-suffixed ConfigMap so changes roll the Deployment automatically.
+`config.json` mounts read-only at `/app/data/config.json` from a hash-suffixed ConfigMap. Editing `config.json` rolls the Deployment automatically.
 
-- `source_of_truth: "split"` seeds and updates file-backed providers (currently `llamacpp-nvidia`) from Git while preserving virtual keys, MCP servers, routing rules, and cloud providers added in the UI.
-- `base_url` omits the trailing `/v1` because Bifrost's OpenAI provider appends `/v1/*` paths itself.
-- `allow_private_network: true` is required to reach cluster-internal RFC 1918 service IPs.
+- `source_of_truth: "split"` keeps Git-owned providers (`llamacpp-nvidia`) in sync while preserving virtual keys, MCP servers, routing rules, and cloud keys added in the UI.
+- `whitelisted_routes: ["/metrics"]` lets Prometheus scrape `/metrics` on this LAN-only cluster without hitting the setup-lock 403. If dashboard auth is enabled later, switch to `basicAuth` or bearer auth on `servicemonitor.yaml`.
+- `base_url` omits the trailing `/v1`, because Bifrost appends `/v1/*` paths itself.
+- `allow_private_network: true` permits connections to cluster-internal RFC 1918 service IPs.
 - `is_key_less: true` allows keyless calls and `/v1/models` discovery against `llama-server`.
 - `max_retries: 0` avoids double-queuing slow GPU slots on timeout.
 
-If dashboard authentication is enabled later, add `basicAuth` (or `authorization`) to `servicemonitor.yaml`, because Bifrost's global auth middleware protects `/metrics` when auth is enabled.
-
-## Storage and Backups
+## Storage and backups
 
 - PVC `bifrost-data`: `5Gi` on `longhorn` (two replicas on wired nodes; holds SQLite `config.db` and `logs.db`).
 - Backup: daily kopiur snapshot at `03:41` (`keepDaily: 14`, `keepWeekly: 8`), mover UID/GID `1000:1000` matching the container.
 
-## Post-Merge Verification
+## Verify
 
 ```bash
 kubectl -n bifrost get deploy,pod,pvc,httproute,servicemonitor,vpa
-kubectl -n bifrost get secret kopiur-rustfs
-kubectl -n bifrost get snapshotpolicy,snapshotschedule,restore,snapshot
-kubectl -n bifrost exec deploy/bifrost -- wget -qO- http://127.0.0.1:8080/health
-kubectl -n bifrost exec deploy/bifrost -- wget -qO- http://127.0.0.1:8080/v1/models
+curl -sf https://bifrost.vanillax.me/health
+curl -sf https://bifrost.vanillax.me/v1/models | jq '.data[].id'
 ```
-
-Before repointing apps, verify against `llamacpp-nvidia`: SSE streaming, `timings` passthrough (needed by Open WebUI `tok/s`), `chat_template_kwargs`, vision, and `/anthropic/v1/messages`.
 
 ## Rollback
 
-No existing apps point at Bifrost in this PR. To roll back, revert the PR (ArgoCD prunes the app) or scale `deploy/bifrost` to `0`.
+To bypass Bifrost for one app, point that app back at `http://vllm-service.vllm.svc.cluster.local:8080/v1` (or `https://vllm.vanillax.me/v1` from a workstation).
 
 ## Related
 
+- [Local AI starter kit](../../../docs/domains/ai-gpu/index.md)
 - [Model catalog and wiring](../../../docs/domains/ai-gpu/model-catalog.md)
 - [AI observability](../../../docs/domains/ai-gpu/ai-observability.md)

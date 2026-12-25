@@ -120,7 +120,7 @@ class ArtexBaselineTest(unittest.TestCase):
 
     def test_dns_pattern_allows_only_cluster_names(self):
         regex = cilium_dns_regex(self.spec["egress"][0]["toPorts"][0]["rules"]["dns"][0]["matchPattern"])
-        allowed = ["vllm-service.vllm.svc.cluster.local.", "artex-postgres-16-rw.artex.svc.cluster.local.",
+        allowed = ["bifrost.bifrost.svc.cluster.local.", "artex-postgres-16-rw.artex.svc.cluster.local.",
                    "api.openai.com.artex.svc.cluster.local."]  # search-list expansion gets NXDOMAIN from CoreDNS
         for name in allowed:
             with self.subTest(name=name):

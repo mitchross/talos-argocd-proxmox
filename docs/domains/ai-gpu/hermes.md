@@ -58,7 +58,7 @@ flowchart LR
     Hub & HS & QLab --> VLLM
     Hub --> Vol
     Hub <-->|"Cilium :8642 + Bearer key"| MacPeer & CachyPeer
-    MacPeer & CachyPeer -.->|"vllm.vanillax.me (free)"| VLLM
+    MacPeer & CachyPeer -.->|"bifrost.vanillax.me (free)"| VLLM
 ```
 
 ## Connect

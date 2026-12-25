@@ -23,10 +23,11 @@ class Filter:
         self.valves = self.Valves()
         self._t_start = {}  # message_id -> inlet (request start) time
         self._t_first = {}  # message_id -> first stream chunk time
+        self._final_usage_emitted = {}  # message_id -> timestamp when final usage was emitted
 
     def _prune(self, now):
         # Aborted/errored streams never hit the usage chunk; drop stale entries.
-        for d in (self._t_start, self._t_first):
+        for d in (self._t_start, self._t_first, self._final_usage_emitted):
             for k in [k for k, t in d.items() if now - t > 3600]:
                 d.pop(k, None)
 
@@ -37,6 +38,7 @@ class Filter:
         if mid:
             self._t_start[mid] = now
             self._t_first.pop(mid, None)
+            self._final_usage_emitted.pop(mid, None)
         return body
 
     def stream(self, event: dict, __metadata__=None) -> dict:
@@ -81,11 +83,17 @@ class Filter:
             return event
 
         # vLLM --enable-force-include-usage puts RUNNING usage on every delta
-        # chunk; Open WebUI's merge_usage sums those. Keep only the final
-        # usage-only chunk (empty choices) and drop the rest.
-        if event.get("choices"):
+        # chunk; Open WebUI's merge_usage sums those. Keep only one final usage
+        # chunk (finish_reason or usage-only), never both.
+        choices = event.get("choices") or []
+        if choices and not any(c.get("finish_reason") for c in choices if isinstance(c, dict)):
             event.pop("usage", None)
             return event
+        if mid and mid in self._final_usage_emitted:
+            event.pop("usage", None)
+            return event
+        if mid:
+            self._final_usage_emitted[mid] = now
 
         completion = usage.get("completion_tokens") or 0
         t_first = self._t_first.pop(mid, None)

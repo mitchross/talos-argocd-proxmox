@@ -1,51 +1,53 @@
 # AI observability
 
-This page shows where to see what the local model is doing. Read it when a
-dashboard looks wrong or an app's LLM calls seem slow.
+This page shows where to see what your local AI is doing. Read it when a
+dashboard looks empty or an app feels slow.
 
 New to the stack? Read [Local AI starter kit](index.md) first.
 
-Every client calls the model server directly at
-`http://vllm-service.vllm.svc.cluster.local:8080/v1`. Direct traffic is measured by
-the server's own metrics, scraped by Prometheus: `llamacpp:*`
-while llama.cpp runs, `vllm:*` after a rollback to vLLM.
-Bifrost (`my-apps/ai/bifrost/`) exposes Prometheus metrics on `/metrics` (scraped via `ServiceMonitor` `bifrost/bifrost`) and a request log dashboard at `https://bifrost.vanillax.me` for opt-in traffic routed through the gateway.
+Every client calls **Bifrost** at `http://bifrost.bifrost.svc.cluster.local:8080/v1`.
+Prometheus scrapes four sources: Bifrost (`bifrost_*`), `llama-server` (`llamacpp:*`),
+`dcgm-exporter` (RTX 3090), and `gpu-thermals` (RTX 3090 VRAM/hotspot plus AMD RX 6800 `amdgpu_*`).
 
 ```mermaid
 flowchart LR
-    Clients[Pi, Open WebUI, Hermes, apps] --> LLM[llama.cpp on one RTX 3090]
-    LLM -->|/metrics| Prom[Prometheus → Grafana]
-    DCGM[dcgm-exporter] --> Prom
-    Hermes[Hermes usage-exporter] --> Prom
+    accTitle: AI observability data flow
+    accDescr: Clients call Bifrost, which forwards to llama-server on the RTX 3090. Bifrost, llama-server, DCGM, gpu-thermals, and Hermes all send metrics to Prometheus and Grafana.
+
+    Clients["Pi, Open WebUI,\nHermes, and apps"]:::input --> BF["Bifrost gateway"]:::runtime
+    BF --> LLM["llama-server\nRTX 3090"]:::done
+    BF -.->|"/metrics (bifrost_*)"| Prom["Prometheus and Grafana"]:::external
+    LLM -.->|"/metrics (llamacpp:*)"| Prom
+    DCGM["dcgm-exporter\nRTX 3090"]:::done -.-> Prom
+    Therm["gpu-thermals\n3090 VRAM + RX 6800"]:::done -.-> Prom
+    Hermes["Hermes usage-exporter"]:::input -.-> Prom
+
+    classDef input fill:#f4a28533,stroke:#d96b43
+    classDef runtime fill:#70bcc433,stroke:#087e8b
+    classDef done fill:#7bc39733,stroke:#2e8b57
+    classDef external fill:#f0c67433,stroke:#c48b20
 ```
 
 ## Who measures what
 
-| Tool | Answers |
+| Tool | What it tells you |
 |---|---|
-| Grafana `/d/vllm-inference`, vLLM Inference | engine state, busy slots, waiting requests, decode/prefill speed, its GPUs. Latency, KV cache and finish reasons only for vLLM |
-| Grafana `/d/gpu-overview`, GPU Overview | GPU power, memory, temperature, utilisation |
-| Grafana `/d/hermes-ai-split`, Hermes AI split | Hermes calls and tokens by provider, model and surface |
-| Bifrost Web UI at `https://bifrost.vanillax.me` and `/metrics` | Request logs, token usage, latency, and Prometheus metrics for traffic sent through Bifrost (trial; direct `vllm-service` traffic is not captured) |
+| Bifrost Web UI (`https://bifrost.vanillax.me`) | Per-request logs, prompt and output tokens, upstream latency, model routing, and errors |
+| Grafana `/d/vllm-inference`, vLLM Inference | Engine state, busy slots, waiting requests, decode and prefill speed |
+| Grafana `/d/gpu-overview`, GPU Overview | Power, VRAM, temperature, clocks, and PCIe retries for both the RTX 3090 and AMD RX 6800 |
+| Grafana `/d/hermes-ai-split`, Hermes AI split | Hermes calls and tokens by provider, model, and surface |
 
-## What is not measured
+## What is not measured yet
 
-- **Which app sent a request.** Neither engine has a per-client label. Check the app's
-  own logs, or Hermes AI split for Hermes.
-- **HTTP errors and refused connections.** vLLM counts finished requests only.
-  The llama.cpp panels have no request count.
-  A 400 or a timeout shows in the calling app's logs.
-- **Per-request traces.** There is no trace store.
-- **Model aliases.** vLLM reports every request under its first served name,
-  whichever alias the client asked for.
+- **Per-app virtual keys.** Apps currently share keyless access to Bifrost. Create virtual keys in the Bifrost UI later if you want strict per-app rate limits and budgets.
+- **Deep agent trace trees and prompt evals.** MLflow 3.19 (PR #4574) adds an optional tracing and evaluation workbench alongside Bifrost.
 
 ## Where the dashboards are stored
 
-Grafana dashboards are stored in Git under
+Grafana dashboards live in Git under
 [`monitoring/metrics/prometheus-stack/dashboards/ai/`](https://github.com/mitchross/talos-argocd-proxmox/tree/main/monitoring/metrics/prometheus-stack/dashboards/ai).
-`vllm-inference.json` is generated: edit `scripts/generate-inference-dashboards.py`
-and run it, then check with `--check`. Edit the others through a PR. ArgoCD then
-reloads the dashboards.
+`vllm-inference.json` is generated: edit `scripts/generate-inference-dashboards.py`,
+run it, and verify with `--check`. Edit the other dashboards through a PR. Argo CD reloads them.
 
 ## Check the live queries
 
@@ -54,9 +56,8 @@ python3 scripts/validate-inference-dashboard-queries.py --report /tmp/inference-
 ```
 
 Run it where the in-cluster Prometheus URL resolves, or pass `--prometheus`.
-It runs every vLLM Inference query and reports empty, failing or mixed-engine results.
+It runs every vLLM Inference query and reports empty, failing, or mixed-engine results.
 
 ## Routes
 
-Every URL and model name is listed once, in
-[model catalog § Wiring](model-catalog.md#wiring).
+Every URL and model name is listed once in [model catalog](model-catalog.md#wiring).

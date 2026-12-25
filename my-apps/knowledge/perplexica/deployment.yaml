@@ -58,8 +58,8 @@ spec:
             - name: SEARXNG_API_URL
               value: "http://searxng.searxng.svc.cluster.local:8080"
             - name: OPENAI_BASE_URL
-              value: "http://vllm-service.vllm.svc.cluster.local:8080/v1"
-            # vLLM has no auth; the OpenAI client still wants a non-empty key.
+              value: "http://bifrost.bifrost.svc.cluster.local:8080/v1"
+            # Bifrost takes no key in this LAN-only setup; the OpenAI client still wants a non-empty key.
             - name: OPENAI_API_KEY
               value: no-key
           volumeMounts:
