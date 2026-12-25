@@ -50,7 +50,9 @@ class LocalFilterTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_every_local_name_and_alias_is_covered(self):
         for model in ('inkling-2-mini', 'inkling-2-mini-local', 'inkling-2-mini-auto',
-                      'qwen3.8-27b', 'qwen3.8-27b-local', 'qwen3.8-27b-auto', 'qwen4-35b-a3b', 'muse-glimmer-1.5-30b-uncensored'):
+                      'qwen3.8-27b', 'qwen3.8-27b-local', 'qwen3.8-27b-auto', 'qwen4-35b-a3b',
+                      'muse-glimmer-1.5-30b-uncensored',
+                      'llamacpp-nvidia/muse-glimmer-1.5-30b-uncensored'):
             with self.subTest(model=model):
                 self.assert_mode(await self.request(model, reasoning_effort='low'), 'low')
 
@@ -120,10 +122,11 @@ class LocalFilterTests(unittest.IsolatedAsyncioTestCase):
             self.assert_mode(body, expected)
 
     async def test_other_models_are_untouched(self):
-        body = {'model': 'deepseek-flash', 'reasoning_effort': 'high', 'temperature': 0.2}
-        before = copy.deepcopy(body)
-        self.assertIs(await module.Filter().inlet(body), body)
-        self.assertEqual(body, before)
+        for model in ('deepseek-flash', 'llamacpp-amd/other-model'):
+            body = {'model': model, 'reasoning_effort': 'high', 'temperature': 0.2}
+            before = copy.deepcopy(body)
+            self.assertIs(await module.Filter().inlet(body), body)
+            self.assertEqual(body, before)
 
 
 class DeclaredPolicyTests(unittest.TestCase):

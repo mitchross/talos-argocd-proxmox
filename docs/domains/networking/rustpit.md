@@ -125,7 +125,7 @@ The console's **Stats** tab charts page views per minute by outcome, cookie and 
 
 ### Audit tab
 
-The console's **Audit** tab sends each visitor's Umami page history to local Qwen (`muse-glimmer-1.5-30b-uncensored` on `vllm-service`) and lists the visitors it flags. It only reports; pit a finding yourself. It shares vLLM's slots with Hermes and Hindsight, 4 requests at a time.
+The console's **Audit** tab sends each visitor's Umami page history to the local model (`muse-glimmer-1.5-30b-uncensored` via Bifrost) and lists the visitors it flags. It only reports; pit a finding yourself. It shares the local GPU's 3 slots with Hermes and Hindsight.
 
 It reads Umami's Postgres as `rustpit_audit`, a role that can read only the columns it needs. The password is `audit_db_password` in the 1Password item `rustpit`. Make it hex (`openssl rand -hex 32`), because it goes into a URL unescaped. The role lives in the database, not in Git. Create it once, and again after a restore that lost it:
 

@@ -135,6 +135,7 @@ class AllLLMClientsTests(unittest.TestCase):
         'my-apps/ai/comfyui', 'my-apps/knowledge/karakeep',
         'my-apps/knowledge/hindsight',
         'my-apps/home-automation/home-assistant', 'my-apps/personal-projects/rustpit',
+        'my-apps/personal-projects/worldmonitor',
     ]
     # These images hard-code a request Bifrost rejects or trims, and cannot add a header.
     VLLM_APPS = [

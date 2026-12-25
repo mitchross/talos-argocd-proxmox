@@ -18,7 +18,8 @@ class Filter:
         body: dict,
         __user__: Optional[dict] = None,
     ) -> dict:
-        if body.get("model") not in MODELS:
+        model_id = (body.get("model") or "").rsplit("/", 1)[-1]
+        if model_id not in MODELS:
             return body
 
         extra_body = body.setdefault("extra_body", {})

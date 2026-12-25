@@ -155,10 +155,10 @@ The LiteLLM gateway and its `pi-auto` router are archived in `my-apps/ai/_archiv
 
 These LLM consumers call Bifrost: Open WebUI, Perplexica/Vane,
 Presenton, Hindsight, Hermes, Home Assistant, Karakeep, ComfyUI's vision
-bridge, Artex, and Rustpit.
+bridge, Artex, Rustpit, and WorldMonitor.
 
-Four call `vllm-service` directly. Deal Scout sends an old model name that Bifrost rejects. News Reader and
-Radar-ng set the reasoning effort in `chat_template_kwargs` and cannot send the header below. WorldMonitor stays until explicitly moved.
+Three call `vllm-service` directly. Deal Scout sends an old model name that Bifrost rejects. News Reader and
+Radar-ng set the reasoning effort in `chat_template_kwargs` and cannot send the header below.
 
 Bifrost drops `chat_template_kwargs` and other llama.cpp fields unless the request has the header
 `x-bf-passthrough-extra-params: true`. The LAN route adds it. In-cluster clients send it themselves.

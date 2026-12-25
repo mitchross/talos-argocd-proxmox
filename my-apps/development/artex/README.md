@@ -1,14 +1,14 @@
 # ARTEX
 
 [ARTEX](https://github.com/BaaRai/ARTEX) v0.7.1, a security testing agent platform, at `https://artex.vanillax.me` on the internal gateway only.
-It runs the official image `ghcr.io/baarai/artex:0.7.1` and uses the local vLLM model `muse-glimmer-1.5-30b-uncensored`. No cloud model or key is configured.
+It runs the official image `ghcr.io/baarai/artex:0.7.1` and uses the local model via Bifrost (`muse-glimmer-1.5-30b-uncensored`). No cloud model or key is configured.
 
 ```mermaid
 flowchart LR
   LAN[LAN client] -->|https, technitium DNS| GW[gateway-internal-technitium]
   GW -->|reserved:ingress, 8787| A[artex]
   A -->|5432| PG[artex-postgres-16]
-  A -->|8000, via vllm-service:8080| V[vllm muse-glimmer-1.5-30b-uncensored]
+  A -->|8080, via bifrost| V[Bifrost -> muse-glimmer-1.5-30b-uncensored]
   M[kopiur movers] -->|30292| S3[RustFS 192.168.10.133]
   M -->|6443| API[kube-apiserver]
 ```
@@ -29,7 +29,7 @@ Merging deploys the app: the `my-apps` ApplicationSet picks up `my-apps/developm
 - Check the LLM line: `[engine] LLM configured from env: ollama / muse-glimmer-1.5-30b-uncensored`.
 - Check the sandbox banner: `SANDBOX IS OFF (ARTEX_SANDBOX=off)`. That is expected here (see Security).
 - Check the first snapshot of each PVC: `kubectl -n artex get snapshot` shows `Succeeded`.
-- Check the network with Hubble: only cluster.local DNS, 5432, vLLM 8000 and the gateway are forwarded; anything else from `artex` is dropped.
+- Check the network with Hubble: only cluster.local DNS, 5432, Bifrost 8080 and the gateway are forwarded; anything else from `artex` is dropped.
 - Check the route: `curl --resolve artex.vanillax.me:443:192.168.10.52` answers, `curl --resolve artex.vanillax.me:443:192.168.10.49` does not.
 
 ## Configuration
@@ -41,7 +41,7 @@ Merging deploys the app: the `my-apps` ApplicationSet picks up `my-apps/developm
 | LLM profile | Postgres, after a save in the UI | A saved profile wins over env. After the first save, `ARTEX_LLM_*` changes here do nothing. |
 | `ARTEX_TRUSTED_PROXIES` | Unset | Unset, every user behind the gateway shares one login rate-limit budget (10 a minute). Setting it to the envoy addresses would make ARTEX trust `X-Forwarded-For`; not needed for one user. |
 
-`ARTEX_LLM_PROVIDER=ollama` is ARTEX's keyless OpenAI Chat Completions mode; it talks to vLLM directly and needs no Ollama.
+`ARTEX_LLM_PROVIDER=ollama` is ARTEX's keyless OpenAI Chat Completions mode; it talks to Bifrost and needs no Ollama.
 `ARTEX_LLM_PRIVATE_ENDPOINTS` lets the UI model list reach that one private `host:port` and nothing else private.
 
 ## Security

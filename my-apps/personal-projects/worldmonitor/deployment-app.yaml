@@ -19,6 +19,8 @@ spec:
       maxUnavailable: 0
   template:
     metadata:
+      annotations:
+        homelab.vanillax.me/llm-route: bifrost
       labels:
         app.kubernetes.io/name: worldmonitor
         app.kubernetes.io/component: app
@@ -42,7 +44,7 @@ spec:
             - configMapRef:
                 name: worldmonitor-env
           env:
-            # vLLM has no auth; the generic provider is off without a key, so it gets a placeholder.
+            # Bifrost has no auth; the generic provider is off without a key, so it gets a placeholder.
             - name: LLM_API_KEY
               value: no-key
             # Map secret keys to the names the app expects
