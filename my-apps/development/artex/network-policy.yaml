@@ -32,7 +32,7 @@ spec:
     - toEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: vllm
-            app: vllm-server
+            app: llamacpp-server
       toPorts:
         - ports:
             - port: "8000"

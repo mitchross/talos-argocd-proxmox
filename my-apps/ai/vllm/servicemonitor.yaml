@@ -5,11 +5,11 @@ metadata:
   name: vllm
   namespace: vllm
   labels:
-    app: vllm-server
+    app: llamacpp-server
 spec:
   selector:
     matchLabels:
-      app: vllm-server        # matches Service metadata.labels (server/service.yaml)
+      app: llamacpp-server        # matches Service metadata.labels (server/service.yaml)
   endpoints:
     - port: http              # named Service port 8080 → container 8000; /metrics is served here
       path: /metrics

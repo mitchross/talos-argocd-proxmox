@@ -1,5 +1,5 @@
 # Looped Qwen4 (B′, #4219) staging: the pinned plugin files and loop adapter (~105 MB, no GPU), then a report-only check.
-# Sync hooks in wave 10, after the stock hooks and vllm-server (wave 1); the scripts report failures and exit 0.
+# Sync hooks in wave 10, after the stock hooks and llamacpp-server (wave 1); the scripts report failures and exit 0.
 # Same wave, so the copy and the check wait for the download's verified marker themselves.
 apiVersion: batch/v1
 kind: Job

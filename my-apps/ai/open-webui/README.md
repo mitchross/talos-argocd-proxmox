@@ -94,8 +94,8 @@ Check the backend directly before blaming the UI:
 
 ```bash
 kubectl -n vllm get pods
-kubectl -n vllm logs deploy/vllm-server --tail=200
-kubectl -n vllm exec deploy/vllm-server -- nvidia-smi
+kubectl -n vllm logs deploy/llamacpp-server --tail=200
+kubectl -n vllm exec deploy/llamacpp-server -- nvidia-smi
 curl -fsS https://vllm.vanillax.me/v1/models
 ```
 

@@ -12,7 +12,7 @@ One invocation records one arm against whatever vLLM serves right now, after pro
   python3 tools/mtp_ab_bench.py compare runs/mtp/A.json runs/mtp/B.json runs/mtp/C.json runs/mtp/D.json
 
 Identity gate (refuses to record otherwise; there is no operator override): a read-only `kubectl get pods` must show
-exactly one Ready vllm-server pod with a sha256 image digest, TP, max-model-len, max-num-seqs, explicit prefix caching,
+exactly one Ready llamacpp-server pod with a sha256 image digest, TP, max-model-len, max-num-seqs, explicit prefix caching,
 an MTP speculative config and no looped plugin. The MTP depth is the pod's, cross-checked against the per-position
 spec-decode series in /metrics. /v1/models must serve the pod's model path at the pod's max-model-len, /metrics must
 carry the pod's served name and prefix-caching setting, and the pod must be unchanged after the run.
@@ -138,9 +138,9 @@ def as_int(value):
 
 
 def pod_identity(pod):
-    """Identity of one vllm-server pod from its spec and status. Unknown fields stay None and fail the gate."""
-    container = next((c for c in pod["spec"].get("containers", []) if c["name"] == "vllm-server"), {})
-    status = next((s for s in pod.get("status", {}).get("containerStatuses", []) if s["name"] == "vllm-server"), {})
+    """Identity of one llamacpp-server pod from its spec and status. Unknown fields stay None and fail the gate."""
+    container = next((c for c in pod["spec"].get("containers", []) if c["name"] == "llamacpp-server"), {})
+    status = next((s for s in pod.get("status", {}).get("containerStatuses", []) if s["name"] == "llamacpp-server"), {})
     args = list(container.get("args", []))
     digest = re.search(r"sha256:[0-9a-f]{64}", status.get("imageID") or "")
     try:
@@ -172,17 +172,17 @@ def identity_problems(ident):
 
 
 def live_pod():
-    """Read-only: the identity of the one Ready, non-terminating vllm-server pod. Refuses instead of guessing."""
+    """Read-only: the identity of the one Ready, non-terminating llamacpp-server pod. Refuses instead of guessing."""
     try:
-        raw = subprocess.run(["kubectl", "-n", "vllm", "get", "pods", "-l", "app=vllm-server", "-o", "json"],
+        raw = subprocess.run(["kubectl", "-n", "vllm", "get", "pods", "-l", "app=llamacpp-server", "-o", "json"],
                              capture_output=True, text=True, timeout=30, check=True).stdout
     except (OSError, subprocess.SubprocessError) as e:
-        raise SystemExit(f"Refusing to record: cannot read the live vllm-server pod ({e}); the MTP depth, image and "
+        raise SystemExit(f"Refusing to record: cannot read the live llamacpp-server pod ({e}); the MTP depth, image and "
                          "flags come only from live state")
     pods = [p for p in json.loads(raw)["items"] if not p["metadata"].get("deletionTimestamp")
             and any(c["type"] == "Ready" and c["status"] == "True" for c in p["status"].get("conditions", []))]
     if len(pods) != 1:
-        raise SystemExit(f"Refusing to record: expected exactly one Ready vllm-server pod, found {len(pods)}")
+        raise SystemExit(f"Refusing to record: expected exactly one Ready llamacpp-server pod, found {len(pods)}")
     return pod_identity(pods[0])
 
 
@@ -320,7 +320,7 @@ def run(args):
     except SystemExit as e:
         after = {"pod": f"unreadable: {e}"}
     if comparable(after) != comparable(ident) or after.get("uid") != ident.get("uid"):
-        result["problems"].append(f"vllm-server pod changed during the run ({ident['pod']} -> {after.get('pod')})")
+        result["problems"].append(f"llamacpp-server pod changed during the run ({ident['pod']} -> {after.get('pod')})")
     result["status"] = "INCOMPLETE" if result["errors"] or result["problems"] else "OK"
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     Path(args.out).write_text(json.dumps(result, indent=2) + "\n")
