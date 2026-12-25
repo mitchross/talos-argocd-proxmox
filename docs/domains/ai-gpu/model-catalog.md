@@ -6,7 +6,7 @@ and what it costs.
 New to the stack? Read [Local AI starter kit](index.md) first.
 
 Every client calls the model server directly at `http://vllm-service.vllm.svc.cluster.local:8080/v1` with no key.
-There is no gateway: LiteLLM is archived and Langfuse is parked with its data retained.
+There is no gateway: LiteLLM is archived.
 The Service keeps the name `vllm-service`, but `llama-server` answers during the [Muse trial](#local-muse-glimmer-15-30b-trial).
 It serves one local chat model under these names:
 
