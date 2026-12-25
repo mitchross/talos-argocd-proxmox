@@ -12,11 +12,10 @@ GitOps Kubernetes cluster on **Talos OS**. ArgoCD manages its own configuration 
 **Active model:** `models/muse-int4-dflash-llamacpp` (`llama-server` CUDA `b13681`) serves Muse Glimmer 1.5 30B INT4 with AtomicChat LoRA, DFlash 2 and CPU vision on **one RTX 3090** (`--ctx-size 262144 --parallel 3 --kv-unified`, 200 W cap), the only NVIDIA card in the cluster.
 The uncommented `models/` line in `my-apps/ai/vllm/kustomization.yaml` is the model that runs now; `models/muse-glimmer-15-unbound` and `models/tech2wild-qwen4-35b-a3b-w4a16` need two 3090s, so they cannot run on this hardware; the one-card rollback is `models/muse-atomic-q4-llamacpp`. Strata is parked at 0. Nothing falls back to the cloud: when the server is busy or down, requests wait or fail.
 
-- API model: `muse-glimmer-1.5-30b-uncensored`. Apps call `http://vllm-service.vllm.svc.cluster.local:8080/v1` with no key.
+- API model: `muse-glimmer-1.5-30b-uncensored`. Apps call **Bifrost** at `http://bifrost.bifrost.svc.cluster.local:8080/v1` (LAN: `https://bifrost.vanillax.me/v1`) with no key. Bifrost routes to `http://vllm-service.vllm.svc.cluster.local:8080` as provider `llamacpp-nvidia`.
   `--alias muse-glimmer-1.5-30b-uncensored` keeps `/v1/models` reporting `id: "muse-glimmer-1.5-30b-uncensored"`; single-model `llama-server` still accepts legacy names (`qwen4-35b-a3b*`, `inkling-2-mini*`, `qwen3.8-27b*`) on `/v1/chat/completions`.
-  LiteLLM is archived (`my-apps/ai/_archive/litellm`). `scripts/validate-llm-direct.py` rejects a gateway URL in app config.
-  Bifrost (`my-apps/ai/bifrost/`) runs alongside `vllm-service` at `https://bifrost.vanillax.me` and `http://bifrost.bifrost.svc.cluster.local:8080/v1` as an AI and MCP gateway trial before clients repoint.
-  Both `llama.vanillax.me` and `vllm.vanillax.me` route to the service.
+  LiteLLM is archived (`my-apps/ai/_archive/litellm`). `scripts/validate-llm-direct.py` rejects LiteLLM and Langfuse URLs in app config.
+  `llama.vanillax.me` and `vllm.vanillax.me` stay as direct debug routes to `vllm-service`.
 
 GPU workloads use whole-card allocations (`Recreate`, time-slicing disabled),
 with the existing 200 W per-card limit. The GPU node has one RTX 3090

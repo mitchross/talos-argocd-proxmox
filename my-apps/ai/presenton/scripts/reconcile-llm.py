@@ -9,9 +9,9 @@ import tempfile
 def reconcile(directory: Path) -> None:
     policy = {
         "LLM": "custom",
-        "CUSTOM_LLM_URL": "http://vllm-service.vllm.svc.cluster.local:8080/v1",
+        "CUSTOM_LLM_URL": "http://bifrost.bifrost.svc.cluster.local:8080/v1",
         "CUSTOM_MODEL": "muse-glimmer-1.5-30b-uncensored",
-        # vLLM has no auth; a placeholder replaces the saved LiteLLM key.
+        # Bifrost needs no auth in this LAN setup; placeholder replaces any saved key.
         "CUSTOM_LLM_API_KEY": "no-key",
     }
     directory.mkdir(parents=True, exist_ok=True)

@@ -5,10 +5,26 @@ and what it costs.
 
 New to the stack? Read [Local AI starter kit](index.md) first.
 
-Every client calls the model server directly at `http://vllm-service.vllm.svc.cluster.local:8080/v1` with no key.
+Every client calls **Bifrost** at `http://bifrost.bifrost.svc.cluster.local:8080/v1` (LAN: `https://bifrost.vanillax.me/v1`) with no key.
 LiteLLM is archived.
-Bifrost (`my-apps/ai/bifrost/`) runs alongside `vllm-service` at `https://bifrost.vanillax.me` as an opt-in AI and MCP gateway trial while every declared app still calls `vllm-service` directly until verification completes.
-The Service keeps the name `vllm-service`, but `llama-server` answers during the [Muse trial](#local-muse-glimmer-15-30b-trial).
+Bifrost routes requests to `vllm-service` (`llamacpp-nvidia` on the RTX 3090), where `llama-server` answers during the [Muse trial](#local-muse-glimmer-15-30b-trial).
+Both `llamacpp-nvidia/muse-glimmer-1.5-30b-uncensored` and bare `muse-glimmer-1.5-30b-uncensored` route to the RTX 3090.
+
+```mermaid
+flowchart LR
+    accTitle: Model routing through Bifrost
+    accDescr: Clients call Bifrost using OpenAI or Anthropic Messages formats. Bifrost routes to the RTX 3090 today, with the RX 6800 planned as the secondary utility tier after PR 4573.
+
+    Clients["Open WebUI, Pi, Hermes,\nClaude Code, and 11 other apps"]:::input --> BF["Bifrost\nbifrost.bifrost.svc:8080"]:::runtime
+    BF -->|"llamacpp-nvidia/*"| NV["RTX 3090 · llama-server\nmuse-glimmer-1.5-30b-uncensored"]:::done
+    BF -.->|"next phase (after PR #4573)"| AMD["RX 6800 · Vulkan utility tier\n12B-14B model"]:::waiting
+
+    classDef input fill:#f4a28533,stroke:#d96b43
+    classDef runtime fill:#70bcc433,stroke:#087e8b
+    classDef done fill:#7bc39733,stroke:#2e8b57
+    classDef waiting fill:#99999933,stroke:#666666
+```
+
 It serves one local chat model under these names:
 
 | Model name | Where it runs | Cost | Paid fallback |
@@ -130,17 +146,17 @@ The LiteLLM gateway and its `pi-auto` router are archived in `my-apps/ai/_archiv
 
 | Caller | Endpoint | Auth |
 |---|---|---|
-| Apps → model server | `http://vllm-service.vllm.svc.cluster.local:8080/v1` | none |
-| Workstations → model server | `https://vllm.vanillax.me/v1` | none |
-| Pi → DeepSeek (opt-in) | OpenRouter | `~/.pi/agent/openrouter-api-key` |
-| LAN hostnames | `llama.vanillax.me`, `vllm.vanillax.me` | none; both route to `vllm-service`, whichever engine runs |
-| Bifrost gateway (trial, in-cluster) | `http://bifrost.bifrost.svc.cluster.local:8080/v1` (OpenAI), `/anthropic/v1/messages` (Anthropic), `/mcp` (MCP) | none yet (opt-in; routes to `llamacpp-nvidia`) |
-| Bifrost gateway (trial, LAN) | `https://bifrost.vanillax.me` (Web UI, `/v1`, `/anthropic/v1/messages`, `/mcp`) | none yet |
+| Cluster apps | `http://bifrost.bifrost.svc.cluster.local:8080/v1` | none (LAN-only cluster) |
+| Workstations (Pi, Hermes spokes, OpenAI clients) | `https://bifrost.vanillax.me/v1` | none |
+| Workstations (Claude Code / Anthropic Messages) | `https://bifrost.vanillax.me/anthropic/v1/messages` | none |
+| MCP gateway | `https://bifrost.vanillax.me/mcp` | none |
+| Direct 3090 bypass (debug only) | `http://vllm-service.vllm.svc.cluster.local:8080/v1` or `https://vllm.vanillax.me/v1` / `https://llama.vanillax.me/v1` | none |
+| Pi to DeepSeek (opt-in) | OpenRouter | `~/.pi/agent/openrouter-api-key` |
 
-Every declared LLM consumer calls `vllm-service` directly: Open WebUI, Perplexica/Vane,
+Every declared LLM consumer calls Bifrost: Open WebUI, Perplexica/Vane,
 Presenton, Hindsight, Hermes, Home Assistant, Karakeep, ComfyUI's vision
-bridge, WorldMonitor, Deal Scout, News Reader and Radar-ng. Each one asks for
-`muse-glimmer-1.5-30b-uncensored` unless you change its model explicitly. The server needs no key, so
+bridge, Deal Scout, News Reader, Radar-ng, Artex, and Rustpit. WorldMonitor stays on `vllm-service` until explicitly moved. Each one asks for
+`muse-glimmer-1.5-30b-uncensored` unless you change its model explicitly. Bifrost needs no key in this setup, so
 an app that requires a key field sends a placeholder such as `no-key`.
 Hindsight extracts facts at low effort, at most 2 requests at a time, so
 memory saves queue or fail while the model server is down.

@@ -81,9 +81,9 @@ class ArtexManifestTest(unittest.TestCase):
         (cm,) = self.of_kind("ConfigMap")
         data = cm["data"]
         self.assertEqual(data["ARTEX_LLM_PROVIDER"], "ollama")
-        self.assertEqual(data["ARTEX_LLM_BASE_URL"], "http://vllm-service.vllm.svc.cluster.local:8080/v1")
+        self.assertEqual(data["ARTEX_LLM_BASE_URL"], "http://bifrost.bifrost.svc.cluster.local:8080/v1")
         self.assertEqual(data["ARTEX_LLM_MODEL"], "muse-glimmer-1.5-30b-uncensored")
-        self.assertEqual(data["ARTEX_LLM_PRIVATE_ENDPOINTS"], "vllm-service.vllm.svc.cluster.local:8080")
+        self.assertEqual(data["ARTEX_LLM_PRIVATE_ENDPOINTS"], "bifrost.bifrost.svc.cluster.local:8080")
         self.assertEqual(data["ARTEX_UPDATE_CHECK"], "0")
         env = self.get("Deployment", "artex")["spec"]["template"]["spec"]["containers"][0]["env"]
         self.assertEqual([e["name"] for e in env], ["ARTEX_PG_DSN"])
@@ -120,9 +120,9 @@ class ArtexManifestTest(unittest.TestCase):
                          ["artex-app", "artex-kopiur-movers", "artex-postgres"])
         self.assertEqual(flows("artex-app", "ingress"), [(["fromEntities"], [("8787", "TCP")])])
         self.assertEqual(flows("artex-app", "egress"), [(["toEndpoints"], [("5432", "TCP")]),
-                                                        (["toEndpoints"], [("8000", "TCP")])])
-        vllm = self.get("CiliumNetworkPolicy", "artex-app")["spec"]["egress"][1]["toEndpoints"]
-        self.assertEqual(vllm, [{"matchLabels": {"k8s:io.kubernetes.pod.namespace": "vllm", "app": "llamacpp-server"}}])
+                                                        (["toEndpoints"], [("8080", "TCP")])])
+        bifrost = self.get("CiliumNetworkPolicy", "artex-app")["spec"]["egress"][1]["toEndpoints"]
+        self.assertEqual(bifrost, [{"matchLabels": {"k8s:io.kubernetes.pod.namespace": "bifrost", "app": "bifrost"}}])
         self.assertEqual(flows("artex-postgres", "ingress"), [(["fromEndpoints"], [("5432", "TCP")])])
         self.assertEqual(flows("artex-kopiur-movers", "egress"), [(["toCIDR"], [("30292", "TCP")]),
                                                                   (["toEntities"], [("6443", "TCP")])])

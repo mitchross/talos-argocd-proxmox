@@ -1,9 +1,13 @@
 """Check the wiring that keeps healthy pods from running with missing telemetry."""
+import importlib.util
 import json
 from pathlib import Path
 import re
 import subprocess
+import sys
+from types import ModuleType
 import unittest
+from unittest.mock import patch
 
 import yaml
 
@@ -35,7 +39,7 @@ class AIObservabilityTests(unittest.TestCase):
         self.assertNotIn('externalsecret.yaml', read(app + 'kustomization.yaml')['resources'])
         env = (ROOT / (app + 'open-webui-configmap.env')).read_text().splitlines()
         for name in ['OPENAI_API_BASE_URL', 'OPENAI_API_BASE_URLS']:
-            self.assertIn(name + '=http://vllm-service.vllm.svc.cluster.local:8080/v1', env)
+            self.assertIn(name + '=http://bifrost.bifrost.svc.cluster.local:8080/v1', env)
         for name in ['DEFAULT_MODELS', 'VISION_MODELS', 'TASK_MODEL', 'TASK_MODEL_EXTERNAL']:
             self.assertIn(name + '=muse-glimmer-1.5-30b-uncensored', env)
         self.assertIn('ENABLE_PERSISTENT_CONFIG=False', env)
@@ -85,14 +89,48 @@ class AIObservabilityTests(unittest.TestCase):
         hermes = read('my-apps/ai/hermes/config/config.yaml')['providers']
         self.assertTrue(hermes['homelab-vllm']['models']['muse-glimmer-1.5-30b-uncensored']['supports_vision'])
 
+    def test_open_webui_tps_filter_handles_bifrost_final_chunk_and_strips_deltas(self):
+        path = ROOT / 'my-apps/ai/open-webui/functions/tokens-per-second-function.py'
+        fake_pydantic = ModuleType('pydantic')
+        fake_pydantic.BaseModel = type('BaseModel', (), {})
+        fake_pydantic.Field = lambda default=None, **kwargs: default
+        with patch.dict(sys.modules, {'pydantic': fake_pydantic}):
+            spec = importlib.util.spec_from_file_location('tps_filter', path)
+            module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)
+        filt = module.Filter()
+        with patch.object(module.time, 'time', side_effect=[10.0, 11.0, 13.0, 13.0, 13.1]):
+            filt.inlet({}, {'message_id': 'm1'})
+            delta = {'id': 'm1', 'choices': [{'finish_reason': None, 'delta': {'content': 'hi'}}],
+                     'usage': {'completion_tokens': 1, 'prompt_tokens': 10}}
+            self.assertNotIn('usage', filt.stream(delta, {'message_id': 'm1'}))
+            final = {'id': 'm1', 'choices': [{'finish_reason': 'stop', 'delta': {}}],
+                     'usage': {'completion_tokens': 20, 'prompt_tokens': 10}}
+            result = filt.stream(final, {'message_id': 'm1'})
+            self.assertEqual(result['usage']['response_token/s'], 10.0)
+            self.assertEqual(result['usage']['prompt_token/s'], 10.0)
+            trailing = {'id': 'm1', 'choices': [],
+                        'usage': {'completion_tokens': 20, 'prompt_tokens': 10}}
+            self.assertNotIn('usage', filt.stream(trailing, {'message_id': 'm1'}))
+        with patch.object(module.time, 'time', side_effect=[20.0, 21.0, 23.0]):
+            filt.inlet({}, {'message_id': 'm2'})
+            finish_no_usage = {'id': 'm2', 'choices': [{'finish_reason': 'stop', 'delta': {}}]}
+            filt.stream(finish_no_usage, {'message_id': 'm2'})
+            usage_only = {'id': 'm2', 'choices': [],
+                          'usage': {'completion_tokens': 20, 'prompt_tokens': 10}}
+            result2 = filt.stream(usage_only, {'message_id': 'm2'})
+            self.assertEqual(result2['usage']['response_token/s'], 10.0)
+
+
 class AllLLMClientsTests(unittest.TestCase):
-    VLLM = 'http://vllm-service.vllm.svc.cluster.local:8080'
+    BIFROST = 'http://bifrost.bifrost.svc.cluster.local:8080'
     DIRECT_APPS = [
         'my-apps/ai/open-webui', 'my-apps/knowledge/perplexica', 'my-apps/ai/presenton',
-        'my-apps/ai/comfyui', 'my-apps/knowledge/karakeep', 'my-apps/personal-projects/worldmonitor',
+        'my-apps/ai/comfyui', 'my-apps/knowledge/karakeep',
         'my-apps/knowledge/hindsight',
         'my-apps/personal-projects/deal-scout', 'my-apps/personal-projects/news-reader',
         'my-apps/personal-projects/radar-ng', 'my-apps/home-automation/home-assistant',
+        'my-apps/personal-projects/rustpit',
     ]
 
     @staticmethod
@@ -100,11 +138,11 @@ class AllLLMClientsTests(unittest.TestCase):
         rendered = subprocess.check_output(['kustomize', 'build', str(ROOT / app), '--enable-helm'], text=True)
         return rendered, [d for d in yaml.safe_load_all(rendered) if d]
 
-    def test_hermes_and_hindsight_call_vllm_directly(self):
-        vllm = 'http://vllm-service.vllm.svc.cluster.local:8080/v1'
+    def test_hermes_and_hindsight_call_bifrost(self):
+        bifrost = self.BIFROST + '/v1'
         providers = read('my-apps/ai/hermes/config/config.yaml')['providers']
         self.assertEqual(list(providers), ['homelab-vllm'])
-        self.assertEqual(providers['homelab-vllm']['base_url'], vllm)
+        self.assertEqual(providers['homelab-vllm']['base_url'], bifrost)
         self.assertEqual(providers['homelab-vllm']['api_key'], 'no-key')
         rendered = subprocess.check_output(['kustomize', 'build', str(ROOT / 'my-apps/knowledge/hindsight')], text=True)
         documents = [d for d in yaml.safe_load_all(rendered) if d]
@@ -112,25 +150,25 @@ class AllLLMClientsTests(unittest.TestCase):
                              for d in documents if d['kind'] == 'ExternalSecret'
                              for entry in d['spec'].get('data', [])))
         env = {e['name']: e for e in container(read('my-apps/knowledge/hindsight/app/deployment.yaml'))['env']}
-        self.assertEqual(env['HINDSIGHT_API_LLM_BASE_URL']['value'], vllm)
+        self.assertEqual(env['HINDSIGHT_API_LLM_BASE_URL']['value'], bifrost)
         self.assertEqual(env['HINDSIGHT_API_LLM_MODEL']['value'], 'muse-glimmer-1.5-30b-uncensored')
         self.assertEqual(env['HINDSIGHT_API_LLM_API_KEY'], {'name': 'HINDSIGHT_API_LLM_API_KEY', 'value': 'no-key'})
 
     def test_no_client_calls_litellm_or_langfuse_outside_the_allow_list(self):
         subprocess.run(['python3', str(ROOT / 'scripts/validate-llm-direct.py')], check=True)
 
-    def test_deal_scout_calls_vllm_without_a_source_overlay(self):
+    def test_deal_scout_calls_bifrost_without_a_source_overlay(self):
         # An init-container app.py overlay would fail the image's pinned source-hash check.
         pod = read('my-apps/personal-projects/deal-scout/deployment.yaml')['spec']['template']['spec']
         app = next(c for c in pod['containers'] if c['name'] == 'deal-scout')
         self.assertEqual(pod.get('initContainers', []), [])
         self.assertFalse(any(m['mountPath'].startswith('/app') for m in app['volumeMounts']))
         env = {e['name']: e for e in app['env']}
-        # The image skips the LLM when this is empty, so vLLM gets a non-secret placeholder.
+        # The image skips the LLM when this is empty, so Bifrost gets a non-secret placeholder.
         self.assertEqual(env['LITELLM_API_KEY'], {'name': 'LITELLM_API_KEY', 'value': 'no-key'})
-        self.assertEqual(env['DIGEST_LLM_URL']['value'], self.VLLM + '/v1/chat/completions')
+        self.assertEqual(env['DIGEST_LLM_URL']['value'], self.BIFROST + '/v1/chat/completions')
 
-    def test_migrated_clients_render_vllm_and_no_gateway_credential(self):
+    def test_migrated_clients_render_bifrost_and_no_gateway_credential(self):
         for app in self.DIRECT_APPS:
             with self.subTest(app=app):
                 rendered, documents = self.render(app)
@@ -139,7 +177,7 @@ class AllLLMClientsTests(unittest.TestCase):
                         continue
                     keys = [entry.get('remoteRef', {}).get('key') for entry in document['spec'].get('data', [])]
                     self.assertNotIn('litellm', keys, document['metadata']['name'])
-                self.assertIn(self.VLLM, rendered)
+                self.assertIn(self.BIFROST, rendered)
 
 
 if __name__ == '__main__':

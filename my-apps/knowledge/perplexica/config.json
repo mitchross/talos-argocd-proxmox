@@ -14,11 +14,11 @@
     },
     {
       "id": "llama-cpp-cluster",
-      "name": "vLLM (Qwen4-35B-A3B)",
+      "name": "Bifrost (Muse Glimmer 1.5 30B)",
       "type": "openai",
       "config": {
         "apiKey": "no-key",
-        "baseURL": "http://vllm-service.vllm.svc.cluster.local:8080/v1"
+        "baseURL": "http://bifrost.bifrost.svc.cluster.local:8080/v1"
       },
       "chatModels": [
         {

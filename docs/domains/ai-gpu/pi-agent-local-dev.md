@@ -13,7 +13,7 @@ If the model side is unfamiliar, read the [Local AI starter kit](index.md) first
 ## Choose an agent
 
 An agent is an LLM that can also run tools: read files, run commands, edit code.
-Both agents call the model server directly. LiteLLM is archived, and Bifrost runs alongside the model server at `https://bifrost.vanillax.me` as an opt-in gateway trial before client cutover.
+Both agents call **Bifrost** (`https://bifrost.vanillax.me/v1` on LAN, `http://bifrost.bifrost.svc.cluster.local:8080/v1` in-cluster), which routes to the RTX 3090 `llama-server`. LiteLLM is archived.
 
 | Question | Pi | Hermes |
 |---|---|---|
@@ -23,15 +23,16 @@ Both agents call the model server directly. LiteLLM is archived, and Bifrost run
 | Which model is its brain? | local Muse Glimmer 1.5 (served as `muse-glimmer-1.5-30b-uncensored`); `pi-direct-openrouter` is the explicit cloud opt-in | Claude Opus, with `muse-glimmer-1.5-30b-uncensored` in the picker as a no-cost choice |
 | Who writes code? | Pi itself, with the brain model | Codex or Claude Code inside the pod |
 | Where is its config? | `~/.pi/agent/`, written by chezmoi from `mitchross/dotfiles` | [`my-apps/ai/hermes/config/config.yaml`](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/ai/hermes/config/config.yaml) |
-| Which URL? | `https://vllm.vanillax.me/v1`, no key | `http://vllm-service.vllm.svc.cluster.local:8080/v1`, no key |
+| Which URL? | `https://bifrost.vanillax.me/v1`, no key | `http://bifrost.bifrost.svc.cluster.local:8080/v1`, no key |
 | Can it reach the cluster? | only what your PC can reach | `kubectl` in the pod reads the cluster and does day-to-day fixes. It cannot read Secrets through the API |
 | How do you change it? | dotfiles PR, then `chezmoi apply` | PR to `my-apps/ai/hermes/`, then Argo CD rolls the pod |
 
 ```mermaid
 flowchart LR
-    PC[Pi on your PC] -->|https://vllm.vanillax.me| LLM[llama.cpp on one 3090, free]
+    PC[Pi on your PC] -->|https://bifrost.vanillax.me| BF[Bifrost gateway]
     PC -.->|pi-direct-openrouter, explicit opt-in only| OR[OpenRouter, paid]
-    Hermes[Hermes pod] -->|vllm-service.vllm:8080| LLM
+    Hermes[Hermes pod] -->|bifrost.bifrost.svc:8080| BF
+    BF --> LLM[llama.cpp on one 3090, free]
     Hermes -->|brain| Anthropic[Claude subscription]
 ```
 
@@ -222,7 +223,7 @@ CI checks this block against the vLLM Deployment, so keep it the same as the dot
 {
   "providers": {
     "vanillax-vllm": {
-      "baseUrl": "https://vllm.vanillax.me/v1",
+      "baseUrl": "https://bifrost.vanillax.me/v1",
       "api": "openai-completions",
       "apiKey": "not-needed",
       "compat": {

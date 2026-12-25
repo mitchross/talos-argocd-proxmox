@@ -1,187 +1,130 @@
 # Local AI starter kit
 
-This page explains the parts of a self-hosted AI setup, what each part does,
-and the order to build them. Read it first if you are new to the AI stack in
-this lab. Every part below runs here, so each step ends with a check you can run.
+This page explains how local AI works in this homelab in plain English.
+Read it first if you are new to the AI stack.
+Every part below runs in this cluster except where a label marks a planned next step.
 
-!!! tip "Do this first"
-    1. Read [The parts](#the-parts) table. About 2 minutes.
-    2. Run the step 1 check below. It proves the model is up.
-    3. Work down the [build order](#build-order) and tick each step.
+!!! tip "How it works in one sentence"
+    Every app and coding tool sends requests to one front door (**Bifrost**), and Bifrost sends each request to your own graphics card so everyday AI stays free and private.
 
-## The idea in one paragraph
+## The big picture
 
-Run a large language model (LLM) on your own graphics cards, so everyday work
-is free and stays private. Every app and agent calls the model server directly.
-LiteLLM is archived in `my-apps/ai/_archive/litellm`.
-Bifrost (`my-apps/ai/bifrost/`) runs alongside the model server at `https://bifrost.vanillax.me` as an opt-in AI and MCP gateway trial before clients repoint.
-Nothing falls back to a cloud model. When the model server is busy or down, requests wait or fail.
+Think of **Bifrost** like a smart reception desk at a small office.
+Apps, chat windows, and coding agents do not need to remember which desk owns which graphics card.
+They all walk up to Bifrost (`https://bifrost.vanillax.me/v1`) and ask for a model by name.
+Bifrost forwards the request to your local RTX 3090 today, and can also route background jobs to the AMD RX 6800 once the AMD device plugin and Vulkan model server land.
+Nothing falls back to a paid cloud model.
+When the GPU is busy or down, requests wait or fail.
 
 ```mermaid
 flowchart LR
-    subgraph People and tools
-        Chat[Chat UI]
-        Pi[Desk agent: Pi]
-        Hermes[Background agent: Hermes]
-        Apps[Other apps]
-    end
-    Local[Model server: llama-server<br/>Muse Glimmer 1.5 30B on 1x RTX 3090<br/>free, private]
-    Metrics[Metrics: Prometheus + Grafana]
-    Chat --> Local
-    Pi --> Local
-    Hermes --> Local
-    Apps --> Local
-    Local -.-> Metrics
-```
+    accTitle: Local AI architecture through Bifrost
+    accDescr: Cluster apps and workstation agents call Bifrost, which routes requests to the RTX 3090 llama-server today and plans a second route to the AMD RX 6800 after PR 4573. Metrics flow to Prometheus and Grafana, and MLflow is a planned tracing workbench.
 
-!!! note "A trial is running"
-    Since 2026-12-24 one card runs Muse Glimmer 1.5 30B on `llama-server`. This guide teaches the vLLM and Qwen4 setup, which is the rollback.
-    The address and the model name `muse-glimmer-1.5-30b-uncensored` are the same for both. See the [model catalog](model-catalog.md).
+    subgraph Clients["1. People, agents, and apps"]
+        UI["Open WebUI\nchat page"]:::input
+        Agents["Pi and Hermes\ncoding and background agents"]:::input
+        Apps["11 more cluster apps\nHindsight, Karakeep, Deal Scout,\nNews Reader, Home Assistant, more"]:::input
+    end
+
+    BF["2. Bifrost gateway\none front door\nbifrost.vanillax.me/v1\n/anthropic/v1/messages · /mcp"]:::runtime
+
+    subgraph GPUs["3. Graphics cards on gpu-workers"]
+        NV["RTX 3090 (24 GB)\nllama-server (CUDA)\nMuse Glimmer 1.5 30B · 262K ctx"]:::done
+        AMD["AMD RX 6800 (16 GB)\nVulkan utility tier\nplanned after PR #4573"]:::waiting
+    end
+
+    subgraph Obs["4. Metrics and learning"]
+        Prom["Prometheus + Grafana\nGPU Overview, bifrost_*, llamacpp:*"]:::external
+        MLF["MLflow 3.19 workbench\ntracing and evals\nplanned in PR #4574"]:::waiting
+    end
+
+    UI --> BF
+    Agents --> BF
+    Apps --> BF
+    BF --> NV
+    BF -.->|"next phase"| AMD
+    BF -.->|"/metrics"| Prom
+    NV -.->|"/metrics"| Prom
+    Prom -.-> MLF
+
+    classDef input fill:#f4a28533,stroke:#d96b43
+    classDef runtime fill:#70bcc433,stroke:#087e8b
+    classDef done fill:#7bc39733,stroke:#2e8b57
+    classDef waiting fill:#99999933,stroke:#666666
+    classDef external fill:#f0c67433,stroke:#c48b20
+```
 
 ## The parts
 
-| Part | What it does | Here | Lives in |
+| Part | Simple explanation | Here | Lives in |
 |---|---|---|---|
-| GPUs | Do the math that runs the model | 1x RTX 3090, 24 GB, 200 W cap | GPU worker node |
-| Model | The weights: a large file of numbers that produces answers | Muse Glimmer 1.5 30B INT4 with AtomicChat LoRA and DFlash 2, served as `muse-glimmer-1.5-30b-uncensored` | NAS, copied to local disk |
-| Model server | Loads the model on the GPUs and answers over an OpenAI-style API | llama.cpp (vLLM is the rollback) | [`my-apps/ai/vllm/`](https://github.com/mitchross/talos-argocd-proxmox/tree/main/my-apps/ai/vllm) |
-| AI gateway (trial) | Unified OpenAI, Anthropic Messages, and MCP front door | Bifrost at `https://bifrost.vanillax.me` (opt-in; apps still call the model server directly) | [`my-apps/ai/bifrost/`](https://github.com/mitchross/talos-argocd-proxmox/tree/main/my-apps/ai/bifrost) |
-| Chat UI | A ChatGPT-style web page for people | Open WebUI | [`my-apps/ai/open-webui/`](https://github.com/mitchross/talos-argocd-proxmox/tree/main/my-apps/ai/open-webui) |
-| Desk agent | Codes with you in a terminal: reads files, runs commands, edits | Pi | `~/.pi/agent/` on each PC |
-| Background agent | Runs without you: checks, daily digest, chat, opens PRs | Hermes | [`my-apps/ai/hermes/`](https://github.com/mitchross/talos-argocd-proxmox/tree/main/my-apps/ai/hermes) |
-| Memory | Lets an agent remember across sessions | Hindsight | [`my-apps/knowledge/hindsight/`](https://github.com/mitchross/talos-argocd-proxmox/tree/main/my-apps/knowledge/hindsight) |
-| Metrics | Requests, speed, queue, GPU power | Prometheus + Grafana | [`dashboards/ai/`](https://github.com/mitchross/talos-argocd-proxmox/tree/main/monitoring/metrics/prometheus-stack/dashboards/ai) |
+| GPUs | Fast chips that run AI math | 1x RTX 3090 (24 GB, 200 W cap) and 1x AMD RX 6800 (16 GB, driver loaded; device plugin in PR #4573) | `gpu-workers` node |
+| Model | The brain file that generates answers | Muse Glimmer 1.5 30B INT4 with AtomicChat LoRA and DFlash 2 (`muse-glimmer-1.5-30b-uncensored`) | NAS, copied to local NVMe |
+| Model server | Loads the brain onto the GPU | `llama-server` (`llamacpp-server` Deployment; vLLM is legacy rollback) | [`my-apps/ai/vllm/`](https://github.com/mitchross/talos-argocd-proxmox/tree/main/my-apps/ai/vllm) |
+| AI gateway | One front door for all apps, OpenAI, Claude Code, and MCP tools | Bifrost at `https://bifrost.vanillax.me` | [`my-apps/ai/bifrost/`](https://github.com/mitchross/talos-argocd-proxmox/tree/main/my-apps/ai/bifrost) |
+| Chat UI | A ChatGPT-style web page | Open WebUI | [`my-apps/ai/open-webui/`](https://github.com/mitchross/talos-argocd-proxmox/tree/main/my-apps/ai/open-webui) |
+| Desk agent | Codes with you in a terminal | Pi | `~/.pi/agent/` on each PC |
+| Background agent | Checks health, digests, chat, and PRs while you sleep | Hermes | [`my-apps/ai/hermes/`](https://github.com/mitchross/talos-argocd-proxmox/tree/main/my-apps/ai/hermes) |
+| Memory | Helps agents remember past work | Hindsight | [`my-apps/knowledge/hindsight/`](https://github.com/mitchross/talos-argocd-proxmox/tree/main/my-apps/knowledge/hindsight) |
+| Metrics | Power, heat, speed, queue, and request counts | Prometheus and Grafana | [`dashboards/ai/`](https://github.com/mitchross/talos-argocd-proxmox/tree/main/monitoring/metrics/prometheus-stack/dashboards/ai) |
 
-All clients use one URL. Apps in the cluster use `http://vllm-service.vllm.svc.cluster.local:8080/v1`.
-PCs use `https://vllm.vanillax.me/v1`. `https://llama.vanillax.me/v1` reaches the same server. It takes no key.
+Cluster apps call `http://bifrost.bifrost.svc.cluster.local:8080/v1` with no key.
+Workstations on the LAN call `https://bifrost.vanillax.me/v1` (OpenAI format) or `https://bifrost.vanillax.me/anthropic/v1/messages` (Claude Code format).
+Direct backend addresses (`http://vllm-service.vllm.svc.cluster.local:8080/v1` and `https://vllm.vanillax.me/v1`) remain for debugging only.
 
 ## Same parts on one PC or on Kubernetes
 
-The design does not depend on Kubernetes. On one PC with a graphics card, run
-the same parts as containers. This homelab runs them as Kubernetes apps.
+The design stays simple on any machine.
 
 | Part | One PC (containers) | Kubernetes (this homelab) |
 |---|---|---|
-| GPUs | the PC's graphics card, passed to the container | a GPU node; the pod requests whole `nvidia.com/gpu` cards |
-| Model server | a vLLM container at `http://localhost:8000/v1` | a vLLM Deployment with `Recreate`, plus an HTTPRoute |
-| Secrets | an `.env` file, never committed | 1Password + `ExternalSecret` |
-| Metrics | Prometheus and Grafana containers | kube-prometheus-stack |
-| Desk agent | Pi on the same PC, pointed at `localhost` | Pi on each PC, pointed at `vllm.vanillax.me` |
-| Background agent | Hermes in Docker Compose ([Option A](hermes-other-clusters.md#option-a-docker-compose)) | the Hermes pod |
-| Ship a change | edit a file, restart the container | open a PR; ArgoCD applies it |
-| Backups | copy the volumes | kopiur backups with restore-before-bind |
+| GPUs | One card passed to a container | `gpu-workers` node; pods request whole `nvidia.com/gpu` cards |
+| Model server | `llama-server` on `http://localhost:8080` | `llamacpp-server` Deployment with `Recreate` |
+| Gateway | Bifrost container on `:8080` | `my-apps/ai/bifrost/` with `https://bifrost.vanillax.me` |
+| Secrets | `.env` file, never committed | 1Password and `ExternalSecret` |
+| Metrics | Prometheus and Grafana | `kube-prometheus-stack` |
+| Desk agent | Pi pointed at `localhost` | Pi pointed at `https://bifrost.vanillax.me/v1` |
+| Background agent | Hermes in Docker Compose ([Option A](hermes-other-clusters.md#option-a-docker-compose)) | Hermes pod in cluster |
+| Backups | Copy folders | kopiur snapshots with restore-before-bind |
 
-Start on one PC to learn the parts. Move to Kubernetes when several people or
-apps share the GPUs and you want Git to record every change.
+## Quick checks
 
-In the Kubernetes column, an HTTPRoute is the rule that gives an app a hostname.
-An `ExternalSecret` copies a key from 1Password into the cluster. ArgoCD applies
-what Git declares. Restore-before-bind means a recreated disk fills from its
-backup before the app starts.
+Run these commands from any machine on the LAN to confirm the stack works:
+
+```bash
+curl -sf https://bifrost.vanillax.me/health
+curl -sf https://bifrost.vanillax.me/v1/models | jq -r '.data[].id'
+```
+
+Expect `{"components":{"db_pings":"ok"},"status":"ok"}` and `llamacpp-nvidia/muse-glimmer-1.5-30b-uncensored`.
 
 ## Build order
 
-Build in this order. Each step needs the one before it, and each ends with a
-check that proves it works.
-
-```mermaid
-flowchart LR
-    S1[1. Model] --> S2[2. First users] --> S3[3. Measure] --> S4[4. Agents] --> S5[5. Day to day]
-```
-
-Track your progress:
-
-- [ ] 1. `curl …/v1/models` prints `muse-glimmer-1.5-30b-uncensored`
-- [ ] 2. Open WebUI answers a chat message
-- [ ] 3. That message shows in Grafana
-- [ ] 4. Pi answers, and Hermes's Status page shows the gateway running
-- [ ] 5. You check `/d/vllm-inference` once a week
-
-### 1. Run the model
-
-Put the model server on the GPUs and load the model.
-
-| Choice | Why |
-|---|---|
-| 35B MoE model, 3B active | Fits two 24 GB cards with a 262,144-token context window |
-| vLLM | Serves many requests at once; speaks the OpenAI API every tool expects |
-| Two cards (TP=2) | One card works; two read long prompts faster ([one card or two](3090-llm-optimization.md#one-card-or-two)) |
-| 200 W per card | Less heat and noise for a small speed loss |
-
-The step is done when this command prints `muse-glimmer-1.5-30b-uncensored`:
-
-```bash
-curl -s https://vllm.vanillax.me/v1/models | jq -r '.data[].id'
-```
-
-One app owns a card at a time. To give the cards to image generation, follow
-the [GPU scale-swap runbook](gpu-scale-swap.md).
-
-### 2. Connect the first users
-
-Point the chat UI and apps at the vLLM service URL with the model `muse-glimmer-1.5-30b-uncensored`.
-`scripts/validate-llm-direct.py` rejects a gateway URL in app config.
-For every URL, see [model catalog § Wiring](model-catalog.md#wiring).
-
-The step is done when Open WebUI answers a chat message.
-
-### 3. Measure
-
-Load the Grafana dashboards. vLLM's own `vllm:*` metrics are the only request records.
-
-| Question | Tool |
-|---|---|
-| How many requests? How fast? Any queue? | Grafana `/d/vllm-inference` |
-| Are the cards hot or at full power? | Grafana `/d/gpu-overview` |
-| What does Hermes use, by provider and model? | Grafana `/d/hermes-ai-split` |
-
-There is no per-request trace and no per-app label. [AI observability](ai-observability.md) lists what is not measured.
-
-The step is done when the step 2 chat message appears in Grafana.
-
-### 4. Give people agents
-
-An agent works in a loop. It asks the model, runs a tool, sends back the
-result, and repeats. One task can make dozens of requests.
-
-Use a desk agent (Pi) for coding with someone at the keyboard. Use a
-background agent (Hermes) for checks, a daily digest, chat and PRs while
-nobody watches. A person merges every PR. For a side-by-side comparison, see
-[Pi and Hermes](pi-agent-local-dev.md).
-
-The step is done when Pi answers "what does this repo do?" and Hermes's Status
-page shows the gateway running.
-
-Setup guides: [Pi](pi-agent-local-dev.md#pi-in-five-minutes), [Hermes in the cluster](hermes.md),
-[Hermes on another cluster](hermes-other-clusters.md),
-[Hermes on your PC](hermes-one-computer.md).
-
-### 5. Run it day to day
-
-| Task | Where |
-|---|---|
-| Check traffic, speed and queue weekly | Grafana `/d/vllm-inference` |
-| Change the model or its flags | PR to `my-apps/ai/vllm/` ([switch models](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/ai/vllm/README.md#switch-models)) |
-| Tune context and speed | [Context and speed on RTX 3090s](3090-llm-optimization.md) |
-| Swap the cards to another app | [GPU scale-swap runbook](gpu-scale-swap.md) |
+1. Run the model server (`llamacpp-server` on the RTX 3090).
+2. Run Bifrost (`my-apps/ai/bifrost/`) in front of it.
+3. Point Open WebUI, Hermes, Pi, and all cluster apps at Bifrost.
+4. Check Grafana `/d/gpu-overview` (both RTX 3090 and RX 6800 sensors) and `/d/vllm-inference`.
+5. Next phase: merge PR #4573 (`amd-gpu-plugin`), deploy the RX 6800 Vulkan model server, and route background apps to it through Bifrost.
 
 ## Words you need
 
-| Word | Means here |
+| Word | Plain meaning |
 |---|---|
-| LLM | A large language model: reads a prompt, writes an answer |
-| token | A piece of a word, about 4 characters. Limits and prices count tokens |
-| context window | The most tokens one request can hold, prompt plus answer |
-| inference | Running the model to get an answer, not training it |
-| INT4 | Weights stored at 4 bits each, so a bigger model fits the cards |
-| TP=2 | Tensor parallelism across two cards: vLLM splits the model over both |
-| reasoning effort | How long the model "thinks" first: off, low, medium, high, xhigh, max |
-| agent | An LLM that can also run tools |
-| Pi | A terminal coding agent from [pi.dev](https://pi.dev). Not Raspberry Pi |
+| LLM | A large language model: reads text (and sometimes images) and writes answers |
+| token | A piece of a word, about 4 characters |
+| context window | The largest conversation (prompt plus answer) the model can hold at once |
+| gateway | One front door (`Bifrost`) that forwards requests to the right backend |
+| inference | Running a trained model to get an answer |
+| INT4 | Shrunk 4-bit weights so a big model fits on one 24 GB card |
+| reasoning effort | How long the model thinks before answering (`low`, `medium`, `high`, or `xhigh` on Muse 1.5) |
+| agent | An LLM that can call tools like file edits or terminal commands |
+| MCP | Model Context Protocol: a standard way for agents to call external tools |
+| Pi | A terminal coding agent from [pi.dev](https://pi.dev), not a Raspberry Pi |
 
 ## Rules that keep it safe
 
-- Use one model server. Here that is vLLM. Do not add Ollama beside it.
 - Give each graphics card to one app at a time.
-- Keep private work on the local model. Only `pi-direct-openrouter` leaves the LAN.
-- Change everything through Git and ArgoCD. Do not edit the cluster by hand.
+- Keep private work on local models. Only `pi-direct-openrouter` leaves the LAN.
+- Change everything through Git and Argo CD. Do not edit the cluster by hand.
+- LiteLLM is archived in `my-apps/ai/_archive/litellm`. Do not point apps at LiteLLM or Langfuse.

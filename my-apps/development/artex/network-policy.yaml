@@ -7,7 +7,7 @@ metadata:
   name: artex-app
   namespace: artex
 spec:
-  description: "ARTEX: UI from the gateway envoy; egress to its Postgres and local vLLM only"
+  description: "ARTEX: UI from the gateway envoy; egress to its Postgres and Bifrost only"
   endpointSelector:
     matchLabels:
       app.kubernetes.io/name: artex
@@ -28,14 +28,14 @@ spec:
         - ports:
             - port: "5432"
               protocol: TCP
-    # Service vllm-service:8080 forwards to the pod's port 8000; policy sees the pod port.
+    # Bifrost gateway listens on pod port 8080.
     - toEndpoints:
         - matchLabels:
-            k8s:io.kubernetes.pod.namespace: vllm
-            app: llamacpp-server
+            k8s:io.kubernetes.pod.namespace: bifrost
+            app: bifrost
       toPorts:
         - ports:
-            - port: "8000"
+            - port: "8080"
               protocol: TCP
 ---
 apiVersion: cilium.io/v2

@@ -14,7 +14,7 @@ the server also answers to the old `inkling-2-mini*` and `qwen3.8-27b*` names.
 [Strata](strata/README.md) is parked. The active model has 3 slots that share one token pool.
 Nothing falls back to the cloud: when the server is busy or down, requests wait or fail.
 LiteLLM is archived in `_archive/litellm`.
-[Bifrost](bifrost/README.md) runs alongside `vllm-service` at `https://bifrost.vanillax.me` as an AI and MCP gateway trial while clients still call `vllm-service` directly until verification completes.
+[Bifrost](bifrost/README.md) (`https://bifrost.vanillax.me`) is the single front door for every app and workstation client. It routes requests to `vllm-service` (`llamacpp-nvidia` on the RTX 3090).
 
 For coding, follow the [Pi.dev setup guide](../../docs/domains/ai-gpu/pi-agent-local-dev.md).
 Pi's local defaults and launcher also need the companion dotfiles update.
@@ -24,11 +24,11 @@ separates historical memory measurements from current operating guidance.
 
 ### Using with OpenClaw / other tools
 
-Applications call vLLM's OpenAI-compatible API directly at
-`/v1/chat/completions`. vLLM needs no key. On a LAN workstation:
+Applications call Bifrost's OpenAI-compatible API at
+`/v1/chat/completions` (or Anthropic Messages at `/anthropic/v1/messages`). On a LAN workstation:
 
 ```bash
-export OPENAI_BASE_URL="https://vllm.vanillax.me/v1"
+export OPENAI_BASE_URL="https://bifrost.vanillax.me/v1"
 export OPENAI_API_KEY="no-key"
 ```
 
@@ -234,8 +234,8 @@ IMAGE_STEPS: 9  (Z-Image-Turbo optimal)
 
 | Service | Internal URL | External URL |
 |---------|-------------|-------------|
-| vLLM (LLM backend) | `vllm-service.vllm.svc:8080` | `vllm.vanillax.me`, `llama.vanillax.me` |
-| Bifrost (AI/MCP gateway, trial) | `bifrost.bifrost.svc:8080` | `bifrost.vanillax.me` |
+| Bifrost (AI and MCP gateway) | `bifrost.bifrost.svc:8080` | `bifrost.vanillax.me` |
+| vLLM / llama.cpp (3090 backend, debug bypass) | `vllm-service.vllm.svc:8080` | `vllm.vanillax.me`, `llama.vanillax.me` |
 | Open WebUI | `open-webui-service.open-webui.svc:8080` | `open-webui.vanillax.me` |
 | ComfyUI | `comfyui-service.comfyui.svc:8188` | `comfyui.vanillax.me` |
 | SearXNG | `searxng.searxng.svc:8080` | -- |

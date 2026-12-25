@@ -9,7 +9,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 APP = ROOT / 'my-apps/ai/hermes'
 LAB = APP / 'qwen-lab'
-VLLM = 'http://vllm-service.vllm.svc.cluster.local:8080/v1'
+BIFROST = 'http://bifrost.bifrost.svc.cluster.local:8080/v1'
 TEAM = {'qwen-lab', 'qwen-worker', 'qwen-reviewer', 'qwen-researcher', 'qwen-designer'}
 
 
@@ -25,7 +25,7 @@ def test_every_model_route_is_local_vllm():
     base = _base()
     assert base['model'] == {'provider': 'homelab-vllm', 'default': 'muse-glimmer-1.5-30b-uncensored'}
     assert list(base['providers']) == ['homelab-vllm']
-    assert base['providers']['homelab-vllm']['base_url'] == VLLM
+    assert base['providers']['homelab-vllm']['base_url'] == BIFROST
     assert base['fallback_providers'] == []
     assert base['delegation']['provider'] == 'homelab-vllm'
     # Hermes defaults aux tasks to "auto", which falls back to cloud providers; pin every one.

@@ -71,7 +71,7 @@ class PowerAISummary(SensorEntity):
             _LOGGER.warning('AI power summary has no completed-day history')
         model = os.environ.get('POWER_SUMMARY_MODEL', 'muse-glimmer-1.5-30b-uncensored')
         base = os.environ.get('POWER_SUMMARY_API_URL',
-                              'http://vllm-service.vllm.svc.cluster.local:8080/v1')
+                              'http://bifrost.bifrost.svc.cluster.local:8080/v1')
         try:
             async with async_get_clientsession(self.hass).post(
                 base.rstrip('/') + '/chat/completions',

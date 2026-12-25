@@ -29,7 +29,7 @@ class ReconcileTests(unittest.TestCase):
                 saved = json.loads(db.execute("SELECT config FROM provider_settings WHERE id=1").fetchone()[0])
             self.assertEqual(saved["CUSTOM_MODEL"], "muse-glimmer-1.5-30b-uncensored")
             self.assertEqual(saved["IMAGE_PROVIDER"], "pexels")
-            self.assertEqual(saved["CUSTOM_LLM_URL"], "http://vllm-service.vllm.svc.cluster.local:8080/v1")
+            self.assertEqual(saved["CUSTOM_LLM_URL"], "http://bifrost.bifrost.svc.cluster.local:8080/v1")
 
     def test_fresh_install_does_not_create_database(self):
         with tempfile.TemporaryDirectory() as name:

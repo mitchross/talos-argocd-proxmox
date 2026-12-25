@@ -16,8 +16,9 @@ else
           + $seed[0].modelProviders
         | map(if ((.config.baseURL // "") | rtrimstr("/")
                    | IN("http://llama-cpp-service.llama-cpp.svc.cluster.local:8080/v1",
-                        "http://litellm-service.litellm.svc.cluster.local:4000/v1"))
-              then .config.baseURL = "http://vllm-service.vllm.svc.cluster.local:8080/v1"
+                        "http://litellm-service.litellm.svc.cluster.local:4000/v1",
+                        "http://vllm-service.vllm.svc.cluster.local:8080/v1"))
+              then .config.baseURL = "http://bifrost.bifrost.svc.cluster.local:8080/v1"
                    | .config.apiKey = "no-key"
               else . end))
       | .search = ((.search // {}) + $seed[0].search)' \
@@ -25,4 +26,4 @@ else
 fi
 chmod 600 "$DEST.tmp"
 mv "$DEST.tmp" "$DEST"
-echo "[seed] vLLM provider reconciled; UI preferences preserved"
+echo "[seed] Bifrost provider reconciled; UI preferences preserved"
