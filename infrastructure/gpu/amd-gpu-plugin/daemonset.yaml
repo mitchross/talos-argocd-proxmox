@@ -1,0 +1,49 @@
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: amd-gpu-plugin
+  namespace: amd-gpu-plugin
+  labels:
+    app.kubernetes.io/name: amd-gpu-plugin
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: amd-gpu-plugin
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: amd-gpu-plugin
+    spec:
+      nodeSelector:
+        feature.node.kubernetes.io/pci-0300_1002.present: "true"
+        gpu-worker: "true"
+      priorityClassName: system-node-critical
+      tolerations:
+        - operator: Exists
+      containers:
+        - name: amd-gpu-plugin
+          image: rocm/k8s-device-plugin:1.31.0.12
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            privileged: true
+            capabilities:
+              drop:
+                - ALL
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+          volumeMounts:
+            - name: dp
+              mountPath: /var/lib/kubelet/device-plugins
+            - name: sys
+              mountPath: /sys
+      volumes:
+        - name: dp
+          hostPath:
+            path: /var/lib/kubelet/device-plugins
+        - name: sys
+          hostPath:
+            path: /sys

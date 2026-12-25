@@ -47,6 +47,7 @@ spec:
       # (in nvidia-gpu-operator) now owns the device plugin on top of the
       # CDI-based driver/toolkit shipped by Talos system extensions.
       - path: infrastructure/gpu/nvidia-gpu-operator
+      - path: infrastructure/gpu/amd-gpu-plugin
       - path: infrastructure/gpu/intel-gpu-plugin
       - path: infrastructure/gpu/intel-npu-plugin
       - path: infrastructure/scheduling/node-feature-discovery
