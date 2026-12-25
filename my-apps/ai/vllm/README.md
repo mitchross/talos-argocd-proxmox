@@ -1,12 +1,12 @@
 # Local model server
 
-**Running now:** the single-card [Muse Glimmer 1.5 trial](models/muse-atomic-q4-llamacpp/README.md).
+The model picker selects the single-card [Muse Glimmer 1.5 trial](models/muse-int4-dflash-llamacpp/README.md).
 It is `llama-server`, not vLLM, behind the same Service and model name. The Qwen4 settings below describe the rollback.
 
 | Setting | Active value |
 |---|---|
 | Engine | llama.cpp `server-cuda-b13681`, pinned by digest |
-| Model | Muse Glimmer 1.5 30B Uncensored, `Q4_K_M`, BF16 vision projector on CPU |
+| Model | Muse Glimmer 1.5 30B INT4, AtomicChat LoRA, DFlash 2, vision projector on CPU |
 | API model | `muse-glimmer-1.5-30b-uncensored` |
 | GPUs | 1 RTX 3090, 200 W. The second card is free |
 | Context / slots | 262,144 tokens / 3 slots that share them |
@@ -68,7 +68,8 @@ Two active lines fail the build on purpose. A model with a different served name
 | `tech2wild-qwen4-35b-a3b-w4a16` | [Qwen4-35B-A3B W4A16 + FP8 n-gram](https://huggingface.co/Tech2wild/Qwen4-35B-A3B-W4A16-FP8PLE) | OFF. 46 GB. Serves `qwen4-35b-a3b`; LiteLLM keeps the `inkling-2-mini*` and `qwen3.8-27b*` names as aliases. See below. |
 | `tech2wild-qwen4-35b-a3b-w4a16-mtp1207` | The same with Qwen's 1207 MTP weights, built locally | OFF. A/B candidate; stage it on the NAS first. See [MTP 1207 candidate](#mtp-1207-candidate-opt-in-off). |
 | `muse-glimmer-15-unbound` | Muse Glimmer 1.5 Unbound, online FP8 on both cards | OFF. Rollback. Read the [evaluation gates](MUSE.md) before switching. |
-| `muse-atomic-q4-llamacpp` | Muse Glimmer 1.5 30B Uncensored `Q4_K_M` on `llama-server`, one card | ON for the trial. Read its [README](models/muse-atomic-q4-llamacpp/README.md). |
+| `muse-int4-dflash-llamacpp` | Meta INT4, AtomicChat LoRA and DFlash 2 | ON for the trial |
+| `muse-atomic-q4-llamacpp` | Muse Glimmer 1.5 30B Uncensored `Q4_K_M` on `llama-server`, one card | OFF. Single-card rollback. Read its [README](models/muse-atomic-q4-llamacpp/README.md). |
 
 To add a model, copy a folder. Then pin the new repo revision and file checksums in its `manifest-patch.yaml`.
 

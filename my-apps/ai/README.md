@@ -1,7 +1,7 @@
 # AI stack guide
 
-Local AI inference is on a trial: Muse Glimmer 1.5 30B `Q4_K_M` on `llama-server`, on one RTX 3090
-with native vision. See the [component README](vllm/models/muse-atomic-q4-llamacpp/README.md).
+Local AI inference is on a trial: Muse Glimmer 1.5 30B INT4 with AtomicChat LoRA and DFlash 2 on `llama-server`, on one RTX 3090
+with native vision. See the [component README](vllm/models/muse-int4-dflash-llamacpp/README.md).
 Qwen4-35B-A3B on vLLM with both cards is the rollback. GPU allocations
 are whole-card with time-slicing off. The server ceiling is 262,144 tokens.
 

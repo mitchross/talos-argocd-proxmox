@@ -113,11 +113,22 @@ class ServedNameTests(unittest.TestCase):
 
     def test_atomic_single_card_vision(self):
         component = APP / 'models/muse-atomic-q4-llamacpp'
+        self.check_single_card(component, ('--model', '--mmproj'))
+
+    def test_muse_int4_dflash(self):
+        component = APP / 'models/muse-int4-dflash-llamacpp'
+        self.check_single_card(component, ('--model', '--lora', '--model-draft', '--mmproj'))
+        args = self.component_args(component)
+        for key, value in [('--spec-type', 'draft-dflash2'), ('--spec-draft-n-max', '7'),
+                           ('--spec-draft-sampling', 'probabilistic'), ('--gpu-layers-draft', '999')]:
+            self.assertEqual(args[args.index(key) + 1], value)
+
+    def check_single_card(self, component, flags):
         patch = yaml.safe_load((component / 'manifest-patch.yaml').read_text())
         spec = json.loads(patch['data']['model-manifest.json'])
         args = self.component_args(component)
         paths = [f"/models/{spec['directory']}/{f['name']}" for f in spec['files']]
-        self.assertEqual([args[args.index(k) + 1] for k in ('--model', '--mmproj')], paths)
+        self.assertEqual([args[args.index(k) + 1] for k in flags], paths)
         self.assertIn('--no-mmproj-offload', args)
         self.assertIn('--no-context-shift', args)
         self.assertIn('--kv-unified', args)

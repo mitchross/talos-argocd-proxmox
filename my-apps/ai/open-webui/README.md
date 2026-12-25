@@ -36,9 +36,9 @@ stored in the database.
 | Vision | `muse-glimmer-1.5-30b-uncensored` |
 | Task/title model | `muse-glimmer-1.5-30b-uncensored` |
 | Backend | `llama-server` on one RTX 3090 ([configuration](../vllm/README.md)) |
-| Target | Muse Glimmer 1.5 30B `Q4_K_M` (trial) |
+| Target | Muse Glimmer 1.5 30B INT4 with AtomicChat LoRA and DFlash 2 (trial) |
 | Server context ceiling | 262,144, shared by 3 slots |
-| Vision | BF16 projector on CPU |
+| Vision | INT4 checkpoint projector on CPU |
 
 The reasoning policy filter defaults to high effort. It maps off, none and minimal to low,
 because Muse 1.5 cannot turn thinking off, and max to xhigh. Low, medium, high and xhigh pass through.

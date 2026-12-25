@@ -17,11 +17,13 @@ New to the stack? Read [Local AI starter kit](index.md) first.
 
 ## Single-card Muse 1.5 trial (active)
 
-Since 2026-12-24, `llama-server` (`server-cuda-b13681`) runs `AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF` (`Q4_K_M`) on one RTX 3090 at the 200 W cap. The second card stays idle at `1 MiB` (~`22 W`). The BF16 vision projector runs on CPU.
+The INT4 trial adds AtomicChat LoRA and DFlash 2. The measurements below describe the earlier Q4_K_M baseline.
+
+On 2026-12-24, `llama-server` (`server-cuda-b13681`) ran `AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF` (`Q4_K_M`) on one RTX 3090 at the 200 W cap. The second card stayed idle at `1 MiB` (~`22 W`). The BF16 vision projector ran on CPU.
 
 | Measurement | Value |
 |---|---|
-| VRAM used (live, 3 shared slots) | `18,240 MiB` (`17.8 GiB`) of `24,576 MiB` on GPU 0 |
+| VRAM used (baseline, 3 shared slots) | `18,240 MiB` (`17.8 GiB`) of `24,576 MiB` on GPU 0 |
 | KV pool | 262,144 tokens (`Q8_0`, `--parallel 3 --kv-unified`) |
 | `compare_models.py` (`--thinking low`, 3 repeats) | `18.64 tok/s` `short-chat` decode, `6.96 s` (`839.8 tok/s`) `prefill-8k`, `18.15 tok/s` coding, `14.04 tok/s` reverse engineering |
 | Prefix cache (8K warm, 1-slot trial) | `8,386` cached (`94.1%`), `0.67 s` server prefill (`14.6×` faster than `9.77 s` cold) |
