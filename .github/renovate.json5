@@ -351,7 +351,8 @@
       matchStrings: [
         'talos:\\s*\\n(?:\\s*#[^\\n]*\\n)*\\s+version:\\s*(?<currentValue>v[0-9.]+(?:-[0-9A-Za-z.]+)?)',
       ],
-      depNameTemplate: 'ghcr.io/siderolabs/installer',
+      // Talos 1.14+ publishes no `installer` image, only `installer-base`.
+      depNameTemplate: 'ghcr.io/siderolabs/installer-base',
       datasourceTemplate: 'docker',
     },
     {
