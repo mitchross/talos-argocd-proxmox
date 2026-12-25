@@ -1,0 +1,93 @@
+# Everything here is public. Aggregate every query so no label (IP, pod, node) reaches ?format=json.
+prometheus: http://kube-prometheus-stack-prometheus.prometheus-stack.svc.cluster.local:9090
+gallery:
+  enabled: false
+cache:
+  enabled: true
+  maxAge: 300
+badges:
+  - id: talos_version
+    title: Talos
+    icon: si:talos
+    query: topk(1, count by (version_id) (label_replace(node_os_info{name="Talos"}, "version_id", "$1", "version_id", "v(.+)")))
+    valueExpr: labels[?"version_id"].orValue("unknown")
+    colorExpr: '"#2ea043"'
+  - id: kubernetes_version
+    title: Kubernetes
+    icon: si:kubernetes
+    query: topk(1, count by (git_version) (label_replace(kubernetes_build_info{job="apiserver"}, "git_version", "$1", "git_version", "v(.+)")))
+    valueExpr: labels[?"git_version"].orValue("unknown")
+    colorExpr: '"#2ea043"'
+  - id: argocd_apps
+    title: Argo CD
+    icon: si:argo
+    # The value is the healthy count; count_values puts the total in a label.
+    query: scalar(count(argocd_app_info{sync_status="Synced",health_status="Healthy"})) * count_values("total", count(argocd_app_info))
+    valueExpr: string(int(result)) + " / " + labels[?"total"].orValue("?") + " healthy"
+    colorExpr: 'string(int(result)) == labels[?"total"].orValue("?") ? "#2ea043" : "yellow"'
+  - id: cluster_age
+    title: Age
+    query: time() - min(kube_namespace_created{namespace="kube-system"})
+    valueExpr: humanizeDurationDays(result)
+    colorExpr: '"#2ea043"'
+  - id: nodes
+    title: Nodes
+    query: count(kube_node_status_condition{condition="Ready",status="true"} == 1)
+    valueExpr: string(int(result))
+    colorExpr: '"#2ea043"'
+  - id: pods
+    title: Pods
+    query: sum(kube_pod_status_phase{phase="Running"})
+    valueExpr: humanizeCommas(result)
+    colorExpr: '"#2ea043"'
+  - id: cpu
+    title: CPU
+    query: 100 * (1 - avg(rate(node_cpu_seconds_total{mode="idle"}[5m]) * on (instance) group_left () (node_os_info{name="Talos"})))
+    valueExpr: string(int(math.round(result))) + "%"
+    colorExpr: 'colorScale(result, [60.0, 85.0], ["#2ea043", "yellow", "red"])'
+  - id: memory
+    title: Memory
+    query: 100 * (1 - sum(node_memory_MemAvailable_bytes * on (instance) group_left () (node_os_info{name="Talos"})) / sum(node_memory_MemTotal_bytes * on (instance) group_left () (node_os_info{name="Talos"})))
+    valueExpr: string(int(math.round(result))) + "%"
+    colorExpr: 'colorScale(result, [75.0, 90.0], ["#2ea043", "yellow", "red"])'
+  - id: alerts
+    title: Alerts
+    query: count(ALERTS{alertstate="firing",severity=~"warning|critical"}) or vector(0)
+    valueExpr: string(int(result))
+    colorExpr: 'colorScale(result, [1.0], ["#2ea043", "red"])'
+  - id: radar_age
+    title: Radar data
+    icon: mdi:radar
+    query: min(radar_ng_mrms_age_seconds)
+    valueExpr: humanizeDuration(math.round(result)) + " old"
+    colorExpr: 'colorScale(result, [600.0, 1800.0], ["#2ea043", "yellow", "red"])'
+  - id: hermes_tokens
+    title: Hermes tokens
+    icon: mdi:robot-outline
+    query: sum(hermes_model_tokens_total)
+    valueExpr: string(math.round(result / 100000000.0) / 10.0) + "B"
+    colorExpr: '"#2ea043"'
+  - id: local_llm_tokens
+    title: Local LLM
+    icon: mdi:chip
+    query: sum(increase(llamacpp:tokens_predicted_total[7d]))
+    valueExpr: string(math.round(result / 100000.0) / 10.0) + "M tokens / 7d"
+    colorExpr: '"#2ea043"'
+  - id: gpu_temp
+    title: RTX 3090
+    icon: si:nvidia
+    query: max(DCGM_FI_DEV_GPU_TEMP)
+    valueExpr: string(int(result)) + "°C"
+    colorExpr: 'colorScale(result, [75.0, 85.0], ["#2ea043", "yellow", "red"])'
+  - id: solar_total
+    title: Solar
+    icon: mdi:solar-power
+    query: max(epever_generated_energy_total_kwh)
+    valueExpr: string(int(math.round(result))) + " kWh made"
+    colorExpr: '"#2ea043"'
+  - id: solar_battery
+    title: Battery
+    icon: mdi:battery
+    query: max(epsolar_battery_soc_percent)
+    valueExpr: string(int(math.round(result))) + "%"
+    colorExpr: 'colorScale(result, [20.0, 40.0], ["red", "yellow", "#2ea043"])'

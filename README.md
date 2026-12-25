@@ -1,8 +1,33 @@
+<div align="center">
+
+<img src="docs/assets/homelab-rack.svg" alt="Server rack icon" width="175" height="175">
+
 # Talos ArgoCD Proxmox Cluster
+
+_GitOps Kubernetes on Talos OS, with self-managing ArgoCD, Cilium, and zero-touch backups._
+
+![Talos version](https://kromgo.vanillax.me/badges/talos_version)
+![Kubernetes version](https://kromgo.vanillax.me/badges/kubernetes_version)
+![Healthy Argo CD apps](https://kromgo.vanillax.me/badges/argocd_apps)
+
+![Cluster age](https://kromgo.vanillax.me/badges/cluster_age)
+![Nodes](https://kromgo.vanillax.me/badges/nodes)
+![Pods](https://kromgo.vanillax.me/badges/pods)
+![CPU use](https://kromgo.vanillax.me/badges/cpu)
+![Memory use](https://kromgo.vanillax.me/badges/memory)
+![Firing alerts](https://kromgo.vanillax.me/badges/alerts)
+
+![Radar data age](https://kromgo.vanillax.me/badges/radar_age)
+![Hermes tokens](https://kromgo.vanillax.me/badges/hermes_tokens)
+![Local LLM tokens in 7 days](https://kromgo.vanillax.me/badges/local_llm_tokens)
+
+![RTX 3090 temperature](https://kromgo.vanillax.me/badges/gpu_temp)
+![Solar energy made](https://kromgo.vanillax.me/badges/solar_total)
+![Solar battery level](https://kromgo.vanillax.me/badges/solar_battery)
 
 [![Ask DeepWiki](https://img.shields.io/badge/Ask-DeepWiki-blue)](https://deepwiki.com/mitchross/talos-argocd-proxmox)
 
-> Production-grade GitOps Kubernetes cluster on Talos OS with self-managing ArgoCD, Cilium, and zero-touch PVC backup/restore.
+</div>
 
 A GitOps-driven Kubernetes cluster on **Talos OS** (secure, immutable Linux for K8s) with **ArgoCD** and **Cilium**, running on Proxmox. Nodes are provisioned and managed through **[Omni](https://github.com/siderolabs/omni)** (Sidero's Talos platform) with the **[Proxmox Infrastructure Provider](https://github.com/siderolabs/omni-infra-provider-proxmox)**. There is no SSH and no manual node config.
 

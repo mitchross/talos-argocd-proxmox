@@ -66,3 +66,24 @@ spec:
         - ports:
             - port: "9090"
               protocol: TCP
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: allow-kromgo-to-prometheus
+  namespace: prometheus-stack
+spec:
+  description: Allow kromgo to query metrics for the public README badges.
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: prometheus
+      operator.prometheus.io/name: kube-prometheus-stack-prometheus
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kromgo
+            app.kubernetes.io/name: kromgo
+      toPorts:
+        - ports:
+            - port: "9090"
+              protocol: TCP
