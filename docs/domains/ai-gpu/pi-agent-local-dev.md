@@ -13,7 +13,7 @@ If the model side is unfamiliar, read the [Local AI starter kit](index.md) first
 ## Choose an agent
 
 An agent is an LLM that can also run tools: read files, run commands, edit code.
-Both agents call the model server directly. There is no gateway: LiteLLM is archived.
+Both agents call the model server directly. LiteLLM is archived, and Bifrost runs alongside the model server at `https://bifrost.vanillax.me` as an opt-in gateway trial before client cutover.
 
 | Question | Pi | Hermes |
 |---|---|---|

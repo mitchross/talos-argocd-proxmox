@@ -4,9 +4,10 @@ Bifrost is the cluster's unified AI and MCP gateway (`maximhq/bifrost:v2.9.2`). 
 
 ## Endpoints
 
-- LAN / Web UI: `https://bifrost.vanillax.me`
-- In-cluster OpenAI-compatible API: `http://bifrost.bifrost.svc.cluster.local:8080/v1`
-- In-cluster Anthropic Messages API: `http://bifrost.bifrost.svc.cluster.local:8080/anthropic/v1/messages`
+- LAN / Web UI: `https://bifrost.vanillax.me` (`/`)
+- In-cluster OpenAI-compatible API: `http://bifrost.bifrost.svc.cluster.local:8080/v1` (LAN: `https://bifrost.vanillax.me/v1`)
+- In-cluster Anthropic Messages API: `http://bifrost.bifrost.svc.cluster.local:8080/anthropic/v1/messages` (LAN: `https://bifrost.vanillax.me/anthropic/v1/messages`)
+- MCP gateway: `http://bifrost.bifrost.svc.cluster.local:8080/mcp` (LAN: `https://bifrost.vanillax.me/mcp`)
 - Health: `GET /health`
 - Prometheus metrics: `GET /metrics`
 
@@ -20,7 +21,7 @@ Bifrost is the cluster's unified AI and MCP gateway (`maximhq/bifrost:v2.9.2`). 
 - `is_key_less: true` allows keyless calls and `/v1/models` discovery against `llama-server`.
 - `max_retries: 0` avoids double-queuing slow GPU slots on timeout.
 
-If dashboard authentication is enabled later, add `basicAuth` (or `authorization`) to `servicemonitor.yaml` — Bifrost's global auth middleware protects `/metrics` when auth is enabled.
+If dashboard authentication is enabled later, add `basicAuth` (or `authorization`) to `servicemonitor.yaml`, because Bifrost's global auth middleware protects `/metrics` when auth is enabled.
 
 ## Storage and Backups
 
@@ -42,3 +43,8 @@ Before repointing apps, verify against `llamacpp-nvidia`: SSE streaming, `timing
 ## Rollback
 
 No existing apps point at Bifrost in this PR. To roll back, revert the PR (ArgoCD prunes the app) or scale `deploy/bifrost` to `0`.
+
+## Related
+
+- [Model catalog and wiring](../../../docs/domains/ai-gpu/model-catalog.md)
+- [AI observability](../../../docs/domains/ai-gpu/ai-observability.md)

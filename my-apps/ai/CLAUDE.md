@@ -12,6 +12,7 @@ runtime flags, reasoning/sampling controls and rollback.
 - Keep `max_tokens` at 1024 or more: reasoning shares the budget and small caps return empty content.
 - Application URL: `http://vllm-service.vllm.svc.cluster.local:8080/v1`, model `muse-glimmer-1.5-30b-uncensored`, no key. Every client in this repo calls `vllm-service` directly.
 - Do not point an app at LiteLLM or Langfuse: `scripts/validate-llm-direct.py` rejects those URLs. LiteLLM is archived in `_archive/litellm`.
+- Bifrost (`my-apps/ai/bifrost/`) runs alongside `vllm-service` at `https://bifrost.vanillax.me` (in-cluster `http://bifrost.bifrost.svc.cluster.local:8080/v1`) with keyless provider `llamacpp-nvidia` for live gateway verification. Apps still call `vllm-service` directly until cutover.
 - Both LAN hostnames (`vllm.vanillax.me`, `llama.vanillax.me`) route to
   `vllm-service`, whichever engine runs. The names keep "vllm" so clients need no change.
 - Historical capacity and current client guidance: `docs/domains/ai-gpu/3090-llm-optimization.md`.

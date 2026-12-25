@@ -6,7 +6,8 @@ and what it costs.
 New to the stack? Read [Local AI starter kit](index.md) first.
 
 Every client calls the model server directly at `http://vllm-service.vllm.svc.cluster.local:8080/v1` with no key.
-There is no gateway: LiteLLM is archived.
+LiteLLM is archived.
+Bifrost (`my-apps/ai/bifrost/`) runs alongside `vllm-service` at `https://bifrost.vanillax.me` as an opt-in AI and MCP gateway trial while every declared app still calls `vllm-service` directly until verification completes.
 The Service keeps the name `vllm-service`, but `llama-server` answers during the [Muse trial](#local-muse-glimmer-15-30b-trial).
 It serves one local chat model under these names:
 
@@ -132,6 +133,8 @@ The LiteLLM gateway and its `pi-auto` router are archived in `my-apps/ai/_archiv
 | Workstations → model server | `https://vllm.vanillax.me/v1` | none |
 | Pi → DeepSeek (opt-in) | OpenRouter | `~/.pi/agent/openrouter-api-key` |
 | LAN hostnames | `llama.vanillax.me`, `vllm.vanillax.me` | none; both route to `vllm-service`, whichever engine runs |
+| Bifrost gateway (trial, in-cluster) | `http://bifrost.bifrost.svc.cluster.local:8080/v1` (OpenAI), `/anthropic/v1/messages` (Anthropic), `/mcp` (MCP) | none yet (opt-in; routes to `llamacpp-nvidia`) |
+| Bifrost gateway (trial, LAN) | `https://bifrost.vanillax.me` (Web UI, `/v1`, `/anthropic/v1/messages`, `/mcp`) | none yet |
 
 Every declared LLM consumer calls `vllm-service` directly: Open WebUI, Perplexica/Vane,
 Presenton, Hindsight, Hermes, Home Assistant, Karakeep, ComfyUI's vision
