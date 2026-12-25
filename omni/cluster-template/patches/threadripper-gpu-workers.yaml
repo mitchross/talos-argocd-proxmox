@@ -7,6 +7,7 @@ machine:
     - name: nvidia_uvm
     - name: nvidia_drm
     - name: nvidia_modeset
+    - name: amdgpu
     - name: cp210x
     - name: ch341
   sysctls:

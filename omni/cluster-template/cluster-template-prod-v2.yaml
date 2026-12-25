@@ -6,7 +6,7 @@ name: talos-prod-cluster-v2
 kubernetes:
   version: v1.38.0
 talos:
-  version: v1.15.0-rc.0
+  version: v1.15.0
 patches:
 # Never set .machine.kubelet: Talos 1.14 rejects it next to this document, and Omni's
 # Kubernetes upgrade patch always adds a KubeletConfig. The image follows kubernetes.version.
@@ -440,6 +440,7 @@ systemExtensions:
 - siderolabs/util-linux-tools # renovate: datasource=docker depName=siderolabs/util-linux-tools
 - siderolabs/nonfree-kmod-nvidia-production # renovate: datasource=docker depName=siderolabs/nonfree-kmod-nvidia-production
 - siderolabs/nvidia-container-toolkit-production # renovate: datasource=docker depName=siderolabs/nvidia-container-toolkit-production
+- siderolabs/amdgpu # renovate: datasource=docker depName=siderolabs/amdgpu
 patches:
 - name: gpu-worker-labels
   inline:
