@@ -697,6 +697,8 @@ patches:
 ---
 kind: Machine
 name: 8e57d492-b3b0-41c5-86a6-47c7c5516434
+# Omni skips upgrades here while a disk wipe is paused on this node; remove once it is done.
+locked: true
 install:
   diskSelector: disk.serial == "S63XNA0TC92107"
 # Replaces Omni's whole list, so keep the console args. NO_LPM (k) for the RTL8156 USB NIC that drops off USB.
