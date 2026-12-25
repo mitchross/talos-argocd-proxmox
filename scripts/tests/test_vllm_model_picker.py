@@ -54,6 +54,13 @@ class ModelPickerTests(unittest.TestCase):
                 self.assertEqual(first, {'op': 'test', 'path': '/spec/template/spec/containers/0/args/0',
                                          'value': PLACEHOLDER})
 
+    def test_only_llamacpp_models_rename_the_jobs(self):
+        for model in (APP / 'models').iterdir():
+            with self.subTest(model.name):
+                config = yaml.safe_load((model / 'kustomization.yaml').read_text())
+                self.assertEqual('../../llamacpp-names' in config.get('components', []),
+                                 model.name.endswith('-llamacpp'))
+
     def test_vllm_scripts_holds_only_model_cache(self):
         # Any file added here renames the ConfigMap and restarts the serving pod.
         self.assertEqual(self.generators['vllm-scripts']['files'], ['scripts/model_cache.py'])
