@@ -130,7 +130,7 @@ class AllLLMClientsTests(unittest.TestCase):
         'my-apps/knowledge/hindsight',
         'my-apps/personal-projects/deal-scout', 'my-apps/personal-projects/news-reader',
         'my-apps/personal-projects/radar-ng', 'my-apps/home-automation/home-assistant',
-        'my-apps/personal-projects/rustpit',
+        'my-apps/personal-projects/rustpit', 'my-apps/personal-projects/worldmonitor',
     ]
 
     @staticmethod

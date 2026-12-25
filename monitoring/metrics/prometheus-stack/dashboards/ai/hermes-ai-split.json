@@ -660,7 +660,7 @@
       "id": 12,
       "type": "piechart",
       "title": "Calls by provider",
-      "description": "anthropic and openai-codex are direct; custom, homelab-vllm and litellm (a legacy name) are vLLM called directly.",
+      "description": "anthropic and openai-codex are direct; custom, homelab-vllm and litellm (a legacy name) route through Bifrost to the local GPU.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"

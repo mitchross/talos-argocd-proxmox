@@ -15,7 +15,7 @@ flowchart LR
     accTitle: Model routing through Bifrost
     accDescr: Clients call Bifrost using OpenAI or Anthropic Messages formats. Bifrost routes to the RTX 3090 today, with the RX 6800 planned as the secondary utility tier after PR 4573.
 
-    Clients["Open WebUI, Pi, Hermes,\nClaude Code, and 11 other apps"]:::input --> BF["Bifrost\nbifrost.bifrost.svc:8080"]:::runtime
+    Clients["Open WebUI, Pi, Hermes,\nClaude Code, and 12 other apps"]:::input --> BF["Bifrost\nbifrost.bifrost.svc:8080"]:::runtime
     BF -->|"llamacpp-nvidia/*"| NV["RTX 3090 · llama-server\nmuse-glimmer-1.5-30b-uncensored"]:::done
     BF -.->|"next phase (after PR #4573)"| AMD["RX 6800 · Vulkan utility tier\n12B-14B model"]:::waiting
 
@@ -155,7 +155,7 @@ The LiteLLM gateway and its `pi-auto` router are archived in `my-apps/ai/_archiv
 
 Every declared LLM consumer calls Bifrost: Open WebUI, Perplexica/Vane,
 Presenton, Hindsight, Hermes, Home Assistant, Karakeep, ComfyUI's vision
-bridge, Deal Scout, News Reader, Radar-ng, Artex, and Rustpit. WorldMonitor stays on `vllm-service` until explicitly moved. Each one asks for
+bridge, Deal Scout, News Reader, Radar-ng, Artex, Rustpit, and WorldMonitor. Each one asks for
 `muse-glimmer-1.5-30b-uncensored` unless you change its model explicitly. Bifrost needs no key in this setup, so
 an app that requires a key field sends a placeholder such as `no-key`.
 Hindsight extracts facts at low effort, at most 2 requests at a time, so

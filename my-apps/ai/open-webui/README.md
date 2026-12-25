@@ -9,7 +9,7 @@ https://open-webui.vanillax.me
         |
         v
 Open WebUI
-  |-- vLLM -> muse-glimmer-1.5-30b-uncensored (chat / reasoning / tools / vision)
+  |-- Bifrost   -> llama-server -> muse-glimmer-1.5-30b-uncensored (chat / reasoning / tools / vision)
   |-- SearXNG   -> web search
   |-- MCPO      -> MCP-backed tools
   |-- ComfyUI   -> image generation (parked while vLLM owns both GPUs)
@@ -18,10 +18,10 @@ Open WebUI
 
 The canonical LLM connection is:
 
-- endpoint: `http://vllm-service.vllm.svc.cluster.local:8080/v1`
+- endpoint: `http://bifrost.bifrost.svc.cluster.local:8080/v1`
 - model: `muse-glimmer-1.5-30b-uncensored`
-- authentication: `no-key` is a placeholder, not a credential. The existing internal vLLM service has no API-key enforcement.
-- monitoring: native vLLM metrics; these requests no longer pass through LiteLLM or Langfuse.
+- authentication: `no-key` is a placeholder, not a credential. Bifrost routes to the internal RTX 3090 backend without API-key enforcement.
+- monitoring: Bifrost metrics (`bifrost_*`) plus native backend metrics; requests no longer pass through LiteLLM or Langfuse.
 - effective server context ceiling: `262144`, shared with reasoning/output
 
 `open-webui-configmap.env` is the source of truth. Persistent Open WebUI model
@@ -98,7 +98,7 @@ Check the backend directly before blaming the UI:
 kubectl -n vllm get pods
 kubectl -n vllm logs deploy/llamacpp-server --tail=200
 kubectl -n vllm exec deploy/llamacpp-server -- nvidia-smi
-curl -fsS https://vllm.vanillax.me/v1/models
+curl -fsS https://bifrost.vanillax.me/v1/models
 ```
 
 Then confirm the UI pod received the rendered ConfigMap:
