@@ -83,6 +83,27 @@ def snapshot(root):
     return files
 
 
+def fingerprint(files):
+    return hashlib.sha256(json.dumps(files, sort_keys=True).encode()).hexdigest()
+
+
+def initial_base(repo, key, live, main):
+    approvals = repo / APP / "skills/initial-sync.json"
+    approved = json.loads(approvals.read_text()).get(str(key)) if approvals.exists() else None
+    if not approved or not main:
+        raise Hold("no shared baseline")
+    backup = STATE / "backups" / f"{key}.json"
+    original = json.loads(backup.read_text()) if backup.exists() else live
+    if approved != {"live": fingerprint(original), "main": fingerprint(main)}:
+        raise Hold("initial sync review is stale")
+    # After an interrupted install, accept only individual files from the two reviewed copies.
+    if live.keys() != original.keys() or any(v not in (original[n], main.get(n)) for n, v in live.items()):
+        raise Hold("live files changed during initial sync")
+    if not backup.exists():
+        atomic(backup, json.dumps(original))
+    return original
+
+
 def merge(base, live, main):
     if base.keys() - live.keys() or base.keys() - main.keys():
         raise Hold("deletion needs review")
@@ -156,9 +177,7 @@ def reconcile(repo, sha, key, preexisting):
             save()
         return
     if "base" not in state:
-        if live and (main or preexisting):
-            raise Hold("no shared baseline")
-        state["base"] = {}
+        state["base"] = initial_base(repo, key, live, main) if live and (main or preexisting) else {}
     base = state["base"]
     pending = state.get("pending")
     if pending:
