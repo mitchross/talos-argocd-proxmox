@@ -40,7 +40,7 @@ Invoke every command through the `terminal` tool. Edit the worktree copy of `my-
 1. Inventory the models. Read the provider cache and vLLM's model list. Mitch's policy is vLLM only for local work: no Hermes route, fallback or helper uses a cloud model through a gateway. LiteLLM is archived; nothing in Hermes routes through it.
 2. Install the plugin on the volume so validation can import it: `hermes plugins install advanced-delegation`. It stays inert until the restart.
 3. Write the routes in the worktree config. Keep the descriptions to one line, because they are the only thing the agent reads when it picks a route. The current set:
-   - `local`: `homelab-vllm` / `qwen4-35b-a3b` (vLLM directly, no cloud fallback)
+   - `local`: `homelab-vllm` / `muse-glimmer-1.5-30b-uncensored` (vLLM directly, no cloud fallback)
    - `balanced`: `anthropic` / `claude-sonnet-5-6`
    - `codex`: `openai-codex` / `gpt-6.3-astra`
    - `opus`: `anthropic` / `claude-opus-5-6` at `reasoning_effort: medium` (this is the default)
@@ -48,7 +48,7 @@ Invoke every command through the `terminal` tool. Edit the worktree copy of `my-
    - `deep`: `anthropic` / `claude-opus-5-6` at `reasoning_effort: high`
    Keep `delegation.provider/model` too, so switching `backend: default` is the rollback.
 4. Add the chat fallback chain: `openai-codex/gpt-6.3-astra`, then `anthropic/claude-sonnet-5-6` (no cloud LiteLLM entry), with `min_switch_reset_seconds: 120`. Give the Claude routes a `fallback_providers` entry pointing at Codex.
-5. Move the cheap helper tasks to `homelab-vllm/qwen4-35b-a3b` with `auxiliary.<task>.extra_body.chat_template_kwargs.reasoning_effort` (`low`; thinking shares `max_tokens`, and Muse 1.5 returns HTTP 500 for `off` and `none`): titles, `skills_hub`, `mcp`, `triage_specifier`, `kanban_decomposer`. `compression` and `background_review` also run on the local model. Keep `approval` on the main model.
+5. Move the cheap helper tasks to `homelab-vllm/muse-glimmer-1.5-30b-uncensored` with `auxiliary.<task>.extra_body.chat_template_kwargs.reasoning_effort` (`low`; thinking shares `max_tokens`, and Muse 1.5 returns HTTP 500 for `off` and `none`): titles, `skills_hub`, `mcp`, `triage_specifier`, `kanban_decomposer`. `compression` and `background_review` also run on the local model. Keep `approval` on the main model.
 6. Add `advanced-delegation` to `plugins.enabled` and to the plugin loop in `scripts/seed.sh`. Update the model-policy line in the Hermes `CLAUDE.md`.
 7. Validate: run `scripts/validate_routes.py <worktree config.yaml>`. Every route and fallback must print OK.
 8. Commit, push and open the PR. Cite both docs pages in the body. Tell the user to merge between jobs, then open a NEW chat.

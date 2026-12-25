@@ -34,7 +34,7 @@ class GatewayTests(unittest.TestCase):
                 captured.append(request)
                 return io.BytesIO(b'{"choices":[{"message":{"content":"caption"}}]}')
             with patch.dict(os.environ, {}, clear=True), patch.object(urllib.request, "urlopen", respond):
-                self.assertEqual(complete(endpoint, "qwen4-35b-a3b", [], 0.6, 1024), "caption")
+                self.assertEqual(complete(endpoint, "muse-glimmer-1.5-30b-uncensored", [], 0.6, 1024), "caption")
             self.assertEqual(captured[0].full_url, VLLM + "/v1/chat/completions")
             self.assertIsNone(captured[0].get_header("Authorization"))
             self.assertNotIn("metadata", json.loads(captured[0].data))
@@ -43,7 +43,7 @@ class GatewayTests(unittest.TestCase):
         complete = load_bridge(BRIDGE)
         with patch.object(urllib.request, "urlopen") as request:
             with self.assertRaises(ValueError):
-                complete("https://untrusted.example", "qwen4-35b-a3b", [], 0.6, 1024)
+                complete("https://untrusted.example", "muse-glimmer-1.5-30b-uncensored", [], 0.6, 1024)
             request.assert_not_called()
 
 

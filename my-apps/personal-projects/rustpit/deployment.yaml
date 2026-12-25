@@ -111,7 +111,7 @@ spec:
             - name: RUSTPIT_AUDIT_LLM_URL
               value: "http://vllm-service.vllm.svc.cluster.local:8080/v1"
             - name: RUSTPIT_AUDIT_LLM_MODEL
-              value: "qwen4-35b-a3b"
+              value: "muse-glimmer-1.5-30b-uncensored"
           ports:
             - name: http
               containerPort: 8080

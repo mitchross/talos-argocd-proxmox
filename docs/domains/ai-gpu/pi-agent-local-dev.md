@@ -20,7 +20,7 @@ Both agents call the model server directly. There is no gateway: LiteLLM is arch
 | Where does it run? | your PC, in a terminal | one pod in the cluster, all day |
 | How do you talk to it? | `pi` in a terminal | `https://hermes.vanillax.me` (Tailscale) |
 | What is it good for? | coding in a repo on your PC | cluster health checks, daily digest, chat, opening PRs while you are away |
-| Which model is its brain? | local Muse Glimmer 1.5 (served as `qwen4-35b-a3b`); `pi-direct-openrouter` is the explicit cloud opt-in | Claude Opus, with `qwen4-35b-a3b` in the picker as a no-cost choice |
+| Which model is its brain? | local Muse Glimmer 1.5 (served as `muse-glimmer-1.5-30b-uncensored`); `pi-direct-openrouter` is the explicit cloud opt-in | Claude Opus, with `muse-glimmer-1.5-30b-uncensored` in the picker as a no-cost choice |
 | Who writes code? | Pi itself, with the brain model | Codex or Claude Code inside the pod |
 | Where is its config? | `~/.pi/agent/`, written by chezmoi from `mitchross/dotfiles` | [`my-apps/ai/hermes/config/config.yaml`](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/ai/hermes/config/config.yaml) |
 | Which URL? | `https://vllm.vanillax.me/v1`, no key | `http://vllm-service.vllm.svc.cluster.local:8080/v1`, no key |
@@ -67,7 +67,7 @@ chezmoi writes both into `~/.zshrc`:
 ```bash
 # Provider name is load-bearing: scripts/pi/qwen-sampling.ts only fires on
 # vanillax-vllm, so a renamed provider silently drops Qwen's sampler.
-alias pi-qwen-only='pi --model vanillax-vllm/qwen4-35b-a3b --thinking xhigh --models vanillax-vllm/qwen4-35b-a3b'
+alias pi-qwen-only='pi --model vanillax-vllm/muse-glimmer-1.5-30b-uncensored --thinking xhigh --models vanillax-vllm/muse-glimmer-1.5-30b-uncensored'
 alias pi-direct-openrouter='pi --model vanillax-direct-openrouter/~deepseek/deepseek-flash-latest --thinking high --models vanillax-direct-openrouter/~deepseek/deepseek-flash-latest'
 ```
 
@@ -122,7 +122,7 @@ To compare two images at once, use `pi-direct-openrouter`.
 
 The sampler hook is the Pi extension `~/.pi/agent/extensions/qwen-sampling.ts`.
 Its source is [`scripts/pi/qwen-sampling.ts`](https://github.com/mitchross/talos-argocd-proxmox/blob/main/scripts/pi/qwen-sampling.ts) in this repo.
-It runs only for the `vanillax-vllm` provider and these model IDs: `qwen4-35b-a3b`, and the old `inkling-2-mini`, `inkling-2-mini-local`, `qwen3.8-27b` and `qwen3.8-27b-local` names that the server still accepts.
+It runs only for the `vanillax-vllm` provider and these model IDs: `muse-glimmer-1.5-30b-uncensored`, and the old `inkling-2-mini`, `inkling-2-mini-local`, `qwen3.8-27b` and `qwen3.8-27b-local` names that the server still accepts.
 It does two things:
 
 1. It keeps only the newest image.
@@ -176,7 +176,7 @@ Expect these values:
 
 | Model | Context | Output |
 |---|---|---|
-| `qwen4-35b-a3b` (Muse Glimmer 1.5) | 262,144 | 48K |
+| `muse-glimmer-1.5-30b-uncensored` (Muse Glimmer 1.5) | 262,144 | 48K |
 | DeepSeek Flash | roughly 1M | the deliberate 32K Pi cap |
 
 Check the outgoing request kwargs, not the answer length.
@@ -191,7 +191,7 @@ A run that exhausts its output budget is inconclusive.
 To reduce reasoning for one session, select a lower level in Pi or launch:
 
 ```bash
-pi --model vanillax-vllm/qwen4-35b-a3b --thinking low --models vanillax-vllm/qwen4-35b-a3b
+pi --model vanillax-vllm/muse-glimmer-1.5-30b-uncensored --thinking low --models vanillax-vllm/muse-glimmer-1.5-30b-uncensored
 ```
 
 To lower the default permanently, change `dot_pi/agent/modify_settings.json` and the alias in dotfiles through a PR.
@@ -246,7 +246,7 @@ CI checks this block against the vLLM Deployment, so keep it the same as the dot
       },
       "models": [
         {
-          "id": "qwen4-35b-a3b",
+          "id": "muse-glimmer-1.5-30b-uncensored",
           "name": "Muse Glimmer 1.5 30B (llama.cpp, LAN, 262K, vision)",
           "reasoning": true,
           "thinkingLevelMap": {
@@ -286,14 +286,14 @@ CI checks `defaultThinkingLevel` and the per-model thinking levels, so keep this
 ```json
 {
   "defaultProvider": "vanillax-vllm",
-  "defaultModel": "qwen4-35b-a3b",
+  "defaultModel": "muse-glimmer-1.5-30b-uncensored",
   "defaultThinkingLevel": "xhigh",
   "modelThinkingLevels": {
-    "vanillax-vllm/qwen4-35b-a3b": "xhigh",
+    "vanillax-vllm/muse-glimmer-1.5-30b-uncensored": "xhigh",
     "vanillax-direct-openrouter/~deepseek/deepseek-flash-latest": "high"
   },
   "enabledModels": [
-    "vanillax-vllm/qwen4-35b-a3b"
+    "vanillax-vllm/muse-glimmer-1.5-30b-uncensored"
   ],
   "compaction": {
     "enabled": true,

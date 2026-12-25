@@ -37,7 +37,7 @@ class AIObservabilityTests(unittest.TestCase):
         for name in ['OPENAI_API_BASE_URL', 'OPENAI_API_BASE_URLS']:
             self.assertIn(name + '=http://vllm-service.vllm.svc.cluster.local:8080/v1', env)
         for name in ['DEFAULT_MODELS', 'VISION_MODELS', 'TASK_MODEL', 'TASK_MODEL_EXTERNAL']:
-            self.assertIn(name + '=qwen4-35b-a3b', env)
+            self.assertIn(name + '=muse-glimmer-1.5-30b-uncensored', env)
         self.assertIn('ENABLE_PERSISTENT_CONFIG=False', env)
 
     def test_pi_keeps_the_vllm_context_window(self):
@@ -83,7 +83,7 @@ class AIObservabilityTests(unittest.TestCase):
         self.assertNotIn('--rope-scaling', args)
         self.assertEqual(actual_context, context)
         hermes = read('my-apps/ai/hermes/config/config.yaml')['providers']
-        self.assertTrue(hermes['homelab-vllm']['models']['qwen4-35b-a3b']['supports_vision'])
+        self.assertTrue(hermes['homelab-vllm']['models']['muse-glimmer-1.5-30b-uncensored']['supports_vision'])
 
 class AllLLMClientsTests(unittest.TestCase):
     VLLM = 'http://vllm-service.vllm.svc.cluster.local:8080'
@@ -113,7 +113,7 @@ class AllLLMClientsTests(unittest.TestCase):
                              for entry in d['spec'].get('data', [])))
         env = {e['name']: e for e in container(read('my-apps/knowledge/hindsight/app/deployment.yaml'))['env']}
         self.assertEqual(env['HINDSIGHT_API_LLM_BASE_URL']['value'], vllm)
-        self.assertEqual(env['HINDSIGHT_API_LLM_MODEL']['value'], 'qwen4-35b-a3b')
+        self.assertEqual(env['HINDSIGHT_API_LLM_MODEL']['value'], 'muse-glimmer-1.5-30b-uncensored')
         self.assertEqual(env['HINDSIGHT_API_LLM_API_KEY'], {'name': 'HINDSIGHT_API_LLM_API_KEY', 'value': 'no-key'})
 
     def test_no_client_calls_litellm_or_langfuse_outside_the_allow_list(self):

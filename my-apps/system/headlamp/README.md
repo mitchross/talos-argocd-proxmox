@@ -31,6 +31,6 @@ An init container installs the Headlamp AI Assistant plugin, pinned by version
 and SHA256 in `values.yaml`. Bump both values together from the plugin's
 ArtifactHub page. Set the model provider in Headlamp under Settings → AI
 Assistant. For local vLLM, pick OpenAI-Compatible with base URL
-`https://vllm.vanillax.me/v1`, model `qwen4-35b-a3b` and any key. That setting is saved in
+`https://vllm.vanillax.me/v1`, model `muse-glimmer-1.5-30b-uncensored` and any key. That setting is saved in
 your browser, not in Git. The assistant acts with your login token, which is
 read-only, so it cannot change the cluster.

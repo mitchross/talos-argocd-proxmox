@@ -12,8 +12,8 @@ GitOps Kubernetes cluster on **Talos OS**. ArgoCD manages its own configuration 
 **Active model:** `models/muse-atomic-q4-llamacpp` (`llama-server` CUDA `b13681`) serves AtomicChat Muse Glimmer 1.5 30B Uncensored `Q4_K_M` + CPU `BF16` vision on **one RTX 3090** (`--ctx-size 262144 --parallel 3 --kv-unified`, 200 W cap), leaving GPU 1 free.
 The uncommented `models/` line in `my-apps/ai/vllm/kustomization.yaml` is the model that runs now; `models/muse-glimmer-15-unbound` and `models/tech2wild-qwen4-35b-a3b-w4a16` stay ready for rollback. Strata is parked at 0. Nothing falls back to the cloud: when the server is busy or down, requests wait or fail.
 
-- API model: `qwen4-35b-a3b`. Apps call `http://vllm-service.vllm.svc.cluster.local:8080/v1` with no key.
-  `--alias qwen4-35b-a3b` keeps `/v1/models` reporting `id: "qwen4-35b-a3b"`; single-model `llama-server` still accepts legacy names (`inkling-2-mini*`, `qwen3.8-27b*`) on `/v1/chat/completions`.
+- API model: `muse-glimmer-1.5-30b-uncensored`. Apps call `http://vllm-service.vllm.svc.cluster.local:8080/v1` with no key.
+  `--alias muse-glimmer-1.5-30b-uncensored` keeps `/v1/models` reporting `id: "muse-glimmer-1.5-30b-uncensored"`; single-model `llama-server` still accepts legacy names (`qwen4-35b-a3b*`, `inkling-2-mini*`, `qwen3.8-27b*`) on `/v1/chat/completions`.
   LiteLLM is archived (`my-apps/ai/_archive/litellm`); Langfuse is parked at 0 replicas with data retained. `scripts/validate-llm-direct.py` rejects a gateway URL in app config.
   Both `llama.vanillax.me` and `vllm.vanillax.me` route to the service.
 

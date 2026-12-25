@@ -38,7 +38,7 @@ patches:
           - --image-max-tokens
           - "4096"
           - --alias
-          - qwen4-35b-a3b
+          - muse-glimmer-1.5-30b-uncensored
           - --host
           - 0.0.0.0
           - --port

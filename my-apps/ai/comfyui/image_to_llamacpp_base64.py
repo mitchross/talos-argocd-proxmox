@@ -13,7 +13,7 @@ from PIL import Image
 
 _DEFAULT_SERVER = "http://vllm-service.vllm.svc.cluster.local:8080"
 # Qwen4-35B-A3B multimodal on vLLM: one model for image-to-prompt captioning and any text chain that follows.
-_DEFAULT_MODEL = "qwen4-35b-a3b"
+_DEFAULT_MODEL = "muse-glimmer-1.5-30b-uncensored"
 
 
 def _image_to_base64(image_tensor):

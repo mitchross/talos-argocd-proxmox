@@ -9,7 +9,7 @@ https://open-webui.vanillax.me
         |
         v
 Open WebUI
-  |-- vLLM -> qwen4-35b-a3b (chat / reasoning / tools / vision)
+  |-- vLLM -> muse-glimmer-1.5-30b-uncensored (chat / reasoning / tools / vision)
   |-- SearXNG   -> web search
   |-- MCPO      -> MCP-backed tools
   |-- ComfyUI   -> image generation (parked while vLLM owns both GPUs)
@@ -19,7 +19,7 @@ Open WebUI
 The canonical LLM connection is:
 
 - endpoint: `http://vllm-service.vllm.svc.cluster.local:8080/v1`
-- model: `qwen4-35b-a3b`
+- model: `muse-glimmer-1.5-30b-uncensored`
 - authentication: `no-key` is a placeholder, not a credential. The existing internal vLLM service has no API-key enforcement.
 - monitoring: native vLLM metrics; these requests no longer pass through LiteLLM or Langfuse.
 - effective server context ceiling: `262144`, shared with reasoning/output
@@ -32,9 +32,9 @@ stored in the database.
 
 | Role | Value |
 |---|---|
-| Chat/default | `qwen4-35b-a3b` |
-| Vision | `qwen4-35b-a3b` |
-| Task/title model | `qwen4-35b-a3b` |
+| Chat/default | `muse-glimmer-1.5-30b-uncensored` |
+| Vision | `muse-glimmer-1.5-30b-uncensored` |
+| Task/title model | `muse-glimmer-1.5-30b-uncensored` |
 | Backend | `llama-server` on one RTX 3090 ([configuration](../vllm/README.md)) |
 | Target | Muse Glimmer 1.5 30B `Q4_K_M` (trial) |
 | Server context ceiling | 262,144, shared by 3 slots |
@@ -72,7 +72,7 @@ changes once per day.
 - Web search: SearXNG (`WEB_SEARCH_*`, `SEARXNG_QUERY_URL`).
 - RAG: local CPU embeddings, hybrid BM25/vector retrieval.
 - Tools: MCPO endpoints from `TOOL_SERVER_CONNECTIONS`.
-- Vision: the same `qwen4-35b-a3b` model; no separate vision LLM.
+- Vision: the same `muse-glimmer-1.5-30b-uncensored` model; no separate vision LLM.
 - Image generation: ComfyUI, separate from the chat model.
 - Voice: local Whisper STT; configured TTS remains OpenAI-compatible.
 
@@ -83,7 +83,7 @@ changes once per day.
   audited installed Open WebUI Python backend does not read it. It was not a
   reliable client cap and did not change vLLM's 262144-token limit. Per-chat
   history and output budgets still need to fit that server ceiling.
-- `DEFAULT_MODELS`, `VISION_MODELS`, `TASK_MODEL`, `TASK_MODEL_EXTERNAL`: all `qwen4-35b-a3b`.
+- `DEFAULT_MODELS`, `VISION_MODELS`, `TASK_MODEL`, `TASK_MODEL_EXTERNAL`: all `muse-glimmer-1.5-30b-uncensored`.
 - `AIOHTTP_CLIENT_TIMEOUT=1800`: matches long-generation Gateway timeouts.
 - `ENABLE_AUTOCOMPLETE_GENERATION=False`: avoids constant background LLM traffic.
 - `USE_CUDA_DOCKER=false`: Open WebUI stays CPU-only.
@@ -106,7 +106,7 @@ kubectl -n open-webui get pods
 kubectl -n open-webui describe deploy/open-webui
 ```
 
-After sync, confirm `qwen4-35b-a3b` is listed in Open WebUI. Test a new chat, an existing chat,
+After sync, confirm `muse-glimmer-1.5-30b-uncensored` is listed in Open WebUI. Test a new chat, an existing chat,
 tool calling, vision, title generation and voice separately. The direct chat
 endpoint does not provide TTS. Revert this change if required functionality fails.
 

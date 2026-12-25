@@ -8,7 +8,7 @@ data:
   CAN_CHANGE_KEYS: "false"
   LLM: "custom"
   CUSTOM_LLM_URL: "http://vllm-service.vllm.svc.cluster.local:8080/v1"
-  CUSTOM_MODEL: "qwen4-35b-a3b"
+  CUSTOM_MODEL: "muse-glimmer-1.5-30b-uncensored"
 
   # Image generation
   DISABLE_IMAGE_GENERATION: "false"
@@ -22,7 +22,7 @@ data:
 
   # Mem0 (presentation memory) — use the same active chat backend.
   MEM0_ENABLED: "true"
-  MEM0_LLM_MODEL: "qwen4-35b-a3b"
+  MEM0_LLM_MODEL: "muse-glimmer-1.5-30b-uncensored"
   MEM0_LLM_BASE_URL: "http://vllm-service.vllm.svc.cluster.local:8080/v1"
   MEM0_DIR: "/app_data/mem0"
   MEM0_EMBEDDER_PROVIDER: "fastembed"

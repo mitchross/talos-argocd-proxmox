@@ -36,6 +36,7 @@ patches:
           - qwen3.8-27b
           - qwen3.8-27b-local
           - qwen3.8-27b-auto
+          - muse-glimmer-1.5-30b-uncensored
           - --host
           - 0.0.0.0
           - --port

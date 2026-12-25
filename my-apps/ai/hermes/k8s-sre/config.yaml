@@ -2,7 +2,7 @@
 # K8s SRE bot: local model only, no cloud fallbacks. Reads freely; changes need an approval.
 model:
   provider: homelab-vllm
-  default: qwen4-35b-a3b
+  default: muse-glimmer-1.5-30b-uncensored
 
 # vLLM runs without --api-key; the value is a placeholder, not a secret.
 providers:
@@ -13,7 +13,7 @@ providers:
     extra_body:
       chat_template_kwargs: {reasoning_effort: medium}
     models:
-      qwen4-35b-a3b:
+      muse-glimmer-1.5-30b-uncensored:
         supports_vision: true
 
 fallback_providers: []
@@ -59,21 +59,21 @@ compression:
 
 delegation:
   provider: homelab-vllm
-  model: qwen4-35b-a3b
+  model: muse-glimmer-1.5-30b-uncensored
   max_concurrent_children: 2
   max_spawn_depth: 1
 
 # Every helper pinned to the local model, or Hermes picks a cloud model for it.
 auxiliary:
-  compression: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: low, timeout: 300, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
-  approval: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: low, timeout: 120, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
-  mcp: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: low, timeout: 120, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
-  title_generation: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: low, timeout: 120, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
-  session_search: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: low, timeout: 120, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
-  memory_query_rewrite: {provider: homelab-vllm, model: qwen4-35b-a3b, timeout: 60, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
-  profile_describer: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: low, timeout: 120, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
-  curator: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: low, timeout: 900, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
-  background_review: {provider: homelab-vllm, model: qwen4-35b-a3b, reasoning_effort: low, timeout: 300, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
+  compression: {provider: homelab-vllm, model: muse-glimmer-1.5-30b-uncensored, reasoning_effort: low, timeout: 300, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
+  approval: {provider: homelab-vllm, model: muse-glimmer-1.5-30b-uncensored, reasoning_effort: low, timeout: 120, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
+  mcp: {provider: homelab-vllm, model: muse-glimmer-1.5-30b-uncensored, reasoning_effort: low, timeout: 120, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
+  title_generation: {provider: homelab-vllm, model: muse-glimmer-1.5-30b-uncensored, reasoning_effort: low, timeout: 120, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
+  session_search: {provider: homelab-vllm, model: muse-glimmer-1.5-30b-uncensored, reasoning_effort: low, timeout: 120, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
+  memory_query_rewrite: {provider: homelab-vllm, model: muse-glimmer-1.5-30b-uncensored, timeout: 60, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
+  profile_describer: {provider: homelab-vllm, model: muse-glimmer-1.5-30b-uncensored, reasoning_effort: low, timeout: 120, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
+  curator: {provider: homelab-vllm, model: muse-glimmer-1.5-30b-uncensored, reasoning_effort: low, timeout: 900, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
+  background_review: {provider: homelab-vllm, model: muse-glimmer-1.5-30b-uncensored, reasoning_effort: low, timeout: 300, extra_body: {chat_template_kwargs: {reasoning_effort: low}}}
 
 sessions:
   auto_archive: true

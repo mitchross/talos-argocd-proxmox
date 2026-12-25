@@ -38,7 +38,7 @@ Applies to Mitch's self-hosted apps (deal-scout, radar-ng, news-reader and simil
 
 ## LLM features (standing rules)
 
-- Use only the local model server directly (model id `qwen4-35b-a3b`, no cloud fallback; check `talos-argocd-proxmox/my-apps/ai/vllm/README.md` for the live id). No DeepSeek, no `auto` router, no cloud model — Mitch wants it free and local.
+- Use only the local model server directly (model id `muse-glimmer-1.5-30b-uncensored`, no cloud fallback; check `talos-argocd-proxmox/my-apps/ai/vllm/README.md` for the live id). No DeepSeek, no `auto` router, no cloud model — Mitch wants it free and local.
 - Enforce it in code: a config var with the local default and a guard that refuses any id but `inkling-2-mini-local`, falling back to the non-AI path. A config typo should never silently route to a paid model.
 - Reuse the app's existing LLM client and env (`DIGEST_LLM_URL`, `LITELLM_API_KEY` in deal-scout) so no cluster change is needed.
 - Split the work: LLM parses the question into strict JSON filters, validated against known catalogs; code runs the query and computes trends; LLM only narrates the given facts. Drop narrated sentences citing numbers not in the facts.

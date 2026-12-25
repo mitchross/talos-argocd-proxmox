@@ -10,10 +10,10 @@ context shrinking, layer offload or sliding-window truncation. `--n-predict 1638
 restores a default output cap when clients omit `max_tokens` (explicit `max_tokens`
 still overrides it in llama.cpp).
 
-`--alias qwen4-35b-a3b` keeps `/v1/models` advertising `id: "qwen4-35b-a3b"`
+`--alias muse-glimmer-1.5-30b-uncensored` keeps `/v1/models` advertising `id: "muse-glimmer-1.5-30b-uncensored"`
 (in `b13681`, multiple aliases sort alphabetically in a `std::set`, which would
 otherwise advertise `inkling-2-mini`). Single-model `llama-server` still answers
-requests for legacy names (`inkling-2-mini*`, `qwen3.8-27b*`) on
+requests for legacy names (`qwen4-35b-a3b*`, `inkling-2-mini*`, `qwen3.8-27b*`) on
 `/v1/chat/completions`. The Muse 1.5 Jinja template accepts only `low`, `medium`,
 `high` and `xhigh` in `chat_template_kwargs.reasoning_effort` (`off` and `none`
 return HTTP 500).

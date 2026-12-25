@@ -69,7 +69,7 @@ class PowerAISummary(SensorEntity):
             )
         except (OSError, ValueError, sqlite3.Error):
             _LOGGER.warning('AI power summary has no completed-day history')
-        model = os.environ.get('POWER_SUMMARY_MODEL', 'qwen4-35b-a3b')
+        model = os.environ.get('POWER_SUMMARY_MODEL', 'muse-glimmer-1.5-30b-uncensored')
         base = os.environ.get('POWER_SUMMARY_API_URL',
                               'http://vllm-service.vllm.svc.cluster.local:8080/v1')
         try:

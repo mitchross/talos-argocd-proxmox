@@ -1,7 +1,7 @@
 # Perplexica / Vane
 
 The OpenAI-compatible provider keeps its stable `llama-cpp-cluster` ID. This ID is a key,
-not a backend name, so saved selections keep working while `qwen4-35b-a3b` is served
+not a backend name, so saved selections keep working while `muse-glimmer-1.5-30b-uncensored` is served
 by vLLM directly.
 The bootstrap merges the Git-owned provider/search catalog into the persistent
 configuration. It preserves user preferences and unrelated UI-added providers and search fields. It also moves additional saved providers that use the llama.cpp or LiteLLM URL to vLLM. vLLM has no auth,

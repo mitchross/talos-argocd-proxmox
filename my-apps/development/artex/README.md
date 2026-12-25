@@ -1,14 +1,14 @@
 # ARTEX
 
 [ARTEX](https://github.com/BaaRai/ARTEX) v0.7.1, a security testing agent platform, at `https://artex.vanillax.me` on the internal gateway only.
-It runs the official image `ghcr.io/baarai/artex:0.7.1` and uses the local vLLM model `qwen4-35b-a3b`. No cloud model or key is configured.
+It runs the official image `ghcr.io/baarai/artex:0.7.1` and uses the local vLLM model `muse-glimmer-1.5-30b-uncensored`. No cloud model or key is configured.
 
 ```mermaid
 flowchart LR
   LAN[LAN client] -->|https, technitium DNS| GW[gateway-internal-technitium]
   GW -->|reserved:ingress, 8787| A[artex]
   A -->|5432| PG[artex-postgres-16]
-  A -->|8000, via vllm-service:8080| V[vllm qwen4-35b-a3b]
+  A -->|8000, via vllm-service:8080| V[vllm muse-glimmer-1.5-30b-uncensored]
   M[kopiur movers] -->|30292| S3[RustFS 192.168.10.133]
   M -->|6443| API[kube-apiserver]
 ```
@@ -26,7 +26,7 @@ Merging deploys the app: the `my-apps` ApplicationSet picks up `my-apps/developm
 ## After the first sync
 
 - Read the setup token from the log: `kubectl -n artex logs deploy/artex | grep -i 'setup token'`. Claim the admin account at `/setup` straight away: until then, anyone who can read pod logs (including the log pipeline) holds the token.
-- Check the LLM line: `[engine] LLM configured from env: ollama / qwen4-35b-a3b`.
+- Check the LLM line: `[engine] LLM configured from env: ollama / muse-glimmer-1.5-30b-uncensored`.
 - Check the sandbox banner: `SANDBOX IS OFF (ARTEX_SANDBOX=off)`. That is expected here (see Security).
 - Check the first snapshot of each PVC: `kubectl -n artex get snapshot` shows `Succeeded`.
 - Check the network with Hubble: only cluster.local DNS, 5432, vLLM 8000 and the gateway are forwarded; anything else from `artex` is dropped.

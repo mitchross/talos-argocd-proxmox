@@ -54,7 +54,7 @@ spec:
             - name: HINDSIGHT_API_LLM_BASE_URL
               value: "http://vllm-service.vllm.svc.cluster.local:8080/v1"
             - name: HINDSIGHT_API_LLM_MODEL
-              value: "qwen4-35b-a3b"
+              value: "muse-glimmer-1.5-30b-uncensored"
             # The model reads effort only here; long high-effort thinking once held every vLLM slot.
             - name: HINDSIGHT_API_LLM_EXTRA_BODY
               value: '{"chat_template_kwargs":{"reasoning_effort":"low"}}'

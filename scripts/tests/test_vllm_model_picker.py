@@ -77,7 +77,7 @@ def served_names(args):
 
 
 # Old client model names; vLLM serves them all so clients keep working.
-SERVED_NAMES = {'qwen4-35b-a3b', 'qwen4-35b-a3b-local', 'qwen4-35b-a3b-auto',
+SERVED_NAMES = {'muse-glimmer-1.5-30b-uncensored', 'qwen4-35b-a3b', 'qwen4-35b-a3b-local', 'qwen4-35b-a3b-auto',
                 'inkling-2-mini', 'inkling-2-mini-local', 'inkling-2-mini-auto',
                 'qwen3.8-27b', 'qwen3.8-27b-local', 'qwen3.8-27b-auto'}
 
@@ -93,12 +93,12 @@ class ServedNameTests(unittest.TestCase):
     def test_active_component_serves_the_canonical_name_first_and_every_alias(self):
         args = replaced(active_component(), '/spec/template/spec/containers/0/args')
         names = served_names(args)
-        self.assertEqual(names[0], 'qwen4-35b-a3b')
         if '--alias' in args:
             # llama-server b13681 sorts --alias in a std::set; keep only the canonical ID so /v1/models
-            # advertises qwen4-35b-a3b while single-model mode still accepts legacy aliases on requests.
-            self.assertEqual(names, ['qwen4-35b-a3b'])
+            # advertises muse-glimmer-1.5-30b-uncensored while single-model mode still accepts legacy aliases on requests.
+            self.assertEqual(names, ['muse-glimmer-1.5-30b-uncensored'])
         else:
+            self.assertEqual(names[0], 'qwen4-35b-a3b')
             self.assertEqual(set(names), SERVED_NAMES)
             self.assertEqual(len(names), len(set(names)))
 
@@ -107,7 +107,7 @@ class ServedNameTests(unittest.TestCase):
             with self.subTest(component_dir.name):
                 args = self.component_args(component_dir)
                 if '--alias' in args:
-                    self.assertEqual(served_names(args), ['qwen4-35b-a3b'])
+                    self.assertEqual(served_names(args), ['muse-glimmer-1.5-30b-uncensored'])
                 else:
                     self.assertLessEqual(SERVED_NAMES, set(served_names(args)))
 
@@ -122,7 +122,7 @@ class ServedNameTests(unittest.TestCase):
         self.assertIn('--no-context-shift', args)
         self.assertIn('--kv-unified', args)
         for key, value in [('--ctx-size', '262144'), ('--parallel', '3'), ('--port', '8000'), ('--fit', 'off'),
-                           ('--n-predict', '16384'), ('--alias', 'qwen4-35b-a3b')]:
+                           ('--n-predict', '16384'), ('--alias', 'muse-glimmer-1.5-30b-uncensored')]:
             self.assertEqual(args[args.index(key) + 1], value)
         image = replaced(component, '/spec/template/spec/containers/0/image')
         self.assertIn('@sha256:', image)
