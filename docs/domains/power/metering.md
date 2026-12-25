@@ -12,7 +12,7 @@ result to Grafana.
 
 | Plug (HA device) | Entity prefix | Group | What it powers |
 |---|---|---|---|
-| Threadripper Host | `threadripper_*` | homelab | Threadripper 2950X/X399 host (`192.168.10.14`): the GPU worker VM with 2× RTX 3090 |
+| Threadripper Host | `threadripper_*` | homelab | Threadripper 2950X/X399 host (`192.168.10.14`): the GPU worker VM with an RTX 3090 and an RX 6800 |
 | NAS Drive PSU | `nas_psu_*` | homelab | The drive-shelf PSU for the NAS |
 | TrueNAS (DL360) | `truenas_*` | homelab | The TrueNAS/DL360 host itself (`192.168.10.133`) |
 | HP SFF | `hp_sff_*` | homelab | HP 8500 SFF (`.21`) only |

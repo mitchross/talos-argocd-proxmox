@@ -40,7 +40,8 @@ model. Clients call it directly at
 | Strata | `0` | 2 | `qwen3.8-flash-next` | parked |
 | ComfyUI | `0` | 1 | image generation | parked |
 
-One card is free during the trial, but both rollback models need two. To give a card
+The GPU node has one RTX 3090. The entries that need two cards cannot run on it; the
+one-card rollback is the `muse-atomic-q4-llamacpp` component. To give the card
 to another app, follow the [GPU scale-swap runbook](gpu-scale-swap.md).
 
 ## Local: Muse Glimmer 1.5 30B (trial)
@@ -62,7 +63,7 @@ The [vLLM runbook](https://github.com/mitchross/talos-argocd-proxmox/blob/main/m
 
 ## Rollback: Qwen4-35B-A3B
 
-This section describes the vLLM setup that returns after a rollback.
+This section describes the two-card vLLM setup. It needs a second RTX 3090 in the GPU node.
 
 | Property | Value |
 |---|---|

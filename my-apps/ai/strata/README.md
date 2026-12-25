@@ -2,7 +2,8 @@
 
 [Strata](https://github.com/Niko1221/Strata) serves Qwen3.8-Flash-Next (a MoE
 model): dense layers, KV and a cache of hot experts on the GPUs, all experts in
-host RAM. It is parked at `replicas: 0`; vLLM (`../vllm/`) owns both cards and
+host RAM. It is parked at `replicas: 0` and needs two RTX 3090s; the GPU node has one.
+In the layout below, vLLM (`../vllm/`) owns both cards and
 serves Inkling 2 Mini (`inkling-2-mini`). When Strata ran, it got **both** cards
 and vLLM was parked, so this page describes that test layout.
 

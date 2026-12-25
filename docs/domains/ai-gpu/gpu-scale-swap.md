@@ -27,13 +27,14 @@ Two mechanisms enforce the rule:
 
 | App | Cards | `replicas` in Git | File |
 |---|---:|---:|---|
-| `llamacpp-server` (Muse trial; the Qwen4 and Muse Unbound rollbacks need 2) | 1 | `1` | `my-apps/ai/vllm/kustomization.yaml` |
+| `llamacpp-server` (Muse; the Qwen4 and Muse Unbound models need 2) | 1 | `1` | `my-apps/ai/vllm/kustomization.yaml` |
 | Strata (Qwen3.8-Flash-Next, parked) | 2 | `0` | `my-apps/ai/strata/kustomization.yaml` |
 | ComfyUI | 1 | `0` | `my-apps/ai/comfyui/app/deployment.yaml` |
 
-One card is spare during the Muse trial. A rollback needs both, so park anything on the spare card first. Multiply `replicas` by
-cards for each active workload and add the results. The total must not exceed
-two.
+The GPU node has one RTX 3090, so one app runs at a time. An app that needs two
+cards stays `Pending`: Strata, Qwen4 and Muse Unbound cannot run on this hardware.
+The node also has an RX 6800. NVIDIA workloads cannot use it, and no device plugin
+offers it to pods.
 
 A `replicas` entry in an app's `kustomization.yaml` overrides the value in its
 `deployment.yaml`. vLLM and Strata have that entry, so edit the kustomization
@@ -41,7 +42,7 @@ for those two.
 
 ## Before you start
 
-- Pick the target state from the table above. Confirm the total is two cards or fewer.
+- Pick the target state from the table above. Confirm the total is one card.
 - Read [What stops while vLLM is at 0](#what-stops-while-vllm-is-at-0). Every LLM client loses its backend during that time.
 - If the incoming app is a different LLM backend, plan the Service and HTTPRoute change for the same commit. Both LAN hostnames, `vllm.vanillax.me` and `llama.vanillax.me`, route to the same Service, `vllm-service`.
 
@@ -68,7 +69,7 @@ flowchart LR
     curl -fsS https://vllm.vanillax.me/v1/models
     ```
 
-    Expect the incoming pod `Running` and two cards at the 200 W cap. When vLLM
+    Expect the incoming pod `Running` and the card at the 200 W cap. When vLLM
     is the incoming app, expect the endpoint to answer with the model list.
 
 ## Roll back
@@ -81,10 +82,8 @@ and the same wait-then-verify steps apply.
 Open WebUI, Perplexica, Presenton, Hermes, Home Assistant and any Pi
 session on the cluster endpoint lose their local backend.
 
-ComfyUI's vision-to-image helper calls the chat backend. The Qwen4 and Muse
-Unbound vLLM rollbacks need both cards, so the helper has no backend under a
-rollback while ComfyUI holds a card. The active single-card Muse trial uses one
-card and leaves the second card spare.
+ComfyUI's vision-to-image helper calls the chat backend. Both apps need the one
+RTX 3090, so the helper has no backend while ComfyUI holds the card.
 
 ## Rules
 

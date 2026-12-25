@@ -13,7 +13,7 @@ which sits behind a Wi-Fi media bridge.
 | Physical host | Talos role | Network link |
 | --- | --- | --- |
 | HP SFF `.21` (Proxmox) | One control-plane VM and one worker VM. The worker has the `wired-storage` Longhorn tag | Wired. Both VMs fail with the same chassis |
-| Threadripper `.14` (Proxmox) | One GPU worker VM with two RTX 3090s passed through | Wired |
+| Threadripper `.14` (Proxmox) | One GPU worker VM with an RTX 3090 and an RX 6800 passed through | Wired |
 | Dell Pro Micro (bare metal) | Worker `mini-pc-dell-ultra-worker` | Wired 1 GbE, no Proxmox |
 | HP Elite Mini 800 G9 (bare metal) | Worker `hp-elite-gen12`, holds the Zigbee stick | Wired 1 GbE, no Proxmox |
 | HP Elite Mini 600 G9 (bare metal) | Worker `hp-elite-gen13` | Wired 1 GbE, no Proxmox |

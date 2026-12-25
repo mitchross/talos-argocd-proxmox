@@ -447,7 +447,7 @@ A second cluster adds a second desired-state target. Cluster overlays and matrix
 
 The sole control plane shares the HP SFF host with one worker.
 The shed reaches the LAN through a Wi-Fi media bridge. Do not make a shed node a quorum member because it has spare RAM.
-GPU workloads depend on the two RTX 3090s in the Threadripper.
+GPU workloads depend on the RTX 3090 in the Threadripper.
 The [fleet inventory](../../inventory/2026-11-03-fleet-inventory.md) has the current machine list.
 
 Review placement, storage, and capacity together:

@@ -369,32 +369,21 @@ If you expand, pick another DHCP-excluded block. Don't just enlarge the CIDR.
 - CIDR: `192.168.10.0/24`
 - Static IPs configured in Omni machine configs
 
-## Talos 1.13 compatibility notes
+## Talos compatibility notes
 
-The cluster runs Talos 1.13 (migrated from 1.12 in April 2026). These
-networking-adjacent gotchas came with that migration:
-
-- **KubePrism port (`7445`) is unchanged** across 1.12 → 1.13. Existing
-  Cilium values (`k8sServiceHost: localhost`, `k8sServicePort: 7445`)
-  need no change.
-- **Cilium 1.19.x** is the tested pairing with Talos 1.13 in this repo
-  (`infrastructure/networking/cilium/kustomization.yaml` pins 1.19.3).
-  Older Cilium 1.17/1.18 may boot, but Hubble TLS behavior changed.
-  Mixing versions during a rolling upgrade caused cert issues. Don't
-  cross-version unless you plan to reinstall Cilium.
-- **`machine.install.disk`** is now mandatory on 1.13 (new
-  LifecycleService API). It matters here because a missing disk patch keeps
-  the LoadBalancer unhealthy forever. The symptoms look like "L2 isn't
-  announcing", but the real cause is that nodes never left `UPGRADING`.
-  See the root README for the fix (already applied in
-  `omni/cluster-template/cluster-template-prod-v2.yaml`).
-- **NVIDIA OSS driver migration** (in progress) changes the GPU
-  worker's extension set. It does not change networking: node IP, L2
-  membership, and Cilium pod CIDR are unaffected.
+- **KubePrism listens on port `7445`** on every node. Cilium depends on it
+  (`k8sServiceHost: localhost`, `k8sServicePort: 7445`).
+- **Virtio NICs need two offloads off.** The `EthernetConfig` patches in
+  `omni/cluster-template/cluster-template-prod-v2.yaml` turn off
+  `tx-checksum-ip-generic` and `tx-udp_tnl-csum-segmentation` on each VM. Without them,
+  VXLAN traffic between nodes fails TCP checksums. Bare-metal nodes do not need them.
+- **Check the gateway certificates after each Kubernetes upgrade.** See the
+  [host maintenance and upgrade rules](../../omni/docs/OPERATIONS.md#5-host-maintenance-and-upgrade-rules).
+- **Keep all nodes on one Cilium version.** `cilium/kustomization.yaml` pins it.
 
 ## References
 
-- [Talos + Cilium Official Guide](https://www.talos.dev/v1.13/kubernetes-guides/network/cilium/)
+- [Talos + Cilium Official Guide](https://docs.siderolabs.com/kubernetes-guides/cni/deploying-cilium)
 - [Cilium kube-proxy Replacement](https://docs.cilium.io/en/stable/network/kubernetes/kubeproxy-free/)
 - [Gateway API Documentation](https://gateway-api.sigs.k8s.io/)
 - [Cilium L2 Announcements](https://docs.cilium.io/en/stable/network/l2-announcements/)

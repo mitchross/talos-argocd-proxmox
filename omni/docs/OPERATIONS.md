@@ -131,7 +131,18 @@ If machines are not appearing in Proxmox:
   The console lists `vdpa` but no `virtio_net`. Boot once with
   `module_blacklist=eni_vdpa` (GRUB `e`; on the UKI GPU worker, boot the previous
   entry), then keep the argument with `omnictl apply -f omni/kernel-args/`.
-  Remove it after a Talos release ships the fix.
+  The Talos 1.15.0 extension images carry the fix. Keep the argument on the GPU
+  worker until a boot without it is tested on 1.15.0.
+- **`locked: true` holds one node out of an upgrade.** Set it on the node's `Machine`
+  document in the cluster template. Run `omnictl cluster machine lock <uuid>` before
+  the sync, so the version change cannot reach the node first. The node stays on its
+  old version until you remove the line and sync again.
+- **Longhorn can hold a node drain past Omni's 5-minute limit.** Longhorn keeps the
+  node's `instance-manager` disruption budget while the node has the only healthy copy
+  of a volume. Omni reports `failed to drain node` and tries again. Wait while the copy
+  count falls. If it stops, check the backups of those volumes, then delete that one
+  `instance-manager` PodDisruptionBudget. The volumes are `faulted` until the node is
+  back, and their apps are down.
 - **One stuck node stalls a whole Talos upgrade.** Omni upgrades one node at
   a time and waits for the cluster to be ready before moving on. A node that
   reports `failed to pull installer image: deadline exceeded` is usually
@@ -148,7 +159,9 @@ If machines are not appearing in Proxmox:
   of about 575 MB to the node's EFI partition (2.1 GB on the GPU worker). If hand-saved
   boot images fill it, the upgrade fails with `no space left on device`. Lock the
   machine to stop Omni's retries, delete the extra images, then unlock it.
-- **After a Kubernetes or API server upgrade, check the gateway certificates.**
+- **Check the gateway certificates as soon as the control plane is back from any reboot
+  or upgrade.** Do not wait for the workers.
+ 
   If cilium-operator restarts while the API server is down, it can log
   `Required GatewayAPI resources are not found` and leave its Gateway API controller
   off. `cilium-secrets` then stays empty. Agents that were already running keep the

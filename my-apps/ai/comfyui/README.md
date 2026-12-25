@@ -143,7 +143,7 @@ re-apply them from here.
 
 ## Interactions with other apps
 
-- **vLLM** owns both RTX 3090s. ComfyUI stays at zero replicas until a
+- **vLLM** (`llamacpp-server`) owns the only RTX 3090. ComfyUI stays at zero replicas until a
   deliberate GPU scale-swap. Its caption and text bridge calls vLLM directly with no key. The bridge
   rewrites saved llama.cpp and LiteLLM URLs to vLLM and refuses any other endpoint.
 - **Open WebUI** uses ComfyUI for image generation:

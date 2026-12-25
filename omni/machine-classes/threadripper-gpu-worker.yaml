@@ -9,7 +9,7 @@ spec:
   matchlabels: []
   autoprovision:
     providerid: proxmox-threadripper
-    # NVIDIA extensions on Talos 1.15.0-rc.0 let eni_vdpa take the virtio NIC (siderolabs/talos#15234).
+    # Talos 1.15.0-rc.0 let eni_vdpa take the virtio NIC (siderolabs/talos#15234); 1.15.0 fixes it, removal is tracked in #4458.
     kernelargs:
       - module_blacklist=eni_vdpa
     metavalues: []
@@ -68,9 +68,9 @@ spec:
       vga: std
       numa: true
       balloon: false
-      # Both RTX 3090s; mappings must exist on the Proxmox host before provision.
+      # RTX 3090 (gpu-1) and RX 6800 (gpu-2-amd); mappings must exist on the Proxmox host before provision.
       pci_devices:
         - mapping: gpu-1
           pcie: true
-        - mapping: gpu-2
+        - mapping: gpu-2-amd
           pcie: true

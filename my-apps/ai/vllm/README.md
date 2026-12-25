@@ -8,7 +8,7 @@ It is `llama-server`, not vLLM, behind the same Service and model name. The Qwen
 | Engine | llama.cpp `server-cuda-b13681`, pinned by digest |
 | Model | Muse Glimmer 1.5 30B INT4, AtomicChat LoRA, DFlash 2, vision projector on CPU |
 | API model | `muse-glimmer-1.5-30b-uncensored` |
-| GPUs | 1 RTX 3090, 200 W. The second card is free |
+| GPUs | 1 RTX 3090, 200 W. It is the only NVIDIA card in the cluster |
 | Context / slots | 262,144 tokens / 3 slots that share them |
 | Effort | `low`, `medium`, `high`, `xhigh` |
 
@@ -59,6 +59,8 @@ After rollback, expect the Qwen4 image and a Ready serving pod. If Git and the l
 1. Open `kustomization.yaml`.
 2. Under `components:`, comment out the `ON` line and uncomment the model you want.
 3. Open a PR and merge it.
+
+The GPU node has one RTX 3090. A model that needs two cards stays `Pending`; use `muse-atomic-q4-llamacpp` to roll back.
 
 ArgoCD then downloads and verifies the new model, copies it to the GPU node, and restarts vLLM.
 Two active lines fail the build on purpose. A model with a different served name also needs every client's model name changed.

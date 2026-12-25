@@ -132,6 +132,7 @@ nav:
   - Hardware and hosts:
       - Hardware overview: inventory/index.md
       - Fleet inventory: inventory/2026-11-03-fleet-inventory.md
+      - GPUs and versions: inventory/2026-12-25-gpu-and-versions.md
       - Minis, RAM and M.2 slots: inventory/2026-11-05-minis-and-slots.md
       - ASUS NUC 13 Pro: inventory/2026-11-11-asus-nuc13.md
       - Disk benchmark: inventory/2026-12-08-disk-bench.md
