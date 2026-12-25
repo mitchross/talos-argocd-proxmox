@@ -13,7 +13,7 @@ this lab. Every part below runs here, so each step ends with a check you can run
 
 Run a large language model (LLM) on your own graphics cards, so everyday work
 is free and stays private. Every app and agent calls the model server directly.
-There is no proxy: LiteLLM is archived in `my-apps/ai/_archive/litellm` and Langfuse is parked with its data kept.
+There is no proxy: LiteLLM is archived in `my-apps/ai/_archive/litellm`.
 Nothing falls back to a cloud model. When the model server is busy or down, requests wait or fail.
 
 ```mermaid
