@@ -15,8 +15,8 @@ It uses the NVIDIA device minor as the GPU label. It requests no GPU, host mount
 The offsets are unofficial. See the [VRAM](https://github.com/olealgoritme/gddr6/blob/586c77ac61ae06a2992bc8e86b9def95c8151e96/lib/src/gddr6.c)
 and [hotspot](https://github.com/jjziets/gddr6_temps/blob/4f21c2f6ec7ef9f5d22111810fdf8a33fe410448/nvml_direct_access.c) implementations.
 
-After sync, check for two series per metric. Compare PCI addresses with DCGM.
-Missing readings leave gaps. If neither card returns data, the scrape fails.
+After sync, check for one series per metric per visible card. Compare PCI addresses with DCGM.
+Missing readings leave gaps. If no card returns data, the scrape fails.
 Check the exporter logs and visibility of /proc/driver/nvidia/gpus and /sys/bus/pci/devices.
 
 ## Components added
@@ -41,6 +41,10 @@ A DaemonSet in the `prometheus-stack` namespace. It runs on GPU nodes only and l
 
 Dashboard UID `gpu-overview`, in the Grafana folder AI. It shows per-card utilization, VRAM, temperature, power against the 200 W cap, clocks,
 PCIe link retries, and which pod holds each card.
+
+The DCGM charts show the GPU number and the first eight digits of the physical card UUID.
+The retry panel sums the 24-hour increases by full UUID and shows only cards reporting now.
+The separate VRAM and hotspot sensors report GPU numbers without UUIDs.
 
 ### 5. nvidia_gpu_exporter trial (`monitoring/metrics/nvidia-gpu-exporter/`)
 

@@ -2,7 +2,7 @@
   "id": null,
   "uid": "gpu-overview",
   "title": "GPU Overview",
-  "description": "The two RTX 3090s on the GPU worker: which pod holds each card, utilization, VRAM, power and temperature (DCGM exporter).",
+  "description": "GPU worker utilization, VRAM, power, temperatures, PCIe health and pod assignments.",
   "tags": [
     "ai",
     "gpu",
@@ -108,7 +108,7 @@
         "wideLayout": true,
         "showPercentChange": false
       },
-      "description": "Pods with a GPU assigned right now. Normally one LLM engine (vLLM or Strata) holds both cards.",
+      "description": "Pods with at least one GPU assigned now.",
       "id": 2,
       "gridPos": {
         "x": 0,
@@ -119,7 +119,7 @@
     },
     {
       "type": "stat",
-      "title": "VRAM used (both cards)",
+      "title": "Total VRAM used",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -173,7 +173,7 @@
         "wideLayout": true,
         "showPercentChange": false
       },
-      "description": "The LLM engine fills the cards on purpose (vLLM pre-allocates ~92%; Strata's expert cache takes what is left), so this sits high by design.",
+      "description": "Memory in use across all reported cards, including model weights and caches.",
       "id": 3,
       "gridPos": {
         "x": 4,
@@ -184,7 +184,7 @@
     },
     {
       "type": "stat",
-      "title": "Power draw (both cards)",
+      "title": "Total GPU power",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -245,7 +245,7 @@
         "wideLayout": true,
         "showPercentChange": false
       },
-      "description": "Each card is capped at 200 W on the host, so 400 W is the ceiling.",
+      "description": "Combined power draw across all reported cards. The worker caps each RTX 3090 at 200 W.",
       "id": 4,
       "gridPos": {
         "x": 8,
@@ -453,7 +453,7 @@
         "wideLayout": true,
         "showPercentChange": false
       },
-      "description": "Both cards combined over the selected time range.",
+      "description": "Energy used by all cards during the selected time range.",
       "id": 7,
       "gridPos": {
         "x": 20,
@@ -769,8 +769,8 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "max by (gpu) (DCGM_FI_DEV_GPU_UTIL)",
-          "legendFormat": "GPU {{gpu}}",
+          "expr": "label_replace(max by (gpu, UUID) (DCGM_FI_DEV_GPU_UTIL), \"card\", \"$1\", \"UUID\", \"GPU-([0-9a-fA-F]{8})-.*\")",
+          "legendFormat": "GPU {{gpu}} · {{card}}",
           "instant": false,
           "range": true
         }
@@ -845,8 +845,8 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "max by (gpu) (DCGM_FI_DEV_FB_USED) * 1024 * 1024",
-          "legendFormat": "GPU {{gpu}}",
+          "expr": "label_replace(max by (gpu, UUID) (DCGM_FI_DEV_FB_USED) * 1024 * 1024, \"card\", \"$1\", \"UUID\", \"GPU-([0-9a-fA-F]{8})-.*\")",
+          "legendFormat": "GPU {{gpu}} · {{card}}",
           "instant": false,
           "range": true
         }
@@ -920,8 +920,8 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "max by (gpu) (DCGM_FI_DEV_POWER_USAGE)",
-          "legendFormat": "GPU {{gpu}}",
+          "expr": "label_replace(max by (gpu, UUID) (DCGM_FI_DEV_POWER_USAGE), \"card\", \"$1\", \"UUID\", \"GPU-([0-9a-fA-F]{8})-.*\")",
+          "legendFormat": "GPU {{gpu}} · {{card}}",
           "instant": false,
           "range": true
         }
@@ -1001,8 +1001,8 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "max by (gpu) (DCGM_FI_DEV_GPU_TEMP)",
-          "legendFormat": "GPU {{gpu}}",
+          "expr": "label_replace(max by (gpu, UUID) (DCGM_FI_DEV_GPU_TEMP), \"card\", \"$1\", \"UUID\", \"GPU-([0-9a-fA-F]{8})-.*\")",
+          "legendFormat": "GPU {{gpu}} · {{card}}",
           "instant": false,
           "range": true
         }
@@ -1232,8 +1232,8 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "sum by (gpu) (increase(DCGM_FI_DEV_PCIE_REPLAY_COUNTER[24h]))",
-          "legendFormat": "GPU {{gpu}}",
+          "expr": "label_replace(group by (gpu, UUID) (DCGM_FI_DEV_PCIE_REPLAY_COUNTER{UUID!=\"\"}) * on (UUID) group_left sum by (UUID) (increase(DCGM_FI_DEV_PCIE_REPLAY_COUNTER{UUID!=\"\"}[24h])), \"card\", \"$1\", \"UUID\", \"GPU-([0-9a-fA-F]{8})-.*\")",
+          "legendFormat": "GPU {{gpu}} · {{card}}",
           "instant": true,
           "range": false
         }
@@ -1263,7 +1263,7 @@
             "mode": "thresholds"
           },
           "decimals": 0,
-          "noValue": "None"
+          "noValue": "No data"
         },
         "overrides": []
       },
@@ -1283,7 +1283,7 @@
         "wideLayout": true,
         "showPercentChange": false
       },
-      "description": "Recovered PCIe replays per card. A few are normal under passthrough; a steady climb points at the slot or riser.",
+      "description": "Estimated retries over 24 hours for each currently reporting card. The UUID follows the card when its GPU number changes.",
       "id": 16,
       "gridPos": {
         "x": 0,
@@ -1306,8 +1306,8 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "max by (gpu) (DCGM_FI_DEV_SM_CLOCK) * 1000000",
-          "legendFormat": "GPU {{gpu}} SM",
+          "expr": "label_replace(max by (gpu, UUID) (DCGM_FI_DEV_SM_CLOCK) * 1000000, \"card\", \"$1\", \"UUID\", \"GPU-([0-9a-fA-F]{8})-.*\")",
+          "legendFormat": "GPU {{gpu}} · {{card}} SM",
           "instant": false,
           "range": true
         },
@@ -1317,8 +1317,8 @@
             "uid": "prometheus"
           },
           "refId": "B",
-          "expr": "max by (gpu) (DCGM_FI_DEV_MEM_CLOCK) * 1000000",
-          "legendFormat": "GPU {{gpu}} memory",
+          "expr": "label_replace(max by (gpu, UUID) (DCGM_FI_DEV_MEM_CLOCK) * 1000000, \"card\", \"$1\", \"UUID\", \"GPU-([0-9a-fA-F]{8})-.*\")",
+          "legendFormat": "GPU {{gpu}} · {{card}} memory",
           "instant": false,
           "range": true
         }
