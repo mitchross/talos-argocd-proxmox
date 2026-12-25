@@ -131,7 +131,7 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "sum(DCGM_FI_DEV_FB_USED) * 1024 * 1024",
+          "expr": "sum(max by (card) (label_replace(DCGM_FI_DEV_FB_USED * 1024 * 1024, \"card\", \"nvidia-$1\", \"UUID\", \"(.*)\")) or max by (card) (label_replace(amdgpu_vram_used_bytes, \"card\", \"amd-$1\", \"pci_bus_id\", \"(.*)\")))",
           "legendFormat": "__auto",
           "instant": false,
           "range": true
@@ -196,7 +196,7 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "sum(DCGM_FI_DEV_POWER_USAGE)",
+          "expr": "sum(max by (card) (label_replace(DCGM_FI_DEV_POWER_USAGE, \"card\", \"nvidia-$1\", \"UUID\", \"(.*)\")) or max by (card) (label_replace(amdgpu_power_usage_watts, \"card\", \"amd-$1\", \"pci_bus_id\", \"(.*)\")))",
           "legendFormat": "__auto",
           "instant": false,
           "range": true
@@ -268,7 +268,7 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "avg(DCGM_FI_DEV_GPU_UTIL)",
+          "expr": "avg(max by (card) (label_replace(DCGM_FI_DEV_GPU_UTIL, \"card\", \"nvidia-$1\", \"UUID\", \"(.*)\")) or max by (card) (label_replace(amdgpu_gpu_busy_percent, \"card\", \"amd-$1\", \"pci_bus_id\", \"(.*)\")))",
           "legendFormat": "__auto",
           "instant": false,
           "range": true
@@ -339,7 +339,7 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "max(DCGM_FI_DEV_GPU_TEMP)",
+          "expr": "max(max by (card) (label_replace(DCGM_FI_DEV_GPU_TEMP, \"card\", \"nvidia-$1\", \"UUID\", \"(.*)\")) or max by (card) (label_replace(amdgpu_edge_temperature_celsius, \"card\", \"amd-$1\", \"pci_bus_id\", \"(.*)\")))",
           "legendFormat": "__auto",
           "instant": false,
           "range": true
@@ -453,7 +453,7 @@
         "wideLayout": true,
         "showPercentChange": false
       },
-      "description": "Energy used by all cards during the selected time range.",
+      "description": "NVIDIA DCGM cumulative energy counter over the selected time range (AMD sysfs reports instantaneous power only).",
       "id": 7,
       "gridPos": {
         "x": 20,
@@ -482,7 +482,7 @@
         "type": "prometheus",
         "uid": "prometheus"
       },
-      "description": "One row per card. Empty pod = card is idle.",
+      "description": "One row per card. Empty pod = card is idle. AMD sysfs reports card metrics without pod ownership.",
       "targets": [
         {
           "datasource": {
@@ -490,7 +490,7 @@
             "uid": "prometheus"
           },
           "refId": "UTIL",
-          "expr": "max by (gpu, modelName, exported_namespace, exported_pod) (DCGM_FI_DEV_GPU_UTIL)",
+          "expr": "(max by (gpu, modelName, exported_namespace, exported_pod) (DCGM_FI_DEV_GPU_UTIL)) or (max by (gpu, modelName) (amdgpu_gpu_busy_percent))",
           "legendFormat": "__auto",
           "instant": true,
           "range": false,
@@ -502,7 +502,7 @@
             "uid": "prometheus"
           },
           "refId": "VRAM",
-          "expr": "max by (gpu, modelName, exported_namespace, exported_pod) (DCGM_FI_DEV_FB_USED) * 1024 * 1024",
+          "expr": "(max by (gpu, modelName, exported_namespace, exported_pod) (DCGM_FI_DEV_FB_USED) * 1024 * 1024) or (max by (gpu, modelName) (amdgpu_vram_used_bytes))",
           "legendFormat": "__auto",
           "instant": true,
           "range": false,
@@ -514,7 +514,7 @@
             "uid": "prometheus"
           },
           "refId": "VRAMPCT",
-          "expr": "100 * max by (gpu, modelName, exported_namespace, exported_pod) (DCGM_FI_DEV_FB_USED / (DCGM_FI_DEV_FB_USED + DCGM_FI_DEV_FB_FREE + DCGM_FI_DEV_FB_RESERVED))",
+          "expr": "(100 * max by (gpu, modelName, exported_namespace, exported_pod) (DCGM_FI_DEV_FB_USED / (DCGM_FI_DEV_FB_USED + DCGM_FI_DEV_FB_FREE + DCGM_FI_DEV_FB_RESERVED))) or (100 * max by (gpu, modelName) (amdgpu_vram_used_bytes / amdgpu_vram_total_bytes))",
           "legendFormat": "__auto",
           "instant": true,
           "range": false,
@@ -526,7 +526,7 @@
             "uid": "prometheus"
           },
           "refId": "POWER",
-          "expr": "max by (gpu, modelName, exported_namespace, exported_pod) (DCGM_FI_DEV_POWER_USAGE)",
+          "expr": "(max by (gpu, modelName, exported_namespace, exported_pod) (DCGM_FI_DEV_POWER_USAGE)) or (max by (gpu, modelName) (amdgpu_power_usage_watts))",
           "legendFormat": "__auto",
           "instant": true,
           "range": false,
@@ -538,7 +538,7 @@
             "uid": "prometheus"
           },
           "refId": "TEMP",
-          "expr": "max by (gpu, modelName, exported_namespace, exported_pod) (DCGM_FI_DEV_GPU_TEMP)",
+          "expr": "(max by (gpu, modelName, exported_namespace, exported_pod) (DCGM_FI_DEV_GPU_TEMP)) or (max by (gpu, modelName) (amdgpu_edge_temperature_celsius))",
           "legendFormat": "__auto",
           "instant": true,
           "range": false,
@@ -550,7 +550,7 @@
             "uid": "prometheus"
           },
           "refId": "CLOCK",
-          "expr": "max by (gpu, modelName, exported_namespace, exported_pod) (DCGM_FI_DEV_SM_CLOCK) * 1000000",
+          "expr": "(max by (gpu, modelName, exported_namespace, exported_pod) (DCGM_FI_DEV_SM_CLOCK) * 1000000) or (max by (gpu, modelName) (amdgpu_sclk_hz))",
           "legendFormat": "__auto",
           "instant": true,
           "range": false,
@@ -770,7 +770,18 @@
           },
           "refId": "A",
           "expr": "label_replace(max by (gpu, UUID) (DCGM_FI_DEV_GPU_UTIL), \"card\", \"$1\", \"UUID\", \"GPU-([0-9a-fA-F]{8})-.*\")",
-          "legendFormat": "GPU {{gpu}} · {{card}}",
+          "legendFormat": "GPU {{gpu}} \u00b7 {{card}}",
+          "instant": false,
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "B",
+          "expr": "max by (gpu, modelName) (amdgpu_gpu_busy_percent)",
+          "legendFormat": "{{gpu}} \u00b7 {{modelName}}",
           "instant": false,
           "range": true
         }
@@ -846,7 +857,18 @@
           },
           "refId": "A",
           "expr": "label_replace(max by (gpu, UUID) (DCGM_FI_DEV_FB_USED) * 1024 * 1024, \"card\", \"$1\", \"UUID\", \"GPU-([0-9a-fA-F]{8})-.*\")",
-          "legendFormat": "GPU {{gpu}} · {{card}}",
+          "legendFormat": "GPU {{gpu}} \u00b7 {{card}}",
+          "instant": false,
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "B",
+          "expr": "max by (gpu, modelName) (amdgpu_vram_used_bytes)",
+          "legendFormat": "{{gpu}} \u00b7 {{modelName}}",
           "instant": false,
           "range": true
         }
@@ -921,7 +943,18 @@
           },
           "refId": "A",
           "expr": "label_replace(max by (gpu, UUID) (DCGM_FI_DEV_POWER_USAGE), \"card\", \"$1\", \"UUID\", \"GPU-([0-9a-fA-F]{8})-.*\")",
-          "legendFormat": "GPU {{gpu}} · {{card}}",
+          "legendFormat": "GPU {{gpu}} \u00b7 {{card}}",
+          "instant": false,
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "B",
+          "expr": "max by (gpu, modelName) (amdgpu_power_usage_watts)",
+          "legendFormat": "{{gpu}} \u00b7 {{modelName}}",
           "instant": false,
           "range": true
         }
@@ -1002,7 +1035,18 @@
           },
           "refId": "A",
           "expr": "label_replace(max by (gpu, UUID) (DCGM_FI_DEV_GPU_TEMP), \"card\", \"$1\", \"UUID\", \"GPU-([0-9a-fA-F]{8})-.*\")",
-          "legendFormat": "GPU {{gpu}} · {{card}}",
+          "legendFormat": "GPU {{gpu}} \u00b7 {{card}}",
+          "instant": false,
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "B",
+          "expr": "max by (gpu, modelName) (amdgpu_edge_temperature_celsius)",
+          "legendFormat": "{{gpu}} \u00b7 {{modelName}}",
           "instant": false,
           "range": true
         }
@@ -1083,6 +1127,17 @@
           "legendFormat": "GPU {{gpu}}",
           "instant": false,
           "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "B",
+          "expr": "max by (gpu, modelName) (amdgpu_vram_temperature_celsius)",
+          "legendFormat": "{{gpu}} \u00b7 {{modelName}}",
+          "instant": false,
+          "range": true
         }
       ],
       "fieldConfig": {
@@ -1151,6 +1206,17 @@
           "refId": "A",
           "expr": "max by (gpu) (rtx3090_hotspot_temperature_celsius)",
           "legendFormat": "GPU {{gpu}}",
+          "instant": false,
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "B",
+          "expr": "max by (gpu, modelName) (amdgpu_hotspot_temperature_celsius)",
+          "legendFormat": "{{gpu}} \u00b7 {{modelName}}",
           "instant": false,
           "range": true
         }
@@ -1233,7 +1299,18 @@
           },
           "refId": "A",
           "expr": "label_replace(group by (gpu, UUID) (DCGM_FI_DEV_PCIE_REPLAY_COUNTER{UUID!=\"\"}) * on (UUID) group_left sum by (UUID) (increase(DCGM_FI_DEV_PCIE_REPLAY_COUNTER{UUID!=\"\"}[24h])), \"card\", \"$1\", \"UUID\", \"GPU-([0-9a-fA-F]{8})-.*\")",
-          "legendFormat": "GPU {{gpu}} · {{card}}",
+          "legendFormat": "GPU {{gpu}} \u00b7 {{card}}",
+          "instant": true,
+          "range": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "B",
+          "expr": "group by (gpu, modelName, pci_bus_id) (amdgpu_pcie_replay_count) * on (pci_bus_id) group_left sum by (pci_bus_id) (increase(amdgpu_pcie_replay_count[24h]))",
+          "legendFormat": "{{gpu}} \u00b7 {{modelName}}",
           "instant": true,
           "range": false
         }
@@ -1307,7 +1384,7 @@
           },
           "refId": "A",
           "expr": "label_replace(max by (gpu, UUID) (DCGM_FI_DEV_SM_CLOCK) * 1000000, \"card\", \"$1\", \"UUID\", \"GPU-([0-9a-fA-F]{8})-.*\")",
-          "legendFormat": "GPU {{gpu}} · {{card}} SM",
+          "legendFormat": "GPU {{gpu}} \u00b7 {{card}} SM",
           "instant": false,
           "range": true
         },
@@ -1318,7 +1395,29 @@
           },
           "refId": "B",
           "expr": "label_replace(max by (gpu, UUID) (DCGM_FI_DEV_MEM_CLOCK) * 1000000, \"card\", \"$1\", \"UUID\", \"GPU-([0-9a-fA-F]{8})-.*\")",
-          "legendFormat": "GPU {{gpu}} · {{card}} memory",
+          "legendFormat": "GPU {{gpu}} \u00b7 {{card}} memory",
+          "instant": false,
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "C",
+          "expr": "max by (gpu, modelName) (amdgpu_sclk_hz)",
+          "legendFormat": "{{gpu}} \u00b7 {{modelName}} SCLK",
+          "instant": false,
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "D",
+          "expr": "max by (gpu, modelName) (amdgpu_mclk_hz)",
+          "legendFormat": "{{gpu}} \u00b7 {{modelName}} memory",
           "instant": false,
           "range": true
         }
