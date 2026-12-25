@@ -6,6 +6,9 @@ they are, what they cost to run, and what runs on them. It is a dated snapshot. 
 
 > **Update, November 5:** `hp-elite-gen13` moved to `.141`, and the minis' DIMMs and M.2 slots are
 > now read. See [Minis, RAM and M.2 slots](2026-11-05-minis-and-slots.md).
+>
+> **Update, December 25:** one RTX 3090 moved to the desktop, and the desktop's RX 6800 moved to the
+> Threadripper. See [GPUs and versions](2026-12-25-gpu-and-versions.md).
 
 How it was collected, all on November 3:
 

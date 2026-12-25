@@ -30,8 +30,9 @@ its classifier runs the local model at low effort, greedy, 1024 tokens; every ti
 ## GPU Topology
 
 Whole-card allocations, time-slicing disabled, `Recreate` strategy. The active
-model requests one RTX 3090 and the other is free. Both rollback models request two.
-Strata and ComfyUI remain at zero replicas.
+model requests the node's only RTX 3090. The Qwen4 and Muse Unbound rollbacks request
+two and cannot schedule; `muse-atomic-q4-llamacpp` is the one-card rollback. The node's
+RX 6800 has no device plugin, so no pod can request it. Strata and ComfyUI remain at zero replicas.
 Use committed replica counts and the
 [scale-swap runbook](../../docs/domains/ai-gpu/gpu-scale-swap.md).
 

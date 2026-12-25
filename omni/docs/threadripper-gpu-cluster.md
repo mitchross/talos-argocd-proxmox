@@ -1,8 +1,9 @@
 # Cluster topology
 
 `talos-prod-cluster-v2` runs one control plane and three workers as VMs on three
-Proxmox hosts, plus three bare-metal workers (see
-[bare-metal Talos workers](../../docs/domains/hosts/bare-metal-talos.md)). Each host
+Proxmox hosts, four bare-metal workers (see
+[bare-metal Talos workers](../../docs/domains/hosts/bare-metal-talos.md)), and one
+worker VM on TrueNAS. Each host
 is its own failure domain, named by the `topology.kubernetes.io/zone` label on its nodes.
 
 | Host | IP | Zone | Guests |
@@ -13,6 +14,8 @@ is its own failure domain, named by the `topology.kubernetes.io/zone` label on i
 | HP Elite Mini 600 G9 (bare metal) | DHCP | `hp-elite` | `hp-elite-gen13`, no Proxmox |
 | HP Elite Mini 800 G9 (bare metal) | DHCP | `hp-elite-gen12` | `hp-elite-gen12`, no Proxmox |
 | Dell Pro Micro (bare metal) | DHCP | `mini-pc-dell-ultra` | `mini-pc-dell-ultra-worker`, no Proxmox |
+| ASUS NUC 13 Pro (bare metal) | DHCP | `asus-nuc-gen13` | `asus-nuc-gen13`, no Proxmox |
+| TrueNAS DL360 | 192.168.10.133 | `truenas` | `truenas-worker-01`, a TrueNAS VM |
 
 There is one etcd member. The cluster is not HA: losing the HP SFF stops the
 Kubernetes API until it returns.
@@ -80,7 +83,7 @@ which matches this signature. Moving the disks off the chipset ended the ATA
 errors, but the chipset still latches fatal PCIe errors every boot. That host
 must not carry etcd or any single-replica data that cannot be rebuilt.
 
-It keeps the GPU worker because both RTX 3090s are physically in it. A GPU node
+It keeps the GPU worker because the RTX 3090 and the RX 6800 are physically in it. A GPU node
 is also the cheapest to lose, because its workloads are stateless inference
 services that reschedule.
 
@@ -93,7 +96,7 @@ Set up remote kernel logging before you trust any diagnosis of that host. See
 |---|---|---|---|---|
 | `hp-sff-control-plane` | 4 | 12 GiB | 62 GiB | 100 GiB on its own SSD (`hp-sff-cp-vmstore`) |
 | `hp-sff-worker` | 6 | 32 GiB | (same host) | 128 GiB boot + 690 GiB Longhorn + 920 GiB Longhorn (`hp-sff-ssd2-vmstore`) |
-| `threadripper-gpu-worker` | 30 | 100 GiB | 125 GiB | 16 GiB boot + 434 GiB EPHEMERAL + 450 GiB models + 440 GiB flash + 800 GiB bulk; 2x RTX 3090 |
+| `threadripper-gpu-worker` | 30 | 100 GiB | 125 GiB | 16 GiB boot + 434 GiB EPHEMERAL + 450 GiB models + 440 GiB flash + 800 GiB bulk; RTX 3090 + RX 6800 |
 | `hp-micro-worker` | 4 | 12 GiB | 15 GiB | 128 GiB boot + 850 GiB Longhorn (unschedulable) |
 
 The GPU's boot and EPHEMERAL disks total the existing 450 GiB NVMe0 allocation.
@@ -214,7 +217,7 @@ removing it destroys cluster state. Instead:
 
 Talos and Kubernetes are coupled. Omni validates the pair and refuses the sync
 with `invalid kubernetes version "X": is not compatible with talos
-version "Y"`. Talos 1.14.5 allows Kubernetes up to 1.37.2. Check what a
+version "Y"`. Talos 1.15.0 allows Kubernetes 1.33.0 to 1.38.0. Check what a
 Talos release allows before you plan a bump:
 
 ```bash

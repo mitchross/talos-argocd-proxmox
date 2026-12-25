@@ -9,8 +9,8 @@ Cross-cutting rules for this repo. Nested `CLAUDE.md` files hold directory-speci
 GitOps Kubernetes cluster on **Talos OS**. ArgoCD manages its own configuration and discovers applications from the directory structure.
 
 **AI/LLM Backend**: **vLLM** is the default GPU inference architecture; never Ollama.
-**Active model:** `models/muse-int4-dflash-llamacpp` (`llama-server` CUDA `b13681`) serves Muse Glimmer 1.5 30B INT4 with AtomicChat LoRA, DFlash 2 and CPU vision on **one RTX 3090** (`--ctx-size 262144 --parallel 3 --kv-unified`, 200 W cap), leaving GPU 1 free.
-The uncommented `models/` line in `my-apps/ai/vllm/kustomization.yaml` is the model that runs now; `models/muse-glimmer-15-unbound` and `models/tech2wild-qwen4-35b-a3b-w4a16` stay ready for rollback. Strata is parked at 0. Nothing falls back to the cloud: when the server is busy or down, requests wait or fail.
+**Active model:** `models/muse-int4-dflash-llamacpp` (`llama-server` CUDA `b13681`) serves Muse Glimmer 1.5 30B INT4 with AtomicChat LoRA, DFlash 2 and CPU vision on **one RTX 3090** (`--ctx-size 262144 --parallel 3 --kv-unified`, 200 W cap), the only NVIDIA card in the cluster.
+The uncommented `models/` line in `my-apps/ai/vllm/kustomization.yaml` is the model that runs now; `models/muse-glimmer-15-unbound` and `models/tech2wild-qwen4-35b-a3b-w4a16` need two 3090s, so they cannot run on this hardware; the one-card rollback is `models/muse-atomic-q4-llamacpp`. Strata is parked at 0. Nothing falls back to the cloud: when the server is busy or down, requests wait or fail.
 
 - API model: `muse-glimmer-1.5-30b-uncensored`. Apps call `http://vllm-service.vllm.svc.cluster.local:8080/v1` with no key.
   `--alias muse-glimmer-1.5-30b-uncensored` keeps `/v1/models` reporting `id: "muse-glimmer-1.5-30b-uncensored"`; single-model `llama-server` still accepts legacy names (`qwen4-35b-a3b*`, `inkling-2-mini*`, `qwen3.8-27b*`) on `/v1/chat/completions`.
@@ -18,8 +18,8 @@ The uncommented `models/` line in `my-apps/ai/vllm/kustomization.yaml` is the mo
   Both `llama.vanillax.me` and `vllm.vanillax.me` route to the service.
 
 GPU workloads use whole-card allocations (`Recreate`, time-slicing disabled),
-with the existing 200 W per-card limit. The active model takes one card; both rollback
-models need two, so free the second card before a rollback. Runtime, flags, staging and rollback:
+with the existing 200 W per-card limit. The GPU node has one RTX 3090
+and one RX 6800; the active model takes the 3090, and NVIDIA workloads cannot use the RX 6800. Runtime, flags, staging and rollback:
 `my-apps/ai/vllm/README.md`; app wiring: `docs/domains/ai-gpu/model-catalog.md`.
 
 ## Core Architecture Pattern: GitOps Self-Management

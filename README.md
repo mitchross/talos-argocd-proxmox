@@ -448,7 +448,7 @@ Normal application PVC backups use **[kopiur](https://github.com/home-operations
 - **Databases included.** Every Postgres is a plain Deployment on the same kopiur pipeline (daily by default, every 6 hours for data that can't be re-created). Redis is backup-exempt and disposable.
 - **Read first.** [docs/domains/storage/kopiur-backup-architecture.md](docs/domains/storage/kopiur-backup-architecture.md), then [docs/disaster-recovery.md](docs/disaster-recovery.md) and [docs/domains/postgres/run-postgres-plain-english.md](docs/domains/postgres/run-postgres-plain-english.md) (the database operator guide).
 
-## Cluster upgrades & Talos 1.14 notes
+## Cluster upgrades & Talos notes
 
 The prod template pins Talos **1.15.0** and Kubernetes **1.38.0**. The kopiur
 rendering target and Cluster CI schema stay at 1.37.0. `kubectl get nodes -o wide` shows what
@@ -466,8 +466,7 @@ See [sizing](omni/docs/threadripper-gpu-cluster.md#sizing).
 
 ### Kubernetes compatibility and upgrade order
 
-Talos 1.14 ships Kubernetes 1.37, but the shipped version is not the only
-compatible version. Check Omni's `talosversion` resource for the supported
+Talos 1.15 supports Kubernetes 1.33 to 1.38. Check Omni's `talosversion` resource for the supported
 pairs. Keep the current Kubernetes version while upgrading Talos first. Once
 Talos and its extensions are healthy, advance Kubernetes. The committed
 template records the final target, so review the template diff before syncing
@@ -476,7 +475,7 @@ it during either stage.
 Keep both cluster templates, the kopiur chart's `kubeVersion`, and Cluster CI's
 `KUBERNETES_VERSION` aligned with the intended Kubernetes target. Configure the
 kubelet only through `KubeletConfig` documents (`config:`), never `.machine.kubelet`.
-Omni's Kubernetes upgrade adds a `KubeletConfig`, and Talos 1.14 rejects both together.
+Omni's Kubernetes upgrade adds a `KubeletConfig`, and Talos 1.14 and later reject both together.
 The kubelet image follows `kubernetes.version`. Kubernetes 1.37 rejects removed
 cAdvisor command-line flags.
 
@@ -491,7 +490,7 @@ still have only one replica.
 
 ### Upgrading Omni / omnictl
 
-Run Omni and `omnictl` **on the same release** (currently `v1.12.4`, pinned in `omni/omni/omni.env.example`). When upgrading:
+Run Omni and `omnictl` **on the same release** (currently `v1.15.2`, pinned in `omni/omni/omni.env.example`). When upgrading:
 
 1. Take an Omni etcd snapshot (`omni/omni/README.md`, Backup/Recovery section).
 2. Upgrade the Omni container, restart, and confirm the UI loads and existing clusters stay healthy.
@@ -500,12 +499,12 @@ Run Omni and `omnictl` **on the same release** (currently `v1.12.4`, pinned in `
 
 ## Hardware
 
-Three Proxmox hosts and four bare-metal minis run the cluster. All are wired except the
+Three Proxmox hosts, four bare-metal minis and one TrueNAS VM run the cluster. All are wired except the
 HP micro, which sits in the shed behind a Wi-Fi media bridge.
 
 | Host | Address | CPU / RAM | Role |
 |------|---------|-----------|------|
-| Threadripper (X399) | 192.168.10.14 | 2950X 16c/32t · 128 GB ECC | GPU worker (2x RTX 3090 passthrough) |
+| Threadripper (X399) | 192.168.10.14 | 2950X 16c/32t · 128 GB ECC | GPU worker (RTX 3090 + RX 6800 passthrough) |
 | HP micro (shed) | 192.168.10.20 | i5-8500T 6c · 31 GB | CPU worker, USB radios, Wi-Fi-bridged and solar-fed |
 | HP SFF (ProDesk) | 192.168.10.21 | i5-8500 6c · 63 GB | Control plane + CPU worker |
 | Dell Pro Micro QCM1250 (bare metal) | DHCP | Core Ultra 5 245T 14c · 32 GB | CPU worker `mini-pc-dell-ultra-worker`, iGPU + NPU, SATA Longhorn disk |

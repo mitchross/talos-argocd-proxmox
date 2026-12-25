@@ -41,7 +41,7 @@ flowchart LR
 
 | Part | What it does | Here | Lives in |
 |---|---|---|---|
-| GPUs | Do the math that runs the model | 2x RTX 3090, 24 GB each, 200 W cap. The model uses one | GPU worker node |
+| GPUs | Do the math that runs the model | 1x RTX 3090, 24 GB, 200 W cap | GPU worker node |
 | Model | The weights: a large file of numbers that produces answers | Muse Glimmer 1.5 30B INT4 with AtomicChat LoRA and DFlash 2, served as `muse-glimmer-1.5-30b-uncensored` | NAS, copied to local disk |
 | Model server | Loads the model on the GPUs and answers over an OpenAI-style API | llama.cpp (vLLM is the rollback) | [`my-apps/ai/vllm/`](https://github.com/mitchross/talos-argocd-proxmox/tree/main/my-apps/ai/vllm) |
 | Chat UI | A ChatGPT-style web page for people | Open WebUI | [`my-apps/ai/open-webui/`](https://github.com/mitchross/talos-argocd-proxmox/tree/main/my-apps/ai/open-webui) |
