@@ -1,0 +1,56 @@
+---
+apiVersion: kopiur.home-operations.com/v1alpha1
+kind: SnapshotPolicy
+metadata:
+  name: bifrost-data
+  namespace: bifrost
+spec:
+  sources:
+    - pvc:
+        name: bifrost-data
+  identity:
+    username: bifrost-data
+    hostname: bifrost
+  retention:
+    keepDaily: 14
+    keepWeekly: 8
+  mover:
+    securityContext:
+      runAsUser: 1000
+      runAsGroup: 1000
+      runAsNonRoot: true
+    podSecurityContext:
+      fsGroup: 1000
+      supplementalGroups:
+        - 1000
+---
+apiVersion: kopiur.home-operations.com/v1alpha1
+kind: SnapshotSchedule
+metadata:
+  name: bifrost-data-daily
+  namespace: bifrost
+spec:
+  policyRef:
+    name: bifrost-data
+  schedule:
+    cron: "41 3 * * *"
+---
+apiVersion: kopiur.home-operations.com/v1alpha1
+kind: Restore
+metadata:
+  name: bifrost-data-restore
+  namespace: bifrost
+spec:
+  source:
+    fromPolicy:
+      name: bifrost-data
+      offset: 0
+  mover:
+    securityContext:
+      runAsUser: 1000
+      runAsGroup: 1000
+      runAsNonRoot: true
+    podSecurityContext:
+      fsGroup: 1000
+      supplementalGroups:
+        - 1000

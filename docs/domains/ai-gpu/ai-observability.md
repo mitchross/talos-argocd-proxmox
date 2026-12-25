@@ -6,9 +6,10 @@ dashboard looks wrong or an app's LLM calls seem slow.
 New to the stack? Read [Local AI starter kit](index.md) first.
 
 Every client calls the model server directly at
-`http://vllm-service.vllm.svc.cluster.local:8080/v1`. There is no gateway, so
-the only request metrics are the server's own, scraped by Prometheus: `llamacpp:*`
+`http://vllm-service.vllm.svc.cluster.local:8080/v1`. Direct traffic is measured by
+the server's own metrics, scraped by Prometheus: `llamacpp:*`
 while llama.cpp runs, `vllm:*` after a rollback to vLLM.
+Bifrost (`my-apps/ai/bifrost/`) exposes Prometheus metrics on `/metrics` (scraped via `ServiceMonitor` `bifrost/bifrost`) and a request log dashboard at `https://bifrost.vanillax.me` for opt-in traffic routed through the gateway.
 
 ```mermaid
 flowchart LR
@@ -25,6 +26,7 @@ flowchart LR
 | Grafana `/d/vllm-inference`, vLLM Inference | engine state, busy slots, waiting requests, decode/prefill speed, its GPUs. Latency, KV cache and finish reasons only for vLLM |
 | Grafana `/d/gpu-overview`, GPU Overview | GPU power, memory, temperature, utilisation |
 | Grafana `/d/hermes-ai-split`, Hermes AI split | Hermes calls and tokens by provider, model and surface |
+| Bifrost Web UI at `https://bifrost.vanillax.me` and `/metrics` | Request logs, token usage, latency, and Prometheus metrics for traffic sent through Bifrost (trial; direct `vllm-service` traffic is not captured) |
 
 ## What is not measured
 

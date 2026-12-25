@@ -13,7 +13,8 @@ this lab. Every part below runs here, so each step ends with a check you can run
 
 Run a large language model (LLM) on your own graphics cards, so everyday work
 is free and stays private. Every app and agent calls the model server directly.
-There is no proxy: LiteLLM is archived in `my-apps/ai/_archive/litellm`.
+LiteLLM is archived in `my-apps/ai/_archive/litellm`.
+Bifrost (`my-apps/ai/bifrost/`) runs alongside the model server at `https://bifrost.vanillax.me` as an opt-in AI and MCP gateway trial before clients repoint.
 Nothing falls back to a cloud model. When the model server is busy or down, requests wait or fail.
 
 ```mermaid
@@ -44,6 +45,7 @@ flowchart LR
 | GPUs | Do the math that runs the model | 1x RTX 3090, 24 GB, 200 W cap | GPU worker node |
 | Model | The weights: a large file of numbers that produces answers | Muse Glimmer 1.5 30B INT4 with AtomicChat LoRA and DFlash 2, served as `muse-glimmer-1.5-30b-uncensored` | NAS, copied to local disk |
 | Model server | Loads the model on the GPUs and answers over an OpenAI-style API | llama.cpp (vLLM is the rollback) | [`my-apps/ai/vllm/`](https://github.com/mitchross/talos-argocd-proxmox/tree/main/my-apps/ai/vllm) |
+| AI gateway (trial) | Unified OpenAI, Anthropic Messages, and MCP front door | Bifrost at `https://bifrost.vanillax.me` (opt-in; apps still call the model server directly) | [`my-apps/ai/bifrost/`](https://github.com/mitchross/talos-argocd-proxmox/tree/main/my-apps/ai/bifrost) |
 | Chat UI | A ChatGPT-style web page for people | Open WebUI | [`my-apps/ai/open-webui/`](https://github.com/mitchross/talos-argocd-proxmox/tree/main/my-apps/ai/open-webui) |
 | Desk agent | Codes with you in a terminal: reads files, runs commands, edits | Pi | `~/.pi/agent/` on each PC |
 | Background agent | Runs without you: checks, daily digest, chat, opens PRs | Hermes | [`my-apps/ai/hermes/`](https://github.com/mitchross/talos-argocd-proxmox/tree/main/my-apps/ai/hermes) |

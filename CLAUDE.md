@@ -15,6 +15,7 @@ The uncommented `models/` line in `my-apps/ai/vllm/kustomization.yaml` is the mo
 - API model: `muse-glimmer-1.5-30b-uncensored`. Apps call `http://vllm-service.vllm.svc.cluster.local:8080/v1` with no key.
   `--alias muse-glimmer-1.5-30b-uncensored` keeps `/v1/models` reporting `id: "muse-glimmer-1.5-30b-uncensored"`; single-model `llama-server` still accepts legacy names (`qwen4-35b-a3b*`, `inkling-2-mini*`, `qwen3.8-27b*`) on `/v1/chat/completions`.
   LiteLLM is archived (`my-apps/ai/_archive/litellm`). `scripts/validate-llm-direct.py` rejects a gateway URL in app config.
+  Bifrost (`my-apps/ai/bifrost/`) runs alongside `vllm-service` at `https://bifrost.vanillax.me` and `http://bifrost.bifrost.svc.cluster.local:8080/v1` as an AI and MCP gateway trial before clients repoint.
   Both `llama.vanillax.me` and `vllm.vanillax.me` route to the service.
 
 GPU workloads use whole-card allocations (`Recreate`, time-slicing disabled),

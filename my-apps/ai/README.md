@@ -14,6 +14,7 @@ the server also answers to the old `inkling-2-mini*` and `qwen3.8-27b*` names.
 [Strata](strata/README.md) is parked. The active model has 3 slots that share one token pool.
 Nothing falls back to the cloud: when the server is busy or down, requests wait or fail.
 LiteLLM is archived in `_archive/litellm`.
+[Bifrost](bifrost/README.md) runs alongside `vllm-service` at `https://bifrost.vanillax.me` as an AI and MCP gateway trial while clients still call `vllm-service` directly until verification completes.
 
 For coding, follow the [Pi.dev setup guide](../../docs/domains/ai-gpu/pi-agent-local-dev.md).
 Pi's local defaults and launcher also need the companion dotfiles update.
@@ -234,6 +235,7 @@ IMAGE_STEPS: 9  (Z-Image-Turbo optimal)
 | Service | Internal URL | External URL |
 |---------|-------------|-------------|
 | vLLM (LLM backend) | `vllm-service.vllm.svc:8080` | `vllm.vanillax.me`, `llama.vanillax.me` |
+| Bifrost (AI/MCP gateway, trial) | `bifrost.bifrost.svc:8080` | `bifrost.vanillax.me` |
 | Open WebUI | `open-webui-service.open-webui.svc:8080` | `open-webui.vanillax.me` |
 | ComfyUI | `comfyui-service.comfyui.svc:8188` | `comfyui.vanillax.me` |
 | SearXNG | `searxng.searxng.svc:8080` | -- |
@@ -247,6 +249,7 @@ Routes attach to `gateway-internal-technitium` (LAN only). LLM and Open WebUI ro
 | vLLM | NFS (static PV, CSI) | 1Ti | `192.168.10.133:/mnt/ai-pool/vllm` |
 | ComfyUI | NFS (static PV, CSI) | 250Gi | `192.168.10.133:/mnt/BigTank/k8s/comfyui` |
 | Open WebUI | Longhorn | 10Gi | Dynamic PVC |
+| Bifrost | Longhorn | 5Gi | Dynamic PVC (SQLite config and logs) |
 
 NFS mounts use `nconnect=16` over 10G for fast model loading. Performance depends on Talos kernel tuning. `read_ahead_kb` must be 16384+ (set by a udev rule in the cluster template). `sunrpc.tcp_slot_table_entries` must be 128+ (set by sysctl). Without these, NFS caps at ~140 MB/s regardless of link speed.
 

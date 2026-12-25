@@ -11,7 +11,7 @@ The table shows what changes:
 | This cluster | Your PC |
 |---|---|
 | Hermes in a Kubernetes pod | Hermes installed in `~/.hermes` |
-| Claude, Codex and local GPUs through LiteLLM | OpenRouter only |
+| Claude, Codex and local GPUs on llama.cpp | OpenRouter only |
 | Hindsight server in the cluster | Built-in memory, or Hindsight in Docker Compose |
 | Skills seeded from Git | Skills you install, or Hermes writes |
 
@@ -257,7 +257,7 @@ as a start. Delete the homelab rules and keep the style rules you like.
 
 ## What this setup leaves out
 
-This cluster also runs local GPUs behind LiteLLM, Omni and Talos access, SSH to other machines,
+This cluster also runs local GPUs on llama.cpp, Omni and Talos access, SSH to other machines,
 Kopiur backups and a hosted address for the desktop apps.
 Those parts exist only because Hermes runs in a cluster. You do not need them to start.
 [Hermes in the cluster](hermes.md) describes them.

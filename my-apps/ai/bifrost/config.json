@@ -1,0 +1,40 @@
+{
+  "$schema": "https://www.getbifrost.ai/schema",
+  "source_of_truth": "split",
+  "client": {
+    "enable_logging": true,
+    "log_retention_days": 30,
+    "drop_excess_requests": false,
+    "enforce_auth_on_inference": false
+  },
+  "config_store": {
+    "enabled": true,
+    "type": "sqlite",
+    "config": {
+      "path": "./config.db"
+    }
+  },
+  "logs_store": {
+    "enabled": true,
+    "type": "sqlite",
+    "config": {
+      "path": "./logs.db"
+    },
+    "retention_days": 30
+  },
+  "providers": {
+    "llamacpp-nvidia": {
+      "custom_provider_config": {
+        "base_provider_type": "openai",
+        "is_key_less": true
+      },
+      "network_config": {
+        "base_url": "http://vllm-service.vllm.svc.cluster.local:8080",
+        "allow_private_network": true,
+        "default_request_timeout_in_seconds": 1800,
+        "stream_idle_timeout_in_seconds": 600,
+        "max_retries": 0
+      }
+    }
+  }
+}
