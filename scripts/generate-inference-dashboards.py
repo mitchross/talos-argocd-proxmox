@@ -17,8 +17,8 @@ DS = {"type": "prometheus", "uid": "prometheus"}
 
 # Engine facts the queries depend on. Models are matched only by the validator's isolation check.
 ENGINES = {
-    "vllm": {"name": "vLLM", "deployment": "vllm-server", "job": "vllm-service",
-             "container": "vllm-server", "uid": "vllm-inference", "model_regex": r"^(inkling-2-mini|qwen3\.8-27b)"},
+    "vllm": {"name": "vLLM", "deployment": "llamacpp-server", "job": "vllm-service",
+             "container": "llamacpp-server", "uid": "vllm-inference", "model_regex": r"^(inkling-2-mini|qwen3\.8-27b)"},
 }
 
 # Engine status codes shared by the status expression, its value mappings and the promtool fixtures.
@@ -224,7 +224,7 @@ def osel(extra=""):
 def status_expr(ns, waiting_rule=None):
     """One code per engine: Not deployed, Parked (0 replicas), Not serving, waiting state, Serving."""
     e = ENGINES[ns]
-    replicas = f'kube_deployment_spec_replicas{{namespace="{ns}", deployment=~"llamacpp-server|{e["deployment"]}"}}'
+    replicas = f'kube_deployment_spec_replicas{{namespace="{ns}", deployment="{e["deployment"]}"}}'
     up = f'up{{namespace="{ns}", job="{e["job"]}"}}'
     parts = [f"max(absent({replicas})) * {STATUS_ABSENT}",
              f"(max({replicas}) == 0) * 0 + {STATUS_PARKED}",
@@ -299,7 +299,7 @@ def hardware_dcgm(ns):
 
 def pod_resources(ns):
     c = ENGINES[ns]["container"]
-    pod = f'namespace="{ns}", container=~"llamacpp-server|{c}"'
+    pod = f'namespace="{ns}", container="{c}"'
     return [
         timeseries("Pod CPU (cores)", [target(f"sum by (pod) (rate(container_cpu_usage_seconds_total{{{pod}}}"
                                               "[$__rate_interval]))", "{{pod}}", expect="live")],

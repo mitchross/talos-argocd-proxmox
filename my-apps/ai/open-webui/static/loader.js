@@ -6,20 +6,47 @@
     const usage = {};
     if (typeof text !== 'string') return null;
 
+    let depth = 0;
+    let currentObj = null;
     for (const line of text.split('\n')) {
       const trimmed = line.trim();
       if (!trimmed) continue;
+
+      if (/^[A-Za-z_][A-Za-z0-9_/]*:\s*\{\s*\}$/.test(trimmed)) continue;
+      const openMatch = trimmed.match(/^([A-Za-z_][A-Za-z0-9_/]*):\s*\{$/);
+      if (openMatch) {
+        depth += 1;
+        currentObj = depth === 1 ? openMatch[1] : currentObj;
+        continue;
+      }
+      if (trimmed === '}') {
+        if (depth === 0) return null;
+        depth -= 1;
+        if (depth === 0) currentObj = null;
+        continue;
+      }
+      if (/^[A-Za-z_][A-Za-z0-9_/]*:\s*(?:true|false|null)$/.test(trimmed)) continue;
+
       const match = trimmed.match(/^([A-Za-z_][A-Za-z0-9_/]*):\s*(?:"([^"]*)"|(-?[\d,]+(?:\.\d+)?))$/);
       if (!match) return null;
       const key = match[1];
-      if (match[2] !== undefined) {
-        usage[key] = match[2];
-      } else {
-        const num = Number(match[3].replace(/,/g, ''));
-        if (!Number.isFinite(num)) return null;
-        usage[key] = num;
+      const value =
+        match[2] !== undefined ? match[2] : Number(match[3].replace(/,/g, ''));
+      if (match[2] === undefined && !Number.isFinite(value)) return null;
+
+      if (depth === 0) {
+        usage[key] = value;
+      } else if (
+        depth === 1 &&
+        currentObj === 'prompt_tokens_details' &&
+        key === 'cached_tokens' &&
+        !Number.isFinite(usage.cache_n) &&
+        Number.isFinite(value)
+      ) {
+        usage.cache_n = value;
       }
     }
+    if (depth !== 0) return null;
 
     const hasLlama =
       Number.isFinite(usage.predicted_per_second) ||

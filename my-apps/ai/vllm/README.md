@@ -12,10 +12,6 @@ It is `llama-server`, not vLLM, behind the same Service and model name. The Qwen
 | Context / slots | 262,144 tokens / 3 slots that share them |
 | Effort | `low`, `medium`, `high`, `xhigh` |
 
-The [llama.cpp component](llamacpp-names/kustomization.yaml) names the Deployment `llamacpp-server` and the Jobs `llamacpp-model-download` and `llamacpp-cache-sync`.
-The vLLM components keep the `vllm-` prefix. Both engines keep the `app=vllm-server` label, namespace and Service so clients and network policies keep working.
-Switching engines replaces the Deployment and interrupts inference.
-
 Effort values that fail or do nothing on Muse 1.5, tested live on 2026-12-24:
 
 | Request field | Value | Result |
@@ -45,15 +41,15 @@ vLLM serves the old `inkling-2-mini*` and `qwen3.8-27b*` names as aliases for Qw
 To inspect the desired Deployment, run this from the repository root:
 
 ```bash
-kustomize build my-apps/ai/vllm | yq 'select(.kind == "Deployment" and .metadata.labels.app == "vllm-server") | .spec.template.spec.containers[0] | {"image": .image, "args": .args}'
+kustomize build my-apps/ai/vllm | yq 'select(.kind == "Deployment" and .metadata.name == "llamacpp-server") | .spec.template.spec.containers[0] | {"image": .image, "args": .args}'
 ```
 
 To verify the live Deployment and its pods, use a read-only Kubernetes context:
 
 ```bash
-kubectl -n vllm get deploy -l app=vllm-server -o jsonpath='{.spec.template.spec.containers[0].image}{"\n"}'
-kubectl -n vllm get pods -l app=vllm-server -o wide
-kubectl -n vllm get pods -l app=vllm-server -o jsonpath='{range .items[*]}{.metadata.name}{" "}{.status.containerStatuses[0].imageID}{"\n"}{end}'
+kubectl -n vllm get deploy llamacpp-server -o jsonpath='{.spec.template.spec.containers[0].image}{"\n"}'
+kubectl -n vllm get pods -l app=llamacpp-server -o wide
+kubectl -n vllm get pods -l app=llamacpp-server -o jsonpath='{range .items[*]}{.metadata.name}{" "}{.status.containerStatuses[?(@.name=="llamacpp-server")].imageID}{"\n"}{end}'
 ```
 
 After rollback, expect the Qwen4 image and a Ready serving pod. If Git and the live Deployment differ, inspect Argo CD sync status before changing any manifests.
@@ -96,7 +92,8 @@ Three Sync hooks in `prestage/jobs.yaml` stage it while Inkling serves, without 
 They read `vllm-prestage`, not `vllm-scripts`, so the serving pod keeps its spec and does not restart.
 The download and copy hooks run `scripts/prestage_cache.py`, which runs `model_cache.py` but fsyncs and drops the page cache every 256 MiB:
 a big file streamed to NFS otherwise fills a 1 GiB hook's memory limit with dirty page cache and gets OOMKilled.
-The serving model's `vllm-model-download` and `vllm-cache-sync` hooks run the same wrapper.
+The vLLM download and cache hooks use `vllm-model-download` and `vllm-cache-sync`.
+The [llama.cpp components](llamacpp-names/kustomization.yaml) use `llamacpp-model-download` and `llamacpp-cache-sync`. All four use the same wrapper.
 The component's manifest and the `vllm-prestage` copy are the same file, so at the swap the marker already matches and nothing is copied again.
 The `tokenizer-compat/` folder and repo extras (READMEs, LICENSE, quantization log, detector script) are left out: flat names only, and vLLM does not read them.
 
@@ -298,7 +295,7 @@ Both the plugin and the adapter are pinned by commit and SHA-256:
 - adapter: `ckpt_best_alesha_v3` at HF revision `7b08957d`
 
 **Staging is a separate opt-in component of Sync hooks.** Check the picker for its current state. When it is on, its three Jobs are
-`Sync` hooks with `BeforeHookCreation` in wave 10, after the stock hooks and `vllm-server` (wave 1), as the root `CLAUDE.md` requires for every Job.
+`Sync` hooks with `BeforeHookCreation` in wave 10, after the stock hooks and `llamacpp-server` (wave 1), as the root `CLAUDE.md` requires for every Job.
 The scripts report a failed download or verify and exit 0; the looped pod's init containers wait on the verified markers anyway.
 An OOM, mount failure or deadline can still fail the hook and so the sync; that is accepted because `looped-prestage` is only on for the test window.
 The copy Job and the check wait for the download's verified marker themselves.
@@ -347,7 +344,7 @@ The extra served name (`qwen4-35b-a3b-control` or `qwen4-35b-a3b-looped`) tells 
    paired gain, record it and return to stock.
 
    The harness enforces the arm label. `stock` must be answered by the `-control` build, and `tN` by the `-looped` build at N passes.
-   It reads the pass count with a read-only `kubectl get pods`, and that must find exactly one `vllm-server` pod, Ready and not
+   It reads the pass count with a read-only `kubectl get pods`, and that must find exactly one `llamacpp-server` pod, Ready and not
    terminating, with an integer `VLLM_LOOPED_NUM_PASSES`. Anything else (two pods, a pod being replaced, a missing or bad value)
    refuses the run, and `--expect-passes` cannot override it: wait for the rollout to finish. Only when kubectl itself can't ask
    (missing, no auth, API down) may `--expect-passes N` stand in. A result with the wrong build, or a missing or wrong pass count, is
@@ -375,7 +372,7 @@ Nothing is ever pruned, so old models stay on the NAS and NVMe.
 
 ```bash
 kubectl -n vllm get jobs,pods
-kubectl -n vllm logs -l app=vllm-server --tail=200   # look for the context size and slot count
+kubectl -n vllm logs deploy/llamacpp-server --tail=200   # look for the context size and slot count
 kubectl -n vllm port-forward svc/vllm-service 18000:8080
 curl -fsS http://127.0.0.1:18000/v1/models
 curl -fsS http://127.0.0.1:18000/v1/chat/completions -H 'Content-Type: application/json' \

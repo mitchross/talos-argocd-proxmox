@@ -138,9 +138,9 @@ These commands read the cluster and open a local diagnostic tunnel. They do not
 change the deployment, so they need no rollback.
 
 ```bash
-kubectl -n vllm get deploy vllm-server
-kubectl -n vllm exec deploy/vllm-server -- nvidia-smi
-kubectl -n vllm logs deploy/vllm-server --tail=-1 | \
+kubectl -n vllm get deploy llamacpp-server
+kubectl -n vllm exec deploy/llamacpp-server -- nvidia-smi
+kubectl -n vllm logs deploy/llamacpp-server --tail=-1 | \
   rg 'Available KV|GPU KV cache size|Maximum concurrency|model loading took|MarlinFP8'
 kubectl -n vllm port-forward svc/vllm-service 18000:8080
 ```

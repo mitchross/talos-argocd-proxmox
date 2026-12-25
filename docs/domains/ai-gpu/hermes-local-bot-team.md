@@ -37,7 +37,7 @@ Prerequisites: the Hermes desktop app is connected to your cluster's Hermes, and
 1. Check that vLLM is up. Run this read-only command on a machine with cluster access:
 
    ```bash
-   kubectl -n vllm get deploy -l app=vllm-server
+   kubectl -n vllm get deploy llamacpp-server
    ```
 
    Expected result: the deployment shows `1/1` ready. If it shows `0/1`, stop. The bots cannot work until vLLM is ready. See [3090 LLM optimization](3090-llm-optimization.md) for more vLLM checks.

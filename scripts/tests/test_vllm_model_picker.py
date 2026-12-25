@@ -54,7 +54,7 @@ class ModelPickerTests(unittest.TestCase):
                 self.assertEqual(first, {'op': 'test', 'path': '/spec/template/spec/containers/0/args/0',
                                          'value': PLACEHOLDER})
 
-    def test_only_llamacpp_models_rename_the_workloads(self):
+    def test_only_llamacpp_models_rename_the_jobs(self):
         for model in (APP / 'models').iterdir():
             with self.subTest(model.name):
                 config = yaml.safe_load((model / 'kustomization.yaml').read_text())

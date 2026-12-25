@@ -140,6 +140,58 @@ const vfmt = api.formatUsage(vu);
 assert.ok(vfmt.includes('228.7 tok/s'), vfmt);
 assert.ok(vfmt.includes('0h1m10s'), vfmt);
 
+// Real live Open WebUI v0.14.3 + llama-server screenshot usage text (nested details object)
+const liveNestedText = [
+  'prompt_tokens_details: {{',
+  '  cached_tokens: 0',
+  '}}',
+  'response_token/s: 12.27',
+  'prompt_token/s: 878.66',
+  'approximate_total: "0h0m57s"',
+  'cache_n: 0',
+  'prompt_n: 11,615',
+  'prompt_ms: 13219.02',
+  'prompt_per_token_ms: 1.1380990099009902',
+  'prompt_per_second: 878.6581758708286',
+  'predicted_n: 548',
+  'predicted_ms: 44594.269',
+  'predicted_per_token_ms: 81.5251718464351',
+  'predicted_per_second: 12.266150163824863',
+  'input_tokens: 11,615',
+  'output_tokens: 548',
+  'total_tokens: 12,163',
+  'prompt_tokens: 11,615',
+  'completion_tokens: 548',
+].join('\\n');
+const lnu = api.parseUsage(liveNestedText);
+assert.ok(lnu, 'expected live nested llama usage parsed');
+assert.strictEqual(lnu.cache_n, 0);
+assert.strictEqual(api.formatInlineBadge(lnu), '12.3 tok/s');
+const lnfmt = api.formatUsage(lnu);
+assert.ok(lnfmt.includes('11,615 tokens') && lnfmt.includes('878.7 tok/s'), lnfmt);
+assert.ok(lnfmt.includes('12.3 tok/s') && lnfmt.includes('uncached'), lnfmt);
+
+// Real vLLM nested object + boolean fields
+const vllmNestedText = [
+  'prompt_tokens_details: {{',
+  '  cached_tokens: 11,584',
+  '}}',
+  'completion_tokens_details: {{',
+  '  reasoning_tokens: 116',
+  '}}',
+  'response_token/s: 7.35',
+  'prompt_token/s: 228.67',
+  'approximate_total: "0h1m10s"',
+  'incomplete: false',
+  'input_tokens: 23,333',
+  'output_tokens: 174',
+  'total_tokens: 23,507',
+].join('\\n');
+const vnu = api.parseUsage(vllmNestedText);
+assert.ok(vnu, 'expected nested vllm usage parsed');
+assert.strictEqual(vnu.cache_n, 11584);
+assert.strictEqual(api.formatInlineBadge(vnu), '7.4 tok/s');
+
 // Reject arbitrary code blocks that merely mention a metric key.
 assert.strictEqual(api.parseUsage('const stats = {{\\n  predicted_per_second: 20,\\n}};'), null);
 

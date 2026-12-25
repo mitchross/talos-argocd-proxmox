@@ -25,11 +25,11 @@ def component_container():
                  if p.get('target', {}).get('kind') == 'Deployment')
     ops = {o['path']: o['value'] for o in yaml.safe_load(patch['patch']) if o['op'] == 'replace'}
     prefix = '/spec/template/spec/containers/0/'
-    return {'name': 'vllm-server', 'image': ops[prefix + 'image'], 'args': list(ops[prefix + 'args']),
+    return {'name': 'llamacpp-server', 'image': ops[prefix + 'image'], 'args': list(ops[prefix + 'args']),
             'env': ops[prefix + 'env'], 'volumeMounts': [{'name': 'cache', 'mountPath': '/models'}]}
 
 
-def pod(arm='B', mutate=None, name='vllm-server-abc', image_id='docker.io/vllm/vllm-openai@' + DIGEST):
+def pod(arm='B', mutate=None, name='llamacpp-server-abc', image_id='docker.io/vllm/vllm-openai@' + DIGEST):
     """A Ready pod built from the shipped candidate component, re-pointed at the arm's model path and depth."""
     c = component_container()
     c['args'][0] = '/models/' + m.ARMS[arm]['dir']
@@ -42,7 +42,7 @@ def pod(arm='B', mutate=None, name='vllm-server-abc', image_id='docker.io/vllm/v
     return {'metadata': {'name': name, 'uid': 'uid-' + name},
             'spec': {'containers': [c]},
             'status': {'conditions': [{'type': 'Ready', 'status': 'True'}],
-                       'containerStatuses': [{'name': 'vllm-server', 'imageID': image_id}]}}
+                       'containerStatuses': [{'name': 'llamacpp-server', 'imageID': image_id}]}}
 
 
 def set_flag(name, value):
@@ -356,7 +356,7 @@ class UnusableAcceptanceFails(Harness):
 
     def test_pod_replaced_mid_run_fails(self):
         ident = m.pod_identity(pod('B'))
-        replaced = m.pod_identity(pod('B', name='vllm-server-new'))
+        replaced = m.pod_identity(pod('B', name='llamacpp-server-new'))
         base = snapshot()
         with mock.patch.object(m, 'live_pod', side_effect=[ident, replaced]), \
                 mock.patch.object(m, 'get', return_value=json.dumps({'data': [{'root': '/models/' + m.ARMS['B']['dir'],
