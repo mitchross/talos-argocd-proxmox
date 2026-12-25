@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: bifrost
+  namespace: bifrost
+  labels:
+    app: bifrost
+spec:
+  selector:
+    app: bifrost
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+      protocol: TCP
