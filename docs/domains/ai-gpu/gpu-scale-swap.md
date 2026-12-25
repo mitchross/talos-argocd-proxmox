@@ -27,7 +27,7 @@ Two mechanisms enforce the rule:
 
 | App | Cards | `replicas` in Git | File |
 |---|---:|---:|---|
-| `vllm-server` (Muse trial; the Qwen4 and Muse Unbound rollbacks need 2) | 1 | `1` | `my-apps/ai/vllm/kustomization.yaml` |
+| `llamacpp-server` (Muse trial). The `vllm-server` rollbacks need 2 cards | 1 | `1` | `my-apps/ai/vllm/kustomization.yaml` |
 | Strata (Qwen3.8-Flash-Next, parked) | 2 | `0` | `my-apps/ai/strata/kustomization.yaml` |
 | ComfyUI | 1 | `0` | `my-apps/ai/comfyui/app/deployment.yaml` |
 

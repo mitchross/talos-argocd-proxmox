@@ -35,7 +35,7 @@ model. Clients call it directly at
 
 | Backend | Replicas | Cards | Model | Status |
 |---|---:|---:|---|---|
-| `vllm-server` (Muse component, `llama-server`) | `1` | 1 | `muse-glimmer-1.5-30b-uncensored` | active, trial |
+| `llamacpp-server` (Muse component, `llama-server`) | `1` | 1 | `muse-glimmer-1.5-30b-uncensored` | active, trial |
 | `vllm-server` (Qwen4 or Muse Unbound component, vLLM) | off | 2 | `qwen4-35b-a3b` | rollback |
 | Strata | `0` | 2 | `qwen3.8-flash-next` | parked |
 | ComfyUI | `0` | 1 | image generation | parked |

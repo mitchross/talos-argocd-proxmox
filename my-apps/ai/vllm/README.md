@@ -12,6 +12,10 @@ It is `llama-server`, not vLLM, behind the same Service and model name. The Qwen
 | Context / slots | 262,144 tokens / 3 slots that share them |
 | Effort | `low`, `medium`, `high`, `xhigh` |
 
+The [llama.cpp component](llamacpp-names/kustomization.yaml) names the Deployment `llamacpp-server` and the Jobs `llamacpp-model-download` and `llamacpp-cache-sync`.
+The vLLM components keep the `vllm-` prefix. Both engines keep the `app=vllm-server` label, namespace and Service so clients and network policies keep working.
+Switching engines replaces the Deployment and interrupts inference.
+
 Effort values that fail or do nothing on Muse 1.5, tested live on 2026-12-24:
 
 | Request field | Value | Result |
@@ -41,15 +45,15 @@ vLLM serves the old `inkling-2-mini*` and `qwen3.8-27b*` names as aliases for Qw
 To inspect the desired Deployment, run this from the repository root:
 
 ```bash
-kustomize build my-apps/ai/vllm | yq 'select(.kind == "Deployment" and .metadata.name == "vllm-server") | .spec.template.spec.containers[0] | {"image": .image, "args": .args}'
+kustomize build my-apps/ai/vllm | yq 'select(.kind == "Deployment" and .metadata.labels.app == "vllm-server") | .spec.template.spec.containers[0] | {"image": .image, "args": .args}'
 ```
 
 To verify the live Deployment and its pods, use a read-only Kubernetes context:
 
 ```bash
-kubectl -n vllm get deploy vllm-server -o jsonpath='{.spec.template.spec.containers[0].image}{"\n"}'
+kubectl -n vllm get deploy -l app=vllm-server -o jsonpath='{.spec.template.spec.containers[0].image}{"\n"}'
 kubectl -n vllm get pods -l app=vllm-server -o wide
-kubectl -n vllm get pods -l app=vllm-server -o jsonpath='{range .items[*]}{.metadata.name}{" "}{.status.containerStatuses[?(@.name=="vllm-server")].imageID}{"\n"}{end}'
+kubectl -n vllm get pods -l app=vllm-server -o jsonpath='{range .items[*]}{.metadata.name}{" "}{.status.containerStatuses[0].imageID}{"\n"}{end}'
 ```
 
 After rollback, expect the Qwen4 image and a Ready serving pod. If Git and the live Deployment differ, inspect Argo CD sync status before changing any manifests.
@@ -371,7 +375,7 @@ Nothing is ever pruned, so old models stay on the NAS and NVMe.
 
 ```bash
 kubectl -n vllm get jobs,pods
-kubectl -n vllm logs deploy/vllm-server --tail=200   # look for the context size and slot count
+kubectl -n vllm logs -l app=vllm-server --tail=200   # look for the context size and slot count
 kubectl -n vllm port-forward svc/vllm-service 18000:8080
 curl -fsS http://127.0.0.1:18000/v1/models
 curl -fsS http://127.0.0.1:18000/v1/chat/completions -H 'Content-Type: application/json' \

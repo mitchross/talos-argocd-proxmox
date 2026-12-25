@@ -1,0 +1,39 @@
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+
+# Keep the shared app label for Service routing, scraping and network policy.
+patches:
+  - target:
+      kind: Deployment
+      name: vllm-server
+    patch: |
+      - op: replace
+        path: /metadata/name
+        value: llamacpp-server
+      - op: replace
+        path: /spec/template/spec/containers/0/name
+        value: llamacpp-server
+  - target:
+      kind: VerticalPodAutoscaler
+      name: vllm-server
+    patch: |
+      - op: replace
+        path: /metadata/name
+        value: llamacpp-server
+      - op: replace
+        path: /spec/targetRef/name
+        value: llamacpp-server
+  - target:
+      kind: Job
+      name: vllm-model-download
+    patch: |
+      - op: replace
+        path: /metadata/name
+        value: llamacpp-model-download
+  - target:
+      kind: Job
+      name: vllm-cache-sync
+    patch: |
+      - op: replace
+        path: /metadata/name
+        value: llamacpp-cache-sync
