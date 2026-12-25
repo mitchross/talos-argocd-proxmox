@@ -84,6 +84,8 @@ changes once per day.
   reliable client cap and did not change vLLM's 262144-token limit. Per-chat
   history and output budgets still need to fit that server ceiling.
 - `DEFAULT_MODELS`, `VISION_MODELS`, `TASK_MODEL`, `TASK_MODEL_EXTERNAL`: all `muse-glimmer-1.5-30b-uncensored`.
+- `ENABLE_TOOL_SEARCH=True`: every tool stays available, but large tool schemas load only when the model searches for them.
+  `TOOL_SEARCH_ALWAYS_LOADED` keeps web search, page fetch, time and attached-file search tools loaded. Add a tool's exact name there if the model misses it.
 - `AIOHTTP_CLIENT_TIMEOUT=1800`: matches long-generation Gateway timeouts.
 - `ENABLE_AUTOCOMPLETE_GENERATION=False`: avoids constant background LLM traffic.
 - `USE_CUDA_DOCKER=false`: Open WebUI stays CPU-only.
