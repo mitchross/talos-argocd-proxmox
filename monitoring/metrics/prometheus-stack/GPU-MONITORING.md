@@ -19,6 +19,24 @@ After sync, check for one series per metric per visible card. Compare PCI addres
 Missing readings leave gaps. If no card returns data, the scrape fails.
 Check the exporter logs and visibility of /proc/driver/nvidia/gpus and /sys/bus/pci/devices.
 
+## AMD GPU sensors (sysfs)
+
+`gpu-thermals.py` also reads standard read-only `amdgpu` sysfs and `hwmon` files for any AMD display device (`0x1002`, class `0x03xxxx`) bound to the `amdgpu` kernel driver.
+Cards not yet bound to `amdgpu` are skipped quietly with zero errors, and no extra DaemonSet, host mount, or Linux capability is needed.
+
+| Metric | Source |
+|--------|--------|
+| `amdgpu_gpu_busy_percent` | `gpu_busy_percent` |
+| `amdgpu_vram_used_bytes` / `amdgpu_vram_total_bytes` | `mem_info_vram_used` / `mem_info_vram_total` |
+| `amdgpu_pcie_replay_count` | `pcie_replay_count` |
+| `amdgpu_sclk_hz` / `amdgpu_mclk_hz` | Active `*` entry in `pp_dpm_sclk` / `pp_dpm_mclk` |
+| `amdgpu_power_usage_watts` | `hwmon/hwmon*/power1_average` (fallback `power1_input`) |
+| `amdgpu_edge_temperature_celsius` / `amdgpu_hotspot_temperature_celsius` / `amdgpu_vram_temperature_celsius` | `hwmon/hwmon*/temp*_label` (`edge`, `junction`, `mem`) |
+
+Each series carries `gpu="amdN"`, `pci_bus_id`, and `modelName` (e.g. `AMD Radeon RX 6800` for Navi 21 `0x73bf` rev `0xc3`).
+`GPU Overview` unions NVIDIA DCGM and AMD sysfs metrics without `vector(0)` so cards appear automatically once bound.
+Pod ownership and cumulative energy remain NVIDIA DCGM-only (sysfs exposes card-level metrics and instantaneous power).
+
 ## Components added
 
 ### 1. DCGM Exporter (`dcgm-exporter.yaml`)

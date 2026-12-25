@@ -38,3 +38,28 @@ spec:
       annotations:
         summary: "GPU {{ $labels.gpu }} PCIe replay errors"
         description: "GPU {{ $labels.gpu }} on node {{ $labels.kubernetes_node }} is experiencing PCIe replay errors ({{ $value }} in last 5m)."
+    # AMD GPU (amdgpu sysfs via gpu-thermals)
+    - alert: AMDGPUEdgeCriticalTemperature
+      expr: amdgpu_edge_temperature_celsius > 90
+      for: 2m
+      labels:
+        severity: critical
+      annotations:
+        summary: "AMD GPU {{ $labels.gpu }} critical edge temperature"
+        description: "AMD GPU {{ $labels.gpu }} ({{ $labels.modelName }}) on node {{ $labels.node }} edge temperature is {{ $value }}°C. Check cooling."
+    - alert: AMDGPUHotspotCriticalTemperature
+      expr: amdgpu_hotspot_temperature_celsius > 105
+      for: 2m
+      labels:
+        severity: critical
+      annotations:
+        summary: "AMD GPU {{ $labels.gpu }} critical hotspot temperature"
+        description: "AMD GPU {{ $labels.gpu }} ({{ $labels.modelName }}) on node {{ $labels.node }} junction temperature is {{ $value }}°C. Check cooling."
+    - alert: AMDGPUPCIeReplayErrors
+      expr: increase(amdgpu_pcie_replay_count[5m]) > 10
+      for: 5m
+      labels:
+        severity: warning
+      annotations:
+        summary: "AMD GPU {{ $labels.gpu }} PCIe replay errors"
+        description: "AMD GPU {{ $labels.gpu }} ({{ $labels.modelName }}) on node {{ $labels.node }} is experiencing PCIe replay errors ({{ $value }} in last 5m)."
