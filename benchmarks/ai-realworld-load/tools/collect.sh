@@ -23,8 +23,8 @@ STATE="$ROOT/.current-run"
 # Defaults preserve the historical vLLM control. BENCH_* overrides can target
 # another backend only when it exposes the same vLLM metrics contract.
 NS=${BENCH_NS:-vllm}
-APP=${BENCH_APP:-vllm-server}
-DEPLOY=${BENCH_DEPLOY:-vllm-server}
+APP=${BENCH_APP:-llamacpp-server}
+DEPLOY=${BENCH_DEPLOY:-llamacpp-server}
 PORT=${BENCH_PORT:-8000}
 
 die() { echo "ERROR: $*" >&2; exit 1; }

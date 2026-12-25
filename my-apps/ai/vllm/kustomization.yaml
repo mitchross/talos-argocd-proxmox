@@ -19,7 +19,7 @@ resources:
   - servicemonitor.yaml
 
 replicas:
-  - name: vllm-server
+  - name: llamacpp-server
     count: 1
 
 # Select exactly one model component; it overrides the base Deployment. See README for rendered/live checks.

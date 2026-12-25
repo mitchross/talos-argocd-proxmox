@@ -4,11 +4,11 @@ metadata:
   name: vllm-service
   namespace: vllm
   labels:
-    app: vllm-server
+    app: llamacpp-server
 spec:
   type: ClusterIP
   selector:
-    app: vllm-server
+    app: llamacpp-server
   ports:
     - name: http
       protocol: TCP

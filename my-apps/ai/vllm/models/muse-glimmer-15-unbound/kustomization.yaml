@@ -8,7 +8,7 @@ patches:
       name: vllm-scripts
   - target:
       kind: Deployment
-      name: vllm-server
+      name: llamacpp-server
     patch: |
       - op: test
         path: /spec/template/spec/containers/0/args/0

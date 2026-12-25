@@ -77,6 +77,6 @@ node measurements are not a current capacity guarantee.
 ```bash
 kubectl get nodes -o json | jq '.items[].metadata.labels' | grep gpu
 kubectl get pods -n gpu-operator
-kubectl exec -it -n vllm deploy/vllm-server -- nvidia-smi
-kubectl logs -n vllm deploy/vllm-server -f
+kubectl exec -it -n vllm deploy/llamacpp-server -- nvidia-smi
+kubectl logs -n vllm deploy/llamacpp-server -f
 ```

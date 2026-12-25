@@ -14,7 +14,7 @@ any other server length unless --expect-max-model-len says otherwise; `compare` 
 Each arm label fixes which build must answer, checked against the server before recording and again in compare:
   stock  the -control component, so /v1/models must list qwen4-35b-a3b-control
   tN     the -looped component (qwen4-35b-a3b-looped) at N passes, read from VLLM_LOOPED_NUM_PASSES of the
-         vllm-server pod (read-only `kubectl get pods`). It must be the only vllm-server pod, Ready and not
+         llamacpp-server pod (read-only `kubectl get pods`). It must be the only llamacpp-server pod, Ready and not
          terminating, with an integer value; anything else refuses the run. Only when kubectl itself can't
          ask (missing, auth, API down) may --expect-passes N stand in; if both exist they must agree.
 A file with a missing or wrong identity makes compare INCOMPLETE.
@@ -74,8 +74,8 @@ def expected(arm):
 UNAVAILABLE, AMBIGUOUS, LIVE = "unavailable", "ambiguous", "live"
 
 
-def pod_passes(namespace, selector="app=vllm-server"):
-    """(state, passes, why) for the vllm-server pods. Only UNAVAILABLE (kubectl can't ask) lets --expect-passes stand in."""
+def pod_passes(namespace, selector="app=llamacpp-server"):
+    """(state, passes, why) for the llamacpp-server pods. Only UNAVAILABLE (kubectl can't ask) lets --expect-passes stand in."""
     try:
         out = subprocess.run(["kubectl", "-n", namespace, "get", "pods", "-l", selector, "-o", "json"],
                              capture_output=True, text=True, timeout=30)
@@ -89,7 +89,7 @@ def pod_passes(namespace, selector="app=vllm-server"):
         return AMBIGUOUS, None, f"unreadable kubectl output: {e}"
     # Any second pod, terminating or not, could be the one behind the port-forward.
     if len(pods) != 1:
-        return AMBIGUOUS, None, f"{len(pods)} vllm-server pods, need exactly one"
+        return AMBIGUOUS, None, f"{len(pods)} llamacpp-server pods, need exactly one"
     pod = pods[0]
     name = pod.get("metadata", {}).get("name", "?")
     if pod.get("metadata", {}).get("deletionTimestamp"):
@@ -301,7 +301,7 @@ def main(argv=None):
         p.add_argument("--timeout", type=int, default=1800)
         p.add_argument("--expect-max-model-len", type=int, default=TEST_LENGTH)
         p.add_argument("--expect-passes", type=int, help="looped arms: pass count, if kubectl can't read the pod")
-        p.add_argument("--namespace", default="vllm", help="where the vllm-server pod runs")
+        p.add_argument("--namespace", default="vllm", help="where the llamacpp-server pod runs")
         p.add_argument("--out", required=True)
     # Thinking-on parity needs room to finish reasoning: an empty answer is INCOMPLETE, never a match.
     sub.choices["parity"].add_argument("--parity-tokens", type=int, default=4096)

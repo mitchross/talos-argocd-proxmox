@@ -122,7 +122,7 @@ class ArtexManifestTest(unittest.TestCase):
         self.assertEqual(flows("artex-app", "egress"), [(["toEndpoints"], [("5432", "TCP")]),
                                                         (["toEndpoints"], [("8000", "TCP")])])
         vllm = self.get("CiliumNetworkPolicy", "artex-app")["spec"]["egress"][1]["toEndpoints"]
-        self.assertEqual(vllm, [{"matchLabels": {"k8s:io.kubernetes.pod.namespace": "vllm", "app": "vllm-server"}}])
+        self.assertEqual(vllm, [{"matchLabels": {"k8s:io.kubernetes.pod.namespace": "vllm", "app": "llamacpp-server"}}])
         self.assertEqual(flows("artex-postgres", "ingress"), [(["fromEndpoints"], [("5432", "TCP")])])
         self.assertEqual(flows("artex-kopiur-movers", "egress"), [(["toCIDR"], [("30292", "TCP")]),
                                                                   (["toEntities"], [("6443", "TCP")])])

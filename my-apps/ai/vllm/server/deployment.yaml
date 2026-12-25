@@ -1,10 +1,10 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: vllm-server
+  name: llamacpp-server
   namespace: vllm
   labels:
-    app: vllm-server
+    app: llamacpp-server
   annotations:
     argocd.argoproj.io/sync-wave: "1"    # after the wave-0 cache-sync hook
 spec:
@@ -16,11 +16,11 @@ spec:
   progressDeadlineSeconds: 3900
   selector:
     matchLabels:
-      app: vllm-server
+      app: llamacpp-server
   template:
     metadata:
       labels:
-        app: vllm-server
+        app: llamacpp-server
     spec:
       # Service name vllm-service makes Docker-link env vars collide with vLLM's VLLM_* env scan (spams warnings).
       enableServiceLinks: false
@@ -57,7 +57,7 @@ spec:
               subPath: vllm
               readOnly: true
       containers:
-        - name: vllm-server
+        - name: llamacpp-server
           # Placeholder base: the active component in models/ replaces the image, every arg and every env var.
           image: vllm/vllm-openai:qwen4@sha256:63a160daa7b2c7eac713d2097c6d84d52d4ccf9a935788acdd610a563d39d286
           imagePullPolicy: IfNotPresent
