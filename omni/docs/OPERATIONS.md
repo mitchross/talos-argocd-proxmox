@@ -161,7 +161,6 @@ If machines are not appearing in Proxmox:
   machine to stop Omni's retries, delete the extra images, then unlock it.
 - **Check the gateway certificates as soon as the control plane is back from any reboot
   or upgrade.** Do not wait for the workers.
- 
   If cilium-operator restarts while the API server is down, it can log
   `Required GatewayAPI resources are not found` and leave its Gateway API controller
   off. `cilium-secrets` then stays empty. Agents that were already running keep the

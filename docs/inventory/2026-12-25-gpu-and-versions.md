@@ -25,8 +25,18 @@ the card's upstream port (`09:00.0`) for the real speed.
 - One app can use an NVIDIA card at a time. Models that need two cards cannot run: Qwen4 on vLLM,
   Muse Unbound and Strata. See the [GPU scale-swap runbook](../domains/ai-gpu/gpu-scale-swap.md).
 - Kubernetes does not offer the RX 6800 to pods. The node loads the `amdgpu` driver from its Talos
-  extension, but no AMD device plugin runs.
+  extension and the card has a `/dev/dri` render device, but no AMD device plugin runs.
 
 ## Versions
 
-@@VERSIONS@@
+All nine nodes run the same versions.
+
+| Part | Version |
+|---|---|
+| Talos | 1.15.0 |
+| Kubernetes | 1.38.0 |
+| Kernel | 7.3.10-talos |
+| containerd | 2.3.9 |
+| Omni | 1.15.2 |
+| NVIDIA driver, GPU worker | 595.112.13 |
+| `amdgpu` extension, GPU worker | 20261124-v1.15.0 |
