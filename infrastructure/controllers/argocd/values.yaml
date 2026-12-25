@@ -61,7 +61,7 @@ configs:
     url: "https://argocd.vanillax.me"
     # Local-login tokens last seven days; the internal HTTPRoute persists the browser cookie.
     users.session.duration: "168h"
-    # Langfuse declares an EndpointSlice for RustFS; excluding it leaves S3 without a backend.
+    # Do not exclude EndpointSlice: Git declares one for the Technitium UI route.
     resource.exclusions: |
       - apiGroups:
         - ''
