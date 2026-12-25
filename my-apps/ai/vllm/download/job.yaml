@@ -1,7 +1,7 @@
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: vllm-download-qwen38-int4
+  name: vllm-model-download
   namespace: vllm
   annotations:
     argocd.argoproj.io/hook: Sync

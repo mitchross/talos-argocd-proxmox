@@ -92,7 +92,7 @@ Three Sync hooks in `prestage/jobs.yaml` stage it while Inkling serves, without 
 They read `vllm-prestage`, not `vllm-scripts`, so the serving pod keeps its spec and does not restart.
 The download and copy hooks run `scripts/prestage_cache.py`, which runs `model_cache.py` but fsyncs and drops the page cache every 256 MiB:
 a big file streamed to NFS otherwise fills a 1 GiB hook's memory limit with dirty page cache and gets OOMKilled.
-The serving model's `vllm-download-qwen38-int4` and `vllm-cache-sync` hooks run the same wrapper.
+The serving model's `vllm-model-download` and `vllm-cache-sync` hooks run the same wrapper.
 The component's manifest and the `vllm-prestage` copy are the same file, so at the swap the marker already matches and nothing is copied again.
 The `tokenizer-compat/` folder and repo extras (READMEs, LICENSE, quantization log, detector script) are left out: flat names only, and vLLM does not read them.
 
