@@ -1,0 +1,33 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: vllm-scripts
+data:
+  model-manifest.json: |
+    {
+      "repo": "exploitnet/Muse-Glimmer-1.5-30B-Uncensored-RTX3090-GGUF",
+      "revision": "feec7382be5abbc8aedd0bce0df6c72074f09441",
+      "directory": "Muse-INT4-DFlash-feec7382be5a",
+      "files": [
+        {
+          "name": "Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf",
+          "size": 15686273440,
+          "sha256": "ded20b3bb3e98b9872a53e6e4c59b4b2e4c77d793c9559ac5c534d415addeb91"
+        },
+        {
+          "name": "Muse-Glimmer-1.5-30B-Uncensored-LoRA.gguf",
+          "size": 8624800,
+          "sha256": "205f6bf590081df4a68004c421c6250f2ff3fcff779606d666db9ed09da1ac3f"
+        },
+        {
+          "name": "dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf",
+          "size": 1883980192,
+          "sha256": "f60ab6dee1087d830cea161e8b9aa0190fe4e1dd857a78caa892aa2664f461d2"
+        },
+        {
+          "name": "mmproj-Muse-Glimmer-1.5-30B-INT4.gguf",
+          "size": 1664293760,
+          "sha256": "7b7ccaf0d05732d42c6c41add16616086cffdf426c7c55b9460db82429da2827"
+        }
+      ]
+    }

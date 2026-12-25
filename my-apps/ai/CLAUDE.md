@@ -6,7 +6,7 @@ The active backend is **llama.cpp** (`llama-server`) in the `vllm` namespace, as
 [`vllm/README.md`](vllm/README.md) for the pinned checkpoint, staging order,
 runtime flags, reasoning/sampling controls and rollback.
 
-- Active model ID: `muse-glimmer-1.5-30b-uncensored` served by `models/muse-atomic-q4-llamacpp` (`llama-server` CUDA `b13681`, one RTX 3090, `--ctx-size 262144 --parallel 3 --kv-unified`, CPU `BF16` vision, GPU 1 free). `vllm/kustomization.yaml` selects the active component (`models/tech2wild-qwen4-35b-a3b-w4a16` and `models/muse-glimmer-15-unbound` remain available for rollback).
+- Active model ID: `muse-glimmer-1.5-30b-uncensored` served by `models/muse-int4-dflash-llamacpp` (`llama-server` CUDA `b13681`, one RTX 3090, `--ctx-size 262144 --parallel 3 --kv-unified`, AtomicChat LoRA, DFlash 2, CPU vision, GPU 1 free). `vllm/kustomization.yaml` selects the active component (`models/tech2wild-qwen4-35b-a3b-w4a16` and `models/muse-glimmer-15-unbound` remain available for rollback).
 - Effort in `chat_template_kwargs.reasoning_effort` must be `low`, `medium`, `high` or `xhigh` for Muse 1.5 (`off` and `none` return HTTP 500 from its Jinja template). Qwen4 accepts `low`, `high`, `xhigh` or `off`.
 - Live sampler defaults (`/props`): temperature 1.0, top_p 0.95, top_k 64, min_p 0.05. The Qwen4 rollback uses top_k 20.
 - Keep `max_tokens` at 1024 or more: reasoning shares the budget and small caps return empty content.

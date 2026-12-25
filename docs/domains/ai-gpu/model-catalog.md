@@ -47,14 +47,14 @@ to another app, follow the [GPU scale-swap runbook](gpu-scale-swap.md).
 
 | Property | Value |
 |---|---|
-| Engine | llama.cpp `server-cuda-b13681`, in the `muse-atomic-q4-llamacpp` component |
-| Weights | AtomicChat Muse Glimmer 1.5 30B Uncensored, `Q4_K_M` |
-| Placement | one RTX 3090. The BF16 vision projector runs on CPU |
+| Engine | llama.cpp `server-cuda-b13681`, in the `muse-int4-dflash-llamacpp` component |
+| Weights | Meta Muse Glimmer 1.5 30B INT4 with AtomicChat LoRA and DFlash 2 |
+| Placement | one RTX 3090. The vision projector runs on CPU |
 | Context | 262,144 tokens, shared by 3 slots |
 | Reasoning | `low` / `medium` / `high` / `xhigh`. It cannot turn thinking off |
 | Output | 16,384 tokens by default. An explicit `max_tokens` overrides it |
 | Power | 200 W |
-| Measured | `17.8 GiB` (`18,240 MiB`) VRAM on one card, `18.64 tok/s` `short-chat` decode (`--thinking low`, 1/3 slots busy before start), `94.1%` warm 8K prefix-cache hit (`0.67 s` prefill), `258,950`-token + image retrieval pass ([baseline](https://github.com/mitchross/talos-argocd-proxmox/blob/main/benchmarks/ai-realworld-load/baselines/2026-12-24-muse-15-single-3090-llamacpp/README.md)) |
+| Previous Q4_K_M baseline | `17.8 GiB` (`18,240 MiB`) VRAM on one card, `18.64 tok/s` `short-chat` decode (`--thinking low`, 1/3 slots busy before start), `94.1%` warm 8K prefix-cache hit (`0.67 s` prefill), `258,950`-token + image retrieval pass ([baseline](https://github.com/mitchross/talos-argocd-proxmox/blob/main/benchmarks/ai-realworld-load/baselines/2026-12-24-muse-15-single-3090-llamacpp/README.md)) |
 
 One long request can use most of the shared pool. When the pool is full, the server pauses a request and recomputes it later, so it gets slower.
 `off` and `none` in `chat_template_kwargs.reasoning_effort` return HTTP 500. Send `low` instead.

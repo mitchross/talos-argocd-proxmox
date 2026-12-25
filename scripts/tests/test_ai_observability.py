@@ -69,7 +69,7 @@ class AIObservabilityTests(unittest.TestCase):
     def test_vllm_is_the_only_local_engine_with_expected_capacity(self):
         deployment = read('my-apps/ai/vllm/server/deployment.yaml')
         active, args = active_args()
-        if active == 'models/muse-atomic-q4-llamacpp':
+        if active in ('models/muse-atomic-q4-llamacpp', 'models/muse-int4-dflash-llamacpp'):
             slots, context = 3, '262144'
             actual_slots = int(args[args.index('--parallel') + 1])
             actual_context = args[args.index('--ctx-size') + 1]
