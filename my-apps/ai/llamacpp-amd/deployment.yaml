@@ -75,7 +75,11 @@ spec:
             - --n-gpu-layers
             - "all"
             - --n-cpu-moe
-            - "18"
+            - "10"
+            - --load-mode
+            - none
+            - --threads
+            - "16"
             - --flash-attn
             - "on"
             - --cache-type-k
