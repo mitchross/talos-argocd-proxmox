@@ -12,6 +12,7 @@ from unittest.mock import patch
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
+PASSTHROUGH = {'x-bf-passthrough-extra-params': 'true'}
 
 
 def read(path):
@@ -43,6 +44,10 @@ class AIObservabilityTests(unittest.TestCase):
         for name in ['DEFAULT_MODELS', 'VISION_MODELS', 'TASK_MODEL', 'TASK_MODEL_EXTERNAL']:
             self.assertIn(name + '=muse-glimmer-1.5-30b-uncensored', env)
         self.assertIn('ENABLE_PERSISTENT_CONFIG=False', env)
+        configs = json.loads(next(line for line in env if line.startswith('OPENAI_API_CONFIGS=')).split('=', 1)[1])
+        # Bifrost lists provider/model names; the reasoning filter and DEFAULT_MODELS match only the bare name.
+        self.assertEqual(configs['0']['model_ids'], ['muse-glimmer-1.5-30b-uncensored'])
+        self.assertEqual(configs['0']['headers'], PASSTHROUGH)
 
     def test_pi_keeps_the_vllm_context_window(self):
         guide = (ROOT / 'docs/domains/ai-gpu/pi-agent-local-dev.md').read_text()
@@ -124,13 +129,17 @@ class AIObservabilityTests(unittest.TestCase):
 
 class AllLLMClientsTests(unittest.TestCase):
     BIFROST = 'http://bifrost.bifrost.svc.cluster.local:8080'
-    DIRECT_APPS = [
+    VLLM = 'http://vllm-service.vllm.svc.cluster.local:8080'
+    BIFROST_APPS = [
         'my-apps/ai/open-webui', 'my-apps/knowledge/perplexica', 'my-apps/ai/presenton',
         'my-apps/ai/comfyui', 'my-apps/knowledge/karakeep',
         'my-apps/knowledge/hindsight',
+        'my-apps/home-automation/home-assistant', 'my-apps/personal-projects/rustpit',
+    ]
+    # These images hard-code a request Bifrost rejects or trims, and cannot add a header.
+    VLLM_APPS = [
         'my-apps/personal-projects/deal-scout', 'my-apps/personal-projects/news-reader',
-        'my-apps/personal-projects/radar-ng', 'my-apps/home-automation/home-assistant',
-        'my-apps/personal-projects/rustpit',
+        'my-apps/personal-projects/radar-ng',
     ]
 
     @staticmethod
@@ -144,6 +153,9 @@ class AllLLMClientsTests(unittest.TestCase):
         self.assertEqual(list(providers), ['homelab-vllm'])
         self.assertEqual(providers['homelab-vllm']['base_url'], bifrost)
         self.assertEqual(providers['homelab-vllm']['api_key'], 'no-key')
+        for path in ['config/config.yaml', 'k8s-sre/config.yaml', 'codex-reviewer/config.yaml', 'qwen-lab/base.yaml']:
+            provider = read('my-apps/ai/hermes/' + path)['providers']['homelab-vllm']
+            self.assertEqual(provider['extra_headers'], PASSTHROUGH, path)
         rendered = subprocess.check_output(['kustomize', 'build', str(ROOT / 'my-apps/knowledge/hindsight')], text=True)
         documents = [d for d in yaml.safe_load_all(rendered) if d]
         self.assertFalse(any(entry.get('remoteRef', {}).get('key') == 'litellm'
@@ -151,25 +163,35 @@ class AllLLMClientsTests(unittest.TestCase):
                              for entry in d['spec'].get('data', [])))
         env = {e['name']: e for e in container(read('my-apps/knowledge/hindsight/app/deployment.yaml'))['env']}
         self.assertEqual(env['HINDSIGHT_API_LLM_BASE_URL']['value'], bifrost)
+        self.assertEqual(json.loads(env['HINDSIGHT_API_LLM_DEFAULT_HEADERS']['value']), PASSTHROUGH)
         self.assertEqual(env['HINDSIGHT_API_LLM_MODEL']['value'], 'muse-glimmer-1.5-30b-uncensored')
         self.assertEqual(env['HINDSIGHT_API_LLM_API_KEY'], {'name': 'HINDSIGHT_API_LLM_API_KEY', 'value': 'no-key'})
 
     def test_no_client_calls_litellm_or_langfuse_outside_the_allow_list(self):
         subprocess.run(['python3', str(ROOT / 'scripts/validate-llm-direct.py')], check=True)
 
-    def test_deal_scout_calls_bifrost_without_a_source_overlay(self):
+    def test_deal_scout_calls_vllm_without_a_source_overlay(self):
         # An init-container app.py overlay would fail the image's pinned source-hash check.
         pod = read('my-apps/personal-projects/deal-scout/deployment.yaml')['spec']['template']['spec']
         app = next(c for c in pod['containers'] if c['name'] == 'deal-scout')
         self.assertEqual(pod.get('initContainers', []), [])
         self.assertFalse(any(m['mountPath'].startswith('/app') for m in app['volumeMounts']))
         env = {e['name']: e for e in app['env']}
-        # The image skips the LLM when this is empty, so Bifrost gets a non-secret placeholder.
+        # The image skips the LLM when this is empty, so it gets a non-secret placeholder.
         self.assertEqual(env['LITELLM_API_KEY'], {'name': 'LITELLM_API_KEY', 'value': 'no-key'})
-        self.assertEqual(env['DIGEST_LLM_URL']['value'], self.BIFROST + '/v1/chat/completions')
+        self.assertEqual(env['DIGEST_LLM_URL']['value'], self.VLLM + '/v1/chat/completions')
 
-    def test_migrated_clients_render_bifrost_and_no_gateway_credential(self):
-        for app in self.DIRECT_APPS:
+    def test_bifrost_keeps_its_databases_on_the_volume(self):
+        config = json.loads((ROOT / 'my-apps/ai/bifrost/config.json').read_text())
+        mount = next(m['mountPath'] for m in container(read('my-apps/ai/bifrost/deployment.yaml'))['volumeMounts']
+                     if m['name'] == 'data')
+        for store in ['config_store', 'logs_store']:
+            # A relative path resolves against /app, which is lost on restart.
+            self.assertTrue(config[store]['config']['path'].startswith(mount + '/'), store)
+
+    def test_migrated_clients_render_their_endpoint_and_no_gateway_credential(self):
+        endpoints = {app: self.BIFROST for app in self.BIFROST_APPS} | {app: self.VLLM for app in self.VLLM_APPS}
+        for app, endpoint in endpoints.items():
             with self.subTest(app=app):
                 rendered, documents = self.render(app)
                 for document in documents:
@@ -177,7 +199,7 @@ class AllLLMClientsTests(unittest.TestCase):
                         continue
                     keys = [entry.get('remoteRef', {}).get('key') for entry in document['spec'].get('data', [])]
                     self.assertNotIn('litellm', keys, document['metadata']['name'])
-                self.assertIn(self.BIFROST, rendered)
+                self.assertIn(endpoint, rendered)
 
 
 if __name__ == '__main__':

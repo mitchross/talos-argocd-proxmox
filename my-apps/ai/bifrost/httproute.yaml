@@ -16,6 +16,13 @@ spec:
         - path:
             type: PathPrefix
             value: /
+      filters:
+        # LAN clients (Pi, Hermes spokes) keep chat_template_kwargs without sending the header themselves.
+        - type: RequestHeaderModifier
+          requestHeaderModifier:
+            set:
+              - name: x-bf-passthrough-extra-params
+                value: "true"
       timeouts:
         request: 30m
         backendRequest: 30m

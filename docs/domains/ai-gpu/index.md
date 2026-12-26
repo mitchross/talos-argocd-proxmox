@@ -24,7 +24,7 @@ flowchart LR
     subgraph Clients["1. People, agents, and apps"]
         UI["Open WebUI\nchat page"]:::input
         Agents["Pi and Hermes\ncoding and background agents"]:::input
-        Apps["11 more cluster apps\nHindsight, Karakeep, Deal Scout,\nNews Reader, Home Assistant, more"]:::input
+        Apps["More cluster apps\nHindsight, Karakeep,\nHome Assistant, more"]:::input
     end
 
     BF["2. Bifrost gateway\none front door\nbifrost.vanillax.me/v1\n/anthropic/v1/messages · /mcp"]:::runtime

@@ -1,6 +1,6 @@
 # Bifrost AI and MCP gateway
 
-Bifrost is the single front door for every local AI app and coding agent in this homelab (`maximhq/bifrost:v2.9.2`). Instead of pointing fourteen apps at individual GPU servers, every app points at Bifrost. Bifrost forwards requests to the right graphics card, logs usage, and exposes Prometheus metrics.
+Bifrost is the front door for the local AI apps and coding agent in this homelab (`maximhq/bifrost:v2.9.2`). Most apps point at Bifrost; the [model catalog](../../../docs/domains/ai-gpu/model-catalog.md#wiring) lists the ones that do not. Bifrost forwards requests to the right graphics card, logs usage, and exposes Prometheus metrics.
 
 ```mermaid
 flowchart LR
@@ -20,7 +20,7 @@ flowchart LR
 
 ## Endpoints
 
-- Web UI: `https://bifrost.vanillax.me` (`/`)
+- Web UI: `https://bifrost.vanillax.me` (`/`). The admin API returns 403 until an admin login is configured.
 - OpenAI API: `http://bifrost.bifrost.svc.cluster.local:8080/v1` (LAN: `https://bifrost.vanillax.me/v1`)
 - Anthropic Messages API: `http://bifrost.bifrost.svc.cluster.local:8080/anthropic/v1/messages` (LAN: `https://bifrost.vanillax.me/anthropic/v1/messages`)
 - MCP gateway: `http://bifrost.bifrost.svc.cluster.local:8080/mcp` (LAN: `https://bifrost.vanillax.me/mcp`)
@@ -36,6 +36,9 @@ flowchart LR
 - `base_url` omits the trailing `/v1`, because Bifrost appends `/v1/*` paths itself.
 - `allow_private_network: true` permits connections to cluster-internal RFC 1918 service IPs.
 - `is_key_less: true` allows keyless calls and `/v1/models` discovery against `llama-server`.
+- `disable_content_logging: true` keeps prompts and answers out of `logs.db` and its backups. Tokens, latency and errors are still logged.
+- Database paths are absolute. A relative path resolves against `/app`, so the data is lost on restart.
+- Bifrost drops fields it does not know, such as `chat_template_kwargs`, unless the request has `x-bf-passthrough-extra-params: true`. The HTTPRoute adds it for LAN clients. In-cluster clients send it themselves.
 - `max_retries: 0` avoids double-queuing slow GPU slots on timeout.
 
 ## Storage and backups

@@ -14,7 +14,7 @@ the server also answers to the old `inkling-2-mini*` and `qwen3.8-27b*` names.
 [Strata](strata/README.md) is parked. The active model has 3 slots that share one token pool.
 Nothing falls back to the cloud: when the server is busy or down, requests wait or fail.
 LiteLLM is archived in `_archive/litellm`.
-[Bifrost](bifrost/README.md) (`https://bifrost.vanillax.me`) is the single front door for every app and workstation client. It routes requests to `vllm-service` (`llamacpp-nvidia` on the RTX 3090).
+[Bifrost](bifrost/README.md) (`https://bifrost.vanillax.me`) is the front door for most apps and workstation clients. It routes requests to `vllm-service` (`llamacpp-nvidia` on the RTX 3090).
 
 For coding, follow the [Pi.dev setup guide](../../docs/domains/ai-gpu/pi-agent-local-dev.md).
 Pi's local defaults and launcher also need the companion dotfiles update.

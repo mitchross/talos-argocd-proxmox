@@ -42,6 +42,7 @@ class GatewayTests(unittest.TestCase):
                 self.assertEqual(complete(endpoint, "muse-glimmer-1.5-30b-uncensored", [], 0.6, 1024), "caption")
             self.assertEqual(captured[0].full_url, BIFROST + "/v1/chat/completions")
             self.assertIsNone(captured[0].get_header("Authorization"))
+            self.assertEqual(captured[0].get_header("X-bf-passthrough-extra-params"), "true")
             self.assertNotIn("metadata", json.loads(captured[0].data))
 
     def test_arbitrary_endpoint_is_refused(self):

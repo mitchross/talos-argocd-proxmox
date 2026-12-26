@@ -75,6 +75,8 @@ class PowerAISummary(SensorEntity):
         try:
             async with async_get_clientsession(self.hass).post(
                 base.rstrip('/') + '/chat/completions',
+                # Bifrost drops chat_template_kwargs without this header.
+                headers={'x-bf-passthrough-extra-params': 'true'},
                 json=request_body(facts, model), timeout=ClientTimeout(total=60),
             ) as response:
                 response.raise_for_status()

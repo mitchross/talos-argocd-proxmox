@@ -14,6 +14,8 @@ providers:
     name: homelab-vllm
     base_url: http://bifrost.bifrost.svc.cluster.local:8080/v1
     api_key: no-key
+    # Without it Bifrost drops chat_template_kwargs, so effort is lost.
+    extra_headers: {x-bf-passthrough-extra-params: "true"}
     models:
       muse-glimmer-1.5-30b-uncensored:
         supports_vision: true
