@@ -1,0 +1,92 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: libretranslate
+  namespace: libretranslate
+  labels:
+    app.kubernetes.io/name: libretranslate
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: libretranslate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: libretranslate
+    spec:
+      # Keep off hp-elite-gen12: whisper is pinned there and needs the memory.
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: NotIn
+                    values: ["hp-elite-gen12"]
+                  - key: node-role.kubernetes.io/control-plane
+                    operator: DoesNotExist
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1032
+        runAsGroup: 1032
+        fsGroup: 1032
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: libretranslate
+          image: libretranslate/libretranslate:v1.11.0@sha256:0fc2e45e252c94adb64046e8f21a6635f860bdeceeff1a15283434a7b7f98c30
+          env:
+            - name: LT_HOST
+              value: "0.0.0.0"
+            - name: LT_LOAD_ONLY
+              value: en,es,fr,de,it,pt,nl,pl,uk,ru,ar,zh-Hans,ja,ko
+            # Without this, a language added above is never downloaded.
+            - name: LT_UPDATE_MODELS
+              value: "true"
+            # Two workers, so a long file translation does not block /health. Each can reach 3.6Gi.
+            - name: LT_THREADS
+              value: "2"
+          ports:
+            - name: http
+              containerPort: 5000
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          # The first start downloads about 3Gi of models before it listens.
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            failureThreshold: 180
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 15
+            timeoutSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 10
+          resources:
+            requests:
+              cpu: 100m
+              memory: 2Gi
+            limits:
+              memory: 10Gi
+          volumeMounts:
+            - name: models
+              mountPath: /home/libretranslate/.local
+      volumes:
+        - name: models
+          persistentVolumeClaim:
+            claimName: libretranslate-models

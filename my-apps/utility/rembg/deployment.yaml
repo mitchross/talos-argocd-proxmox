@@ -1,0 +1,76 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rembg
+  namespace: rembg
+  labels:
+    app.kubernetes.io/name: rembg
+spec:
+  replicas: 1
+  # Recreate: two copies could need 32Gi at once.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: rembg
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: rembg
+    spec:
+      # Only these nodes have room for a 14Gi burst from the default model.
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: In
+                    values: ["truenas-worker-01"]
+              - matchExpressions:
+                  - key: gpu-worker
+                    operator: In
+                    values: ["true"]
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: rembg
+          image: danielgatis/rembg:2.0.98@sha256:213dc3c3e5eff5118307d0a23d44cb2edc9b1db107fb74fb0060517f64f559f1
+          # Limits the API only; the web UI still allows 3 parallel runs, which can hit the memory limit.
+          args: ["s", "--host", "0.0.0.0", "--port", "7000", "--threads", "1", "--max-sessions", "1"]
+          env:
+            - name: OMP_NUM_THREADS
+              value: "4"
+          ports:
+            - name: http
+              containerPort: 7000
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          startupProbe:
+            httpGet:
+              path: /api
+              port: http
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /api
+              port: http
+            periodSeconds: 15
+            timeoutSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /api
+              port: http
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 10
+          resources:
+            requests:
+              cpu: 100m
+              memory: 4Gi
+            limits:
+              memory: 16Gi
