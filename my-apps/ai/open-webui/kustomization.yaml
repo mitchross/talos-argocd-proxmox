@@ -39,6 +39,11 @@ configMapGenerator:
   - functions/reasoning-policy-filter.py
   options:
     disableNameSuffixHash: true
+- name: reddit-links-filter
+  files:
+  - functions/reddit-links-filter.py
+  options:
+    disableNameSuffixHash: true
 - name: open-webui-configmap
   envs:
   - open-webui-configmap.env

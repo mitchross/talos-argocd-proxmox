@@ -26,6 +26,12 @@ FUNCTIONS = [
         "path": "/functions/reasoning-policy-filter.py",
         "description": "Filter: explicit high default, per-request Qwen4 effort and sampling",
     },
+    {
+        "id": "reddit_links_via_redlib",
+        "name": "Reddit Links via Redlib",
+        "path": "/functions/reddit-links-filter.py",
+        "description": "Filter: tells the model to open Reddit links through reddit.vanillax.me",
+    },
 ]
 
 from open_webui.models.functions import Functions, FunctionForm, FunctionMeta

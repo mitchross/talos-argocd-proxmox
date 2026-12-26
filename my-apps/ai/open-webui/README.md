@@ -70,6 +70,8 @@ changes once per day.
 ## Features
 
 - Web search: SearXNG (`WEB_SEARCH_*`, `SEARXNG_QUERY_URL`).
+- Reddit links: `functions/reddit-links-filter.py` tells the model to open them through Redlib at `reddit.vanillax.me`.
+  `WEB_FETCH_FILTER_LIST` blocks every private address except Redlib's gateway, `192.168.10.53`. If that address changes, update the list.
 - RAG: local CPU embeddings, hybrid BM25/vector retrieval.
 - Tools: MCPO endpoints from `TOOL_SERVER_CONNECTIONS`.
 - HAR analysis: `functions/har-analyzer-function.py` adds a forensic report for the newest `.har` upload in the chat.
