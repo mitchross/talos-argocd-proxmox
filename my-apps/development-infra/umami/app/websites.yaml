@@ -8,7 +8,6 @@ defaults:
 
 # Every tracked public host must be listed; Umami drops events for any other hostname.
 websites:
-  - {domain: apps.vanillax.me, name: Apps}
   - {domain: bench.vanillax.me, name: Product bench}
   - {domain: deals.vanillax.me, name: Deal scout}
   - {domain: excalidraw.vanillax.me, name: Excalidraw}
