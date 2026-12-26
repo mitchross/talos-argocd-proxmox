@@ -41,7 +41,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: web
-          image: registry.vanillax.me/homelab-rack-planner:v0.1.55@sha256:2ba2644bc138dfafd2ae22db0a2956a0a1cd7647d48ef5bcca153c87be033e6c
+          image: registry.vanillax.me/homelab-rack-planner:v0.1.58@sha256:a286c2cf9f04f4a2e5bd669d0f3dc79130a28aeba183d998abf999c2fe1cfde7
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8080
@@ -70,4 +70,37 @@ spec:
               memory: 16Mi
             limits:
               memory: 64Mi
-
+        # Full build with real LAN addresses and /private. Only the LAN HTTPRoute may use its port.
+        - name: web-lan
+          image: registry.vanillax.me/homelab-rack-planner:v0.1.58@sha256:a286c2cf9f04f4a2e5bd669d0f3dc79130a28aeba183d998abf999c2fe1cfde7
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: SERVER_CONFIG_FILE
+              value: /sws-lan.toml
+          ports:
+            - containerPort: 8081
+              name: http-lan
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http-lan
+            periodSeconds: 10
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http-lan
+            periodSeconds: 30
+            timeoutSeconds: 3
+            failureThreshold: 3
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+            readOnlyRootFilesystem: true
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 64Mi
