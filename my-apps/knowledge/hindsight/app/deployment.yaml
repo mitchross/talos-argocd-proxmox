@@ -54,8 +54,8 @@ spec:
             - name: HINDSIGHT_API_LLM_BASE_URL
               value: "http://bifrost.bifrost.svc.cluster.local:8080/v1"
             - name: HINDSIGHT_API_LLM_MODEL
-              value: "llamacpp-amd/gemma-4-12b-qat"
-            # Keep Gemma's reasoning tokens out of the extraction budget.
+              value: "llamacpp-amd/nemotron-cascade-3-30b-a3b"
+            # Keep Cascade-3's reasoning tokens out of the extraction budget (zero <think> leakage).
             - name: HINDSIGHT_API_LLM_EXTRA_BODY
               value: '{"chat_template_kwargs":{"enable_thinking":false}}'
             # Bifrost drops chat_template_kwargs without this header.

@@ -31,7 +31,7 @@ flowchart LR
 
     subgraph GPUs["3. Graphics cards on gpu-workers"]
         NV["RTX 3090 (24 GB)\nllama-server (CUDA)\nMuse Glimmer 1.5 30B · 262K ctx"]:::done
-        AMD["AMD RX 6800 (16 GB)\nllama-server (Vulkan)\nGemma 4 12B QAT · 131K ctx"]:::done
+        AMD["AMD RX 6800 (16 GB)\nllama-server (Vulkan)\nCascade-3 30B-A3B · 131K ctx"]:::done
     end
 
     subgraph Obs["4. Metrics and learning"]

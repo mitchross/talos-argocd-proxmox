@@ -64,7 +64,7 @@
         {
           "name": "llamacpp-amd",
           "value": "no-key",
-          "models": ["gemma-4-12b-qat"],
+          "models": ["nemotron-cascade-3-30b-a3b"],
           "weight": 1
         }
       ],

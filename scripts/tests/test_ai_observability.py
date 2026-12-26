@@ -165,7 +165,7 @@ class AllLLMClientsTests(unittest.TestCase):
         env = {e['name']: e for e in container(read('my-apps/knowledge/hindsight/app/deployment.yaml'))['env']}
         self.assertEqual(env['HINDSIGHT_API_LLM_BASE_URL']['value'], bifrost)
         self.assertEqual(json.loads(env['HINDSIGHT_API_LLM_DEFAULT_HEADERS']['value']), PASSTHROUGH)
-        self.assertEqual(env['HINDSIGHT_API_LLM_MODEL']['value'], 'llamacpp-amd/gemma-4-12b-qat')
+        self.assertEqual(env['HINDSIGHT_API_LLM_MODEL']['value'], 'llamacpp-amd/nemotron-cascade-3-30b-a3b')
         self.assertEqual(json.loads(env['HINDSIGHT_API_LLM_EXTRA_BODY']['value']),
                          {'chat_template_kwargs': {'enable_thinking': False}})
         self.assertEqual(env['HINDSIGHT_API_LLM_API_KEY'], {'name': 'HINDSIGHT_API_LLM_API_KEY', 'value': 'no-key'})
