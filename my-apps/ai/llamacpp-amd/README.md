@@ -18,9 +18,9 @@ This leaves comfortable VRAM headroom on the 16 GB RX 6800 for KV cache and 4 co
 
 ## Rollout note
 
-This PR deploys the server and registers `llamacpp-amd` in Bifrost without moving any app traffic yet.
-Once the pod is Ready, verify live speed, structured JSON output, and vision before shifting Hindsight, Open WebUI titles, Karakeep, Deal Scout, News Reader, Home Assistant, or Hermes helpers onto it.
+Hindsight uses `llamacpp-amd/gemma-4-12b-qat` through Bifrost with thinking disabled.
+Check structured output and response times before moving more workloads.
 
 ## Rollback
 
-Revert this PR to remove `my-apps/ai/llamacpp-amd/` and the `llamacpp-amd` provider in Bifrost. The RTX 3090 (`llamacpp-nvidia`) is untouched.
+Restore Hindsight’s Muse configuration before removing `my-apps/ai/llamacpp-amd/` and the `llamacpp-amd` provider in Bifrost. The RTX 3090 (`llamacpp-nvidia`) is untouched.

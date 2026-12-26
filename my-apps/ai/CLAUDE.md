@@ -18,7 +18,7 @@ runtime flags, reasoning/sampling controls and rollback.
   A configured ceiling is not proof of concurrent near-ceiling vision capacity.
 - `enable_thinking: false` does nothing on Muse 1.5: it still thinks. Top-level `reasoning_effort: minimal` returns HTTP 400. Send `low` for the least thinking.
 - Strata is parked (`replicas: 0`).
-- Nothing falls back to the cloud. Hermes helpers, Hindsight, Pi and the apps share the server's 3 slots and one 262,144-token pool, and fail while the GPU node is down.
+- Nothing falls back to the cloud. Hindsight uses `llamacpp-amd/gemma-4-12b-qat` through Bifrost. Hermes helpers, Pi and other Muse clients share the server's 3 slots and one 262,144-token pool, and fail while the GPU node is down.
   Output defaults to 16,384 tokens (`--n-predict`); an explicit `max_tokens` overrides it. The Qwen4 rollback caps every request at 16,384.
   `/v1/models` lists only `muse-glimmer-1.5-30b-uncensored`. Requests that use an old name (`qwen4-35b-a3b*`, `-local`, `-auto`, `inkling-2-mini*`, `qwen3.8-27b*`) still work.
 
