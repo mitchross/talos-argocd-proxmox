@@ -16,6 +16,8 @@ spec:
       - containerName: rembg
         controlledResources: ["cpu", "memory"]
         controlledValues: RequestsOnly
+        minAllowed:
+          memory: 4Gi
         maxAllowed:
           cpu: "4"
           memory: 16Gi

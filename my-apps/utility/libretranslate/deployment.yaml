@@ -26,6 +26,8 @@ spec:
                   - key: kubernetes.io/hostname
                     operator: NotIn
                     values: ["hp-elite-gen12"]
+                  - key: node-role.kubernetes.io/control-plane
+                    operator: DoesNotExist
       securityContext:
         runAsNonRoot: true
         runAsUser: 1032
@@ -45,7 +47,7 @@ spec:
             # Without this, a language added above is never downloaded.
             - name: LT_UPDATE_MODELS
               value: "true"
-            # Each worker loads its own models: about 3.6Gi with every language in use.
+            # Two workers, so a long file translation does not block /health. Each can reach 3.6Gi.
             - name: LT_THREADS
               value: "2"
           ports:
@@ -78,9 +80,9 @@ spec:
           resources:
             requests:
               cpu: 100m
-              memory: 1Gi
+              memory: 2Gi
             limits:
-              memory: 8Gi
+              memory: 10Gi
           volumeMounts:
             - name: models
               mountPath: /home/libretranslate/.local
