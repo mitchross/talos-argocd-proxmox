@@ -11,6 +11,13 @@
       "/metrics"
     ]
   },
+  "governance": {
+    "auth_config": {
+      "is_enabled": true,
+      "admin_username": "env.BIFROST_ADMIN_USERNAME",
+      "admin_password": "env.BIFROST_ADMIN_PASSWORD"
+    }
+  },
   "config_store": {
     "enabled": true,
     "type": "sqlite",
