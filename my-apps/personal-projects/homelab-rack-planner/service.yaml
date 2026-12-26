@@ -10,4 +10,8 @@ spec:
     - port: 8080
       targetPort: http
       name: http
+    # Real LAN addresses and /private: never point the public route here.
+    - port: 8081
+      targetPort: http-lan
+      name: http-lan
   type: ClusterIP

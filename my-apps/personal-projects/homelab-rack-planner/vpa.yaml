@@ -20,3 +20,9 @@ spec:
         maxAllowed:
           cpu: 200m
           memory: 64Mi
+      - containerName: web-lan
+        controlledResources: ["cpu", "memory"]
+        controlledValues: RequestsOnly
+        maxAllowed:
+          cpu: 200m
+          memory: 64Mi
