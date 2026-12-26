@@ -23,4 +23,4 @@ spec:
           memory: 256Mi
         maxAllowed:
           cpu: "2"
-          memory: 2Gi
+          memory: 4Gi
