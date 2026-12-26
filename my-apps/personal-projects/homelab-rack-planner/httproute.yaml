@@ -146,3 +146,65 @@ spec:
           name: homelab-rack-planner
           port: 8080
           weight: 1
+---
+# Old Homepage dashboard hosts; the Apps page here replaced both.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: old-apps-host
+  namespace: homelab-rack-planner
+  labels:
+    external-dns: "true"
+  annotations:
+    external-dns.alpha.kubernetes.io/target: vanillax.me
+spec:
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: gateway-external
+      namespace: gateway
+      sectionName: https
+  hostnames:
+    - apps.vanillax.me
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      filters:
+        - type: RequestRedirect
+          requestRedirect:
+            scheme: https
+            hostname: homelab.vanillax.me
+            path:
+              type: ReplaceFullPath
+              replaceFullPath: /
+            statusCode: 301
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: old-homepage-host
+  namespace: homelab-rack-planner
+spec:
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: gateway-internal-technitium
+      namespace: gateway
+  hostnames:
+    - homepage.vanillax.me
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      filters:
+        - type: RequestRedirect
+          requestRedirect:
+            scheme: https
+            hostname: homelab.vanillax.me
+            path:
+              type: ReplaceFullPath
+              replaceFullPath: /
+            statusCode: 301

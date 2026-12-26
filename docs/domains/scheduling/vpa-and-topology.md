@@ -193,7 +193,7 @@ A toleration permits placement. It does not pin the app to that node.
 | Eligible Deployment | Why it fits |
 |---|---|
 | `excalidraw`, `it-tools`, `vert` | Small browser frontends; Vert's conversion backend stays wired |
-| `homepage-public`, `echo-server` | Small web services with no persistent data |
+| `echo-server` | Small web service with no persistent data |
 | `map-styles` | Static style files; map data and workers stay wired |
 | `redlib`, Redlib's `anubis` | Small optional web services with no persistent data |
 | `mcp-grafana` | Read-only Grafana tool service with no persistent data |
