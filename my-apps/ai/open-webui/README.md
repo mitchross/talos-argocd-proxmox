@@ -72,6 +72,8 @@ changes once per day.
 - Web search: SearXNG (`WEB_SEARCH_*`, `SEARXNG_QUERY_URL`).
 - RAG: local CPU embeddings, hybrid BM25/vector retrieval.
 - Tools: MCPO endpoints from `TOOL_SERVER_CONNECTIONS`.
+- HAR analysis: `functions/har-analyzer-function.py` adds a forensic report for the newest `.har` upload in the chat.
+  The original file stays searchable. A report at the 350,000-character limit is about 120K tokens, so the first answer can take minutes.
 - Vision: the same `muse-glimmer-1.5-30b-uncensored` model; no separate vision LLM.
 - Image generation: ComfyUI, separate from the chat model.
 - Voice: local Whisper STT; configured TTS remains OpenAI-compatible.
