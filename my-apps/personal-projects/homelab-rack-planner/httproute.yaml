@@ -72,7 +72,7 @@ spec:
           port: 8080
           weight: 1
 ---
-# Public through Cloudflare: GET/HEAD only, deal-scout's public view, and no /private/.
+# Public through Cloudflare: GET/HEAD only, deal-scout's public view, and only the page and its assets.
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
@@ -115,31 +115,30 @@ spec:
           namespace: deal-scout
           port: 8000
           weight: 1
-    # Real Wi-Fi names live under /private/; rewrite to a path that doesn't exist so the page keeps placeholders.
     - matches:
         - path:
-            type: PathPrefix
-            value: /private
-      filters:
-        - type: URLRewrite
-          urlRewrite:
-            path:
-              type: ReplacePrefixMatch
-              replacePrefixMatch: /not-found
-      backendRefs:
-        - group: ""
-          kind: Service
-          name: homelab-rack-planner
-          port: 8080
-          weight: 1
-    - matches:
-        - path:
-            type: PathPrefix
+            type: Exact
             value: /
           method: GET
         - path:
-            type: PathPrefix
+            type: Exact
             value: /
+          method: HEAD
+        - path:
+            type: Exact
+            value: /index.html
+          method: GET
+        - path:
+            type: Exact
+            value: /index.html
+          method: HEAD
+        - path:
+            type: PathPrefix
+            value: /assets
+          method: GET
+        - path:
+            type: PathPrefix
+            value: /assets
           method: HEAD
       backendRefs:
         - group: ""
