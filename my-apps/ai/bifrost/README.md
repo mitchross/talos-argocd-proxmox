@@ -34,9 +34,9 @@ flowchart LR
 
 - `source_of_truth: "split"` keeps Git-owned providers (`llamacpp-nvidia`, `llamacpp-amd`) in sync while preserving virtual keys, MCP servers, routing rules, and cloud keys added in the UI.
 - `whitelisted_routes: ["/metrics"]` lets Prometheus scrape `/metrics` on this LAN-only cluster without hitting the setup-lock 403. If dashboard auth is enabled later, switch to `basicAuth` or bearer auth on `servicemonitor.yaml`.
+- Each provider has a placeholder key (`no-key`) whose `models` list names the one model it serves. Keep the list: without it, a backend that is down when Bifrost starts takes requests for the other card's model. Update the list when you change a model name.
 - `base_url` omits the trailing `/v1`, because Bifrost appends `/v1/*` paths itself.
 - `allow_private_network: true` permits connections to cluster-internal RFC 1918 service IPs.
-- `is_key_less: true` allows keyless calls and `/v1/models` discovery against `llama-server`.
 - `disable_content_logging: true` keeps prompts and answers out of `logs.db` and its backups. Tokens, latency and errors are still logged.
 - Database paths are absolute. A relative path resolves against `/app`, so the data is lost on restart.
 - Bifrost drops fields it does not know, such as `chat_template_kwargs`, unless the request has `x-bf-passthrough-extra-params: true`. The HTTPRoute adds it for LAN clients. In-cluster clients send it themselves.

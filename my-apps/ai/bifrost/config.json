@@ -30,8 +30,16 @@
     "llamacpp-nvidia": {
       "custom_provider_config": {
         "base_provider_type": "openai",
-        "is_key_less": true
+        "is_key_less": false
       },
+      "keys": [
+        {
+          "name": "llamacpp-nvidia",
+          "value": "no-key",
+          "models": ["muse-glimmer-1.5-30b-uncensored"],
+          "weight": 1
+        }
+      ],
       "network_config": {
         "base_url": "http://vllm-service.vllm.svc.cluster.local:8080",
         "allow_private_network": true,
@@ -43,8 +51,16 @@
     "llamacpp-amd": {
       "custom_provider_config": {
         "base_provider_type": "openai",
-        "is_key_less": true
+        "is_key_less": false
       },
+      "keys": [
+        {
+          "name": "llamacpp-amd",
+          "value": "no-key",
+          "models": ["gemma-4-12b-qat"],
+          "weight": 1
+        }
+      ],
       "network_config": {
         "base_url": "http://llamacpp-amd-service.llamacpp-amd.svc.cluster.local:8080",
         "allow_private_network": true,
