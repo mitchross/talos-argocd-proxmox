@@ -43,6 +43,9 @@ spec:
         - name: reasoning-policy-filter
           mountPath: /functions/reasoning-policy-filter.py
           subPath: reasoning-policy-filter.py
+        - name: reddit-links-filter
+          mountPath: /functions/reddit-links-filter.py
+          subPath: reddit-links-filter.py
         - name: data
           mountPath: /app/backend/data
       volumes:
@@ -59,6 +62,9 @@ spec:
       - name: reasoning-policy-filter
         configMap:
           name: reasoning-policy-filter
+      - name: reddit-links-filter
+        configMap:
+          name: reddit-links-filter
       - name: data
         persistentVolumeClaim:
           claimName: storage-recovered
