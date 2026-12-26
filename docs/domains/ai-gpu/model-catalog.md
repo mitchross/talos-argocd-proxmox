@@ -7,7 +7,7 @@ New to the stack? Read [Local AI starter kit](index.md) first.
 
 Most clients call **Bifrost** at `http://bifrost.bifrost.svc.cluster.local:8080/v1` (LAN: `https://bifrost.vanillax.me/v1`) with no key.
 LiteLLM is archived.
-Bifrost routes requests to `vllm-service` (`llamacpp-nvidia` on the RTX 3090), where `llama-server` answers during the [Muse trial](#local-muse-glimmer-15-30b-trial).
+Bifrost routes Muse requests to `vllm-service` (`llamacpp-nvidia` on the RTX 3090), where `llama-server` answers during the [Muse trial](#local-muse-glimmer-15-30b-trial).
 Both `llamacpp-nvidia/muse-glimmer-1.5-30b-uncensored` and bare `muse-glimmer-1.5-30b-uncensored` route to the RTX 3090.
 
 ```mermaid
@@ -25,16 +25,17 @@ flowchart LR
     classDef waiting fill:#99999933,stroke:#666666
 ```
 
-It serves one local chat model under these names:
+Bifrost routes these local models.
 
 | Model name | Where it runs | Cost | Paid fallback |
 |---|---|---|---|
 | `muse-glimmer-1.5-30b-uncensored` | one RTX 3090 | free | no, the request waits or fails |
-| `qwen4-35b-a3b-local`, `qwen4-35b-a3b-auto` | the same server | free | no, the request waits or fails |
+| `llamacpp-amd/gemma-4-12b-qat` | RX 6800 | free | no, the request waits or fails |
+| `qwen4-35b-a3b-local`, `qwen4-35b-a3b-auto` | RTX 3090 | free | no, the request waits or fails |
 
 !!! tip "In 10 seconds"
     - Muse Glimmer 1.5 30B runs locally under the name `muse-glimmer-1.5-30b-uncensored`. Nothing overflows to the cloud: when the server is busy or down, requests wait or fail.
-    - Hermes helpers, Hindsight, Pi and Open WebUI all share 3 slots.
+    - Hermes helpers, Pi and Open WebUI share three Muse slots. Hindsight uses Gemma.
     - Only Pi's `pi-direct-openrouter` launcher reaches a paid model, by explicit choice.
 
 Strata, a second local engine, is parked at 0 replicas.
@@ -163,11 +164,11 @@ Radar-ng set the reasoning effort in `chat_template_kwargs` and cannot send the 
 Bifrost drops `chat_template_kwargs` and other llama.cpp fields unless the request has the header
 `x-bf-passthrough-extra-params: true`. The LAN route adds it. In-cluster clients send it themselves.
 
-Each app asks for
+Most apps ask for
 `muse-glimmer-1.5-30b-uncensored` unless you change its model explicitly. Bifrost needs no key in this setup, so
 an app that requires a key field sends a placeholder such as `no-key`.
-Hindsight extracts facts at low effort, at most 2 requests at a time, so
-memory saves queue or fail while the model server is down.
+Hindsight sends up to two requests at a time to `llamacpp-amd/gemma-4-12b-qat` with thinking disabled.
+Memory saves queue or fail if the AMD server goes down.
 
 `scripts/validate-llm-direct.py` rejects a LiteLLM or Langfuse URL in app configuration.
 

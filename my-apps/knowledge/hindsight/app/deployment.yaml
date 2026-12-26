@@ -35,7 +35,7 @@ spec:
       containers:
         - name: hindsight
           # Full (non-slim) image: bundled local embedding + reranker models,
-          # so only the LLM is external (in-cluster vLLM).
+          # so only the LLM runs outside this pod.
           image: ghcr.io/vectorize-io/hindsight:1.4.1@sha256:d0d945aebef83315ed7e6347a2472849b28fb0107987dc80eef6d35dc74d3c8a
           imagePullPolicy: IfNotPresent
           env:
@@ -54,17 +54,17 @@ spec:
             - name: HINDSIGHT_API_LLM_BASE_URL
               value: "http://bifrost.bifrost.svc.cluster.local:8080/v1"
             - name: HINDSIGHT_API_LLM_MODEL
-              value: "muse-glimmer-1.5-30b-uncensored"
-            # The model reads effort only here; long high-effort thinking once held every vLLM slot.
+              value: "llamacpp-amd/gemma-4-12b-qat"
+            # Keep Gemma's reasoning tokens out of the extraction budget.
             - name: HINDSIGHT_API_LLM_EXTRA_BODY
-              value: '{"chat_template_kwargs":{"reasoning_effort":"low"}}'
+              value: '{"chat_template_kwargs":{"enable_thinking":false}}'
             # Bifrost drops chat_template_kwargs without this header.
             - name: HINDSIGHT_API_LLM_DEFAULT_HEADERS
               value: '{"x-bf-passthrough-extra-params":"true"}'
             # Default is 64000; an overlong extraction is split and retried by Hindsight instead.
             - name: HINDSIGHT_API_RETAIN_MAX_COMPLETION_TOKENS
-              value: "16384"
-            # Long enough that a slow call is not abandoned and re-sent while vLLM keeps generating it.
+              value: "8192"
+            # Long enough that a slow call is not abandoned and re-sent while llama.cpp keeps generating it.
             - name: HINDSIGHT_API_LLM_TIMEOUT
               value: "600"
             - name: HINDSIGHT_API_LLM_MAX_RETRIES
@@ -78,7 +78,7 @@ spec:
             # Default 100000; observed reflect calls carried 28-38k input tokens.
             - name: HINDSIGHT_API_REFLECT_MAX_CONTEXT_TOKENS
               value: "40000"
-            # 2 of the server's 3 slots, leaving one for Hermes helpers, Pi and the local route.
+            # Two 40K reflect prompts plus completions share the 128K KV cache.
             - name: HINDSIGHT_API_LLM_MAX_CONCURRENT
               value: "2"
             # Bound native inference and database work on the shared CPU nodes.
@@ -101,7 +101,7 @@ spec:
             # (pod hostname) strands them in 'processing' and blocks consolidation (upstream #1719).
             - name: HINDSIGHT_API_WORKER_ID
               value: hindsight
-            # vLLM has no auth; the OpenAI client still wants a non-empty key.
+            # Bifrost needs no key; the OpenAI client still wants a non-empty key.
             - name: HINDSIGHT_API_LLM_API_KEY
               value: no-key
             - name: HINDSIGHT_API_TENANT_API_KEY
