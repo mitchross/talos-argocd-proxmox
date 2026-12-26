@@ -60,13 +60,13 @@ class PowerSummarySensorTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.session.post.call_count, 1)
         self.assertEqual(self.session.post.call_args.kwargs['timeout'].total, 60)
 
-    async def test_calls_vllm_directly_without_credentials(self):
+    async def test_calls_bifrost_without_credentials(self):
         with patch.dict(self.module.os.environ, {}, clear=True), \
                 patch.object(self.module, 'parse_response', return_value=self.valid):
             await self.entity.async_update()
         self.assertEqual(self.session.post.call_args.args[0],
                          'http://bifrost.bifrost.svc.cluster.local:8080/v1/chat/completions')
-        self.assertNotIn('headers', self.session.post.call_args.kwargs)
+        self.assertEqual(self.session.post.call_args.kwargs['headers'], {'x-bf-passthrough-extra-params': 'true'})
 
     async def test_http_failure_timeout_and_invalid_output_clear_old_text(self):
         for failure in (self.module.ClientError('HTTP failure'), TimeoutError(), ValueError()):

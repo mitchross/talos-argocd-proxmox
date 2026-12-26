@@ -3,6 +3,7 @@
   "source_of_truth": "split",
   "client": {
     "enable_logging": true,
+    "disable_content_logging": true,
     "log_retention_days": 30,
     "drop_excess_requests": false,
     "enforce_auth_on_inference": false,
@@ -14,14 +15,14 @@
     "enabled": true,
     "type": "sqlite",
     "config": {
-      "path": "./config.db"
+      "path": "/app/data/config.db"
     }
   },
   "logs_store": {
     "enabled": true,
     "type": "sqlite",
     "config": {
-      "path": "./logs.db"
+      "path": "/app/data/logs.db"
     },
     "retention_days": 30
   },

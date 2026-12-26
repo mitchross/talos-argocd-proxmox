@@ -83,7 +83,7 @@ spec:
               value: "12"
             # Optional AI narration; a missing key or a down LLM only hides the briefing card.
             - name: LLM_BASE_URL
-              value: http://bifrost.bifrost.svc.cluster.local:8080/v1
+              value: http://vllm-service.vllm.svc.cluster.local:8080/v1
             - name: LLM_MODEL
               value: muse-glimmer-1.5-30b-uncensored
             # vLLM has no auth; a placeholder keeps the briefing card on.

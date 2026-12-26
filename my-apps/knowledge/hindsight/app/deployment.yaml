@@ -58,6 +58,9 @@ spec:
             # The model reads effort only here; long high-effort thinking once held every vLLM slot.
             - name: HINDSIGHT_API_LLM_EXTRA_BODY
               value: '{"chat_template_kwargs":{"reasoning_effort":"low"}}'
+            # Bifrost drops chat_template_kwargs without this header.
+            - name: HINDSIGHT_API_LLM_DEFAULT_HEADERS
+              value: '{"x-bf-passthrough-extra-params":"true"}'
             # Default is 64000; an overlong extraction is split and retried by Hindsight instead.
             - name: HINDSIGHT_API_RETAIN_MAX_COMPLETION_TOKENS
               value: "16384"

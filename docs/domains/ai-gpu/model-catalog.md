@@ -5,7 +5,7 @@ and what it costs.
 
 New to the stack? Read [Local AI starter kit](index.md) first.
 
-Every client calls **Bifrost** at `http://bifrost.bifrost.svc.cluster.local:8080/v1` (LAN: `https://bifrost.vanillax.me/v1`) with no key.
+Most clients call **Bifrost** at `http://bifrost.bifrost.svc.cluster.local:8080/v1` (LAN: `https://bifrost.vanillax.me/v1`) with no key.
 LiteLLM is archived.
 Bifrost routes requests to `vllm-service` (`llamacpp-nvidia` on the RTX 3090), where `llama-server` answers during the [Muse trial](#local-muse-glimmer-15-30b-trial).
 Both `llamacpp-nvidia/muse-glimmer-1.5-30b-uncensored` and bare `muse-glimmer-1.5-30b-uncensored` route to the RTX 3090.
@@ -15,7 +15,7 @@ flowchart LR
     accTitle: Model routing through Bifrost
     accDescr: Clients call Bifrost using OpenAI or Anthropic Messages formats. Bifrost routes to the RTX 3090 today, with the RX 6800 planned as the secondary utility tier after PR 4573.
 
-    Clients["Open WebUI, Pi, Hermes,\nClaude Code, and 11 other apps"]:::input --> BF["Bifrost\nbifrost.bifrost.svc:8080"]:::runtime
+    Clients["Open WebUI, Pi, Hermes,\nClaude Code, and other apps"]:::input --> BF["Bifrost\nbifrost.bifrost.svc:8080"]:::runtime
     BF -->|"llamacpp-nvidia/*"| NV["RTX 3090 · llama-server\nmuse-glimmer-1.5-30b-uncensored"]:::done
     BF -.->|"next phase (after PR #4573)"| AMD["RX 6800 · Vulkan utility tier\n12B-14B model"]:::waiting
 
@@ -153,9 +153,17 @@ The LiteLLM gateway and its `pi-auto` router are archived in `my-apps/ai/_archiv
 | Direct 3090 bypass (debug only) | `http://vllm-service.vllm.svc.cluster.local:8080/v1` or `https://vllm.vanillax.me/v1` / `https://llama.vanillax.me/v1` | none |
 | Pi to DeepSeek (opt-in) | OpenRouter | `~/.pi/agent/openrouter-api-key` |
 
-Every declared LLM consumer calls Bifrost: Open WebUI, Perplexica/Vane,
+These LLM consumers call Bifrost: Open WebUI, Perplexica/Vane,
 Presenton, Hindsight, Hermes, Home Assistant, Karakeep, ComfyUI's vision
-bridge, Deal Scout, News Reader, Radar-ng, Artex, and Rustpit. WorldMonitor stays on `vllm-service` until explicitly moved. Each one asks for
+bridge, Artex, and Rustpit.
+
+Four call `vllm-service` directly. Deal Scout sends an old model name that Bifrost rejects. News Reader and
+Radar-ng set the reasoning effort in `chat_template_kwargs` and cannot send the header below. WorldMonitor stays until explicitly moved.
+
+Bifrost drops `chat_template_kwargs` and other llama.cpp fields unless the request has the header
+`x-bf-passthrough-extra-params: true`. The LAN route adds it. In-cluster clients send it themselves.
+
+Each app asks for
 `muse-glimmer-1.5-30b-uncensored` unless you change its model explicitly. Bifrost needs no key in this setup, so
 an app that requires a key field sends a placeholder such as `no-key`.
 Hindsight extracts facts at low effort, at most 2 requests at a time, so

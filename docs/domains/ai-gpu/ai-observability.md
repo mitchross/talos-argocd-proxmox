@@ -5,7 +5,7 @@ dashboard looks empty or an app feels slow.
 
 New to the stack? Read [Local AI starter kit](index.md) first.
 
-Every client calls **Bifrost** at `http://bifrost.bifrost.svc.cluster.local:8080/v1`.
+Most clients call **Bifrost** at `http://bifrost.bifrost.svc.cluster.local:8080/v1`.
 Prometheus scrapes four sources: Bifrost (`bifrost_*`), `llama-server` (`llamacpp:*`),
 `dcgm-exporter` (RTX 3090), and `gpu-thermals` (RTX 3090 VRAM/hotspot plus AMD RX 6800 `amdgpu_*`).
 
@@ -32,7 +32,7 @@ flowchart LR
 
 | Tool | What it tells you |
 |---|---|
-| Bifrost Web UI (`https://bifrost.vanillax.me`) | Per-request logs, prompt and output tokens, upstream latency, model routing, and errors |
+| Bifrost Web UI (`https://bifrost.vanillax.me`) | Per-request tokens, upstream latency, model routing, and errors, without message text. Locked until an admin login is set up |
 | Grafana `/d/vllm-inference`, vLLM Inference | Engine state, busy slots, waiting requests, decode and prefill speed |
 | Grafana `/d/gpu-overview`, GPU Overview | Power, VRAM, temperature, clocks, and PCIe retries for both the RTX 3090 and AMD RX 6800 |
 | Grafana `/d/hermes-ai-split`, Hermes AI split | Hermes calls and tokens by provider, model, and surface |

@@ -52,7 +52,8 @@ def _chat_completion(server_url, model, messages, temperature, max_tokens):
     req = urllib.request.Request(
         url,
         data=json.dumps(payload).encode("utf-8"),
-        headers={"Content-Type": "application/json"},
+        # Bifrost drops chat_template_kwargs without the passthrough header.
+        headers={"Content-Type": "application/json", "x-bf-passthrough-extra-params": "true"},
         method="POST",
     )
 
