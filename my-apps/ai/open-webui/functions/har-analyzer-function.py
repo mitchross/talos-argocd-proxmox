@@ -1,18 +1,19 @@
 """
 title: HAR Forensics Analyzer
 author: Claude
-version: 4.0.0
+version: 4.1.0
 description: >
     Filter that intercepts uploaded .har files and preprocesses them into a
     forensic report before the LLM sees them. Handles ANY file size — Python
     crunches the entire HAR into a dense report that fits in context. The report
-    stays in conversation history so you can ask follow-up questions naturally.
+    is added again on every turn so you can ask follow-up questions naturally.
     Preserves headers, cookies, JS/HTML snippets, API patterns, security
     findings, and timing data.
 required_open_webui_version: 0.4.0
 """
 
 import json
+import logging
 import re
 import hashlib
 from typing import Optional, Dict, List, Any
@@ -20,13 +21,15 @@ from pydantic import BaseModel, Field
 from urllib.parse import urlparse
 from collections import Counter, defaultdict
 
+log = logging.getLogger(__name__)
+
 
 class Filter:
     class Valves(BaseModel):
         enabled: bool = Field(default=True, description="Enable HAR preprocessing")
         max_report_chars: int = Field(
             default=350000,
-            description="Max report size in chars (~87K tokens). Tune to your context window."
+            description="Max report size in chars (~120K tokens). Tune to your context window."
         )
         max_body_chars: int = Field(
             default=8000,
@@ -57,98 +60,95 @@ class Filter:
     def __init__(self):
         self.valves = self.Valves()
 
-    async def inlet(self, body: dict, __user__: Optional[dict] = None) -> dict:
-        """Intercept HAR uploads, preprocess into forensic report."""
-        if not self.valves.enabled:
+    async def inlet(
+        self,
+        body: dict,
+        __user__: Optional[dict] = None,
+        __metadata__: Optional[dict] = None,
+    ) -> dict:
+        """Add a forensic report for the chat's newest HAR upload and for pasted HAR JSON."""
+        messages = [m for m in body.get("messages") or [] if m.get("role") == "user"]
+        if not self.valves.enabled or not messages:
             return body
 
-        messages = body.get("messages", [])
-        if not messages:
-            return body
+        for message in messages:
+            text = self._text(message)
+            if re.match(r'\{\s*"log"\s*:', text):
+                report = self._report("pasted-har", text)
+                if report:
+                    self._set_text(message, report)
 
-        last_message = messages[-1]
-        if last_message.get("role") != "user":
-            return body
-
-        files = last_message.get("files", [])
-        raw_content = last_message.get("content", "")
-        # Multimodal content is a list of parts, not a str — this filter is global,
-        # so an unguarded .strip() below fails EVERY image request in Open WebUI.
-        if isinstance(raw_content, list):
-            content = "".join(
-                p.get("text", "")
-                for p in raw_content
-                if isinstance(p, dict) and p.get("type") == "text"
-            )
-        else:
-            content = raw_content
-
-        har_data = None
-        har_filename = ""
-
-        # Check attached files for .har
-        for f in files:
-            name = f.get("name", "") or f.get("filename", "")
-            if name.lower().endswith(".har"):
-                file_content = f.get("data", {}).get("content", "") or f.get("content", "")
-                if file_content:
-                    try:
-                        har_data = json.loads(file_content)
-                        har_filename = name
-                        break
-                    except json.JSONDecodeError:
-                        pass
-
-        # Check if message content itself is pasted HAR JSON
-        if not har_data and content.strip().startswith('{"log"'):
-            try:
-                har_data = json.loads(content)
-                if "log" in har_data and "entries" in har_data.get("log", {}):
-                    har_filename = "pasted-har"
-                else:
-                    har_data = None
-            except json.JSONDecodeError:
-                pass
-
-        if not har_data:
-            return body
-
-        entries = har_data.get("log", {}).get("entries", [])
-        if not entries:
-            return body
-
-        # Build the forensic report
-        report = self._build_report(entries)
-
-        # User's question (or default)
-        user_question = content.strip() if content.strip() and har_filename != "pasted-har" else ""
-        if not user_question:
-            user_question = "Perform a thorough forensic analysis of this HAR traffic capture."
-
-        new_content = (
-            f"I've uploaded a HAR file ({har_filename}, {len(entries)} requests). "
-            f"My question: {user_question}\n\n"
-            f"Below is the full preprocessed forensic report. Use this data to answer my "
-            f"question and any follow-up questions I ask.\n\n"
-            f"{report}"
-        )
-
-        if isinstance(raw_content, list):
-            # Swap the text part for the report; keep image parts so HAR+image still sees the image.
-            last_message["content"] = [{"type": "text", "text": new_content}] + [
-                p
-                for p in raw_content
-                if not (isinstance(p, dict) and p.get("type") == "text")
-            ]
-        else:
-            last_message["content"] = new_content
-        # Remove HAR from file list (already processed)
-        last_message["files"] = [
-            f for f in files
-            if not (f.get("name", "") or f.get("filename", "")).lower().endswith(".har")
-        ]
+        # Open WebUI removes `files` from messages before filters run; the chat's files are only in the metadata.
+        files = (__metadata__ or {}).get("files") or []
+        hars = [f for f in files if (f.get("name") or "").lower().endswith(".har")]
+        if hars:
+            # Only the newest: a report on an older HAR would answer about the wrong capture.
+            newest = hars[-1]
+            report = self._report(newest["name"], await self._read_upload(newest.get("id"), __user__))
+            if report:
+                # Every turn is rebuilt without the report. Put it back in the same message to keep the prompt cache.
+                tag = f'id="{newest["id"]}"'
+                target = next((m for m in messages if tag in self._text(m)), messages[-1])
+                self._set_text(target, f"{self._text(target)}\n\n{report}")
 
         return body
+
+    @staticmethod
+    def _text(message: dict) -> str:
+        content = message.get("content") or ""
+        # Multimodal content is a list of parts, not a str — this filter is global,
+        # so an unguarded .strip() below fails EVERY image request in Open WebUI.
+        if isinstance(content, list):
+            content = "".join(
+                p.get("text", "")
+                for p in content
+                if isinstance(p, dict) and p.get("type") == "text"
+            )
+        return content.strip()
+
+    @staticmethod
+    def _set_text(message: dict, text: str) -> None:
+        content = message.get("content")
+        if isinstance(content, list):
+            # Swap the text part for the report; keep image parts so HAR+image still sees the image.
+            message["content"] = [{"type": "text", "text": text}] + [
+                p for p in content if not (isinstance(p, dict) and p.get("type") == "text")
+            ]
+        else:
+            message["content"] = text
+
+    # An inlet exception fails the whole chat, so the next two methods log errors and return "".
+    @staticmethod
+    async def _read_upload(file_id: Optional[str], user: Optional[dict]) -> str:
+        if not file_id or not user:
+            return ""
+        try:
+            from open_webui.models.files import Files
+
+            stored = await Files.get_file_by_id_and_user_id(file_id, user["id"])
+            return ((stored.data if stored else None) or {}).get("content") or ""
+        except Exception:
+            log.exception("Could not read upload %s", file_id)
+            return ""
+
+    def _report(self, name: str, har_text: str) -> str:
+        if not har_text:
+            return ""
+        try:
+            entries = json.loads(har_text)["log"]["entries"]
+            if not entries:
+                return ""
+            report = self._build_report(entries)
+        except Exception:
+            log.exception("Could not build a report for %s", name)
+            return ""
+        return (
+            f"I've uploaded a HAR file ({name}, {len(entries)} requests). "
+            f"Below is the full preprocessed forensic report. Use this data to answer my "
+            f"question and any follow-up questions I ask. If I asked no question, perform a "
+            f"thorough forensic analysis of this traffic capture.\n\n"
+            f"{report}"
+        )
 
     # =========================================================================
     # Report Builder
