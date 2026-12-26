@@ -32,9 +32,9 @@ class OpenWebUIRedlibTests(unittest.TestCase):
         gateway = ipaddress.ip_address(re.search(r'value: (192\.168\.\d+\.\d+)', GATEWAY.read_text()).group(1))
 
         lan = ipaddress.ip_network('192.168.0.0/16')
-        blocked = sum(net.num_addresses for net in nets if net.version == 4 and net.subnet_of(lan))
+        blocked = ipaddress.collapse_addresses(net for net in nets if net.version == 4 and net.subnet_of(lan))
+        self.assertEqual(set(blocked), set(lan.address_exclude(ipaddress.ip_network(gateway))))
         self.assertFalse(any(gateway in net for net in nets))
-        self.assertEqual(blocked, lan.num_addresses - 1)
         for address in ['10.96.0.1', '172.16.0.1', '127.0.0.1', '169.254.169.254', '100.64.0.1', '::1', 'fd00::1', 'fe80::1']:
             self.assertTrue(any(ipaddress.ip_address(address) in net for net in nets), address)
         self.assertFalse(any(ipaddress.ip_address('1.1.1.1') in net for net in nets))
