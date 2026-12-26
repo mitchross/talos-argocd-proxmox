@@ -1,0 +1,17 @@
+# Prometheus uses empty serviceMonitor*Selectors and discovers this automatically.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: llamacpp-amd
+  namespace: llamacpp-amd
+  labels:
+    app: llamacpp-amd
+spec:
+  selector:
+    matchLabels:
+      app: llamacpp-amd
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 15s
+      scrapeTimeout: 10s

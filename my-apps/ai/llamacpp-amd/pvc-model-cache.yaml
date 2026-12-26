@@ -1,0 +1,43 @@
+# Same node-local NVMe as vLLM's cache (/var/mnt/ai-model-cache); llamacpp-amd writes only its llamacpp-amd/ subPath.
+# A local PV binds one claim, so each namespace gets its own PV for the same path.
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: ai-model-cache-amd-local
+spec:
+  # Informational only for a local PV; the real ceiling is the shared 450G volume (~6.9 GB used here).
+  capacity:
+    storage: 30Gi
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ai-model-cache-local
+  volumeMode: Filesystem
+  local:
+    path: /var/mnt/ai-model-cache
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: gpu-worker
+              operator: In
+              values:
+                - "true"
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: ai-model-cache-amd
+  namespace: llamacpp-amd
+  labels:
+    backup-exempt: "true"
+  annotations:
+    storage.vanillax.dev/backup-exempt-reason: "Node-local GGUF model cache; fully reproducible from Hugging Face and the committed SHA-256 manifest"
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 30Gi
+  storageClassName: ai-model-cache-local
+  volumeName: ai-model-cache-amd-local

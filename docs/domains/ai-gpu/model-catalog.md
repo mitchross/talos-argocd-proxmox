@@ -13,11 +13,11 @@ Both `llamacpp-nvidia/muse-glimmer-1.5-30b-uncensored` and bare `muse-glimmer-1.
 ```mermaid
 flowchart LR
     accTitle: Model routing through Bifrost
-    accDescr: Clients call Bifrost using OpenAI or Anthropic Messages formats. Bifrost routes to the RTX 3090 today, with the RX 6800 planned as the secondary utility tier after PR 4573.
+    accDescr: Clients call Bifrost using OpenAI or Anthropic Messages formats. Bifrost routes to the RTX 3090 primary model and the RX 6800 Vulkan utility model.
 
     Clients["Open WebUI, Pi, Hermes,\nClaude Code, and other apps"]:::input --> BF["Bifrost\nbifrost.bifrost.svc:8080"]:::runtime
     BF -->|"llamacpp-nvidia/*"| NV["RTX 3090 · llama-server\nmuse-glimmer-1.5-30b-uncensored"]:::done
-    BF -.->|"next phase (after PR #4573)"| AMD["RX 6800 · Vulkan utility tier\n12B-14B model"]:::waiting
+    BF -->|"llamacpp-amd/*"| AMD["RX 6800 · llama-server (Vulkan)\ngemma-4-12b-qat"]:::done
 
     classDef input fill:#f4a28533,stroke:#d96b43
     classDef runtime fill:#70bcc433,stroke:#087e8b
