@@ -37,7 +37,7 @@ spec:
         - name: worker
           # Source: deal-scout repo crates/worker/ (Rust). No personal browser profile is
           # present; eBay authentication is application-only OAuth.
-          image: ghcr.io/mitchross/deal-scout-worker:v0.35.69@sha256:4ccf70e7f60277d5729eeb4ffc95e88a2dafe6de74837ad83100529ad5dcee08
+          image: ghcr.io/mitchross/deal-scout-worker:v0.35.70@sha256:bf43ee39e091c2534a08f4bc876c5cb620e5b10b440f8b5b20398ac83d2319b1
           imagePullPolicy: IfNotPresent
           env:
             - name: DEAL_SCOUT_API
