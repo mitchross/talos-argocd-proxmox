@@ -162,7 +162,7 @@ spec:
           insecure: true
         retry_on_failure:
           enabled: true
-          max_elapsed_time: 30s
+          max_elapsed_time: 90s
         sending_queue:
           enabled: true
           queue_size: 512
