@@ -17,7 +17,7 @@ flowchart LR
 
     Clients["Open WebUI, Pi, Hermes,\nClaude Code, and other apps"]:::input --> BF["Bifrost\nbifrost.bifrost.svc:8080"]:::runtime
     BF -->|"llamacpp-nvidia/*"| NV["RTX 3090 · llama-server\nmuse-glimmer-1.5-30b-uncensored"]:::done
-    BF -->|"llamacpp-amd/*"| AMD["RX 6800 · llama-server (Vulkan)\ngemma-4-12b-qat"]:::done
+    BF -->|"llamacpp-amd/*"| AMD["RX 6800 · llama-server (Vulkan)\nnemotron-cascade-3-30b-a3b"]:::done
 
     classDef input fill:#f4a28533,stroke:#d96b43
     classDef runtime fill:#70bcc433,stroke:#087e8b
@@ -30,12 +30,12 @@ Bifrost routes these local models.
 | Model name | Where it runs | Cost | Paid fallback |
 |---|---|---|---|
 | `muse-glimmer-1.5-30b-uncensored` | one RTX 3090 | free | no, the request waits or fails |
-| `llamacpp-amd/gemma-4-12b-qat` | RX 6800 | free | no, the request waits or fails |
+| `llamacpp-amd/nemotron-cascade-3-30b-a3b` | RX 6800 | free | no, the request waits or fails |
 | `qwen4-35b-a3b-local`, `qwen4-35b-a3b-auto` | RTX 3090 | free | no, the request waits or fails |
 
 !!! tip "In 10 seconds"
     - Muse Glimmer 1.5 30B runs locally under the name `muse-glimmer-1.5-30b-uncensored`. Nothing overflows to the cloud: when the server is busy or down, requests wait or fail.
-    - Hermes helpers, Pi and Open WebUI share three Muse slots. Hindsight uses Gemma.
+    - Hermes helpers, Pi and Open WebUI share three Muse slots. Hindsight uses Cascade-3.
     - Only Pi's `pi-direct-openrouter` launcher reaches a paid model, by explicit choice.
 
 Strata, a second local engine, is parked at 0 replicas.
@@ -167,7 +167,7 @@ Bifrost drops `chat_template_kwargs` and other llama.cpp fields unless the reque
 Most apps ask for
 `muse-glimmer-1.5-30b-uncensored` unless you change its model explicitly. Bifrost needs no key in this setup, so
 an app that requires a key field sends a placeholder such as `no-key`.
-Hindsight sends up to two requests at a time to `llamacpp-amd/gemma-4-12b-qat` with thinking disabled.
+Hindsight sends up to two requests at a time to `llamacpp-amd/nemotron-cascade-3-30b-a3b` with thinking disabled.
 Memory saves queue or fail if the AMD server goes down.
 
 `scripts/validate-llm-direct.py` rejects a LiteLLM or Langfuse URL in app configuration.

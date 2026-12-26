@@ -57,11 +57,9 @@ spec:
           imagePullPolicy: IfNotPresent
           args:
             - --model
-            - /models/Gemma-4-12B-IT-QAT-980b060c40a8/gemma-4-12B-it-qat-UD-Q4_K_XL.gguf
-            - --mmproj
-            - /models/Gemma-4-12B-IT-QAT-980b060c40a8/mmproj-BF16.gguf
+            - /models/Cascade-3-30B-A3B-MXFP4-9ef754b41df5/Patriot-Nemotron-Cascade-3-30B-A3B-MXFP4_MOE.gguf
             - --alias
-            - gemma-4-12b-qat
+            - nemotron-cascade-3-30b-a3b
             - --host
             - 0.0.0.0
             - --port
@@ -76,6 +74,8 @@ spec:
             - --kv-unified
             - --n-gpu-layers
             - "all"
+            - --n-cpu-moe
+            - "18"
             - --flash-attn
             - "on"
             - --cache-type-k
@@ -85,6 +85,14 @@ spec:
             - --fit
             - "off"
             - --no-context-shift
+            - --temp
+            - "1.0"
+            - --top-p
+            - "0.95"
+            - --top-k
+            - "0"
+            - --min-p
+            - "0"
             - --n-predict
             - "8192"
           ports:
@@ -118,11 +126,11 @@ spec:
           resources:
             requests:
               amd.com/gpu: "1"
-              cpu: "1"
-              memory: 2Gi
+              cpu: "2"
+              memory: 8Gi
             limits:
               amd.com/gpu: "1"
-              memory: 12Gi
+              memory: 16Gi
           volumeMounts:
             - name: models
               mountPath: /models
