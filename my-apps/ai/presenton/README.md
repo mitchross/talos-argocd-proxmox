@@ -1,9 +1,9 @@
 # Presenton
 
-Presentation generation and Mem0 call vLLM directly using `muse-glimmer-1.5-30b-uncensored`.
-vLLM has no auth, so the key fields hold the placeholder `no-key`. CPU embeddings
+Presentation generation and Mem0 call Bifrost (`http://bifrost.bifrost.svc.cluster.local:8080/v1`) using `muse-glimmer-1.5-30b-uncensored`.
+Bifrost has no auth, so the key fields hold the placeholder `no-key`. CPU embeddings
 and Pexels image search keep their existing configuration. Presenton sends no
-output cap of its own; vLLM applies its 16,384-token default.
+output cap of its own; the backend applies its 16,384-token default.
 
 The pinned application saves provider settings in SQLite's `provider_settings`
 row and mirrors them to `/app_data/userConfig.json`. Environment variables alone

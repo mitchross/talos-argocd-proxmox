@@ -78,11 +78,11 @@ Two options, both preinstalled in the megapak Docker image:
 
 Workflows: `workflows/florence2-caption.json`, `workflows/wd14-tagger.json`
 
-For deeper image analysis (visual Q&A, reasoning), use Inkling 2 Mini in Open WebUI chat.
-Upload an image, then ask questions. This goes through the active vLLM backend, not ComfyUI.
-ComfyUI can also call the chat backend's vision API directly via the
+For deeper image analysis (visual Q&A, reasoning), use Muse Glimmer 1.5 in Open WebUI chat.
+Upload an image, then ask questions. This goes through Bifrost to the active backend, not ComfyUI.
+ComfyUI can also call the chat backend's vision API through the
 `comfyui-llamacpp-client` node (URL:
-`http://vllm-service.vllm.svc.cluster.local:8080`). That workflow is parked with
+`http://bifrost.bifrost.svc.cluster.local:8080`). That workflow is parked with
 ComfyUI and requests `muse-glimmer-1.5-30b-uncensored`, which the active backend serves.
 
 ## Video generation (ComfyUI)
