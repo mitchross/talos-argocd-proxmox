@@ -50,6 +50,9 @@ spec:
               value: json
             - name: GOMEMLIMIT
               value: 1800MiB
+          envFrom:
+            - secretRef:
+                name: bifrost-auth
           resources:
             requests:
               cpu: 100m

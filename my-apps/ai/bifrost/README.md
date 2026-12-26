@@ -21,7 +21,7 @@ flowchart LR
 
 ## Endpoints
 
-- Web UI: `https://bifrost.vanillax.me` (`/`). The admin API returns 403 until an admin login is configured.
+- Web UI: `https://bifrost.vanillax.me` (`/`). Dashboard login uses the `bifrost` 1Password item (`ExternalSecret` `bifrost-auth`) via `governance.auth_config`; inference `/v1/*` stays keyless (`enforce_auth_on_inference: false`).
 - OpenAI API: `http://bifrost.bifrost.svc.cluster.local:8080/v1` (LAN: `https://bifrost.vanillax.me/v1`)
 - Anthropic Messages API: `http://bifrost.bifrost.svc.cluster.local:8080/anthropic/v1/messages` (LAN: `https://bifrost.vanillax.me/anthropic/v1/messages`)
 - MCP gateway: `http://bifrost.bifrost.svc.cluster.local:8080/mcp` (LAN: `https://bifrost.vanillax.me/mcp`)
@@ -33,7 +33,7 @@ flowchart LR
 `config.json` mounts read-only at `/app/data/config.json` from a hash-suffixed ConfigMap. Editing `config.json` rolls the Deployment automatically.
 
 - `source_of_truth: "split"` keeps Git-owned providers (`llamacpp-nvidia`, `llamacpp-amd`) in sync while preserving virtual keys, MCP servers, routing rules, and cloud keys added in the UI.
-- `whitelisted_routes: ["/metrics"]` lets Prometheus scrape `/metrics` on this LAN-only cluster without hitting the setup-lock 403. If dashboard auth is enabled later, switch to `basicAuth` or bearer auth on `servicemonitor.yaml`.
+- `whitelisted_routes: ["/metrics"]` lets Prometheus scrape `/metrics` on this LAN-only cluster without dashboard credentials.
 - Each provider has a placeholder key (`no-key`) whose `models` list names the one model it serves. Keep the list: without it, a backend that is down when Bifrost starts takes requests for the other card's model. Update the list when you change a model name.
 - `base_url` omits the trailing `/v1`, because Bifrost appends `/v1/*` paths itself.
 - `allow_private_network: true` permits connections to cluster-internal RFC 1918 service IPs.
