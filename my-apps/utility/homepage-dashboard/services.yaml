@@ -134,6 +134,14 @@
         icon: stirling-pdf.png
         href: https://stirling.vanillax.me
         description: PDF Manipulation Toolkit
+    - LibreTranslate:
+        icon: libretranslate.png
+        href: https://translate.vanillax.me
+        description: Offline Text & File Translation
+    - Rembg:
+        icon: mdi-content-cut
+        href: https://rembg.vanillax.me
+        description: Image Background Remover
 - Internal · Infrastructure:
     - Grafana:
         icon: grafana.png
