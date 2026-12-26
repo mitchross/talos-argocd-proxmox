@@ -5,11 +5,12 @@ Bifrost is the front door for the local AI apps and coding agent in this homelab
 ```mermaid
 flowchart LR
     accTitle: Bifrost request routing overview
-    accDescr: Apps and workstations send OpenAI, Anthropic Messages, and MCP traffic to Bifrost, which routes requests to the RTX 3090 llama-server backend today and reports metrics to Prometheus.
+    accDescr: Apps and workstations send OpenAI, Anthropic Messages, and MCP traffic to Bifrost, which routes requests to the RTX 3090 CUDA and RX 6800 Vulkan llama-server backends and reports metrics to Prometheus.
 
     Apps["Cluster apps and agents"]:::input --> BF["Bifrost gateway\nbifrost.bifrost.svc:8080\n/v1 · /anthropic/v1/messages · /mcp"]:::runtime
     PC["Workstations: Pi, Hermes spokes, Claude Code"]:::input --> BF
     BF --> NV["llamacpp-nvidia\nvllm-service (RTX 3090, 24 GB)"]:::done
+    BF --> AMD["llamacpp-amd\nllamacpp-amd-service (RX 6800, 16 GB)"]:::done
     BF -.->|"/metrics"| Prom["Prometheus and Grafana"]:::external
 
     classDef input fill:#f4a28533,stroke:#d96b43
@@ -31,7 +32,7 @@ flowchart LR
 
 `config.json` mounts read-only at `/app/data/config.json` from a hash-suffixed ConfigMap. Editing `config.json` rolls the Deployment automatically.
 
-- `source_of_truth: "split"` keeps Git-owned providers (`llamacpp-nvidia`) in sync while preserving virtual keys, MCP servers, routing rules, and cloud keys added in the UI.
+- `source_of_truth: "split"` keeps Git-owned providers (`llamacpp-nvidia`, `llamacpp-amd`) in sync while preserving virtual keys, MCP servers, routing rules, and cloud keys added in the UI.
 - `whitelisted_routes: ["/metrics"]` lets Prometheus scrape `/metrics` on this LAN-only cluster without hitting the setup-lock 403. If dashboard auth is enabled later, switch to `basicAuth` or bearer auth on `servicemonitor.yaml`.
 - `base_url` omits the trailing `/v1`, because Bifrost appends `/v1/*` paths itself.
 - `allow_private_network: true` permits connections to cluster-internal RFC 1918 service IPs.

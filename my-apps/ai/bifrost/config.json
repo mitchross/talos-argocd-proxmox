@@ -39,6 +39,19 @@
         "stream_idle_timeout_in_seconds": 600,
         "max_retries": 0
       }
+    },
+    "llamacpp-amd": {
+      "custom_provider_config": {
+        "base_provider_type": "openai",
+        "is_key_less": true
+      },
+      "network_config": {
+        "base_url": "http://llamacpp-amd-service.llamacpp-amd.svc.cluster.local:8080",
+        "allow_private_network": true,
+        "default_request_timeout_in_seconds": 600,
+        "stream_idle_timeout_in_seconds": 300,
+        "max_retries": 0
+      }
     }
   }
 }

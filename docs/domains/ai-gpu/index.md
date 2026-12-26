@@ -19,7 +19,7 @@ When the GPU is busy or down, requests wait or fail.
 ```mermaid
 flowchart LR
     accTitle: Local AI architecture through Bifrost
-    accDescr: Cluster apps and workstation agents call Bifrost, which routes requests to the RTX 3090 llama-server today and plans a second route to the AMD RX 6800 after PR 4573. Metrics flow to Prometheus and Grafana, and MLflow is a planned tracing workbench.
+    accDescr: Cluster apps and workstation agents call Bifrost, which routes requests to the RTX 3090 llama-server and the AMD RX 6800 Vulkan llama-server. Metrics flow to Prometheus and Grafana, and MLflow 3.19 runs as a separate tracing and evals workbench.
 
     subgraph Clients["1. People, agents, and apps"]
         UI["Open WebUI\nchat page"]:::input
@@ -31,19 +31,19 @@ flowchart LR
 
     subgraph GPUs["3. Graphics cards on gpu-workers"]
         NV["RTX 3090 (24 GB)\nllama-server (CUDA)\nMuse Glimmer 1.5 30B · 262K ctx"]:::done
-        AMD["AMD RX 6800 (16 GB)\nVulkan utility tier\nplanned after PR #4573"]:::waiting
+        AMD["AMD RX 6800 (16 GB)\nllama-server (Vulkan)\nGemma 4 12B QAT · 131K ctx"]:::done
     end
 
     subgraph Obs["4. Metrics and learning"]
         Prom["Prometheus + Grafana\nGPU Overview, bifrost_*, llamacpp:*"]:::external
-        MLF["MLflow 3.19 workbench\ntracing and evals\nplanned in PR #4574"]:::waiting
+        MLF["MLflow 3.19 workbench\ntracing and evals\nmlflow.vanillax.me"]:::done
     end
 
     UI --> BF
     Agents --> BF
     Apps --> BF
     BF --> NV
-    BF -.->|"next phase"| AMD
+    BF --> AMD
     BF -.->|"/metrics"| Prom
     NV -.->|"/metrics"| Prom
     Prom -.-> MLF
@@ -59,7 +59,7 @@ flowchart LR
 
 | Part | Simple explanation | Here | Lives in |
 |---|---|---|---|
-| GPUs | Fast chips that run AI math | 1x RTX 3090 (24 GB, 200 W cap) and 1x AMD RX 6800 (16 GB, driver loaded; device plugin in PR #4573) | `gpu-workers` node |
+| GPUs | Fast chips that run AI math | 1x RTX 3090 (24 GB, 200 W cap) and 1x AMD RX 6800 (16 GB, `amd-gpu-plugin` live) | `gpu-workers` node |
 | Model | The brain file that generates answers | Muse Glimmer 1.5 30B INT4 with AtomicChat LoRA and DFlash 2 (`muse-glimmer-1.5-30b-uncensored`) | NAS, copied to local NVMe |
 | Model server | Loads the brain onto the GPU | `llama-server` (`llamacpp-server` Deployment; vLLM is legacy rollback) | [`my-apps/ai/vllm/`](https://github.com/mitchross/talos-argocd-proxmox/tree/main/my-apps/ai/vllm) |
 | AI gateway | One front door for all apps, OpenAI, Claude Code, and MCP tools | Bifrost at `https://bifrost.vanillax.me` | [`my-apps/ai/bifrost/`](https://github.com/mitchross/talos-argocd-proxmox/tree/main/my-apps/ai/bifrost) |

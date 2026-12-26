@@ -1,0 +1,17 @@
+{
+  "repo": "unsloth/gemma-4-12B-it-qat-GGUF",
+  "revision": "980b060c40a8539ac159e0501a3e0f66a6365af3",
+  "directory": "Gemma-4-12B-IT-QAT-980b060c40a8",
+  "files": [
+    {
+      "name": "gemma-4-12B-it-qat-UD-Q4_K_XL.gguf",
+      "size": 6716356800,
+      "sha256": "90fd44e29e0d7cffeb0fd00dc73cfdab9ed0b0e95306ecf7821ea634c940c370"
+    },
+    {
+      "name": "mmproj-BF16.gguf",
+      "size": 175115840,
+      "sha256": "dcb8103adad042b1bf99df767aaf34eb37c5a73a4a2f0417e4d7ba557e91664f"
+    }
+  ]
+}

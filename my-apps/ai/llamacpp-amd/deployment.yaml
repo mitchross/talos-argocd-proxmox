@@ -1,0 +1,138 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: llamacpp-amd
+  namespace: llamacpp-amd
+  labels:
+    app: llamacpp-amd
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  revisionHistoryLimit: 1
+  progressDeadlineSeconds: 1800
+  selector:
+    matchLabels:
+      app: llamacpp-amd
+  template:
+    metadata:
+      labels:
+        app: llamacpp-amd
+    spec:
+      enableServiceLinks: false
+      restartPolicy: Always
+      priorityClassName: gpu-workload-background
+      terminationGracePeriodSeconds: 60
+      nodeSelector:
+        feature.node.kubernetes.io/pci-0300_1002.present: "true"
+        gpu-worker: "true"
+      # No fsGroup: /var/mnt/ai-model-cache is shared with vLLM, and fsGroup would chown all of it.
+      initContainers:
+        - name: stage-model
+          image: python:3.15-alpine@sha256:13776e2caf0d34b5e76aedb7cec8682d4912b694e2cfda15ec7391124c1d211b
+          command:
+            - python3
+            - /opt/repo-scripts/model_cache.py
+            - download
+            - --manifest
+            - /opt/repo-scripts/model-manifest.json
+            - --target
+            - /models
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              memory: 512Mi
+          volumeMounts:
+            - name: repo-scripts
+              mountPath: /opt/repo-scripts
+              readOnly: true
+            - name: models
+              mountPath: /models
+              subPath: llamacpp-amd
+      containers:
+        - name: llamacpp-amd
+          image: ghcr.io/ggml-org/llama.cpp:server-vulkan-b13681@sha256:207a52b611bfe54bee59c7a07065bfefd81f90f4da4578c47b9b1b069b003cb4
+          imagePullPolicy: IfNotPresent
+          args:
+            - --model
+            - /models/Gemma-4-12B-IT-QAT-980b060c40a8/gemma-4-12B-it-qat-UD-Q4_K_XL.gguf
+            - --mmproj
+            - /models/Gemma-4-12B-IT-QAT-980b060c40a8/mmproj-BF16.gguf
+            - --alias
+            - gemma-4-12b-qat
+            - --host
+            - 0.0.0.0
+            - --port
+            - "8000"
+            - --no-webui
+            - --metrics
+            - --jinja
+            - --ctx-size
+            - "131072"
+            - --parallel
+            - "4"
+            - --kv-unified
+            - --n-gpu-layers
+            - "all"
+            - --flash-attn
+            - "on"
+            - --cache-type-k
+            - q8_0
+            - --cache-type-v
+            - q8_0
+            - --fit
+            - "off"
+            - --no-context-shift
+            - --n-predict
+            - "8192"
+          ports:
+            - name: http
+              containerPort: 8000
+              protocol: TCP
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 60
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          resources:
+            requests:
+              amd.com/gpu: "1"
+              cpu: "1"
+              memory: 2Gi
+            limits:
+              amd.com/gpu: "1"
+              memory: 12Gi
+          volumeMounts:
+            - name: models
+              mountPath: /models
+              subPath: llamacpp-amd
+              readOnly: true
+      volumes:
+        - name: repo-scripts
+          configMap:
+            name: llamacpp-amd-scripts
+            defaultMode: 0555
+        - name: models
+          persistentVolumeClaim:
+            claimName: ai-model-cache-amd

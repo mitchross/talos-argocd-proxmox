@@ -10,7 +10,7 @@ runtime flags, reasoning/sampling controls and rollback.
 - Effort in `chat_template_kwargs.reasoning_effort` must be `low`, `medium`, `high` or `xhigh` for Muse 1.5 (`off` and `none` return HTTP 500 from its Jinja template). Qwen4 accepts `low`, `high`, `xhigh` or `off`.
 - Live sampler defaults (`/props`): temperature 1.0, top_p 0.95, top_k 64, min_p 0.05. The Qwen4 rollback uses top_k 20.
 - Keep `max_tokens` at 1024 or more: reasoning shares the budget and small caps return empty content.
-- Application URL: `http://bifrost.bifrost.svc.cluster.local:8080/v1` (LAN: `https://bifrost.vanillax.me/v1`), model `muse-glimmer-1.5-30b-uncensored`, no key. Bifrost routes to `vllm-service` as provider `llamacpp-nvidia`. Deal Scout, News Reader, Radar-ng and WorldMonitor still call `vllm-service` directly.
+- Application URL: `http://bifrost.bifrost.svc.cluster.local:8080/v1` (LAN: `https://bifrost.vanillax.me/v1`), model `muse-glimmer-1.5-30b-uncensored`, no key. Bifrost routes to `vllm-service` as provider `llamacpp-nvidia` and `llamacpp-amd-service` (`gemma-4-12b-qat`) as provider `llamacpp-amd`. Deal Scout, News Reader and Radar-ng still call `vllm-service` directly.
 - Bifrost drops request fields it does not know (`chat_template_kwargs`, `min_p`) unless the client sends the header `x-bf-passthrough-extra-params: true`. The LAN route adds it; in-cluster clients must send it. It rejects old model aliases (`qwen4-35b-a3b`) with HTTP 400.
 - Do not point an app at LiteLLM or Langfuse: `scripts/validate-llm-direct.py` rejects those URLs. LiteLLM is archived in `_archive/litellm`.
 - Both LAN hostnames (`vllm.vanillax.me`, `llama.vanillax.me`) remain as direct debug routes to `vllm-service`, whichever engine runs.
@@ -30,9 +30,10 @@ its classifier runs the local model at low effort, greedy, 1024 tokens; every ti
 ## GPU Topology
 
 Whole-card allocations, time-slicing disabled, `Recreate` strategy. The active
-model requests the node's only RTX 3090. The Qwen4 and Muse Unbound rollbacks request
+primary model requests the node's only RTX 3090. The Qwen4 and Muse Unbound rollbacks request
 two and cannot schedule; `muse-atomic-q4-llamacpp` is the one-card rollback. The node's
-RX 6800 has no device plugin, so no pod can request it. Strata and ComfyUI remain at zero replicas.
+RX 6800 (16 GB) is exposed via `amd-gpu-plugin` (`amd.com/gpu: 1`) and runs
+`my-apps/ai/llamacpp-amd` (`gemma-4-12b-qat`, Vulkan Mesa RADV). Strata and ComfyUI remain at zero replicas.
 Use committed replica counts and the
 [scale-swap runbook](../../docs/domains/ai-gpu/gpu-scale-swap.md).
 

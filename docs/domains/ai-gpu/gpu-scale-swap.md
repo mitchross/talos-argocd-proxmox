@@ -33,8 +33,8 @@ Two mechanisms enforce the rule:
 
 The GPU node has one RTX 3090, so one app runs at a time. An app that needs two
 cards stays `Pending`: Strata, Qwen4 and Muse Unbound cannot run on this hardware.
-The node also has an RX 6800. NVIDIA workloads cannot use it, and no device plugin
-offers it to pods.
+The node also has an RX 6800 (16 GB). NVIDIA workloads cannot use it; `amd-gpu-plugin`
+offers it as `amd.com/gpu: 1`, and `my-apps/ai/llamacpp-amd` runs on it with Vulkan.
 
 A `replicas` entry in an app's `kustomization.yaml` overrides the value in its
 `deployment.yaml`. vLLM and Strata have that entry, so edit the kustomization
