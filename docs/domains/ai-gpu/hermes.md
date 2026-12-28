@@ -289,7 +289,7 @@ Paths without a prefix are under `my-apps/ai/hermes/`.
 | Placement skill | `skills/hermes-change-placement/SKILL.md` | Tells Hermes which repo owns a change to itself: image, talos Git, 1Password or the volume. Copied to the volume on every start |
 | Daily digest | `scripts/seed.sh` | Cron job `homelab-digest` at 08:00 (America/Detroit), skill `homelab-ops`. Output goes under `cron/output/` until a chat platform exists |
 | Watch jobs | `cron/jobs.txt`, `cron/*.py`, `scripts/seed.sh` | Four script-only cron jobs. The seed rewrites each script from Git and creates a missing job. It never changes a job that exists |
-| Memory audit | `cron/memory-audit.py` (job `memory-audit`, Sunday 23:30 local) | Script-only. It re-queues failed Hindsight consolidations, retries failed saves, refreshes pages that failed, and rebuilds a page from scratch when its last rebuild is 14 days old. It sets the `hermes-data` trim field again when a rebuilt volume lost it. It reports a volume that holds 20 GiB and 2x more than its files, and a `hermes-data` backup older than 24 hours. It then opens one Kanban card a week: an agent checks the page claims against Git and the cluster and saves `Correction: <topic>` documents |
+| Memory audit | `cron/memory-audit.py` (job `memory-audit`, Sunday 23:30 local) | Script-only. It re-queues failed Hindsight consolidations, retries failed saves, refreshes pages that failed, and rebuilds a page from scratch when its last rebuild is 14 days old. It skips paused pages that have no active refresh trigger (`refresh_cron`, `full_refresh_cron`, or `refresh_after_consolidation`). It sets the `hermes-data` trim field again when a rebuilt volume lost it. It reports a volume that holds 20 GiB and 2x more than its files, and a `hermes-data` backup older than 24 hours. It then opens one Kanban card a week: an agent checks the page claims against Git and the cluster and saves `Correction: <topic>` documents |
 | Project continuity | `scripts/projects.txt`, `scripts/project-status.py`, `config.yaml` `hooks` | The seed registers each listed project. The hook adds live Kanban and PR status to a chat's first turn. See [Project continuity](#project-continuity) |
 | Drift report | `scripts/report-drift.sh` | Runs at the end of the seed. Lists volume content that Git and the image do not install, in `/opt/data/logs/seed-drift.log` |
 
@@ -477,6 +477,7 @@ Hindsight sets `HINDSIGHT_API_RERANKER_LOCAL_BUCKET_BATCHING=true`.
 It sorts candidates by length before batching, so scores and results stay identical.
 A replay of five real 300-candidate recalls ran 49% faster on average (31% to 60%), measured off-cluster.
 Keep the 300-candidate limit (`HINDSIGHT_API_RERANKER_MAX_CANDIDATES`).
+`HINDSIGHT_API_RERANKER_MAX_CANDIDATES_LOW=32` keeps low-budget recalls (such as Codex hooks) inside a 10-second deadline while medium and high recalls keep all 300 candidates.
 A limit of 100 dropped 2 to 4 of the top 10 results in four of the five replayed queries.
 To roll back bucket batching, revert the variable; the Hindsight pod restarts, and no data changes.
 

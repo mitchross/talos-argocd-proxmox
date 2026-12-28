@@ -535,7 +535,7 @@ HP micro, which sits in the shed behind a Wi-Fi media bridge.
 | Dell Pro Micro QCM1250 (bare metal) | DHCP | Core Ultra 5 245T 14c · 32 GB | CPU worker `mini-pc-dell-ultra-worker`, iGPU + NPU, SATA Longhorn disk |
 | HP Elite Mini 800 G9 (bare metal) | DHCP | i5-12500T 12t · 16 GB | CPU worker `hp-elite-gen12`, Zigbee (Home Assistant), compute-only |
 | HP Elite Mini 600 G9 (bare metal) | DHCP | i5-13500T 20t · 16 GB | CPU worker `hp-elite-gen13`, NVMe Longhorn disk (unschedulable, worn 660p) |
-| ASUS NUC 13 Pro NUC13ANH (bare metal) | DHCP | i5-13420H 12t · 16 GB | CPU worker `asus-nuc-gen13`, Intel S3700 SATA `flash` Longhorn disk |
+| ASUS NUC 13 Pro NUC13ANH (bare metal) | DHCP | i5-13420H 12t · 32 GB | CPU worker `asus-nuc-gen13`, Intel S3700 SATA `flash` Longhorn disk |
 | TrueNAS DL360 (VM `talosnas1`) | DHCP | 8 vCPU · 64 GiB | CPU worker `truenas-worker-01`, compute (Longhorn disk unschedulable) |
 
 ```

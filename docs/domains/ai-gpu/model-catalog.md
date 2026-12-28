@@ -35,7 +35,7 @@ Bifrost routes these local models.
 
 !!! tip "In 10 seconds"
     - Muse Glimmer 1.5 30B runs locally under the name `muse-glimmer-1.5-30b-uncensored`. Nothing overflows to the cloud: when the server is busy or down, requests wait or fail.
-    - Hermes helpers, Pi and Open WebUI share three Muse slots. Hindsight uses Cascade-3.
+    - Hermes helpers, Pi, Open WebUI, and Hindsight `reflect` share three Muse slots on the RTX 3090. Hindsight `retain` and `consolidation` run on Cascade-3 on the RX 6800.
     - Only Pi's `pi-direct-openrouter` launcher reaches a paid model, by explicit choice.
 
 Strata, a second local engine, is parked at 0 replicas.
@@ -54,6 +54,7 @@ model. Clients call it directly at
 | Backend | Replicas | Cards | Model | Status |
 |---|---:|---:|---|---|
 | `llamacpp-server` (Muse component, `llama-server`) | `1` | 1 | `muse-glimmer-1.5-30b-uncensored` | active, trial |
+| `llamacpp-amd` (`llama-server`, Vulkan) | `1` | 1 (RX 6800) | `nemotron-cascade-3-30b-a3b` | active |
 | `llamacpp-server` (Qwen4 or Muse Unbound component, vLLM) | off | 2 | `qwen4-35b-a3b` | rollback |
 | Strata | `0` | 2 | `qwen3.8-flash-next` | parked |
 | ComfyUI | `0` | 1 | image generation | parked |
@@ -167,7 +168,10 @@ Bifrost drops `chat_template_kwargs` and other llama.cpp fields unless the reque
 Most apps ask for
 `muse-glimmer-1.5-30b-uncensored` unless you change its model explicitly. Bifrost needs no key in this setup, so
 an app that requires a key field sends a placeholder such as `no-key`.
-Hindsight sends high-volume `retain` and `consolidation` calls (up to two at a time) to `llamacpp-amd/nemotron-cascade-3-30b-a3b` with thinking disabled, and routes `reflect` and mental-model refreshes (one at a time) to RTX 3090 `llamacpp-nvidia/muse-glimmer-1.5-30b-uncensored` at `low` effort.
+Hindsight uses `HINDSIGHT_API_LLM_MAX_CONCURRENT=4` with independent per-operation caps so the two GPUs do not block each other.
+It sends `retain` (`RETAIN=1`) and `consolidation` (`CONSOLIDATION=1`) to RX 6800 `llamacpp-amd/nemotron-cascade-3-30b-a3b` with `enable_thinking: false`.
+It sends `reflect` (`REFLECT=1`) and mental-model refreshes (`MENTAL_MODEL_REFRESH=1`) to RTX 3090 `llamacpp-nvidia/muse-glimmer-1.5-30b-uncensored` with `reasoning_effort: low`, `dry_multiplier: 0.8`, `dry_penalty_last_n: 1024`, and `HINDSIGHT_API_REFLECT_MAX_COMPLETION_TOKENS=16384`.
+`HINDSIGHT_API_RERANKER_MAX_CANDIDATES_LOW=32` keeps low-budget recalls fast while medium and high recalls score 300 candidates.
 Memory saves queue or fail if the AMD server goes down.
 
 `scripts/validate-llm-direct.py` rejects a LiteLLM or Langfuse URL in app configuration.
