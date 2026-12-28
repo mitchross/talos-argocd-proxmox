@@ -41,7 +41,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: web
-          image: registry.vanillax.me/homelab-rack-planner:v0.1.60@sha256:61df3e63b65e9fcec1c2d9a74a6a6848978faa82e6e49b59afc9062a84de579f
+          image: registry.vanillax.me/homelab-rack-planner:v0.1.61@sha256:bfa22bf193fbd4f80d444589f0e255530d1bd8cc6c0081026c6020d9146b34d5
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8080
@@ -72,7 +72,7 @@ spec:
               memory: 64Mi
         # Full build with real LAN addresses and /private. Only the LAN HTTPRoute may use its port.
         - name: web-lan
-          image: registry.vanillax.me/homelab-rack-planner:v0.1.60@sha256:61df3e63b65e9fcec1c2d9a74a6a6848978faa82e6e49b59afc9062a84de579f
+          image: registry.vanillax.me/homelab-rack-planner:v0.1.61@sha256:bfa22bf193fbd4f80d444589f0e255530d1bd8cc6c0081026c6020d9146b34d5
           imagePullPolicy: IfNotPresent
           env:
             - name: SERVER_CONFIG_FILE
