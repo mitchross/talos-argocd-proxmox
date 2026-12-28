@@ -2,7 +2,7 @@ FROM golang:1.27.5-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f366835
 RUN apk add --no-cache git
 WORKDIR /src
 RUN git init . && git remote add origin https://github.com/mitchross/go2rtc.git \
-    && git fetch --depth=1 origin e7600f4665d14e4e2d8c5bbb72cc10285d243269 \
+    && git fetch --depth=1 origin 48777e1d5b424a3e8c56a19e461688ca218edda1 \
     && git checkout --detach FETCH_HEAD
 RUN go mod download && go mod verify
 # Upstream's other packages have tests that fail without source registration; run the patched ones.

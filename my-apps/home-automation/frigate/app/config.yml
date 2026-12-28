@@ -76,8 +76,6 @@ ffmpeg:
 # go2rtc with Nest cameras via direct SDM API
 go2rtc:
   ffmpeg:
-    # FFmpeg 8 refuses go2rtc's VAAPI hwupload without an explicit device; the Dell has one GPU.
-    global: "-hide_banner -vaapi_device /dev/dri/renderD128"
     # Preserve startup reference frames while Nest codec parameters arrive.
     # Arrival-time stamps stop -fpsmax from filling Nest timestamp jumps with duplicate frames (150 MB segments).
     nest-buffered: "-use_wallclock_as_timestamps 1 -threads 2 -analyzeduration 20000000 -probesize 20000000 -timeout 60000000 -rtsp_transport tcp -i {input}"
