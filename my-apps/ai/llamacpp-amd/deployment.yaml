@@ -90,13 +90,15 @@ spec:
             - "off"
             - --no-context-shift
             - --temp
-            - "1.0"
+            - "0.6"
             - --top-p
             - "0.95"
             - --top-k
             - "0"
             - --min-p
-            - "0"
+            - "0.05"
+            - --repeat-penalty
+            - "1.05"
             - --n-predict
             - "8192"
           ports:
