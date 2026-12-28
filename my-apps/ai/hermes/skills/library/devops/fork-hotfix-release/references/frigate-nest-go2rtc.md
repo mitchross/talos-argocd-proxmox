@@ -5,6 +5,7 @@
 - Change the Dockerfile commit, `go2rtc-image/VERSION` and the deployment init tag together. The image is published only from `main`, so the first rollout may sit in `ImagePullBackOff` for a few minutes. The workflow validates the tag with a regex, so a new tag prefix needs the regex widened.
 - Streams: `<cam>-nest` (`nest:` WEB_RTC source) and `<cam>-sub` (`ffmpeg:<cam>-nest#video=h264...#hardware=vaapi`). Frigate reads `rtsp://127.0.0.1:8554/<cam>-sub`. The `go2rtc.preload` block keeps every `-nest` and `-sub` stream open.
 - Frigate passes the whole `go2rtc:` section through to go2rtc, so go2rtc-only keys like `preload` work.
+- go2rtc 1.11 and later pass `-init_hw_device vaapi=vaapi0` themselves. Do not set `-vaapi_device` in `go2rtc.ffmpeg.global`, or every `#hardware=vaapi` stream fails with `named device already exists`.
 
 ## The failure loop to recognise
 1. Frigate's 20 s no-frame watchdog restarts its reader.
@@ -34,7 +35,7 @@ More than one size = adaptive feed (third failure). Decode errors like `non-exis
 - Related issues: #2386 (the loop itself), #2108, #723, #2319 (extend-timer race).
 
 ## Checks after a rollout (wait ~30 min)
-- Startup log: `go2rtc ... version=1.9.14+dev.<sha>`.
+- Startup log: `go2rtc ... version=1.11.0+dev.<sha>`.
 - The current build drops the per-command `[nest]` log lines, so Generate/Extend counts are only available on builds that log them; use the stats below instead.
 - `curl http://<podIP>:5000/api/stats`: every enabled camera at its expected fps with low `reconnects_last_hour`. A camera far above its fps (e.g. 100) is the fourth failure, not health. `cpu_usages` lists every process with its cmdline: a detect ffmpeg at >100% CPU or the exact go2rtc `-sub` command line shows up there.
 - Count `exceeded fps limit` per camera in Loki (`... |= "exceeded fps limit" | regexp "watchdog\\.(?P<cam>[a-z-]+)"`) next to `No frames received` and the `-sub` `error=EOF` lines; each points at a different failure above. Frigate logs "Ffmpeg process crashed" once per second while a camera is down, but other failure modes log only "No frames received", so don't rely on that count alone.

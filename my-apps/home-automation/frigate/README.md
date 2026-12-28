@@ -82,8 +82,9 @@ Frigate's docs recommend QSV presets for the newest Intel generations. VAAPI
 also works there and selects the H.264/H.265 profile automatically. The go2rtc
 Nest re-encode streams use `#hardware=vaapi`. That replaces the `h264`
 libx264 template with the `h264/vaapi` template, which keeps the same 5-frame
-GOP. FFmpeg 8 needs an explicit device for this, so `go2rtc.ffmpeg.global`
-sets `-vaapi_device /dev/dri/renderD128`. See
+GOP. FFmpeg 8 needs an explicit device for this. go2rtc 1.11 sets one itself, so
+do not add `-vaapi_device` to `go2rtc.ffmpeg.global`: FFmpeg then exits with
+`named device already exists`. See
 [FFmpeg 8 hardware transcoding](https://github.com/blakeblackshear/frigate/blob/v0.18.2/docs/docs/troubleshooting/go2rtc.md#hardware-accelerated-transcoding-with-ffmpeg-8).
 
 After merge and sync, check the NPU resource and the device node:
@@ -145,7 +146,7 @@ Here is the loop:
 4. The new stream takes a while to send a usable first frame, so we're back at step 1.
 
 We build go2rtc from [`mitchross/go2rtc`](https://github.com/mitchross/go2rtc/tree/frigate-nest)
-(commit `e7600f4`). That's plain upstream go2rtc plus some community Nest fixes
+(commit `48777e1`). That's plain upstream go2rtc plus some community Nest fixes
 that haven't been merged upstream yet:
 
 - [#2516](https://github.com/AlexxIT/go2rtc/pull/2516) by Inrego. Stops go2rtc
@@ -172,7 +173,7 @@ few minutes.
 
 How to tell it's working:
 
-- The log says `version=1.9.14+dev.e7600f4`.
+- The log says `version=1.11.0+dev.48777e1`.
 - All five cameras stay at 5 fps.
 - In Frigate's stats (`/api/stats`), `reconnects_last_hour` stays low for every
   camera. A camera stuck in a loop shows dozens.
