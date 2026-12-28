@@ -38,7 +38,7 @@ spec:
               app.kubernetes.io/component: app
       containers:
         - name: worldmonitor
-          image: ghcr.io/mitchross/worldmonitor:sha-720f062@sha256:895cea06c31634a5252507f595bb7c3718b8d55a9b7d1918b14bf45a6e80d954
+          image: ghcr.io/mitchross/worldmonitor:sha-ff9b91a@sha256:14fb229c412bb9a8ce28b86fd41ba108eb81076b29d4cbd9463c5eb0eb21c14b
           imagePullPolicy: IfNotPresent
           envFrom:
             - configMapRef:
