@@ -65,6 +65,15 @@ spec:
               value: '{"chat_template_kwargs":{"reasoning_effort":"low"}}'
             - name: HINDSIGHT_API_REFLECT_LLM_MAX_CONCURRENT
               value: "1"
+            # mental_model_refresh uses a separate semaphore bucket from reflect in llm_wrapper.py,
+            # so cap both to keep background refreshes within 1 of 3 RTX 3090 slots.
+            - name: HINDSIGHT_API_MENTAL_MODEL_REFRESH_LLM_MAX_CONCURRENT
+              value: "1"
+            # Unset falls back to _SCHEMA_LOOP_TURN_MAX_TOKENS=1024 on reflect_tool_call turns
+            # (reflect/agent.py), which reasoning models like Muse 1.5 exhaust before tool JSON.
+            # 40K context + 16K completion fits inside the 87K per-slot RTX 3090 budget.
+            - name: HINDSIGHT_API_REFLECT_MAX_COMPLETION_TOKENS
+              value: "16384"
             # Bifrost drops chat_template_kwargs without this header.
             - name: HINDSIGHT_API_LLM_DEFAULT_HEADERS
               value: '{"x-bf-passthrough-extra-params":"true"}'
