@@ -27,10 +27,23 @@ spec:
         fsGroup: 0
         fsGroupChangePolicy: "OnRootMismatch"
       restartPolicy: Always
-      # Follow the Zigbee dongle: NFD labels whichever node it is USB-passed to
-      # (zigbee-dongle-rule). A hardcoded node class breaks when the dongle moves VMs.
-      nodeSelector:
-        feature.node.kubernetes.io/custom-usb.zigbee-coordinator: "true"
+      # Follow the Zigbee dongle (label from NFD zigbee-dongle-rule), but start without it:
+      # only ZHA needs it. After the dongle returns, restart this pod to bring ZHA back.
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: feature.node.kubernetes.io/custom-usb.zigbee-coordinator
+                    operator: In
+                    values: ["true"]
+            - weight: 50
+              preference:
+                matchExpressions:
+                  - key: node.vanillax.dev/link
+                    operator: In
+                    values: ["wired"]
       tolerations:
         - key: node.vanillax.dev/link
           operator: Equal
@@ -100,7 +113,8 @@ spec:
           securityContext:
             runAsNonRoot: false
             runAsUser: 0
-            # Needed to open the hostPath Zigbee device /dev/ttyUSB0; namespace PSS must stay enforce=privileged.
+            # Exposes the node's /dev/ttyUSB0 (Zigbee) when present. A hostPath mount would block
+            # startup without the dongle. Namespace PSS must stay enforce=privileged.
             privileged: true
           env:
             - name: TZ
@@ -128,9 +142,6 @@ spec:
           volumeMounts:
             - name: config
               mountPath: /config
-            # SONOFF Zigbee coordinator passed through to ZHA.
-            - name: zigbee-dongle
-              mountPath: /dev/ttyUSB0
           resources:
             requests:
               cpu: 100m
@@ -148,9 +159,3 @@ spec:
         - name: config-files
           configMap:
             name: config
-        # SONOFF Zigbee dongle char device (cp210x). If a second serial device ever
-        # appears, switch to the stable /dev/serial/by-id/usb-… symlink target.
-        - name: zigbee-dongle
-          hostPath:
-            path: /dev/ttyUSB0
-            type: CharDevice

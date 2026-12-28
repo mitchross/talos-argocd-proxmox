@@ -3,7 +3,7 @@ kind: Namespace
 metadata:
   name: home-assistant
   labels:
-    # enforce=privileged: the HA container runs privileged to open the Zigbee dongle (hostPath /dev/ttyUSB0).
+    # enforce=privileged: the HA container runs privileged to open the Zigbee dongle (/dev/ttyUSB0).
     # audit/warn stay at baseline to keep surfacing any other regressions.
     pod-security.kubernetes.io/enforce: privileged
     pod-security.kubernetes.io/audit: baseline
