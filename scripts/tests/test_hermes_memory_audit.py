@@ -53,6 +53,49 @@ def test_page_never_rebuilt_is_not_rebuilt():
     assert audit.refresh_reason({'last_refreshed_at': '2026-12-06T21:36:41+00:00', 'last_full_refreshed_at': None}, NOW) is None
 
 
+def test_paused_page_is_never_refreshed_or_rebuilt():
+    paused = {'refresh_after_consolidation': False}
+    assert audit.refresh_reason({'trigger': paused, 'is_stale': True,
+                                 'last_refreshed_at': '2026-12-03T18:58:59+00:00',
+                                 'last_refresh_failed_at': '2026-12-03T19:28:02+00:00',
+                                 'last_full_refreshed_at': '2026-11-15T23:25:05+00:00'}, NOW) is None
+
+
+def test_scheduled_page_still_refreshes_when_due():
+    scheduled = {'refresh_cron': '20 * * * *', 'refresh_after_consolidation': False}
+    assert audit.refresh_reason({'trigger': scheduled, 'is_stale': True,
+                                 'last_refreshed_at': '2026-12-06T21:05:39+00:00'}, NOW) == ('stale', None)
+    full_only = {'full_refresh_cron': '0 4 * * 0', 'refresh_after_consolidation': False}
+    assert audit.refresh_reason({'trigger': full_only, 'is_stale': True,
+                                 'last_refreshed_at': '2026-12-06T21:05:39+00:00'}, NOW) == ('stale', None)
+
+
+def test_hindsight_requests_content_detail_and_skips_paused_pages(monkeypatch):
+    seen = []
+
+    def fake_api(path, method='GET', body=None):
+        seen.append((method, path))
+        if path == '/stats':
+            return {'failed_consolidation': 0}
+        if path.startswith('/operations?status=failed'):
+            return {'operations': []}
+        if path == '/mental-models?detail=content':
+            return {'items': [
+                {'id': 'mm-paused', 'name': 'Paused', 'is_page': True, 'is_stale': True,
+                 'trigger': {'refresh_after_consolidation': False}},
+                {'id': 'mm-active', 'name': 'Active', 'is_page': True, 'is_stale': True,
+                 'trigger': {'refresh_cron': '20 * * * *', 'refresh_after_consolidation': False}},
+            ]}
+        return {}
+
+    monkeypatch.setattr(audit, 'api', fake_api)
+    out = []
+    audit.hindsight(NOW, dry=False, out=out)
+    assert ('GET', '/mental-models?detail=content') in seen
+    assert ('POST', '/mental-models/mm-paused/refresh') not in seen
+    assert ('POST', '/mental-models/mm-active/refresh') in seen
+
+
 def test_bloated_needs_both_a_large_gap_and_a_large_ratio():
     volumes = [volume('hermes', 'hermes-data', 200), volume('geocoder', 'pg', 38), volume('big', 'media', 300),
                volume('detached', 'x', 90)]
