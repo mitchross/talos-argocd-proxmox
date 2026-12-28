@@ -60,6 +60,6 @@ For each line, move the item to the correct place with a pull request, or ask Mi
 
 ## Know these limits
 
-- The seed copies a library skill only when the volume lacks it. An edit in Git does not replace the live copy.
+- The seed copies a library skill only when the volume lacks it. The hourly `skill-sync` job installs clean Git updates later. It opens a PR for mergeable live edits and reports holds and failures in `/opt/data/.skill-sync/alerts`.
 - `config.yaml`, `SOUL.md`, this skill and `homelab-ops` are copied on every start. An edit on the volume is lost at the next restart.
 - A cron job deleted in the dashboard returns at the next start unless `cron/jobs.txt` drops it too.

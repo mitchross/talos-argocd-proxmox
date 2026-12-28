@@ -26,7 +26,7 @@ Git owns it: `my-apps/ai/hermes/config/lessons.md` in talos-argocd-proxmox. The 
 - Merging a PR that changes Hermes's config, scripts or deployment restarts the pod. Merge it between runs, not while agents or cards work.
 - Never run `pkill -f <pattern>` or `pgrep -f` from the terminal tool: the pattern matches the tool's own shell and kills it. Find the PID with `ps -eo pid,args`, then `kill <pid>`.
 - Heredocs, `python -c` and `rm -rf` in the terminal tool trigger approval prompts that wait for Mitch. Write the script to a file under `/opt/data/cache/scratch` and run it.
-- The seed copies a library skill only when the volume lacks it. A Git edit to a skill that already exists does not reach the live copy.
+- After you merge a library skill edit, read `/opt/data/.skill-sync/alerts`. The hourly `skill-sync` job installs clean Git updates and reports holds and failures there. It opens a PR for mergeable live edits.
 - To move a Home Assistant sensor's long-term statistics to a new entity ID, keep its `unique_id` and rename the entity_id in the entity registry. A new `unique_id` or `utility_meter` key starts an empty series.
 - When a PR lists live steps to run after merge (registry renames, calibrations), get the owner's yes, run them and check the result the same day. Skipped renames after #4093 left the Homelab totals unavailable for 8 days.
 - To backfill a gap in Home Assistant meters, `utility_meter.calibrate` sets current totals. To set `last_period`, save the current total, calibrate to the previous-period total, `reset`, then calibrate back. For history graphs, `recorder/import_statistics` writes the gap rows and `recorder/adjust_sum_statistics` lifts later rows so the series does not drop.
