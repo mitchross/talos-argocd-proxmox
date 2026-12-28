@@ -86,7 +86,10 @@ def kc(*args):
 def refresh_reason(model, now):
     """(why, mode) for a page that needs a refresh, else None; mode "full" rebuilds the text from scratch."""
     trigger = model.get("trigger")
-    if isinstance(trigger, dict) and not trigger.get("refresh_cron") and not trigger.get("refresh_after_consolidation"):
+    if (isinstance(trigger, dict)
+            and not trigger.get("refresh_cron")
+            and not trigger.get("full_refresh_cron")
+            and not trigger.get("refresh_after_consolidation")):
         return None
     full = ts(model.get("last_full_refreshed_at"))
     if full and (now - full).days >= PAGE_MAX_AGE_DAYS:
@@ -137,7 +140,7 @@ def hindsight(now, dry, out):
                 raise
     if lost:
         out.append(f"- Hindsight: retried {len(lost)} failed saves: {', '.join(sorted(lost))[:300]}.")
-    listing = api("/mental-models")
+    listing = api("/mental-models?detail=content")
     pages = [m for m in listing.get("items") or [] if m.get("is_page") or m.get("is_knowledge_page")]
     for page in pages:
         need = refresh_reason(page, now)
