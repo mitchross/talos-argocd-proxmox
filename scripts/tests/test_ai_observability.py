@@ -176,6 +176,9 @@ class AllLLMClientsTests(unittest.TestCase):
                           'dry_penalty_last_n': 1024})
         self.assertEqual(env['HINDSIGHT_API_REFLECT_LLM_MAX_CONCURRENT']['value'], '1')
         self.assertEqual(env['HINDSIGHT_API_MENTAL_MODEL_REFRESH_LLM_MAX_CONCURRENT']['value'], '1')
+        self.assertEqual(env['HINDSIGHT_API_LLM_MAX_CONCURRENT']['value'], '4')
+        self.assertEqual(env['HINDSIGHT_API_RETAIN_LLM_MAX_CONCURRENT']['value'], '1')
+        self.assertEqual(env['HINDSIGHT_API_CONSOLIDATION_LLM_MAX_CONCURRENT']['value'], '1')
         self.assertEqual(env['HINDSIGHT_API_REFLECT_MAX_COMPLETION_TOKENS']['value'], '16384')
         self.assertEqual(env['HINDSIGHT_API_LLM_API_KEY'], {'name': 'HINDSIGHT_API_LLM_API_KEY', 'value': 'no-key'})
 
