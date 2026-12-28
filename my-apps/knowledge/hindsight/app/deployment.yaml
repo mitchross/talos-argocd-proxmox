@@ -93,6 +93,9 @@ spec:
             # Sorts candidates by length before batching: same scores, less padding work.
             - name: HINDSIGHT_API_RERANKER_LOCAL_BUCKET_BATCHING
               value: "true"
+            # Low-budget recall otherwise reranks up to 300 candidates and exceeds Codex's 10-second deadline.
+            - name: HINDSIGHT_API_RERANKER_MAX_CANDIDATES_LOW
+              value: "32"
             - name: HINDSIGHT_API_RECALL_MAX_CONCURRENT
               value: "4"
             - name: HINDSIGHT_API_WORKER_MAX_SLOTS
