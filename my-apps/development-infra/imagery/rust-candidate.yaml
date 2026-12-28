@@ -45,7 +45,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: radar
-          image: ghcr.io/mitchross/radar-ng-tile-server:v2.0.111@sha256:2a71d061a2b78461f83ffd14da612a8aabee30255541b549886859051a3a9ddf
+          image: ghcr.io/mitchross/radar-ng-tile-server:v2.0.112@sha256:883dfdb9405d7cd920f37c0b24830206e08ec95129cb9433ba2bf45b0085d6a8
           ports:
             - name: http
               containerPort: 8080
