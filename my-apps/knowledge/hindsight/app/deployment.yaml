@@ -61,8 +61,10 @@ spec:
             # Route low-volume reflect and mental-model delta_ops to RTX 3090 Muse 1.5 (1 slot max) for editing accuracy.
             - name: HINDSIGHT_API_REFLECT_LLM_MODEL
               value: "llamacpp-nvidia/muse-glimmer-1.5-30b-uncensored"
+            # DRY stops Muse 1.5 from repeating {"call": ...} inside reasoning_content on
+            # reflect_tool_call turns without changing llamacpp-server defaults for coding/chat.
             - name: HINDSIGHT_API_REFLECT_LLM_EXTRA_BODY
-              value: '{"chat_template_kwargs":{"reasoning_effort":"low"}}'
+              value: '{"chat_template_kwargs":{"reasoning_effort":"low"},"dry_multiplier":0.8,"dry_penalty_last_n":1024}'
             - name: HINDSIGHT_API_REFLECT_LLM_MAX_CONCURRENT
               value: "1"
             # mental_model_refresh uses a separate semaphore bucket from reflect in llm_wrapper.py,

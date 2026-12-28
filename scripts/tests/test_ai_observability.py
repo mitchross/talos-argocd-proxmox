@@ -171,7 +171,9 @@ class AllLLMClientsTests(unittest.TestCase):
         self.assertEqual(env['HINDSIGHT_API_REFLECT_LLM_MODEL']['value'],
                          'llamacpp-nvidia/muse-glimmer-1.5-30b-uncensored')
         self.assertEqual(json.loads(env['HINDSIGHT_API_REFLECT_LLM_EXTRA_BODY']['value']),
-                         {'chat_template_kwargs': {'reasoning_effort': 'low'}})
+                         {'chat_template_kwargs': {'reasoning_effort': 'low'},
+                          'dry_multiplier': 0.8,
+                          'dry_penalty_last_n': 1024})
         self.assertEqual(env['HINDSIGHT_API_REFLECT_LLM_MAX_CONCURRENT']['value'], '1')
         self.assertEqual(env['HINDSIGHT_API_MENTAL_MODEL_REFRESH_LLM_MAX_CONCURRENT']['value'], '1')
         self.assertEqual(env['HINDSIGHT_API_REFLECT_MAX_COMPLETION_TOKENS']['value'], '16384')
