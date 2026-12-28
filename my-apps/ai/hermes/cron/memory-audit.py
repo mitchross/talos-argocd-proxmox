@@ -85,6 +85,9 @@ def kc(*args):
 
 def refresh_reason(model, now):
     """(why, mode) for a page that needs a refresh, else None; mode "full" rebuilds the text from scratch."""
+    trigger = model.get("trigger")
+    if isinstance(trigger, dict) and not trigger.get("refresh_cron") and not trigger.get("refresh_after_consolidation"):
+        return None
     full = ts(model.get("last_full_refreshed_at"))
     if full and (now - full).days >= PAGE_MAX_AGE_DAYS:
         return f"last rebuilt {(now - full).days} days ago", "full"

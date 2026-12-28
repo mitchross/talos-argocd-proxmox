@@ -99,6 +99,10 @@ spec:
             - "0.05"
             - --repeat-penalty
             - "1.05"
+            - --dry-multiplier
+            - "0.8"
+            - --dry-penalty-last-n
+            - "1024"
             - --n-predict
             - "8192"
           ports:

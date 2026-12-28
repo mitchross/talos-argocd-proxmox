@@ -167,7 +167,7 @@ Bifrost drops `chat_template_kwargs` and other llama.cpp fields unless the reque
 Most apps ask for
 `muse-glimmer-1.5-30b-uncensored` unless you change its model explicitly. Bifrost needs no key in this setup, so
 an app that requires a key field sends a placeholder such as `no-key`.
-Hindsight sends up to two requests at a time to `llamacpp-amd/nemotron-cascade-3-30b-a3b` with thinking disabled.
+Hindsight sends high-volume `retain` and `consolidation` calls (up to two at a time) to `llamacpp-amd/nemotron-cascade-3-30b-a3b` with thinking disabled, and routes `reflect` and mental-model refreshes (one at a time) to RTX 3090 `llamacpp-nvidia/muse-glimmer-1.5-30b-uncensored` at `low` effort.
 Memory saves queue or fail if the AMD server goes down.
 
 `scripts/validate-llm-direct.py` rejects a LiteLLM or Langfuse URL in app configuration.

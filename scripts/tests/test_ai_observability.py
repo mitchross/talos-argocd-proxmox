@@ -168,6 +168,11 @@ class AllLLMClientsTests(unittest.TestCase):
         self.assertEqual(env['HINDSIGHT_API_LLM_MODEL']['value'], 'llamacpp-amd/nemotron-cascade-3-30b-a3b')
         self.assertEqual(json.loads(env['HINDSIGHT_API_LLM_EXTRA_BODY']['value']),
                          {'chat_template_kwargs': {'enable_thinking': False}})
+        self.assertEqual(env['HINDSIGHT_API_REFLECT_LLM_MODEL']['value'],
+                         'llamacpp-nvidia/muse-glimmer-1.5-30b-uncensored')
+        self.assertEqual(json.loads(env['HINDSIGHT_API_REFLECT_LLM_EXTRA_BODY']['value']),
+                         {'chat_template_kwargs': {'reasoning_effort': 'low'}})
+        self.assertEqual(env['HINDSIGHT_API_REFLECT_LLM_MAX_CONCURRENT']['value'], '1')
         self.assertEqual(env['HINDSIGHT_API_LLM_API_KEY'], {'name': 'HINDSIGHT_API_LLM_API_KEY', 'value': 'no-key'})
 
     def test_no_client_calls_litellm_or_langfuse_outside_the_allow_list(self):

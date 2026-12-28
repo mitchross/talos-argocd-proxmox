@@ -58,6 +58,13 @@ spec:
             # Keep Cascade-3's reasoning tokens out of the extraction budget (zero <think> leakage).
             - name: HINDSIGHT_API_LLM_EXTRA_BODY
               value: '{"chat_template_kwargs":{"enable_thinking":false}}'
+            # Route low-volume reflect and mental-model delta_ops to RTX 3090 Muse 1.5 (1 slot max) for editing accuracy.
+            - name: HINDSIGHT_API_REFLECT_LLM_MODEL
+              value: "llamacpp-nvidia/muse-glimmer-1.5-30b-uncensored"
+            - name: HINDSIGHT_API_REFLECT_LLM_EXTRA_BODY
+              value: '{"chat_template_kwargs":{"reasoning_effort":"low"}}'
+            - name: HINDSIGHT_API_REFLECT_LLM_MAX_CONCURRENT
+              value: "1"
             # Bifrost drops chat_template_kwargs without this header.
             - name: HINDSIGHT_API_LLM_DEFAULT_HEADERS
               value: '{"x-bf-passthrough-extra-params":"true"}'
