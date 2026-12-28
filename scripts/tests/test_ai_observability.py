@@ -173,6 +173,8 @@ class AllLLMClientsTests(unittest.TestCase):
         self.assertEqual(json.loads(env['HINDSIGHT_API_REFLECT_LLM_EXTRA_BODY']['value']),
                          {'chat_template_kwargs': {'reasoning_effort': 'low'}})
         self.assertEqual(env['HINDSIGHT_API_REFLECT_LLM_MAX_CONCURRENT']['value'], '1')
+        self.assertEqual(env['HINDSIGHT_API_MENTAL_MODEL_REFRESH_LLM_MAX_CONCURRENT']['value'], '1')
+        self.assertEqual(env['HINDSIGHT_API_REFLECT_MAX_COMPLETION_TOKENS']['value'], '16384')
         self.assertEqual(env['HINDSIGHT_API_LLM_API_KEY'], {'name': 'HINDSIGHT_API_LLM_API_KEY', 'value': 'no-key'})
 
     def test_no_client_calls_litellm_or_langfuse_outside_the_allow_list(self):
