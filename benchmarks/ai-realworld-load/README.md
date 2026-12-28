@@ -15,6 +15,8 @@ deploys, and the collector only reads. Runs land in `runs/` (git-ignored).
 
 | Date | Directory | Hardware & engine | Model | Notes |
 |---|---|---|---|---|
+| 2026-12-28 | [`baselines/2026-12-28-muse-15-int4-dflash-3090-bifrost/`](baselines/2026-12-28-muse-15-int4-dflash-3090-bifrost/README.md) | 1× RTX 3090, `llama-server b13681` via Bifrost, 262K Q8_0 unified KV (3 slots) | Muse Glimmer 1.5 30B INT4 + AtomicChat LoRA + DFlash 2 (active) | `--thinking low`, 3 repeats, `68.75–102.34 tok/s` decode |
+| 2026-12-28 | [`baselines/2026-12-28-cascade-3-30b-a3b-rx6800-bifrost/`](baselines/2026-12-28-cascade-3-30b-a3b-rx6800-bifrost/README.md) | AMD RX 6800, `llama-server b13681` Vulkan via Bifrost, 131K Q8_0 unified KV (4 slots) | NVIDIA Cascade-3 30B-A3B MXFP4_MOE (active) | `--thinking off`, 3 repeats, `--n-cpu-moe 10 --load-mode none --threads 16` |
 | 2026-12-24 | [`baselines/2026-12-24-muse-15-single-3090-llamacpp/`](baselines/2026-12-24-muse-15-single-3090-llamacpp/README.md) | 1× RTX 3090, `llama-server b13681`, 262K Q8_0 unified KV (3 slots) | Muse Glimmer 1.5 30B `Q4_K_M` (baseline) | `--thinking low`, `compare_models.py` + paired 7-gate single-card trial |
 | 2026-11-25 | [`baselines/2026-11-25-qwen3.8-27b-int4-tp2-r3/`](baselines/2026-11-25-qwen3.8-27b-int4-tp2-r3/README.md) | 2× RTX 3090, vLLM 0.34.0, TP=2 | Qwen3.8-27B int4 AutoRound (historical) | `--thinking off`, 3 repeats |
 | 2026-11-03 | `baselines/2026-11-03-qwen3.8-27b-fp8-tp2-r3/` | 2× RTX 3090, vLLM 0.32, TP=2 | Qwen3.8-27B FP8 (historical) | `--thinking off`, 3 repeats, through LiteLLM |
