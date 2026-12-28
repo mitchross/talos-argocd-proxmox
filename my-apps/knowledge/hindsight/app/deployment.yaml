@@ -96,9 +96,14 @@ spec:
             # Default 100000; observed reflect calls carried 28-38k input tokens.
             - name: HINDSIGHT_API_REFLECT_MAX_CONTEXT_TOKENS
               value: "40000"
-            # Two 40K reflect prompts plus completions share the 128K KV cache.
+            # Global semaphore spans both GPUs; cap per-op buckets independently (1 retain + 1 consolidation
+            # on AMD RX 6800; 1 reflect + 1 refresh on NVIDIA RTX 3090) so reflect never queues behind AMD.
             - name: HINDSIGHT_API_LLM_MAX_CONCURRENT
-              value: "2"
+              value: "4"
+            - name: HINDSIGHT_API_RETAIN_LLM_MAX_CONCURRENT
+              value: "1"
+            - name: HINDSIGHT_API_CONSOLIDATION_LLM_MAX_CONCURRENT
+              value: "1"
             # Bound native inference and database work on the shared CPU nodes.
             - name: OMP_NUM_THREADS
               value: "2"
