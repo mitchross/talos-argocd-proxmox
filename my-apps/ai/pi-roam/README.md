@@ -16,7 +16,7 @@ kubectl -n pi-roam exec deploy/pi-roam -- pi-roam login --link
 ```
 
 Replace `http://127.0.0.1:8799` in the link with `https://roam.vanillax.me`, then open it.
-The pod log also prints a link at each start, so anyone who can read the log can sign in until it is used or expires.
+Pi Roam also prints a link at each start. The container command redacts it, so it never reaches the pod log or Loki.
 
 ## Security
 
