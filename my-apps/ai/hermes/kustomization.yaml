@@ -36,6 +36,7 @@ configMapGenerator:
   - name: hermes-scripts
     files:
       - seed.sh=scripts/seed.sh
+      - repair-hindsight.py=scripts/repair-hindsight.py
       - seed-skills.py=scripts/seed-skills.py
       - gc-worktrees.sh=scripts/gc-worktrees.sh
       - usage-exporter.py=scripts/usage-exporter.py

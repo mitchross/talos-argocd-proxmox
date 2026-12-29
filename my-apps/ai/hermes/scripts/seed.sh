@@ -201,6 +201,8 @@ if [ ! -f "$HERMES_HOME/.codex/hooks.json" ]; then
   # --mode local only writes hooks; cloud mode would overwrite .hindsight/codex.json.
   as_hermes sh -c 'curl -fsSL https://hindsight.vectorize.io/get-codex | bash -s -- --mode local' || echo "[seed] codex hooks install failed, continuing"
 fi
+as_hermes /opt/hermes/.venv/bin/python /etc/hermes-scripts/repair-hindsight.py \
+  || echo "[seed] codex hook repair failed, retrying on next start"
 step skills
 # Git inventory, missing-only library restore, last-good fallback and informational drift.
 as_hermes /opt/hermes/.venv/bin/python /etc/hermes-scripts/seed-skills.py "$REPO_DIR" \
