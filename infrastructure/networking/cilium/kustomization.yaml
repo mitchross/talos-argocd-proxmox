@@ -12,6 +12,7 @@ resources:
  - l2-policy.yaml
  - policies/block-lan-access.yaml
  - policies/artex-namespace-baseline.yaml
+ - policies/pi-roam-namespace-baseline.yaml
  - hermes-config-reader.yaml
  - vm-node-config.yaml
 

@@ -4,7 +4,7 @@ metadata:
   name: default-deny-lan-egress
 spec:
   description: "Block pods from accessing LAN - allow internet, cluster, and whitelisted storage"
-  # All endpoints but the artex namespace (artex-namespace-baseline.yaml). NotIn also matches
+  # All endpoints but artex and pi-roam (each has its own <name>-namespace-baseline.yaml). NotIn also matches
   # endpoints without a namespace label, such as the gateway envoy, so they keep this policy.
   endpointSelector:
     matchExpressions:
@@ -12,6 +12,7 @@ spec:
         operator: NotIn
         values:
           - artex
+          - pi-roam
 
   ingress:
     - fromEntities:

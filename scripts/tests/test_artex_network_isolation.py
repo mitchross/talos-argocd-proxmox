@@ -1,4 +1,4 @@
-"""The artex namespace is cut out of the shared LAN policy and starts from deny-all, and nothing else moves."""
+"""artex and pi-roam are cut out of the shared LAN policy and start from deny-all, and nothing else moves."""
 from pathlib import Path
 import re
 import unittest
@@ -45,6 +45,8 @@ def cilium_dns_regex(pattern):
 
 ARTEX_POD = {NS_KEY: "artex", "k8s:app.kubernetes.io/name": "artex"}
 ARTEX_MOVER = {NS_KEY: "artex", "k8s:app.kubernetes.io/managed-by": "kopiur"}
+ROAM_POD = {NS_KEY: "pi-roam", "k8s:app.kubernetes.io/name": "pi-roam"}
+ROAM_MOVER = {NS_KEY: "pi-roam", "k8s:app.kubernetes.io/managed-by": "kopiur"}
 OTHER_PODS = [
     {NS_KEY: "default"},
     {NS_KEY: "hermes", "k8s:app.kubernetes.io/name": "hermes"},
@@ -60,11 +62,13 @@ class SharedPolicyTest(unittest.TestCase):
         self.policy = load("block-lan-access.yaml")
         self.selector = self.policy["spec"]["endpointSelector"]
 
-    def test_excludes_only_artex(self):
+    def test_excludes_only_opted_in_namespaces(self):
         self.assertEqual(self.selector, {"matchExpressions": [
-            {"key": NS_KEY, "operator": "NotIn", "values": ["artex"]}]})
+            {"key": NS_KEY, "operator": "NotIn", "values": ["artex", "pi-roam"]}]})
         self.assertFalse(matches(self.selector, ARTEX_POD))
         self.assertFalse(matches(self.selector, ARTEX_MOVER))
+        self.assertFalse(matches(self.selector, ROAM_POD))
+        self.assertFalse(matches(self.selector, ROAM_MOVER))
 
     def test_every_other_endpoint_keeps_the_shared_policy(self):
         for labels in OTHER_PODS + RESERVED:
@@ -128,6 +132,31 @@ class ArtexBaselineTest(unittest.TestCase):
         for name in ["api.openai.com.", "cluster.local.", "nas.lan.", "evilcluster.local.", "cluster.local.evil.com."]:
             with self.subTest(name=name):
                 self.assertNotRegex(name, regex)
+
+
+class PiRoamBaselineTest(unittest.TestCase):
+    def setUp(self):
+        self.spec = load("pi-roam-namespace-baseline.yaml")["spec"]
+
+    def test_listed(self):
+        kustomization = yaml.safe_load((ROOT / "infrastructure/networking/cilium/kustomization.yaml").read_text())
+        self.assertIn("policies/pi-roam-namespace-baseline.yaml", kustomization["resources"])
+
+    def test_selects_only_pi_roam(self):
+        selector = self.spec["endpointSelector"]
+        self.assertTrue(matches(selector, ROAM_POD))
+        self.assertTrue(matches(selector, ROAM_MOVER))
+        for labels in [ARTEX_POD, ARTEX_MOVER] + OTHER_PODS + RESERVED:
+            with self.subTest(labels=labels):
+                self.assertFalse(matches(selector, labels))
+
+    def test_default_deny_with_dns_only(self):
+        self.assertEqual(self.spec["enableDefaultDeny"], {"ingress": True, "egress": True})
+        self.assertEqual(self.spec["ingress"], [{}])
+        self.assertEqual(self.spec["egress"], [{
+            "toEndpoints": [{"matchLabels": {NS_KEY: "kube-system", "k8s:k8s-app": "kube-dns"}}],
+            "toPorts": [{"ports": [{"port": "53", "protocol": "UDP"}, {"port": "53", "protocol": "TCP"}]}],
+        }])
 
 
 if __name__ == "__main__":
