@@ -1,16 +1,31 @@
 # rustpit L7 bouncer and pit router
 
-rustpit was formerly TartaRUST. The old console hostname `tartarust.vanillax.me` redirects to `rustpit.vanillax.me`.
+Why does Redlib show different pages at home and on the internet?
+The private route opens Redlib directly. On the public route, rustpit checks each request against visitor rules.
 
-This page explains how rustpit filters public `redlib` traffic, how operators manage rules from the LAN console, and how to verify the service before cutting over live traffic. The deployment lives in `my-apps/personal-projects/rustpit`; the redlib backends live in `my-apps/media/redlib`.
+![The private Redlib route sends requests from the internal DMZ Gateway directly to redlib.](../../assets/figures/redlib-private.svg)
+![The external Gateway sends Redlib requests through rustpit-gate. The default backend is redlib-sfw.](../../assets/figures/redlib-public.svg)
 
-![How rustpit filters redlib traffic and isolates operator controls](../../assets/rustpit-architecture.svg)
+[Verify the Redlib route](#verify-the-redlib-route) · [Back up the rules](#rules-backup-and-restore) · [Check split DNS](technitium-vanillax-me-migration.md)
 
 ## Request path and blast radius
 
-Cloudflare challenges public Redlib visitors. The external gateway sends requests directly to `rustpit-gate` on port `8080`. The gate forwards requests to a `rustpit` pod. The `rustpit` pod reads `CF-Connecting-IP`, `CF-IPCity`, `CF-IPCountry`, `Accept-Language`, `User-Agent`, and an optional HMAC-signed sticky cookie. It evaluates rules in memory using `ArcSwap` and proxies matching visitors to a configured pit (`redlib-sfw` or the `redlib-decoy` decoy) or returns a local ban response.
+The [Redlib routes](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/media/redlib/httproute.yaml) select a backend for each Gateway.
+On the public path, Cloudflare challenges visitors. The Nginx `analytics-injector` runs before `gateway-external`.
+The Gateway sends requests to `rustpit-gate` on port `8080`. The gate forwards requests to a `rustpit` pod.
 
-The Nginx `analytics-injector` runs before `gateway-external`.
+The pod reads `CF-Connecting-IP`, `CF-IPCity`, `CF-IPCountry`, `Accept-Language`, `User-Agent` and an optional HMAC-signed sticky cookie.
+It checks rules in memory using `ArcSwap`. A rule can select a backend, called a pit, or return a local response.
+
+<details markdown="1">
+<summary>See the complete request path and operator controls</summary>
+
+![How rustpit filters redlib traffic and isolates operator controls](../../assets/rustpit-architecture.svg)
+
+[Open the full-size diagram](../../assets/rustpit-architecture.svg).
+The console address `tartarust.vanillax.me` redirects to `rustpit.vanillax.me`.
+
+</details>
 
 ## Public visitors get SFW
 

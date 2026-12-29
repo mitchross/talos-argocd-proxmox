@@ -1,19 +1,44 @@
 # Network topology
 
-Use this map to follow a packet between machines or check a fixed address.
-The Talos nodes share the `192.168.10.0/24` LAN. Only the shed uses a Wi-Fi bridge.
+Why can a node read files from TrueNAS while two pods on different nodes cannot reach each other?
+Follow each packet to see which connection to test.
 
 ![Cilium wraps a cross-node pod packet in a VXLAN packet between node IPs. The switch sees the outer node addresses.](../../assets/figures/tunnel.svg)
 ![A node reaches a TrueNAS LAN address directly for NFS, without the cross-node pod tunnel.](../../assets/figures/nfs.svg)
 
 [Open the switch diagram](https://homelab.vanillax.me/#network) · [Find an address](#ip-addresses) · [Troubleshoot a connection](#troubleshooting)
 
+## How pod traffic crosses nodes
+
+Suppose a Longhorn replica runs on another node. Cilium, the cluster network plugin, puts the pod packet inside a second packet.
+The outer packet carries the two node addresses. Cilium on the receiving node removes that wrapper and delivers the inner packet.
+
+The [Cilium configuration](https://github.com/mitchross/talos-argocd-proxmox/blob/main/infrastructure/networking/cilium/values.yaml)
+selects this tunnel with `routingMode: tunnel` and `tunnelProtocol: vxlan`.
+The switch and router need no routes to individual pods.
+
+A node that mounts a TrueNAS share uses the Network File System (NFS) protocol.
+It sends the request directly to the NAS address on the local network (LAN).
+A successful read tests that path alone.
+
 ## How the machines connect
+
+The Talos nodes share the `192.168.10.0/24` LAN. Only the shed uses a Wi-Fi bridge.
+
+![Each bare-metal mini PC connects to the switch at 2.5 GbE. TrueNAS connects at 10 GbE.](../../assets/figures/wired.svg)
+![A Wi-Fi bridge links the LAN to the shed host. The worker runs inside a VM behind the bridge.](../../assets/figures/bridge.svg)
+
+Keep the VXLAN tunnel. The shed bridge learns the worker's address through ARP, the protocol that maps IP addresses to hardware addresses.
+It drops incoming frames for addresses it has not learned. A pod behind the worker has no entry of its own.
+
+<details markdown="1">
+<summary>Compare hosts, Talos roles and network links</summary>
 
 Talos runs on three Proxmox hosts, four bare-metal mini PCs and a TrueNAS VM.
 All four mini PCs negotiated **2.5 GbE full duplex** on December 29, 2026.
 Prometheus reported 312,500,000 bytes/s on each mini PC's active interface (`node_network_speed_bytes`).
-This measures link speed. Application throughput also depends on the rest of the path.
+The `node_network_info` metric reported full duplex on those interfaces.
+Application throughput also depends on the rest of the path.
 
 | Physical host | Talos role | Network link |
 | --- | --- | --- |
@@ -27,10 +52,9 @@ This measures link speed. Application throughput also depends on the rest of the
 | Pi 5 `.15` | Omni, Technitium and booter (PXE). Outside Kubernetes | Separate management and DNS host |
 | TrueNAS `.133` | NAS and RustFS. Also hosts the worker VM `truenas-worker-01` | 10 GbE on `eno49` for the NAS. The VM uses the second 10 GbE port, `eno50`. NAS downtime stalls the apps that use it and stops the VM |
 
-Wired nodes connect through the 10G switch. A 10G switch does not give every
-attached host a 10 GbE link. The [fleet inventory](../../inventory/2026-11-03-fleet-inventory.md)
-has the measured capacity of each host, and the [disk map](../storage/disk-map.md)
-has the disks. Wall-plug draw and cost per host are in [power metering](../power/metering.md).
+</details>
+
+[Look up a host](https://homelab.vanillax.me/#inventory) · [Find a disk](../storage/disk-map.md) · [Check power and cost](../power/metering.md)
 
 The bare-metal minis PXE-boot into Omni through booter on the Pi. Firewalla DHCP
 sends PXE clients to the Pi with option 66 `192.168.10.15` and option 67 `snp.efi`.
@@ -39,8 +63,11 @@ See [bare-metal Talos workers](../hosts/bare-metal-talos.md) and the
 
 ## IP addresses
 
-All Talos nodes get their address from DHCP. Read the live node addresses with
-`kubectl get nodes -o wide`. The fixed addresses on the main LAN are:
+DHCP assigns addresses to Talos nodes. Run `kubectl get nodes -o wide` on the operator workstation.
+Read each node address in the `INTERNAL-IP` column. The table lists fixed LAN addresses and the LoadBalancer pool.
+
+For an app name, [trace the DNS answer](technitium-vanillax-me-migration.md).
+The same name can lead to different Gateways.
 
 | Device | IP | Purpose |
 |--------|-----|---------|
@@ -54,35 +81,17 @@ All Talos nodes get their address from DHCP. Read the live node addresses with
 | Wyze Bridge | 192.168.10.46 | RTSP camera streams |
 | LoadBalancer pool | 192.168.10.32-63 (/27) | Cilium L2 announcements |
 
-The Threadripper and TrueNAS use these interfaces on the main LAN.
+These interfaces carry the main LAN addresses for the Threadripper host and TrueNAS.
 
 | Machine | Interface | Address | Speed |
 |---------|-----------|---------|-------|
 | Threadripper Proxmox | bridge `vmbr0` on NIC `nic0` | 192.168.10.14/24 | 10 GbE |
 | TrueNAS | `eno49` for the NAS, `eno50` for the worker VM | 192.168.10.133/24 (NAS) | 10 GbE each |
 
-## How pod traffic crosses nodes
-
-Cilium, the cluster's network plugin, carries pod traffic between nodes in a VXLAN
-tunnel between node IPs (`routingMode: tunnel`). A VXLAN tunnel wraps each pod packet
-inside a packet addressed to the other node.
-
-No pod routes exist on Firewalla, in machine config, or on any host. No device
-between two nodes sees a pod IP on the wire.
-
-Keep tunnel mode. The shed's media bridge silently drops inbound-first frames for an
-IP that has no ARP-learned binding. No pod IP has one, so without the tunnel the
-bridge drops those frames for every pod on the shed node.
-
-Traffic whose remote end is a pod IP uses VXLAN. That includes cross-node Longhorn
-instance-manager and replica traffic. Traffic between a node and a LAN address is not
-wrapped. That includes NFS to TrueNAS and the API endpoints on each node.
-
 ## Talos network settings
 
-The nodes have no per-NIC network settings, so Talos runs DHCP on every physical NIC.
-Each worker machine set pins the kubelet node IP to the main LAN in
-`omni/cluster-template/cluster-template-prod-v2.yaml`:
+The [Omni cluster template](https://github.com/mitchross/talos-argocd-proxmox/blob/main/omni/cluster-template/cluster-template-prod-v2.yaml)
+restricts the address that each worker reports to Kubernetes. It selects the main LAN even when a worker has multiple interfaces.
 
 ```yaml
 apiVersion: v1alpha1
@@ -94,17 +103,16 @@ nodeIP:
 
 ## Storage access from pods
 
-A shared Cilium NetworkPolicy blocks pod traffic to private LAN addresses unless a
-rule allows it. It allows the TrueNAS ports for NFS, SMB, the TrueNAS CSI API, and
-RustFS S3. The list of ports is in [Cilium policies](policy.md).
+A pod can also open its own connection to a LAN service. Check which Cilium NetworkPolicy selects the pod.
+The [shared exceptions](policy.md#private-network-exceptions) include TrueNAS ports for NFS, SMB, the TrueNAS CSI API and RustFS S3.
+A working node mount cannot confirm access from a pod.
 
 ## Expected shed-node downtime
 
 The shed HP micro worker runs on solar and battery power. It becomes unavailable
 during its power and sleep cycle, and that is intended.
 
-A `NotReady` period or missing host metrics on this node is expected, not an
-incident. Do not act only to bring the node back online. Check the current power
+The scheduled power cycle can leave this node `NotReady` or interrupt its metrics. Do not act only to bring the node back online. Check the current power
 state and the affected workloads before you diagnose a fault.
 
 Investigate normally when you see an unexpected network or power symptom, or when a
@@ -114,11 +122,15 @@ workload that depends on the node fails.
 
 ### Pods cannot reach storage
 
+Run these checks from a LAN machine with NFS client tools.
+A ping reply confirms ICMP reachability. An export list confirms that the server answers the export query.
+Neither check verifies a mount or a pod's permissions. Check the [pod policy verdict](policy.md#verify-a-change) separately.
+
 ```bash
 # Test connectivity to TrueNAS
 ping 192.168.10.133
 
-# Test NFS mount
+# List the NFS exports
 showmount -e 192.168.10.133
 ```
 
@@ -128,15 +140,15 @@ After a clean rebuild, every node can be `Ready` while Longhorn managers crashlo
 and new PVCs stay `Pending`. `Ready` proves only that the nodes can reach Kubernetes.
 It does not prove that pods can reach pods on other nodes.
 
-Check Cilium from an agent pod:
+Replace `<cilium-pod>` with the Cilium agent on the affected node. Run the probe from the operator workstation.
 
 ```bash
 kubectl exec -n kube-system <cilium-pod> -- cilium-health status --probe
 ```
 
-`Node 1/1` with `Endpoints 0/1` means the node network works but the pod tunnel does
-not. The cause is a virtio checksum offload bug. It is not MTU, Cilium state, or the
-host's NIC.
+If you see `Node 1/1` and `Endpoints 0/1`, the node probe passed and the endpoint probe failed.
+Check the tunnel and Cilium agent logs. On a VM, also check the virtio checksum settings.
+The probe alone cannot identify the cause.
 
 Keep both offload guards in the Talos `EthernetConfig` of every VM machine set. Bare-metal
 nodes do not need them, and they have no `eth0`. A VM whose NIC has another name, such as
@@ -161,13 +173,12 @@ keep restarting Longhorn, change MTU, or redesign the bridge for this symptom.
 
 ### NFS reads are slow
 
-The default Linux kernel `read_ahead_kb` of 128 KB limits NFS sequential reads to
-about 140 MB/s on any link speed. The cluster applies these settings through Talos
-machine config:
+Check the node, host and mount separately. The Talos template sets the node defaults.
+Compare them with the active mount before you attribute a slow read to the network.
 
 | Layer | Setting | Value |
 |-------|---------|-------|
-| VFS readahead | udev rule `ATTR{read_ahead_kb}` | 16384 (16MB) |
+| VFS readahead | udev rule `ATTR{read_ahead_kb}` | 131072 KiB (128 MiB) |
 | NFS readahead | `siderolabs/nfsrahead` extension | Installed on all nodes |
 | RPC concurrency | `sunrpc.tcp_slot_table_entries` | 128 |
 | TCP congestion | `net.ipv4.tcp_congestion_control` | bbr |
@@ -175,11 +186,14 @@ machine config:
 | NIC ring buffers | Proxmox + TrueNAS | 8192 (max) |
 | NFS mount options | Per-PV CSI mountOptions | `nconnect=16,rsize=1M,wsize=1M` |
 
-Check that a pod sees the tuned values:
+Choose a pod with a shell, `grep` and an NFS mount. Replace `<ns>` and `<pod>` with its namespace and name.
+Run the checks from the operator workstation. Match the device number in `/proc/self/mountinfo` to the readahead output.
 
 ```bash
-# Verify readahead is 16384 (not 128)
-kubectl exec -n <ns> <pod> -- cat /sys/class/bdi/0:*/read_ahead_kb
+kubectl exec -n <ns> <pod> -- cat /proc/self/mountinfo
+
+# Compare each device with the udev target of 131072 KiB.
+kubectl exec -n <ns> <pod> -- sh -c 'grep . /sys/class/bdi/0:*/read_ahead_kb'
 
 # Verify sunrpc slots are 128 (not 2)
 kubectl exec -n <ns> <pod> -- cat /proc/sys/sunrpc/tcp_slot_table_entries

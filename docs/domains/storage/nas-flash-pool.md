@@ -1,6 +1,12 @@
 # NAS flash pool: layout and buy list
 
-This page is a plan, not the current state. It says which SSDs to add to the TrueNAS NAS and where they go, so the `flash` Longhorn tag gets a second copy on another host. Read it before you buy a drive or change a NAS pool. No disk has been bought or changed yet. **Every bay number below is unverified** until the iLO check.
+This plan adds a mirrored SSD pool to TrueNAS for a second Longhorn replica.
+The proposed mirror has not been installed. **Verify every bay number in iLO before buying disks.**
+
+![The default longhorn class requests two live replicas on separate nodes. These copies belong to the same cluster.](../../assets/figures/replicas.svg)
+![Several pods can mount a truenas-nfs share. All of them depend on access to the same NAS.](../../assets/figures/nfs-storage.svg)
+
+[Check before buying](#check-before-buying) · [See the target layout](#target-layout)
 
 ## Why Longhorn on the NAS, not NFS
 

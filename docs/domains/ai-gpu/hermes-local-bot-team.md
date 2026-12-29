@@ -1,22 +1,30 @@
 # Run the local bot team (Qwen Lab)
 
-This page shows how to start and use Qwen Lab, a team of five Hermes bots that run only on the local vLLM model.
-Read it if you want to hand a small build job to local bots and watch it finish.
-It describes the current setup. [Hermes in the cluster](hermes.md#qwen-lab) has the short reference table.
+Why does only one chat appear when five Hermes profiles share a project?
+Give the job to Qwen Lead. Follow the other profiles on the Kanban board.
+
+![Qwen Lead receives a task in chat. For larger jobs it writes a spec and assigns Kanban cards.](../../assets/figures/lab-lead.svg)
+![Helpers run assigned cards in the background. A reviewer checks the changes before the lead integrates the results.](../../assets/figures/lab-team.svg)
+
+[Start the lab](#start-the-lab) · [Watch the board](#how-to-watch) · [Check the profiles](hermes.md#qwen-lab)
 
 ## What this is
 
-Qwen Lab is five Hermes profiles that share one self-hosted model, `qwen3.8-27b`, served by vLLM in the cluster.
+The five profiles share a [local model configuration](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/ai/hermes/qwen-lab/base.yaml).
+Bifrost routes their requests to Muse on `llama-server`.
 A profile is a separate Hermes identity with its own config, memory and instructions.
 The profiles are `qwen-lab` (titled Qwen Lead), `qwen-worker`, `qwen-reviewer`, `qwen-researcher` and `qwen-designer`.
 
 Use the lab when you want a job done with no cloud model and no cloud cost.
 Use the default profile for everything else. The default profile keeps its cloud model, and the lab never changes it.
 
+<details markdown="1">
+<summary>Where the lab lives next to the default profile</summary>
+
 ```mermaid
 flowchart LR
   accTitle: Where the lab lives next to the default profile
-  accDescr: One Hermes pod holds two groups. The default profile uses a cloud model, is the operator, and changes the lab through Git pull requests. The five lab profiles use only the local vLLM model.
+  accDescr: One Hermes pod holds two groups. The default profile uses a cloud model, is the operator, and changes the lab through Git pull requests. The five lab profiles use only the local Muse model.
   subgraph Pod["One Hermes pod"]
     direction TB
     Def["Default profile<br/>cloud model, operator"]
@@ -25,22 +33,24 @@ flowchart LR
   Def -->|"changes the lab<br/>through a Git PR"| Git["Git repo<br/>qwen-lab files"]
   Git -->|"seed on pod start"| Lab
   Def --> Cloud["Cloud model"]
-  Lab --> VLLM["Local vLLM<br/>qwen3.8-27b"]
+  Lab --> VLLM["Bifrost<br/>Local Muse model"]
 ```
 
-The lab profiles have no cloud keys and no fallback provider. The only model endpoint is vLLM.
+</details>
+
+The lab profiles have no cloud keys and no fallback provider. They call Bifrost.
 
 ## Start the lab
 
-Prerequisites: the Hermes desktop app is connected to your cluster's Hermes, and vLLM is running.
+Connect the desktop app to Hermes in the cluster.
 
-1. Check that vLLM is up. Run this read-only command on a machine with cluster access:
+1. Check the local model deployment from the operator workstation.
 
    ```bash
    kubectl -n vllm get deploy llamacpp-server
    ```
 
-   Expected result: the deployment shows `1/1` ready. If it shows `0/1`, stop. The bots cannot work until vLLM is ready. See [3090 LLM optimization](3090-llm-optimization.md) for more vLLM checks.
+   Expect `1/1` ready. Stop at `0/1`. A ready deployment alone cannot confirm the [Bifrost route](model-catalog.md#wiring).
 
 2. In the desktop app, pick the `qwen-lab` profile (titled Qwen Lead) in the profile list or the Bots tab.
 3. Open a new chat. This chat is the lead's chat.
@@ -62,19 +72,24 @@ Send bug reports and new features to the same lead chat. The lead turns each one
 
 ## What happens next
 
+<details markdown="1">
+<summary>Who talks to whom in the lab</summary>
+
 ```mermaid
 flowchart LR
   accTitle: Who talks to whom in the lab
-  accDescr: You send a job to Qwen Lead. The lead writes a spec and creates Kanban cards. Worker, Designer and Researcher bots run the cards. The Reviewer checks the result. The lead merges into main. All bots call the local vLLM model.
+  accDescr: You send a job to Qwen Lead. The lead writes a spec and creates Kanban cards. Worker, Designer and Researcher bots run the cards. The Reviewer checks the result. The lead merges into main. All bots call the local Muse model.
   You["1. You"] --> Lead["2. Qwen Lead<br/>writes docs/SPEC.md"]
   Lead --> Board["3. Kanban board<br/>qwen-lab, 5 cards max"]
   Board --> Helpers["4. Worker, Designer,<br/>Researcher<br/>one git worktree each"]
   Helpers --> Rev["5. Reviewer<br/>ends with a verdict line"]
   Rev --> Merge["6. Lead merges<br/>and runs tests on main"]
-  Lead -.-> VLLM["Local vLLM"]
+  Lead -.-> VLLM["Bifrost to Muse"]
   Helpers -.-> VLLM
   Rev -.-> VLLM
 ```
+
+</details>
 
 1. You write the job to Qwen Lead in the desktop app.
 2. The lead writes a one-page spec to `docs/SPEC.md` in the project repo and commits it on `main`.
@@ -86,12 +101,15 @@ flowchart LR
 The lead stops after it lists the card ids. The board runs the cards.
 
 Thinking levels differ by role. The lead thinks at high, the reviewer at xhigh, and the worker, researcher and designer at medium.
-Workers have no subagents. At most 4 cards run at once, because more than 4 busy bots slow every card on two GPUs.
+Workers have no subagents. At most four cards run at once.
 The whole team shares one model, so a small project takes an hour or more.
 
 ## How to watch
 
 The desktop app shows only the lead's chat. Helpers run as background card workers, so they do not open chats.
+
+<details markdown="1">
+<summary>Why the helper bots are invisible</summary>
 
 ```mermaid
 flowchart LR
@@ -105,6 +123,8 @@ flowchart LR
   You -->|"list command"| Board
   You -->|"read"| Log["Doctor log"]
 ```
+
+</details>
 
 Use one of these:
 
@@ -123,6 +143,9 @@ Use one of these:
 The `qwen-lab-doctor` cron job runs every 5 minutes. It is a script with no model calls.
 It repairs the board and writes a line to the log for each action.
 
+<details markdown="1">
+<summary>The doctor loop</summary>
+
 ```mermaid
 flowchart LR
   accTitle: The doctor loop
@@ -133,6 +156,8 @@ flowchart LR
   Reclaim --> Dispatch["Dispatch ready cards<br/>up to 4 running"]
   Dispatch --> Report["Report blocked cards<br/>and helper chats"]
 ```
+
+</details>
 
 A running card counts as dead in three cases:
 
@@ -149,7 +174,7 @@ The seed script installs the doctor from Git on every pod start. It rewrites the
 
 | Gotcha | Guard |
 |---|---|
-| vLLM accepts one image per prompt. A second screenshot in one chat fails. | The lab pins vision to the local model so each image is read in its own call. |
+| Image requests use the shared local model. | Send one screenshot at a time when checking a visual result. |
 | A pod restart kills every running card. A killed card starts again from zero. | The doctor reclaims dead cards and dispatches them again within 5 minutes. Do not restart the pod to stop one chat. |
 | A pod that lacks the doctor script cannot heal the board. | `seed.sh` copies every Git cron script into place on every start, and creates the missing job. |
 | A waiting approval prompt stalls the whole board. | The lab runs with `approvals.mode: off`. A deny list still blocks `kubectl`, `talosctl`, `omnictl`, `helm`, `git push`, `gh pr merge`, `claude` and `codex`. |

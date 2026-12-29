@@ -1,7 +1,12 @@
 # Manage physical hosts with Ansible
 
-This page explains which settings Ansible owns on the physical machines and how to
-run a playbook safely. Read it before you change a Proxmox host or the management Pi.
+Which machine should you change? The physical host and the Talos VM use different tools.
+Check the target before you run a playbook.
+
+![An operator runs an Ansible playbook from the workstation to configure a Proxmox host or the management Pi.](../../assets/figures/ansible.svg)
+![Omni applies the machine configuration to a Talos VM. Argo CD manages the Kubernetes apps.](../../assets/figures/talos-config.svg)
+
+[Choose a playbook](#what-ansible-manages) · [Check the inventory](#the-inventory) · [Run it safely](#run-a-playbook-safely)
 
 Omni builds the Talos VMs, and Argo CD runs everything inside Kubernetes. The
 machines underneath them, three Proxmox hosts and the management Pi, are plain

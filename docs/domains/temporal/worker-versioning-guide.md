@@ -1,13 +1,14 @@
 # Temporal worker versioning
 
-A deploy replaces code that must keep finishing work it started hours or days
-ago. This page explains how Temporal worker versioning solves that problem on
-Kubernetes with Argo CD. It then lists the ways a versioned release fails and
-the check that prevents each failure.
+A workflow can outlast a release. Which worker should run its next task?
+Compare a pinned workflow with a new start during a Deal Scout rollout.
 
-Read this page to understand the concepts. To release a worker, use the
-[Temporal safe worker deployments](safe-deployments.md) runbook. For the
-Temporal server itself, use the
+![A running pinned workflow stays on its original Build ID while the candidate starts.](../../assets/figures/worker-pinned.svg)
+![After the smoke workflow passes, Deal Scout routes half of new starts to the candidate in its ramp step.](../../assets/figures/worker-ramp.svg)
+
+[Trace a release](#how-a-release-flows) · [Look up a failure](#failure-catalog) · [Release a worker](safe-deployments.md)
+
+For the Temporal server itself, use the
 [server README](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/development-infra/temporal/README.md).
 
 !!! note "Homelab versus production"
@@ -32,8 +33,7 @@ recorded. A worker is the process that runs them.
 
 Each workflow follows one versioning behavior:
 
-- A **pinned** workflow finishes on the Build ID it started on. Replay is
-  always safe. The old version must stay alive until its last pinned workflow
+- A **pinned** workflow finishes on the Build ID it started on. The old version must stay alive until its last pinned workflow
   ends.
 - An **auto-upgrade** workflow moves to the newest Build ID at its next task.
   Old versions drain fast. The new code must replay old histories correctly.

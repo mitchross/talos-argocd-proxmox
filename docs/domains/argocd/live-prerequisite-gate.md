@@ -1,8 +1,15 @@
 # Check the live cluster before the next phase
 
-`scripts/gitops-live-gate.py` answers one question. Does the live cluster have the exact state that the next PR depends on?
-Run it between the phases of a staged change to one of the four ApplicationSets (`infrastructure`, `monitoring`, `my-apps`, `database`).
-The check is read-only. It never merges a PR, refreshes Argo CD, changes a finalizer, or deletes a resource.
+Has the controller picked up the prerequisite change?
+Run `scripts/gitops-live-gate.py` between phases of an ApplicationSet change to check live state.
+
+![Before merge, compare the committed trees. A moved directory can disappear from an ApplicationSet generator.](../../assets/figures/git-risk.svg)
+![Between changes, compare the live objects with the expected state. A merge alone cannot prove that the controller saw it.](../../assets/figures/live-gate.svg)
+
+[Review the plan](#plan-shape) · [Run the live check](#run-the-check) · [Check a Git change](gitops-risk-check.md)
+
+The check covers the `infrastructure`, `monitoring`, `my-apps` and `database` ApplicationSets.
+It only reads state. It cannot merge a PR, refresh Argo CD, change a finalizer or delete a resource.
 
 A merged commit is not a live change.
 Git can contain a safety setting while the live controller still has the old paths and finalizers.

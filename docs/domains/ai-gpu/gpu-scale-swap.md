@@ -8,7 +8,7 @@ Each graphics card runs one app at a time. To give a card to a different app,
 set the current owner to 0 replicas and the new owner to 1 replica in one
 commit.
 
-New to the stack? Read [Local AI starter kit](index.md) first.
+[Find the owner](#who-holds-the-cards) · [Check prerequisites](#before-you-start) · [Roll back](#roll-back) · [Trace GPU requests](index.md)
 
 ## The rule
 

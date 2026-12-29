@@ -1,0 +1,12 @@
+{
+  "topic": "Power and cost",
+  "guide": "docs/domains/power/metering.md",
+  "sources": [
+    "my-apps/home-automation/home-assistant/configuration.yaml",
+    "my-apps/home-automation/home-assistant/power-insights.yaml"
+  ],
+  "figures": {
+    "watts": "Power is a rate. A plug that reads 100 W for two hours measures a total of 0.2 kWh.",
+    "cost": "The example assumes one price for two hours. Home Assistant uses the rate in effect at each reading."
+  }
+}

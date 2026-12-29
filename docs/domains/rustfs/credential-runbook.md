@@ -3,6 +3,8 @@
 Follow this runbook to change the workload key in 1Password and the Kubernetes Secrets that use it.
 The root key, Kopia password and bucket data stay unchanged.
 
+[Identify the key](#the-two-kinds-of-credential) · [Check the consumers](#which-secrets-read-the-workload-key) · [Rotate the key](#rotate-the-workload-key)
+
 ## The two kinds of credential
 
 RustFS has two kinds of credential. Keep them separate.

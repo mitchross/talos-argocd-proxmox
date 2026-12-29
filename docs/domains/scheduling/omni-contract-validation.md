@@ -1,8 +1,9 @@
 # Omni machine contract in CI
 
 The `Omni Machine Contract` workflow checks the machine definitions under `omni/` on every change to `omni/**`.
-This page explains what the check covers, how to run it locally, and what a pass does not prove.
-Read it before you open a PR that changes a machine class, a machine set, or a node label.
+Run it before changing a machine class, machine set or node label.
+
+[Run the check](#run) · [Check the limits](#what-passing-does-not-establish) · [Find a device](https://homelab.vanillax.me/#inventory)
 
 The check runs independently of Cluster CI.
 Cluster CI renders Kubernetes manifests, and that render cannot validate MachineClass provider data or machine-set placement.

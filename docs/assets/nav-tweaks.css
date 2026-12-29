@@ -49,6 +49,14 @@ body[data-md-color-scheme="slate"][data-md-color-primary] {
   .md-header { border-bottom: 1px solid var(--md-default-fg-color--lightest); }
 }
 
+.md-nav--primary a[href^="https://homelab.vanillax.me/"]::after {
+  margin-inline-start: auto;
+}
+.md-nav--primary a[href^="https://homelab.vanillax.me/"]::after,
+.md-typeset a[href^="https://homelab.vanillax.me/"]::after {
+  content: "\00a0↗";
+  content: "\00a0↗" / "";
+}
 .md-nav--primary .md-nav__link {
   color: var(--md-default-fg-color--light);
   line-height: 1.4;

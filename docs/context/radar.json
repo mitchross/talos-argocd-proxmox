@@ -1,0 +1,13 @@
+{
+  "topic": "Radar diagnostics",
+  "guide": "docs/domains/observability/radar-ng.md",
+  "sources": [
+    "monitoring/metrics/prometheus-stack/dashboards/apps/radar-ng.json",
+    "monitoring/metrics/prometheus-stack/dashboards/apps/radar-ng-mobile.json",
+    "my-apps/personal-projects/radar-ng/servicemonitor.yaml"
+  ],
+  "figures": {
+    "radar-age": "For stale radar, check MRMS tile age in Prometheus and render times in the worker logs.",
+    "radar-latency": "For slow requests, compare a mobile trace in Tempo with tile-server logs in Loki."
+  }
+}

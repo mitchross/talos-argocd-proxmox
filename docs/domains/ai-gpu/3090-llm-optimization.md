@@ -1,25 +1,18 @@
-# Context and speed on RTX 3090s
+# Context and speed on the RTX 3090 { #context-and-speed-on-rtx-3090s }
 
-This page answers how much context the local model can hold, how many requests
-can run at once, and what makes it slow. Read it before you change a vLLM
-memory flag or plan a workload that uses long prompts.
+How much room does a long prompt leave for the next request?
+The active Muse configuration gives `llama-server` one shared pool of tokens on one RTX 3090.
 
-New to the stack? Read [Local AI starter kit](index.md) first.
+![One long request can occupy most of the shared context on llama-server.](../../assets/figures/context-one.svg)
+![Three concurrent requests share the same 262,144-token context. Request sizes can differ.](../../assets/figures/context-shared.svg)
 
-!!! note "A trial is running"
-    Since 2026-12-24 one card runs Muse Glimmer 1.5 on `llama-server`, with 3 slots that share 262,144 tokens.
-    This page describes the vLLM rollback. See the [model catalog](model-catalog.md) for the active setup.
-
-!!! tip "In 10 seconds"
-    - One request can hold up to 262,144 tokens.
-    - All running requests share one memory pool, so one huge request leaves less room for the rest.
-    - Read the real pool size from the vLLM boot log. Do not calculate it.
+[Check the active configuration](model-catalog.md) · [Trace a request](index.md) · [Check the dashboards](ai-observability.md)
 
 ## Single-card Muse 1.5 trial (active)
 
 The INT4 trial adds AtomicChat LoRA and DFlash 2. The measurements below describe the earlier Q4_K_M baseline.
 
-On 2026-12-24, `llama-server` (`server-cuda-b13681`) ran `AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF` (`Q4_K_M`) on one RTX 3090 at the 200 W cap. The second card stayed idle at `1 MiB` (~`22 W`). The BF16 vision projector ran on CPU.
+On 2026-12-24, `llama-server` (`server-cuda-b13681`) ran `AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF` (`Q4_K_M`) on one RTX 3090 at the 200 W cap. The second card in that test stayed idle at `1 MiB` (~`22 W`). The BF16 vision projector ran on CPU.
 
 | Measurement | Value |
 |---|---|
@@ -30,9 +23,12 @@ On 2026-12-24, `llama-server` (`server-cuda-b13681`) ran `AtomicChat/Muse-Glimme
 | 32K cold (1-slot trial) | `3/3` keys, `40.12 s` server prefill (`875.3 tok/s`), `19.76 tok/s` decode |
 | Full multimodal window (1-slot trial) | `258,950` prompt tokens + image, `3/3` keys + green triangle, `439.9 s` (`588.6 tok/s`) prefill, `11.74 tok/s` decode, `0` restarts |
 
-Full numbers and the paired dual-card vLLM Muse Unbound comparison are in the [2026-12-24 baseline](https://github.com/mitchross/talos-argocd-proxmox/blob/main/benchmarks/ai-realworld-load/baselines/2026-12-24-muse-15-single-3090-llamacpp/README.md). The sections below describe the vLLM rollback setup.
+Full numbers and the paired dual-card vLLM Muse Unbound comparison are in the [2026-12-24 baseline](https://github.com/mitchross/talos-argocd-proxmox/blob/main/benchmarks/ai-realworld-load/baselines/2026-12-24-muse-15-single-3090-llamacpp/README.md).
 
 ## How the memory works
+
+The [GPU inventory](../../inventory/2026-12-25-gpu-and-versions.md#graphics-cards) places one RTX 3090 in the cluster and the other in a desktop.
+The vLLM benchmarks below include older two-card profiles. The cluster can no longer run those profiles.
 
 The KV cache is the GPU memory that holds the tokens of requests in progress.
 vLLM allocates it once at start as one pool, measured in tokens.
@@ -44,11 +40,11 @@ own 262K.
 Two words describe speed. Prefill is the model reading the prompt. Decode is
 the model writing the answer. Long prompts cost prefill time.
 
-## Current capacity
+## vLLM reference capacity { #current-capacity }
 
-vLLM serves Qwen4-35B-A3B (Tech2wild W4A16-FP8PLE) on the stock `vllm/vllm-openai:qwen4` image.
-It runs TP=2 on two cards with `--gpu-memory-utilization 0.94` and 8 slots.
-The recipe gives a 386K-token BF16 KV pool, with a peak of 22.4 of 24 GiB per card at 250K.
+In the two-card benchmark, vLLM served Qwen4-35B-A3B (Tech2wild W4A16-FP8PLE) on the stock `vllm/vllm-openai:qwen4` image.
+It ran TP=2 on two cards with `--gpu-memory-utilization 0.94` and 8 slots.
+The recipe gave a 386K-token BF16 KV pool, with a peak of 22.4 of 24 GiB per card at 250K.
 Its settings are in the [vLLM runbook](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/ai/vllm/README.md).
 The values below are for the Qwen3.8-27B INT4 AutoRound rollback with 16 slots, from the vLLM startup on 2026-11-08.
 
@@ -111,7 +107,7 @@ enlarge the KV pool, which lives on the GPUs.
 | Never drop `--enable-auto-tool-choice` or `--tool-call-parser` (`qwen4` on Qwen4) | Perplexica sends `tool_choice=auto` and fails silently without them |
 | Watch prefix-cache hit rate, not only peak context | A collapsed hit rate shows up as multi-minute stalls on 100K+ prompts |
 
-## Everyday operation
+## Qwen4 operation on two cards { #everyday-operation }
 
 | Do | Why |
 |---|---|
@@ -119,7 +115,7 @@ enlarge the KV pool, which lives on the GPUs.
 | Keep few images in submitted history | Qwen4 takes up to 32 per prompt, but each image costs prefill |
 | Keep tool outputs bounded | dumping unrelated files burns context and triggers expensive prefill |
 | Run one full-length session at a time | the recipe's 386K-token pool holds one 262,144-token request; a second waits or causes preemption |
-| Leave image generation parked | vLLM owns both cards; use [scale-swap](gpu-scale-swap.md) to change that |
+| Leave image generation parked | The two-card profile needs both GPUs. See [GPU scale-swap](gpu-scale-swap.md). |
 
 Prefer browser DOM or text output over screenshots. Keep preserved reasoning on
 for agents. A stateless chat can turn it off. Qwen4 turns reasoning off with
@@ -134,7 +130,10 @@ not expand context or guarantee better answers. See the
 
 ## Re-check capacity
 
-These commands read the cluster and open a local diagnostic tunnel. They do not
+For the active Muse deployment, use the [inference dashboard checks](ai-observability.md#check-the-live-queries).
+
+**Run these commands only if the cluster returns to the two-card Qwen4 configuration.**
+They read the cluster and open a local diagnostic tunnel. They do not
 change the deployment, so they need no rollback.
 
 ```bash
@@ -198,8 +197,7 @@ card, it also leaves too little workspace at the 0.92 memory budget.
 
 ### One card or two
 
-Production uses two cards. One card also works. The cost is prefill latency,
-not usable context.
+This test compared one card with two. The single card took longer to process the prompt.
 
 | | 2× RTX 3090 (TP=2) | 1× RTX 3090 (TP=1) |
 |---|---:|---:|

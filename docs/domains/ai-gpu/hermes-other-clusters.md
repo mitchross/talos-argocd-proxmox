@@ -1,8 +1,12 @@
 # Run Hermes on another cluster
 
-This page shows how to run the public `hermes-dev` image in another homelab, with Docker Compose or plain Kubernetes manifests.
-It is for someone who does not have this Git repo.
-You need nothing from this cluster: no Argo CD, 1Password, Longhorn, Kopiur, LiteLLM or Hindsight.
+Use the public `hermes-dev` image to run Hermes on your own server.
+Choose Docker Compose or Kubernetes. Both options keep your sessions and skills under `/opt/data`.
+
+![In the PC guide, Hermes runs locally and sends requests to OpenRouter. The computer holds the files.](../../assets/figures/hermes-pc.svg)
+![The server guide runs hermes-dev in Docker Compose or Kubernetes and persists the data directory.](../../assets/figures/hermes-server.svg)
+
+[Check prerequisites](#what-you-need) · [Use Docker Compose](#option-a-docker-compose) · [Use Kubernetes](#option-b-kubernetes)
 
 Hermes is an AI agent that runs all day on a server. You talk to it through a web dashboard.
 It can run shell commands and start the coding agents Claude Code and Codex, which the image includes.
@@ -11,14 +15,6 @@ It can run shell commands and start the coding agents Claude Code and Codex, whi
 Related pages: [Hermes in the cluster](hermes.md) describes this cluster's setup.
 [Run Hermes on your PC](hermes-one-computer.md) needs no server.
 The [Local AI starter kit](index.md) shows how the pieces fit.
-
-```mermaid
-flowchart TD
-    A{Do you run Kubernetes?} -->|no| C[Option A: Docker Compose]
-    A -->|yes| K[Option B: Kubernetes manifests]
-    C --> L[Connect and log in]
-    K --> L
-```
 
 ## Let a coding agent do the install
 

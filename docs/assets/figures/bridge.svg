@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 260" role="img" aria-labelledby="title desc"
+     font-family="Inter, Arial, sans-serif" font-weight="700" text-anchor="middle" fill="#191a1e" stroke="#191a1e" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+  <title id="title">How does the shed connect?</title>
+  <desc id="desc">A Wi-Fi bridge links the LAN to the shed host. The worker runs inside a VM behind the bridge.</desc>
+  <defs>
+    <marker id="tip" markerWidth="11" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M2 1L10 6 2 11" fill="none" stroke="#191a1e" stroke-width="2.4"/>
+    </marker>
+  </defs>
+  <style>text { stroke: none }</style>
+  <rect width="420" height="260" fill="white" stroke="none"/>
+  <text x="210" y="25" font-size="21">How does the shed connect?</text>
+  <g transform="translate(54 94)"><rect x="-42" y="-17" width="84" height="34" rx="5" fill="#b6def6"/><rect x="-32" y="-5" width="10" height="10" rx="1" fill="#fff"/><rect x="-14" y="-5" width="10" height="10" rx="1" fill="#fff"/><rect x="4" y="-5" width="10" height="10" rx="1" fill="#fff"/><rect x="22" y="-5" width="10" height="10" rx="1" fill="#fff"/></g>
+  <path d="M104 94H157" stroke-dasharray="5 6" fill="none"/>
+  <g transform="translate(210 94)"><path d="M-29 -10Q0 -39 29 -10M-20 -1Q0 -21 20 -1M-11 8Q0 -3 11 8" fill="none"/><circle cx="0" cy="16" r="4" fill="#191a1e"/></g>
+  <path d="M254 94H323" fill="none" marker-end="url(#tip)"/>
+  <g transform="translate(368 94)"><rect x="-37" y="-23" width="74" height="20" rx="3" fill="#f6d783"/><path d="M-27 -13h20" fill="none"/><circle cx="24" cy="-13" r="3" fill="#fff"/><rect x="-37" y="3" width="74" height="20" rx="3" fill="#f6d783"/><path d="M-27 13h20" fill="none"/><circle cx="24" cy="13" r="3" fill="#fff"/></g>
+  <text x="54" y="157" font-size="17">Switch</text>
+  <text x="210" y="157" font-size="17">Wi-Fi bridge</text>
+  <text x="368" y="157" font-size="17">Shed host</text>
+  <rect x="16" y="182" width="388" height="62" rx="5" fill="#b6def6"/>
+  <text x="210" y="207" font-size="18">The bridge learns the node IP</text>
+  <text x="210" y="230" font-size="16" fill="#565960" font-weight="500">VXLAN keeps pod IPs inside the tunnel.</text>
+</svg>

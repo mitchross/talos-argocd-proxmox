@@ -1,7 +1,13 @@
 # One map for all your repos (the home repo)
 
-This page shows how agents find their way across many repos. Every repo keeps its own code and rules. One extra repo, `home`, holds a map of all of them.
-Read it if you work in more than a handful of repos with Claude Code, Codex, Pi or Hermes.
+Where should an agent change a deployment when another Git repo holds the app code?
+A map in the `home` repo points to the right checkout.
+
+![For a cross-repo task, an agent reads the optional home map to locate the owning Git repo.](../../assets/figures/repo-map.svg)
+![The destination Git repo contains its own instructions. The agent opens a pull request there.](../../assets/figures/repo-rules.svg)
+
+[Watch the example](#watch-an-agent-use-the-map) · [Make your own map](#make-your-own)
+
 The idea comes from Matt Pocock's [The Home Repo Pattern](https://www.aihero.dev/the-home-repo-pattern).
 
 !!! tip "This repo works without it"

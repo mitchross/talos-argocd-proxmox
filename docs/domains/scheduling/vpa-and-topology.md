@@ -117,7 +117,7 @@ The Omni template puts two labels on each node.
 | Shed HP Micro | Worker behind the media bridge | `shed` | `edge` | Attached devices and permitted edge jobs |
 
 The two VMs on the HP SFF share one zone, so spread rules count them as one physical host.
-The [fleet inventory](../../inventory/2026-11-03-fleet-inventory.md) has the hardware detail for each machine.
+The [device inventory](https://homelab.vanillax.me/#inventory) has the hardware detail for each machine.
 
 The pool label describes intent. A label alone does not move existing apps or Longhorn replicas.
 Cloudflared and the OpenTelemetry gateway use the pool label as a soft preference.

@@ -76,6 +76,8 @@ def on_page_markdown(markdown, *, page, config, files):
 
 
 def on_page_content(html, *, page, config, files):
+    paired = set()
+
     def pair(match):
         block = match[0]
         # The recovery simulator pairs one drawing with the selected table row.
@@ -87,8 +89,18 @@ def on_page_content(html, *, page, config, files):
 
         figures = []
         for image in images:
+            alt = re.search(r'\balt="([^"]*)"', image[0])
+            if not alt or not alt[1].strip():
+                raise ValueError(f"{page.file.src_uri} needs alt text for {image[1]}")
+            paired.add(image[1])
             caption = escape(config.extra["diagram_captions"][image[1]])
             figures.append(f"<figure><p>{image[0]}</p><figcaption>{caption}</figcaption></figure>")
         return '<div class="illustrations">' + "".join(figures) + "</div>"
 
-    return IMAGE_BLOCK.sub(pair, html)
+    html = IMAGE_BLOCK.sub(pair, html)
+    for topic in config.extra["diagram_topics"].values():
+        if topic["guide"] == f"docs/{page.file.src_uri}":
+            missing = topic["figures"].keys() - paired
+            if missing:
+                raise ValueError(f"{page.file.src_uri} needs paired drawings for {sorted(missing)}")
+    return html

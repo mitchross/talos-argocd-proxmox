@@ -1,8 +1,12 @@
 # Run Hermes on your PC
 
-This page shows how to install Hermes Agent on your own computer, then use skills to build things with it.
-Hermes is an AI agent: an LLM that can also run commands and edit files for you.
-You need one computer and one OpenRouter key. You need no GPU, server or Kubernetes.
+Run Hermes on your computer to edit files and use tools locally.
+This setup needs an OpenRouter key. OpenRouter hosts the model.
+
+![In the PC guide, Hermes runs locally and sends requests to OpenRouter. The computer holds the files.](../../assets/figures/hermes-pc.svg)
+![The server guide runs hermes-dev in Docker Compose or Kubernetes and persists the data directory.](../../assets/figures/hermes-server.svg)
+
+[Install Hermes](#1-install-hermes) · [Connect OpenRouter](#2-connect-openrouter) · [Verify](#verify)
 
 If you have a cluster, use [Run Hermes on another cluster](hermes-other-clusters.md) instead.
 This guide copies the useful parts of [this cluster's Hermes](hermes.md) without the cluster.

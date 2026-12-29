@@ -1,8 +1,15 @@
 # Check a risky change before merge
 
-`scripts/gitops-risk-check.py` compares two Git commits and reports changes that can make Argo CD delete Applications or storage.
-Run it before you open a PR that moves app folders, edits an ApplicationSet, or changes persistent objects.
-It reads only Git. It does not prove that the live cluster is safe, and it is not an Argo CD simulator.
+Can a folder move delete an Application? Compare the two Git trees before you merge.
+Use a separate live check before the next phase.
+
+![Before merge, compare the committed trees. A moved directory can disappear from an ApplicationSet generator.](../../assets/figures/git-risk.svg)
+![Between changes, compare the live objects with the expected state. A merge alone cannot prove that the controller saw it.](../../assets/figures/live-gate.svg)
+
+[Run the Git check](#run-the-check) · [Check the live cluster](live-prerequisite-gate.md)
+
+`scripts/gitops-risk-check.py` reports potential Application and storage deletions when you move app folders, edit an ApplicationSet or change persistent objects.
+It reads committed Git trees. It cannot simulate an Argo CD sync.
 
 The check exists for one failure in particular.
 A folder move can keep every final Application name the same and still delete Applications.

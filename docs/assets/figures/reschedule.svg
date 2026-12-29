@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 260" role="img" aria-labelledby="title desc"
+     font-family="Inter, Arial, sans-serif" font-weight="700" text-anchor="middle" fill="#191a1e" stroke="#191a1e" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+  <title id="title">Who chooses the next node?</title>
+  <desc id="desc">The scheduler places the replacement pod. A different node is possible but not guaranteed.</desc>
+  <style>text { stroke: none }</style>
+  <rect width="420" height="260" fill="white" stroke="none"/>
+  <text x="210" y="25" font-size="21">Who chooses the next node?</text>
+  <rect x="20" y="54" width="172" height="128" rx="5" fill="#e7e8ea"/>
+  <rect x="228" y="54" width="172" height="128" rx="5" fill="#e7e8ea"/>
+  <text x="106" y="82" font-size="17">Node A</text>
+  <text x="314" y="82" font-size="17">Node B</text>
+  <g transform="translate(66 135)"><path d="M0 -31L29 -16V16L0 31L-29 16V-16Z" fill="#b6def6"/><path d="M-29 -16L0 0L29 -16M0 0V31" fill="none"/></g>
+  <g transform="translate(314 135)"><path d="M0 -31L29 -16V16L0 31L-29 16V-16Z" fill="#bce4d5"/><path d="M-29 -16L0 0L29 -16M0 0V31" fill="none"/></g>
+  <circle cx="349" cy="150" r="14" fill="#bce4d5"/><path d="M342 150l5 5 10 -11" fill="none"/>
+  <text x="210" y="220" font-size="19">One possible placement</text>
+  <text x="210" y="245" font-size="16" fill="#565960" font-weight="500" font-style="italic">The scheduler makes the choice.</text>
+</svg>

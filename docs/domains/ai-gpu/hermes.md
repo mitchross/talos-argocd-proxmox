@@ -50,7 +50,7 @@ flowchart LR
         GW["gateway-internal-technitium"] --> Dash["Hermes Dashboard :9119"]
         Dash --> Hub["Default Hermes (v1.0 · Opus 5.6)\nclaude -p · codex exec · agy -p\nFable 5.2 plan · local compaction/aux"]
         Hub <--> Rev["Codex Reviewer Profile\ngpt-6.3-astra · read-only\nponytail-review"]
-        QLab["Qwen Lab (5 profiles)\nLocal vLLM sandbox"]
+        QLab["Qwen Lab (5 profiles)\nLocal Muse via Bifrost"]
         HS[("Hindsight DB (PG 19)\nbank: hermes · 6h kopiur\nLocal model extraction")]
         VLLM["llama-server (1x 3090 · 3 slots)\nMuse 1.5 as muse-glimmer-1.5-30b-uncensored (262K)"]
         Vol[("hermes-data PVC · 6h kopiur")]
@@ -402,8 +402,11 @@ The digest must match `deployment.yaml` on `main`.
 
 ## Qwen Lab
 
-Qwen Lab is a team of Hermes profiles that use only the local Qwen model on vLLM.
-Use it for fun and to test what a local model can do.
+Qwen Lab uses five Hermes profiles. They share the local Muse model through Bifrost.
+
+![Qwen Lead receives a task in chat. For larger jobs it writes a spec and assigns Kanban cards.](../../assets/figures/lab-lead.svg)
+![Helpers run assigned cards in the background. A reviewer checks the changes before the lead integrates the results.](../../assets/figures/lab-team.svg)
+
 Your normal Hermes, the `default` profile, does not change.
 
 | Profile | Job |
@@ -422,7 +425,7 @@ Switch back to `default` for normal work. Lab cards go on the Kanban board `qwen
 Give jobs to the lead only. The lead writes a one-page spec, makes at most 5 cards, and the last card merges into `main`.
 The other bots refuse a multi-step job typed into their chat.
 
-The whole team shares the GPUs, about 68 output tokens a second in total. A small project takes an hour or more.
+The profiles share the same [model slots](3090-llm-optimization.md). Requests can queue while the slots are busy.
 
 | Guard | What it does |
 |---|---|
@@ -431,14 +434,14 @@ The whole team shares the GPUs, about 68 output tokens a second in total. A smal
 | Workers have no subagents | Stop in the desktop app does not reach a running subagent |
 | Best-of-3 only after a failure | Three tries cost three times the GPU time |
 | No approval prompts in the lab | A waiting prompt stalls the board. The deny list still blocks cluster tools, pushes, merges and cloud coding agents |
-| Multimodal image budget | vLLM allows up to 32 images per prompt (`--limit-mm-per-prompt '{"image":32,"video":0}'`), keeping screenshots fast and bounded |
+| Vision requests | The lab uses the same local model for text and images |
 
 Don't restart the Hermes pod to stop one chat: it kills every running card. The doctor restarts them within 5 minutes, but each bot starts its card over.
 
 To change it, edit `my-apps/ai/hermes/qwen-lab/` and open a PR.
 The seed rewrites each lab profile's `config.yaml`, `SOUL.md` and lab skills on every start.
 
-The lab talks to vLLM directly, so it has no key and no cloud fallback.
+The lab calls Bifrost without a key and has no cloud fallback.
 Memory is Hermes's built-in `MEMORY.md`, not Hindsight, so sandbox experiments stay isolated from the main `hermes` Hindsight bank.
 Search is SearXNG.
 `web_extract` has no local backend, so the lab reads pages with the browser tool.

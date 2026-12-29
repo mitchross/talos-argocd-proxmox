@@ -1,0 +1,12 @@
+{
+  "topic": "Shared context",
+  "guide": "docs/domains/ai-gpu/3090-llm-optimization.md",
+  "sources": [
+    "my-apps/ai/vllm/kustomization.yaml",
+    "my-apps/ai/vllm/models/muse-int4-dflash-llamacpp/kustomization.yaml"
+  ],
+  "figures": {
+    "context-one": "A large prompt leaves less space for other requests and for the reply.",
+    "context-shared": "Muse has three request slots on the RTX 3090. All three share the same 262,144 tokens."
+  }
+}

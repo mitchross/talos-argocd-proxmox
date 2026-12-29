@@ -3,9 +3,7 @@
 Use this guide to check when kopiur last compacted indexes and reclaimed space from expired backups.
 The operator schedules maintenance. Do not add a separate CronJob.
 
-For the whole backup and restore flow, see
-[how kopiur backup and restore work](kopiur-backup-architecture.md). For the
-one-time storage setup, see [backup repository setup](../../backup-repository-setup.md).
+[Verify maintenance](#verify) · [Diagnose a failure](#what-goes-wrong) · [Trace a backup](kopiur-backup-architecture.md) · [Set up storage](../../backup-repository-setup.md)
 
 ## How maintenance works
 

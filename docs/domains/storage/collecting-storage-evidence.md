@@ -1,8 +1,9 @@
 # Collect storage evidence (read-only)
 
-This page shows how to run the storage evidence collector, a script that writes a JSON
-report of where each volume lives and how each host's disks look. Run it before you blame
-a disk, Longhorn, the NAS or a Kubernetes request setting for a problem.
+Where does a slow volume live? The storage evidence collector writes a JSON report for the cluster or a host.
+Compare the reports before you diagnose a hardware fault.
+
+[Collect cluster evidence](#cluster-report) · [Check a host](#host-report) · [Inspect disks](https://homelab.vanillax.me/#inventory/disks)
 
 The collector only reads. It runs no benchmarks, workload writes, migrations, node
 changes, SSH, sudo, trim, SMART tests or storage reconfiguration. It does not query

@@ -1,0 +1,12 @@
+{
+  "topic": "Disk benchmarks",
+  "guide": "docs/inventory/2026-12-08-disk-bench.md",
+  "sources": [
+    "docs/assets/disk-bench/2026-12-08/summary.json",
+    "docs/assets/disk-bench/2026-12-08/run.py"
+  ],
+  "figures": {
+    "disk-commits": "On the GPU worker, the HPE mirror completed more synchronous commits per second than the EN605 system disk.",
+    "disk-bulk": "The same EN605 wrote nearly four times as many megabytes per second as the HPE mirror in the bulk test."
+  }
+}

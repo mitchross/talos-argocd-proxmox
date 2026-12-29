@@ -3,10 +3,14 @@
   "guide": "docs/domains/networking/topology.md",
   "sources": [
     "infrastructure/networking/cilium/values.yaml",
-    "infrastructure/storage/truenas-csi/storageclass.yaml"
+    "infrastructure/storage/truenas-csi/storageclass.yaml",
+    "omni/cluster-template/cluster-template-prod-v2.yaml",
+    "docs/domains/hosts/bare-metal-talos.md"
   ],
   "figures": {
     "tunnel": "Cilium wraps cross-node pod packets in VXLAN between node IPs.",
-    "nfs": "NFS traffic from a node to the TrueNAS LAN address bypasses the pod tunnel."
+    "nfs": "NFS traffic from a node to the TrueNAS LAN address bypasses the pod tunnel.",
+    "wired": "Each bare-metal mini PC connects to the switch at 2.5 GbE. TrueNAS connects at 10 GbE.",
+    "bridge": "The shed bridge learns the worker address. A packet addressed directly to a pod can disappear at the bridge."
   }
 }
