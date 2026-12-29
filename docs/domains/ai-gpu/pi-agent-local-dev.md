@@ -1,7 +1,6 @@
-# Choose Pi or Hermes { #pi-and-hermes-and-which-agent-to-use }
+# Choose Pi CLI, Pi Roam or Hermes { #pi-and-hermes-and-which-agent-to-use }
 
-Choose Pi for a terminal session on your PC. Choose Hermes when the work must continue after you disconnect.
-Both can use the [local model](index.md).
+Choose the agent that can reach your files. Use Pi CLI on your computer, [Pi Roam](pi-roam.md) in a browser or Hermes for scheduled work.
 
 ![You run Pi in a terminal. It works on the local checkout and prepares a pull request for review.](../../assets/figures/pi.svg)
 ![Hermes takes chat or scheduled tasks and runs coding tools in the pod. You review and merge the pull request.](../../assets/figures/hermes.svg)
@@ -10,32 +9,18 @@ Both can use the [local model](index.md).
 
 ## Choose an agent
 
-An agent is an LLM that can also run tools: read files, run commands, edit code.
-Both agents call **Bifrost** (`https://bifrost.vanillax.me/v1` on LAN, `http://bifrost.bifrost.svc.cluster.local:8080/v1` in-cluster), which routes to the RTX 3090 `llama-server`. LiteLLM is archived.
-
-| Question | Pi | Hermes |
+| Task | Agent | Where the tools run |
 |---|---|---|
-| Where does it run? | your PC, in a terminal | one pod in the cluster, all day |
-| How do you talk to it? | `pi` in a terminal | `https://hermes.vanillax.me` (Tailscale) |
-| What is it good for? | coding in a repo on your PC | cluster health checks, daily digest, chat, opening PRs while you are away |
-| Which model is its brain? | local Muse Glimmer 1.5 (served as `muse-glimmer-1.5-30b-uncensored`); `pi-direct-openrouter` is the explicit cloud opt-in | Claude Opus, with `muse-glimmer-1.5-30b-uncensored` in the picker as a no-cost choice |
-| Who writes code? | Pi itself, with the brain model | Codex or Claude Code inside the pod |
-| Where is its config? | `~/.pi/agent/`, written by chezmoi from `mitchross/dotfiles` | [`my-apps/ai/hermes/config/config.yaml`](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/ai/hermes/config/config.yaml) |
-| Which URL? | `https://bifrost.vanillax.me/v1`, no key | `http://bifrost.bifrost.svc.cluster.local:8080/v1`, no key |
-| Can it reach the cluster? | only what your PC can reach | `kubectl` in the pod reads the cluster and does day-to-day fixes. It cannot read Secrets through the API |
-| How do you change it? | dotfiles PR, then `chezmoi apply` | PR to `my-apps/ai/hermes/`, then Argo CD rolls the pod |
+| Edit a local checkout | Pi CLI | Your PC, with your terminal permissions |
+| Work in a browser from another device | [Pi Roam](pi-roam.md) | A dedicated pod with its own files and provider logins |
+| Schedule health checks or delegate a pull request | [Hermes](hermes.md) | A separate pod with cluster access and Hindsight memory |
 
-```mermaid
-flowchart LR
-    PC[Pi on your PC] -->|https://bifrost.vanillax.me| BF[Bifrost gateway]
-    PC -.->|pi-direct-openrouter, explicit opt-in only| OR[OpenRouter, paid]
-    Hermes[Hermes pod] -->|bifrost.bifrost.svc:8080| BF
-    BF --> LLM[llama.cpp on one 3090, free]
-    Hermes -->|brain| Anthropic[Claude subscription]
-```
+Check the active Pi CLI provider and its `baseUrl` under `~/.pi/agent/`.
+The example below uses [Bifrost](index.md). A direct model URL bypasses that gateway.
 
-[Hermes in the cluster](hermes.md) owns login, models, coding agents and troubleshooting for Hermes.
-The rest of this page sets up Pi on a workstation.
+Codex, Claude Code and Antigravity can run on a desktop or inside Hermes.
+Check each [workspace](../../ai-context.md#workspaces) for its own sign-ins and checkout.
+Hermes uses Claude for its main chat and can send helper tasks to Muse through Bifrost.
 
 ## Pi in five minutes
 

@@ -1,0 +1,22 @@
+{
+  "topic": "Agent memory and handoffs",
+  "guide": "docs/ai-context.md",
+  "sources": [
+    "AGENTS.md",
+    "docs/domains/ai-gpu/home-repo.md",
+    "my-apps/ai/hermes/config/SOUL.md",
+    "my-apps/ai/hermes/config/config.yaml",
+    "my-apps/ai/hermes/cron/jobs.txt",
+    "my-apps/ai/hermes/cron/memory-audit.py",
+    "my-apps/ai/hermes/scripts/seed.sh",
+    "my-apps/ai/hermes/scripts/repair-hindsight.py"
+  ],
+  "figures": {
+    "agent-setup": "chezmoi installs desktop settings. The optional home repo maps projects and shares skills. Read the target repo's rules.",
+    "agent-recall": "Hermes stores dated fixes in the hermes bank in Hindsight. Verify each fix against Git and live state."
+  },
+  "resume": "Search by project and symptom. Check the branch, pull request, diff and running service before reusing a fix.",
+  "handoff": "Project, goal, verified result, evidence and next check. Exclude secrets, raw transcripts and employer work.",
+  "scope": "Keep preferences in the profile and repeatable procedures in Git. Verify each client's bank. Share a short handoff manually with web chats.",
+  "maintenance": "Check weekly retries and page updates for completion. A plugin deprecation notice does not confirm a failed save."
+}

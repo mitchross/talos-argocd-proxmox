@@ -1,0 +1,18 @@
+{
+  "topic": "Pi Roam in Kubernetes",
+  "guide": "docs/domains/ai-gpu/pi-roam.md",
+  "sources": [
+    "my-apps/ai/pi-roam/README.md",
+    "my-apps/ai/pi-roam/deployment.yaml",
+    "my-apps/ai/pi-roam/models.json",
+    "my-apps/ai/pi-roam/network-policy.yaml",
+    "my-apps/ai/bifrost/config.json"
+  ],
+  "figures": {
+    "roam-files": "Pi CLI edits desktop files. Pi Roam edits files in a Kubernetes pod that cannot reach the desktop LAN.",
+    "roam-provider": "Choose a local model through Bifrost or sign in to OpenAI Codex in Roam. There is no automatic cloud fallback."
+  },
+  "local": "Check the deployed picker. Muse uses the cluster RTX 3090. Nemotron uses the RX 6800 if listed. The pod cannot reach desktop Strata.",
+  "cloud": "Choose GPT-6.3 Astra only if the signed-in account offers it. A desktop or Hermes login does not transfer.",
+  "boundary": "Roam has no sandbox or Kubernetes service account token. Agents can read saved provider credentials and reach public HTTPS."
+}

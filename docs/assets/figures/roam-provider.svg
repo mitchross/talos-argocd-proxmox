@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 260" role="img" aria-labelledby="title desc"
+     font-family="Inter, Arial, sans-serif" font-weight="700" text-anchor="middle" fill="#191a1e" stroke="#191a1e" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+  <title id="title">Which provider answers?</title>
+  <desc id="desc">Pick one configured local model through Bifrost, or sign in to OpenAI Codex separately. Local requests have no cloud fallback.</desc>
+  <defs>
+    <marker id="tip" markerWidth="11" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M2 1L10 6 2 11" fill="none" stroke="#191a1e" stroke-width="2.4"/>
+    </marker>
+  </defs>
+  <style>text { stroke: none }</style>
+  <rect width="420" height="260" fill="white" stroke="none"/>
+  <text x="210" y="25" font-size="21">Which provider answers?</text>
+  <rect x="14" y="114" width="94" height="42" rx="5" fill="#d9ccf4"/><text x="61" y="141" font-size="18">Roam</text>
+  <path d="M115 135C144 135 124 90 156 90" fill="none" marker-end="url(#tip)"/>
+  <path d="M115 135C144 135 124 202 156 202" fill="none" marker-end="url(#tip)"/>
+  <rect x="163" y="69" width="104" height="42" rx="5" fill="#b6def6"/><text x="215" y="96" font-size="18">Bifrost</text>
+  <text x="215" y="54" font-size="16" fill="#565960" font-weight="500" font-style="italic">Local</text>
+  <path d="M274 90H305" fill="none" marker-end="url(#tip)"/>
+  <rect x="312" y="69" width="96" height="42" rx="5" fill="#bce4d5"/><text x="360" y="96" font-size="18">GPU</text>
+  <text x="360" y="54" font-size="16" fill="#565960" font-weight="500" font-style="italic">Picker</text>
+  <rect x="163" y="181" width="104" height="42" rx="5" fill="#f7d881"/><text x="215" y="208" font-size="18">Codex</text>
+  <text x="215" y="166" font-size="16" fill="#565960" font-weight="500" font-style="italic">Sign in</text>
+  <path d="M274 202H305" fill="none" marker-end="url(#tip)"/>
+  <rect x="312" y="181" width="96" height="42" rx="5" fill="#f7d881"/><text x="360" y="208" font-size="18">Cloud</text>
+  <text x="360" y="166" font-size="16" fill="#565960" font-weight="500" font-style="italic">Account</text>
+  <text x="209" y="250" font-size="16" fill="#565960" font-weight="500" font-style="italic">No automatic switch</text>
+</svg>

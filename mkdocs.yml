@@ -173,7 +173,8 @@ nav:
       - Switch GPU workloads: domains/ai-gpu/gpu-scale-swap.md
       - Grafana dashboards: domains/ai-gpu/ai-observability.md
   - Agents:
-      - Pi or Hermes: domains/ai-gpu/pi-agent-local-dev.md
+      - Choose an agent: domains/ai-gpu/pi-agent-local-dev.md
+      - Pi Roam: domains/ai-gpu/pi-roam.md
       - Hermes in Talos: domains/ai-gpu/hermes.md
       - Daily use:
           - Hermes workflows: domains/ai-gpu/hermes-how-i-work.md

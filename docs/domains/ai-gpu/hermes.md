@@ -776,9 +776,9 @@ Availability comes from fast failover, not from a second pod.
 ## Known limits
 
 - Every device on the home LAN or the tailnet can reach the dashboard login.
-- The dashboard terminal is a shell with every login in the pod: Claude, Codex, GitHub and Gitea. Treat the password like an SSH key.
+- The dashboard terminal can use the pod logins for Claude Code, Codex, Antigravity, GitHub and Gitea. Treat the password like an SSH key.
 - The pod's GitHub login can reach every repo of the account.
-- Coding agents run with their approval prompts off. The pod is the sandbox. `kubectl` cannot read Secrets through the API or edit app resources, but cluster-wide exec can read Secrets mounted in any pod.
+- Coding agents run with their approval prompts off. The [Hermes service account](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/ai/hermes/rbac.yaml) has `cluster-admin` access. It can read Secrets and edit workloads.
 - The pod holds Tier 2 peer bearer keys (`HERMES_PEER_MAC_KEY`, `HERMES_PEER_CACHY_KEY`) for `:8642` access to the Mac and CachyOS spokes; each spoke enforces its own `approvals.deny` globs blocking `~/programming/work`, main-branch pushes, and PR merges.
 - The Omni Operator key, `ssh pi` (passwordless sudo) and coding agents with approvals off share one trust boundary. The ask-first rules are agent instructions, not enforced controls.
-- Proxmox hosts and Longhorn evictions are not available in the pod. Hermes hands them to you.
+- Keep Proxmox host changes and Longhorn evictions under owner control. The Kubernetes permissions allow Longhorn edits.
