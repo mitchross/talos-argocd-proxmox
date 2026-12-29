@@ -1,7 +1,7 @@
 # Pi Roam
 
 [Pi Roam](https://pi.dev/roam) 1.12.0 (public alpha) at `https://roam.vanillax.me`, on the internal gateway only.
-It is a web workspace for Pi agents. It uses the local model through Bifrost.
+It is a web workspace for Pi agents. The Pi Roam server in Kubernetes sends model requests, even from a desktop window.
 
 ## Before merge
 
@@ -17,6 +17,28 @@ kubectl -n pi-roam exec deploy/pi-roam -- pi-roam login --link
 
 Replace `http://127.0.0.1:8799` in the link with `https://roam.vanillax.me`, then open it.
 Pi Roam also prints a link at each start. The container command redacts it, so it never reaches the pod log or Loki.
+
+## Choose a model
+
+Open the model picker in the message box. Both cluster models use [Bifrost](../bifrost/) with no cloud fallback.
+
+| Pi Roam label | Bifrost model ID |
+| --- | --- |
+| Cluster RTX 3090 · Muse Glimmer 1.5 30B | `llamacpp-nvidia/muse-glimmer-1.5-30b-uncensored` |
+| Cluster RX 6800 · Nemotron Cascade-3 30B-A3B | `llamacpp-amd/nemotron-cascade-3-30b-a3b` |
+
+For tool calls on Nemotron, choose **Medium**. With thinking **Off**, it can guess a file's contents instead of requesting a read.
+
+The cluster cannot reach a model on your desktop. In this workspace, `127.0.0.1` points to the Pi Roam pod.
+
+### Optional ChatGPT subscription
+
+Only connect a personal account in a trusted workspace. Pi Roam stores the provider login on the server.
+Open the place's **Settings → + New → Model provider → OpenAI Codex → Sign in**.
+Approve access with ChatGPT, then choose **Make** in Pi Roam.
+Select **GPT-6.3 Astra** if your account offers it.
+Pi Roam sends that session's model requests directly to OpenAI and still runs the agent in Kubernetes.
+See [Pi Roam model providers](https://github.com/earendil-works/pi/blob/v1.12.0/apps/roam/plugins/providers/README.md#for-people).
 
 ## Security
 

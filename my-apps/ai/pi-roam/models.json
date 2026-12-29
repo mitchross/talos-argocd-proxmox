@@ -9,20 +9,35 @@
         "supportsDeveloperRole": false,
         "supportsReasoningEffort": false,
         "maxTokensField": "max_tokens",
-        "thinkingFormat": "chat-template",
-        "chatTemplateKwargs": {
-          "reasoning_effort": { "$var": "thinking.effort", "omitWhenOff": true }
-        }
+        "thinkingFormat": "chat-template"
       },
       "models": [
         {
           "id": "llamacpp-nvidia/muse-glimmer-1.5-30b-uncensored",
-          "name": "Muse Glimmer 1.5 30B (local)",
+          "name": "Cluster RTX 3090 · Muse Glimmer 1.5 30B",
           "reasoning": true,
           "thinkingLevelMap": { "off": null, "minimal": null, "low": "low", "medium": "medium", "high": "high", "xhigh": "xhigh", "max": null },
+          "compat": {
+            "chatTemplateKwargs": {
+              "reasoning_effort": { "$var": "thinking.effort", "omitWhenOff": true }
+            }
+          },
           "input": ["text"],
           "contextWindow": 131072,
           "maxTokens": 16384,
+          "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 }
+        },
+        {
+          "id": "llamacpp-amd/nemotron-cascade-3-30b-a3b",
+          "name": "Cluster RX 6800 · Nemotron Cascade-3 30B-A3B",
+          "reasoning": true,
+          "thinkingLevelMap": { "off": "off", "minimal": null, "low": null, "medium": "medium", "high": null, "xhigh": null, "max": null },
+          "compat": {
+            "chatTemplateKwargs": { "enable_thinking": { "$var": "thinking.enabled" } }
+          },
+          "input": ["text"],
+          "contextWindow": 32768,
+          "maxTokens": 8192,
           "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 }
         }
       ]
