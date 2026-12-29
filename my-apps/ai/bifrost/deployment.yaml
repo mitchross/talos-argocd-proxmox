@@ -24,7 +24,7 @@ spec:
         runAsNonRoot: true
       containers:
         - name: bifrost
-          image: maximhq/bifrost:v2.9.2
+          image: maximhq/bifrost:v2.10.0
           imagePullPolicy: IfNotPresent
           securityContext:
             allowPrivilegeEscalation: false
