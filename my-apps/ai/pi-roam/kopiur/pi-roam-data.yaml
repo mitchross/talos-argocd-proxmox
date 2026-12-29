@@ -1,0 +1,53 @@
+apiVersion: kopiur.home-operations.com/v1alpha1
+kind: SnapshotPolicy
+metadata:
+  name: pi-roam-data
+  namespace: pi-roam
+spec:
+  sources:
+    - pvc:
+        name: pi-roam-data
+  identity:
+    username: pi-roam-data
+    hostname: pi-roam
+  retention:
+    keepDaily: 14
+    keepWeekly: 8
+  mover:
+    securityContext:
+      runAsUser: 1000
+      runAsGroup: 1000
+      runAsNonRoot: true
+    podSecurityContext:
+      fsGroup: 1000
+      supplementalGroups: [1000]
+---
+apiVersion: kopiur.home-operations.com/v1alpha1
+kind: SnapshotSchedule
+metadata:
+  name: pi-roam-data-daily
+  namespace: pi-roam
+spec:
+  policyRef:
+    name: pi-roam-data
+  schedule:
+    cron: "14 4 * * *"
+---
+apiVersion: kopiur.home-operations.com/v1alpha1
+kind: Restore
+metadata:
+  name: pi-roam-data-restore
+  namespace: pi-roam
+spec:
+  source:
+    fromPolicy:
+      name: pi-roam-data
+      offset: 0
+  mover:
+    securityContext:
+      runAsUser: 1000
+      runAsGroup: 1000
+      runAsNonRoot: true
+    podSecurityContext:
+      fsGroup: 1000
+      supplementalGroups: [1000]

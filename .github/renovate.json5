@@ -138,6 +138,14 @@
       automerge: false,
     },
     {
+      description: 'Pi Roam never automerges: it is an alpha in a community image, and a release may change the data format. Snapshot first.',
+      matchPackageNames: [
+        'ghcr.io/javierarrieta/pi-roam-image',
+      ],
+      groupName: 'pi-roam',
+      automerge: false,
+    },
+    {
       description: 'Longhorn upgrades require review of storage recovery and chart changes.',
       matchPackageNames: [
         'longhorn',
