@@ -5,7 +5,7 @@ Open Pi Roam in a browser to work in the cluster. Use Pi in a terminal to edit f
 ![A terminal session edits your local checkout. The browser controls a Pi Roam pod with its own files.](../../assets/figures/roam-files.svg)
 ![Pi Roam sends local requests through Bifrost. The OpenAI Codex provider requires a separate sign-in.](../../assets/figures/roam-provider.svg)
 
-[Copy Pi Roam context](../../ai-context.md#pi-roam) · [Compare agents](pi-agent-local-dev.md) · [Trace the GPU routes](index.md)
+[Copy Pi Roam context](../../ai-context.md#pi-roam) · [Compare agents](pi-agent-local-dev.md) · [Explore model routes](../../learn/model-routes/index.html)
 
 ## Choose a local model
 
@@ -13,11 +13,11 @@ Open the [internal workspace](https://roam.vanillax.me) with an owner account.
 Use the [access guide](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/ai/pi-roam/README.md) for the first sign-in.
 
 1. Open the model picker in the message box.
-2. Choose Muse Glimmer 1.5 30B for the cluster RTX 3090.
+2. Choose **Cluster RTX 3090 · Muse Glimmer 1.5 30B** or **Cluster RX 6800 · Nemotron Cascade-3 30B-A3B**.
 3. Ask for the working directory. Check that it belongs to the intended workspace.
 
-If the picker lists Nemotron Cascade-3 30B-A3B, it uses the RX 6800.
-Hindsight can use that GPU even when Roam lists only Muse.
+Use **Medium** thinking for Nemotron tool calls.
+See [how Bifrost routes cluster requests](index.md) to compare Roam and Hindsight.
 
 If a choice is missing, compare the [model list](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/ai/pi-roam/models.json) with the revision in Argo CD.
 Check the running picker after sync. A model in [Bifrost](model-catalog.md) alone does not add an entry to Roam.
