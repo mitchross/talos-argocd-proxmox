@@ -1,5 +1,7 @@
 # Fleet inventory — October 27, 2026
 
+[Device inventory in the Homelab Guide](https://homelab.vanillax.me/#inventory) · [All source reports](index.md#reports-and-procedures)
+
 **Purpose:** list every machine in the lab, with what runs on it and how loaded it is.
 **Status:** historical snapshot, replaced by the [November 3 inventory](2026-11-03-fleet-inventory.md).
 It kept the Kubernetes load, Longhorn disk and Argo CD tables that the newer page does not repeat. Disks are maintained in the [disk map](../domains/storage/disk-map.md).

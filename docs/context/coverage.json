@@ -1,0 +1,12 @@
+{
+  "topic": "Backup coverage",
+  "guide": "docs/domains/storage/backup-validation-contract.md",
+  "sources": [
+    "scripts/validate-kopiur-coverage.py",
+    "my-apps/system/restore-canary/README.md"
+  ],
+  "figures": {
+    "backup-links": "CI checks that the PVC, Restore and SnapshotPolicy references form a complete loop in the rendered manifests.",
+    "backup-proof": "A restore canary checks known data. Backups for other apps still need their own recovery checks."
+  }
+}

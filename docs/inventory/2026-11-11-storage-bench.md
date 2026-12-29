@@ -1,5 +1,7 @@
 # Storage benchmark: every path, one method — November 11
 
+[Storage benchmarks in the Homelab Guide](https://homelab.vanillax.me/#benchmarks/storage-path) · [All source reports](index.md#reports-and-procedures)
+
 **Status:** measured 2026-11-10 to 2026-11-11 for #3665. Raw data:
 [`results.jsonl`](../assets/storage-bench/2026-11-11/results.jsonl). The
 [storage tiers page](../domains/storage/storage-tiers.md#measured-numbers) uses these numbers.

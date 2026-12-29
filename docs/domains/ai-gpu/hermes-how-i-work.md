@@ -1,7 +1,14 @@
 # How I use Hermes and what to copy
 
-This page shows how the owner of this homelab uses Hermes day to day, so you can copy the parts that work.
-It assumes that Hermes already runs. If it does not, start with [Run Hermes on your PC](hermes-one-computer.md).
+What happens after you ask Hermes to change an app? You review and merge its pull request.
+For a staged deployment, Hermes checks the live result before the next step.
+
+![The destination Git repo contains its own instructions. The agent opens a pull request there.](../../assets/figures/repo-rules.svg)
+![Between changes, compare the live objects with the expected state. A merge alone cannot prove that the controller saw it.](../../assets/figures/live-gate.svg)
+
+[Follow the workflow](#the-loop) · [Choose skills](#skills-that-earned-their-place) · [Start with this kit](#start-with-this-kit)
+
+For setup, see [Run Hermes on your PC](hermes-one-computer.md).
 The numbers come from Hermes's own session database and cover 19 October to 5 November 2026.
 
 ## The numbers

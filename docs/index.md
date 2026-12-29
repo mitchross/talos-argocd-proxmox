@@ -49,7 +49,7 @@ Omni provisions Talos Linux on virtual machines and physical hosts. Proxmox runs
 ![Omni requests a Proxmox VM through a provider. Talos runs inside the VM.](assets/figures/virtual.svg)
 ![The Pi serves the network boot files. The machine loads Talos in RAM, joins Omni and installs Talos after template sync.](assets/figures/bare-metal.svg)
 
-[Open the rack](https://homelab.vanillax.me/#rack) · [Find a machine](inventory/index.md) · [Trace a packet](domains/networking/topology.md) · [Check pod placement](domains/scheduling/vpa-and-topology.md)
+[Open the rack](https://homelab.vanillax.me/#rack) · [Find a machine](https://homelab.vanillax.me/#inventory) · [Check source reports](inventory/index.md#reports-and-procedures) · [Trace a packet](domains/networking/topology.md) · [Check pod placement](domains/scheduling/vpa-and-topology.md)
 
 ## How does Git start an app? { #what-is-in-each-section }
 

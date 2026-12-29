@@ -1,5 +1,7 @@
 # GPUs and versions — December 25, 2026
 
+[GPU host in the Homelab Guide](https://homelab.vanillax.me/#host-gpu/specs) · [All source reports](index.md#reports-and-procedures)
+
 This page records which machine holds which graphics card, and the software versions of the
 cluster, on December 25, 2026. It is a dated snapshot. For CPUs, RAM and ports, read the
 [fleet inventory](2026-11-03-fleet-inventory.md).

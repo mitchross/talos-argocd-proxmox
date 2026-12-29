@@ -1,15 +1,25 @@
 # Split DNS with Technitium
 
-This page explains how one name under `vanillax.me` resolves to a private address on
-the LAN and to Cloudflare from the internet. It also shows how to check the setup,
-operate it, and rebuild the Technitium side.
+Two people open the same app name. One reaches a private Gateway and the other reaches Cloudflare.
+Use the DNS answer to find out which route each browser takes.
 
-Split DNS means the same hostname gets a different answer depending on where the
-client is. Here, Technitium (`192.168.10.15`, on the Pi) holds the private answers.
-LAN clients get a private record when one exists, and the public Cloudflare record
-when none exists.
+![Technitium answers the LAN lookup locally. The client connects to the internal Gateway.](../../assets/figures/dns-private.svg)
+![Technitium forwards a miss to Cloudflare. For a published app, the client can use the public route.](../../assets/figures/dns-public.svg)
+
+[Check a DNS answer](#check-that-it-works) · [Compare Redlib routes](rustpit.md) · [Rebuild DNS](#rebuild-the-technitium-and-firewalla-configuration)
 
 ## How a request finds an app
+
+Firewalla forwards LAN queries for `vanillax.me` to Technitium on the Pi.
+Technitium returns a local record if it has one. Otherwise, it asks Cloudflare over DNS over HTTPS (DoH).
+The browser then connects to the returned address. Technitium never proxies the web request.
+
+For example, a private Redlib answer sends the browser to the internal DMZ Gateway.
+The public answer sends it to Cloudflare. The [two HTTPRoutes](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/media/redlib/httproute.yaml)
+select different backends for the same hostname.
+
+<details markdown="1">
+<summary>Trace the private and public requests through both Gateways</summary>
 
 ```mermaid
 flowchart TB
@@ -73,18 +83,9 @@ flowchart TB
   public4@{ animation: fast }
 ```
 
-Private exposure and public exposure are separate choices. Each one has its own DNS
-record, its own Gateway, and its own HTTPRoute parent.
+</details>
 
-A lookup from a LAN client takes this path:
-
-```text
-LAN client
-  -> Firewalla DNS (192.168.10.1)
-  -> vanillax.me forwarded to Technitium (192.168.10.15)
-  -> local private record returned when present
-  -> otherwise forwarded over DoH to Cloudflare
-```
+Choose private and public access separately. Each path has its own DNS record, Gateway and HTTPRoute parent.
 
 Technitium serves `vanillax.me` as a Conditional Forwarder zone. Do not change it to
 a Primary zone. A Primary zone is authoritative, so it returns NXDOMAIN for a missing

@@ -33,7 +33,7 @@ Talos runs Kubernetes. Start at [Part 1](#part-1-gitops-a-directory-is-an-applic
 
 | Layer | What it is | Where it is set up |
 | --- | --- | --- |
-| Proxmox | The hypervisor, the software that runs virtual machines (VMs). This lab has three Proxmox hosts. One host is enough. | Your own hardware. The machine list is in the [fleet inventory](inventory/2026-11-03-fleet-inventory.md). |
+| Proxmox | The hypervisor, the software that runs virtual machines (VMs). This lab has three Proxmox hosts. One host is enough. | Your own hardware. The machine list is in the [device inventory](https://homelab.vanillax.me/#inventory). |
 | Omni | The control plane from Sidero. It provisions Talos, manages upgrades, and gives you a kubeconfig. It runs as one Docker container. A Raspberry Pi 5 with an NVMe drive is enough. | [Omni setup guide](https://github.com/mitchross/talos-argocd-proxmox/blob/main/omni/omni/README.md) |
 | Proxmox infrastructure provider | The add-on that lets Omni create VMs, so you do not build them by hand. It runs one container per Proxmox host, all in one compose project. | [proxmox-providers/](https://github.com/mitchross/talos-argocd-proxmox/tree/main/omni/proxmox-providers) |
 | Talos | The operating system on the nodes. You never log in to it. Omni and `talosctl` control it through an API. | Provisioned by Omni |
@@ -724,30 +724,15 @@ flowchart TB
 Recovery is complete only when the desired state, the credentials, the protected
 data, and runtime health are all back.
 
-```text
-Dies with the cluster:
-  - Longhorn volumes
-  - every Kubernetes object
-
-Survives (off-cluster):
-  - Git repo
-  - Kopia repository (RustFS S3)
-  - 1Password vault
-  - Omni/Talos machine config
-
-  Survivors  --(bootstrap + sync waves)-->  New cluster
-  New cluster  --(populators hydrate PVCs)-->  Everything back, with data
-```
-
-A rebuild has three stages:
+Rebuild the cluster in three stages.
 
 1. Follow the procedure in [disaster recovery](disaster-recovery.md). It includes
    two manual seeds, Cilium and 1Password, that `bootstrap-argocd.sh` expects.
    If you skip them, the cluster has no CNI and External Secrets cannot start.
 2. Waves 0 to 3 run in order: network, secrets, storage, the kopiur operator,
    and the Kopia repository config.
-3. App PVCs, including database PVCs, stay `Pending` while kopiur fills them.
-   The apps then start on restored data, in parallel.
+3. When a matching backup exists, the PVC stays `Pending` while kopiur restores the data. The app then starts.
+   [Check the other outcomes](#part-5-restore-before-bind) before you accept a recovery.
 
 The [restore canary](disaster-recovery.md#the-restore-canary) is a small app with
 an isolated test PVC. It takes daily backups and runs a quick verification each
@@ -784,7 +769,7 @@ problem requires.
 | Rung | You add | What you get | You need it when |
 |---|---|---|---|
 | 0. Backups | The kopiur operator (Helm), a `ClusterRepository`, a plain Secret, and one `SnapshotPolicy` and `SnapshotSchedule` | Scheduled, encrypted, deduplicated PVC backups. You need only `kubectl`. | You have at least one PVC that you cannot afford to lose. |
-| 1. Self-restoring PVCs | A `Restore` CR and a `dataSourceRef` on the PVC | Restore-before-bind. A recreated PVC comes back with its data and never binds empty without warning. | You delete a PVC for the first time, on purpose or by accident. |
+| 1. Self-restoring PVCs | A `Restore` CR and a `dataSourceRef` on the PVC | With [`onMissingSnapshot: Continue`](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/common/kopiur-backup/kustomization.yaml), the PVC binds empty if the repository responds but has no matching snapshot. [Compare outcomes](#part-5-restore-before-bind). | You delete a PVC for the first time, on purpose or by accident. |
 | 2. GitOps | Argo CD or Flux owns the manifests | Unattended recreation. If you delete the app or the namespace, Git puts it back, and the restore starts without you. | You no longer want to type `kubectl apply` during an incident. |
 | 3. Credential fanout | The namespace label and a `ClusterExternalSecret` (or any secret sync) | A new namespace needs one label. The label delivers the Kopia repository credentials and grants access. No app needs its own secret wiring. | Backed-up apps are in more than ~3 namespaces. |
 | 4. The component | The `common/kopiur-backup` Kustomize component | The per-PVC config shrinks to a ~20-line stub. You change the backup settings for the whole cluster in one file. | You copy the same CR fields for the fifth time. |

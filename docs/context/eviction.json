@@ -1,0 +1,11 @@
+{
+  "topic": "Pod eviction",
+  "guide": "docs/domains/scheduling/descheduler.md",
+  "sources": [
+    "infrastructure/scheduling/descheduler/values.yaml"
+  ],
+  "figures": {
+    "duplicates": "RemoveDuplicates can evict an eligible replica when one node holds two copies of the same app.",
+    "reschedule": "The scheduler places the replacement. A different node must have room and satisfy the pod constraints."
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "topic": "Hermes installation",
+  "guide": "docs/domains/ai-gpu/hermes-one-computer.md",
+  "sources": [
+    "docs/domains/ai-gpu/hermes-other-clusters.md",
+    "my-apps/ai/hermes/deployment.yaml"
+  ],
+  "figures": {
+    "hermes-pc": "The PC guide uses OpenRouter for inference. The workstation runs the tools and stores the sessions.",
+    "hermes-server": "The server guide runs Hermes in a container. Keep its data on a persistent mount so it survives a replacement."
+  }
+}

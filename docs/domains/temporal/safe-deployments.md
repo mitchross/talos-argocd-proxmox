@@ -1,13 +1,14 @@
 # Temporal safe worker deployments
 
-This runbook releases a new version of a Temporal worker, the process that
-runs workflow code. It changes the worker image in Git. It does not touch
-workflows already in flight or the Temporal server.
+Release a Temporal worker by changing its image in Git. The controller runs the candidate alongside the old version.
+Pinned workflows keep their worker. The Temporal server stays unchanged.
 
-**Ship a new worker by changing its image in Git. Never edit a running worker.**
-The controller starts the new version next to the old one and runs a smoke
-workflow. It then ramps new work to the new version and retires the old version
-once its workflows finish.
+**Never edit a running worker.**
+
+![A running pinned workflow stays on its original Build ID while the candidate starts.](../../assets/figures/worker-pinned.svg)
+![After the smoke workflow passes, Deal Scout routes half of new starts to the candidate in its ramp step.](../../assets/figures/worker-ramp.svg)
+
+[Check prerequisites](#before-you-start) · [Release a worker](#release-a-worker) · [Watch the rollout](#watch-a-rollout)
 
 The runbook covers the application workers: News Reader, Deal Scout and Radar.
 For the Temporal server, use the

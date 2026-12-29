@@ -1,0 +1,13 @@
+{
+  "topic": "Disk writes",
+  "guide": "docs/domains/storage/disk-writes.md",
+  "sources": [
+    "my-apps/home-automation/frigate/app/deployment.yaml",
+    "infrastructure/storage/longhorn/storageclass-default.yaml",
+    "infrastructure/scheduling/descheduler/values.yaml"
+  ],
+  "figures": {
+    "scratch": "Frigate keeps its temporary cache in a memory-backed emptyDir. Set a size limit because the cache uses RAM.",
+    "persistent": "A persistent volume keeps data across pod replacements. Rewriting disposable cache files there adds SSD writes."
+  }
+}

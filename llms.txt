@@ -20,10 +20,31 @@ an SVG under docs/assets/figures/. Read the SVG only for layout work.
 - [Backups](docs/context/kopiur.json) explains Pending, empty and restored PVCs.
 - [Mover permissions](docs/context/permissions.json) covers file ownership.
 - [Recovery](docs/context/recovery.json) lists what survives and what to verify.
-- [Networking](docs/context/network.json) compares VXLAN and NFS.
+- [Cilium and NFS traffic](docs/context/network.json) compares the wired LAN, the shed bridge and VXLAN.
 - [Scheduling](docs/context/scheduling.json) separates sizing and placement.
 - [Local AI](docs/context/local-ai.json) maps Bifrost and Hindsight to GPUs.
 - [Agents](docs/context/agents.json) compares Pi and Hermes.
+- [Cilium NetworkPolicy](docs/context/cilium-policy.json) compares the shared rules with namespace isolation.
+- [Split DNS](docs/context/split-dns.json) traces private records and public DNS fallback.
+- [Redlib routes](docs/context/redlib.json) compares private and public requests through the two Gateways.
+- [GitOps checks](docs/context/gitops-checks.json) separates Git checks from live checks.
+- [Manifest cache](docs/context/cache.json) shows which changes affect a render.
+- [Longhorn disk paths](docs/context/disk-paths.json) locates each replica on its host.
+- [Disk writes](docs/context/disk-writes.json) compares scratch data and persistent writes.
+- [Longhorn mount labels](docs/context/mounts.json) explains SELinux audit records.
+- [NAS reads](docs/context/nas-reads.json) distinguishes sequential throughput from random I/O.
+- [Host configuration](docs/context/hosts.json) separates Ansible and Omni responsibilities.
+- [Power and cost](docs/context/power.json) calculates energy and cost for an example load.
+- [Pod eviction](docs/context/eviction.json) distinguishes eviction from placement.
+- [Temporal workers](docs/context/workers.json) shows how pinned workflows survive a release.
+- [Backup coverage](docs/context/coverage.json) separates the CI checks from a recovery test.
+- [Disk benchmarks](docs/context/disk-bench.json) compares synchronous commits with bulk writes.
+- [Radar diagnostics](docs/context/radar.json) separates stale tiles from slow requests.
+- [Shared context](docs/context/context-window.json) shows how concurrent requests share tokens.
+- [AI monitoring](docs/context/ai-metrics.json) compares request details with hardware load.
+- [Cross-repo changes](docs/context/repo-map.json) shows where an agent finds the deployment and its rules.
+- [Qwen Lab](docs/context/lab.json) follows a task from chat to review.
+- [Hermes installation](docs/context/hermes-setup.json) compares the PC and server guides.
 
 ## Start here
 

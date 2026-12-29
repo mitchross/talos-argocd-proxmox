@@ -1,0 +1,13 @@
+{
+  "topic": "Host configuration",
+  "guide": "docs/domains/hosts/physical-hosts-ansible.md",
+  "sources": [
+    "host-monitoring/playbook.yaml",
+    "host-monitoring/inventory.yaml",
+    "omni/cluster-template/cluster-template-prod-v2.yaml"
+  ],
+  "figures": {
+    "ansible": "An operator must run Ansible to change a physical Debian host. Merging a playbook leaves the host unchanged.",
+    "talos-config": "Omni configures the Talos VM. Argo CD syncs the Kubernetes apps that run on it."
+  }
+}

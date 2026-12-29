@@ -1,0 +1,12 @@
+{
+  "topic": "NAS reads",
+  "guide": "docs/nas-performance.md",
+  "sources": [
+    "docs/inventory/2026-11-03-fleet-inventory.md",
+    "docs/inventory/2026-12-08-disk-bench.md"
+  ],
+  "figures": {
+    "nas-bulk": "A large transfer can fill the client link when TrueNAS serves the data from memory.",
+    "nas-small": "On a cache miss, the hard drives may need to seek for each small read. A faster client link cannot eliminate that delay."
+  }
+}

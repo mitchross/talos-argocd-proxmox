@@ -1,12 +1,15 @@
 # Manifest cache contract
 
-Argo CD caches the manifests it renders for each Application.
-The `argocd.argoproj.io/manifest-generate-paths` annotation tells it which directories that render depends on.
-This page states the values this repo uses and how to check them.
-Read it before you add a shared directory that several Applications render from.
+Which edits require Argo CD to render an Application again?
+Compare a change to a shared component with a change to a guide.
 
-The contract has two sides. A commit that touches none of an Application's inputs may reuse the cache.
-A commit that changes an input must not.
+![A change to my-apps/common matches the path hint for both my-apps and infrastructure.](../../assets/figures/cache-input.svg)
+![A change confined to docs is outside the my-apps render paths. Argo CD may reuse cached manifests.](../../assets/figures/cache-other.svg)
+
+[Find the path hints](#where-the-values-are-set) · [Verify a change](#verify)
+
+The `argocd.argoproj.io/manifest-generate-paths` annotation lists the directories that affect the render.
+Include each shared directory before an Application depends on it.
 
 ## Why the value is relative
 
@@ -16,12 +19,12 @@ Use `.` for the Application's own directory. Use a leading slash for a directory
 
 ## Where the values are set
 
-The Kustomize patches in `infrastructure/controllers/argocd/apps/kustomization.yaml` set the effective hint for every entrypoint.
+The [Kustomize patches](https://github.com/mitchross/talos-argocd-proxmox/blob/main/infrastructure/controllers/argocd/apps/kustomization.yaml) set the hints for the entrypoints under `apps/`.
 
 | Entrypoint | Hint |
 |---|---|
-| Standalone Applications and ordinary ApplicationSets | `.` |
-| The `my-apps` ApplicationSet | `.;/my-apps/common` |
+| The `my-apps` and `infrastructure` ApplicationSets | `.;/my-apps/common` |
+| Standalone Applications and all other ApplicationSets | `.` |
 | The separately seeded root Application, in `root.yaml` | `.` |
 
 The raw entrypoint files still contain other hint values.
@@ -35,7 +38,8 @@ This hint declares a cache dependency. It is not an application discovery filter
 ## Add a shared directory
 
 Add the shared directory to the hint of the template that consumes it, and to the tests, before any app uses it.
-The `my-apps` hint includes `/my-apps/common` for this reason. Its apps render Components from that directory.
+Both ApplicationSets include `/my-apps/common` because they render components from that directory.
+For example, `infrastructure/platform/container-registry` uses `my-apps/common/kopiur-backup`.
 
 ## Verify
 

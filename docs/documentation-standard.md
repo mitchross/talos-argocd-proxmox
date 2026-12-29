@@ -106,10 +106,16 @@ cluster state is. It does not need JavaScript on every page.
 
 ## Use a consistent visual language
 
-Open an architecture or concept page with one static diagram when the reader must
-otherwise assemble a flow from several files or controllers. A runbook needs a
-diagram only when ordering, state transitions, or failure boundaries are hard to
-write as numbered steps.
+Start a concept guide with the reader's question. Compare two paths in paired drawings, then link to the relevant checks.
+Trace an example before listing settings or inventory. Add another drawing where the reader needs a second comparison.
+[Network topology](domains/networking/topology.md) compares packets first, then physical connections.
+
+![Cilium wraps a cross-node pod packet in a VXLAN packet between node IPs. The switch sees the outer node addresses.](assets/figures/tunnel.svg)
+![A node reaches a TrueNAS LAN address directly for NFS, without the cross-node pod tunnel.](assets/figures/nfs.svg)
+
+Keep a runbook's warnings and prerequisites visible. Add a drawing when order or a failure boundary matters.
+Link hardware lookups to the [Homelab Guide](https://homelab.vanillax.me/#inventory).
+Keep dated [source reports](inventory/index.md#reports-and-procedures) at their original paths because the inventory importer reads them.
 
 Operational diagrams are inline `mermaid` blocks. MkDocs Material and GitHub both
 render them. Keep `accTitle` and `accDescr` in each block, because they give the
@@ -124,7 +130,7 @@ Keep the platform map, Kustomize Component model and Postgres lifecycle illustra
 Add each drawing to one [topic file](ai-context.md). Use the SVG filename without its extension as the figure key.
 Write one short sentence with the names a reader might search for. The site uses it as a visible caption under paired drawings.
 Set `guide` and `sources` to files relative to the Git repo root. Add each topic to `llms.txt`.
-The build checks the paths and figure keys. Review the facts against the manifests yourself.
+The build checks the paths, figure keys and paired drawings in the topic guide. Review the facts against the manifests yourself.
 Keep secrets and LAN inventory out of these files.
 
 Keep interactive examples on the page. Use a Markdown table for the full set of results.

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 260" role="img" aria-labelledby="title desc"
+     font-family="Inter, Arial, sans-serif" font-weight="700" text-anchor="middle" fill="#191a1e" stroke="#191a1e" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+  <title id="title">What if the record is missing?</title>
+  <desc id="desc">Technitium forwards a miss to Cloudflare. For a published app, the client can use the public route.</desc>
+  <defs>
+    <marker id="tip" markerWidth="11" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M2 1L10 6 2 11" fill="none" stroke="#191a1e" stroke-width="2.4"/>
+    </marker>
+  </defs>
+  <style>text { stroke: none }</style>
+  <rect width="420" height="260" fill="white" stroke="none"/>
+  <text x="210" y="25" font-size="21">What if the record is missing?</text>
+  <circle cx="26" cy="62" r="13" fill="#fff"/><text x="26" y="67" font-size="15">1</text><text x="54" y="68" font-size="17" text-anchor="start">Look up the name</text>
+  <rect x="18" y="88" width="155" height="40" rx="5" fill="#b6def6"/><text x="95" y="114" font-size="18">Technitium</text>
+  <path d="M180 108H240" fill="none" marker-end="url(#tip)"/><text x="210" y="95" font-size="16" fill="#565960" font-weight="500" font-style="italic">DoH</text>
+  <rect x="248" y="88" width="164" height="40" rx="5" fill="#f6d783"/><text x="330" y="114" font-size="18">Cloudflare</text>
+  <circle cx="26" cy="169" r="13" fill="#fff"/><text x="26" y="174" font-size="15">2</text><text x="54" y="175" font-size="17" text-anchor="start">Connect from the client</text>
+  <g transform="translate(59 218)"><rect x="-40" y="-29" width="80" height="52" rx="5" fill="#f7b4ae"/><path d="M-8 23l-3 10M8 23l3 10M-19 33h38M-39 13h78" fill="none"/><path d="M-21 -17l8 7 -8 7M-5 -3h14" fill="none"/></g>
+  <path d="M108 218H225" fill="none" marker-end="url(#tip)"/><text x="166" y="205" font-size="16" fill="#565960" font-weight="500" font-style="italic">HTTPS</text>
+  <rect x="232" y="197" width="177" height="42" rx="5" fill="#f6d783"/><text x="320" y="224" font-size="17">Cloudflare edge</text>
+</svg>

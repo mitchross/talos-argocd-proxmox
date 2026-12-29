@@ -1,5 +1,7 @@
 # Full infrastructure inventory — October 15, 2026
 
+[Device inventory in the Homelab Guide](https://homelab.vanillax.me/#inventory) · [All source reports](index.md#reports-and-procedures)
+
 **Status:** dated, read-only inventory.
 
 Collection: approximately 04:00–04:10 UTC; LXC configuration checked at 04:12 UTC. Kubernetes, Talos and host queries are separate samples, not an atomic snapshot.

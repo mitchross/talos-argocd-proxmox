@@ -1,0 +1,12 @@
+{
+  "topic": "Temporal workers",
+  "guide": "docs/domains/temporal/worker-versioning-guide.md",
+  "sources": [
+    "my-apps/personal-projects/deal-scout/temporal-workers/temporal-worker-deployment.yaml",
+    "docs/domains/temporal/safe-deployments.md"
+  ],
+  "figures": {
+    "worker-pinned": "A pinned workflow keeps its original Build ID. The old worker must remain available until its pinned work finishes.",
+    "worker-ramp": "Deal Scout sends 50% of new starts to the candidate for two minutes after the smoke workflow passes."
+  }
+}

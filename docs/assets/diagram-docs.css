@@ -34,6 +34,11 @@
 .md-typeset p > a:not([class]) { text-decoration: underline; text-underline-offset: .16em; }
 .md-typeset table:not([class]) { font-size: .73rem; }
 .md-typeset table:not([class]) th { background: var(--md-code-bg-color); }
+.md-typeset p:has(> .md-button + .md-button) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
 .md-typeset .md-button--primary, .md-typeset .md-button--primary:hover {
   background: var(--md-default-fg-color);
   color: var(--md-default-bg-color);
@@ -180,6 +185,11 @@
 .wave-track .current { background: #f6d783; color: #191a1e; outline: 2px solid var(--md-default-fg-color); outline-offset: 3px; }
 @media (max-width: 48em) {
   .md-main__inner { padding-inline: .8rem; }
+  .md-typeset .md-button[href^="https://homelab.vanillax.me/"] {
+    width: 100%;
+    text-align: center;
+    padding-inline: .4rem;
+  }
   .md-typeset h2 { font-size: 1.21rem; }
   .md-typeset h1 + p { font-size: .86rem; }
   .md-typeset .restore-lab p:has(> img), .md-typeset .illustrations { grid-template-columns: 1fr; }

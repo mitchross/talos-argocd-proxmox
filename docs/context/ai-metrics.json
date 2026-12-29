@@ -1,0 +1,13 @@
+{
+  "topic": "AI monitoring",
+  "guide": "docs/domains/ai-gpu/ai-observability.md",
+  "sources": [
+    "monitoring/metrics/prometheus-stack/dashboards/ai/vllm-inference.json",
+    "monitoring/metrics/prometheus-stack/dashboards/ai/gpu-overview.json",
+    "my-apps/ai/bifrost/config.json"
+  ],
+  "figures": {
+    "ai-latency": "Bifrost records the upstream route and latency for each call.",
+    "ai-load": "Compare the inference queue with GPU power and memory use in Grafana. High GPU utilization alone cannot explain a slow request."
+  }
+}

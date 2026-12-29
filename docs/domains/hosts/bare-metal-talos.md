@@ -22,7 +22,7 @@ Four bare-metal nodes use this procedure. One TrueNAS VM uses the same PXE path;
 | `truenas-worker-01` | `truenas-ssd` (scheduling off: #3935) | VM `talosnas1` on the TrueNAS DL360 |
 | `asus-nuc-gen13` | `asus-nuc-ssd` (Intel S3700, `flash`) | ASUS NUC 13 Pro. See [the 11 November note](../../inventory/2026-11-11-asus-nuc13.md) |
 
-The hardware in each machine is in the [fleet inventory](../../inventory/2026-11-03-fleet-inventory.md).
+The hardware in each machine is in the [device inventory](https://homelab.vanillax.me/#inventory).
 Disk serials and roles are in the [disk map](../storage/disk-map.md).
 
 ## How it works

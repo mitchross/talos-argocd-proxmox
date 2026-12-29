@@ -140,17 +140,25 @@ nav:
       - rustpit routing: domains/networking/rustpit.md
   - Hardware:
       - Rack and inventory: inventory/index.md
+      - Homelab Guide:
+          - Devices: https://homelab.vanillax.me/#inventory
+          - Rack layout: https://homelab.vanillax.me/#rack
+          - Switch ports: https://homelab.vanillax.me/#network
+          - Disks: https://homelab.vanillax.me/#inventory/disks
+          - Disk benchmarks: https://homelab.vanillax.me/#benchmarks/disk-bench
+          - All benchmarks: https://homelab.vanillax.me/#benchmarks
+          - Power by plug: https://homelab.vanillax.me/#inventory/power
       - Manage hosts:
           - Ansible: domains/hosts/physical-hosts-ansible.md
           - Bare-metal Talos: domains/hosts/bare-metal-talos.md
           - Omni checks in CI: domains/scheduling/omni-contract-validation.md
           - Power and cost: domains/power/metering.md
-      - Inventory reports:
-          - Fleet: inventory/2026-11-03-fleet-inventory.md
-          - GPUs and versions: inventory/2026-12-25-gpu-and-versions.md
-          - Mini PC slots: inventory/2026-11-05-minis-and-slots.md
-          - ASUS NUC 13 Pro: inventory/2026-11-11-asus-nuc13.md
-          - Disk benchmarks: inventory/2026-12-08-disk-bench.md
+      - Dated reports:
+          - GPU report, Dec 25: inventory/2026-12-25-gpu-and-versions.md
+          - Disk tests, Dec 8: inventory/2026-12-08-disk-bench.md
+          - NUC report, Nov 11: inventory/2026-11-11-asus-nuc13.md
+          - Mini PCs, Nov 5: inventory/2026-11-05-minis-and-slots.md
+          - Fleet report, Nov 3: inventory/2026-11-03-fleet-inventory.md
   - Workloads:
       - Pod sizing and spread: domains/scheduling/vpa-and-topology.md
       - Why pods move: domains/scheduling/descheduler.md

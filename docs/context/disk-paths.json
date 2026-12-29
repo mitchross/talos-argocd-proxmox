@@ -1,0 +1,12 @@
+{
+  "topic": "Longhorn disk paths",
+  "guide": "docs/domains/storage/disk-map.md",
+  "sources": [
+    "omni/cluster-template/cluster-template-prod-v2.yaml",
+    "docs/domains/storage/storage-tiers.md"
+  ],
+  "figures": {
+    "vm-disk": "For a Proxmox VM, trace the virtual disk to its storage pool before you identify the physical drive.",
+    "local-disk": "On bare metal, the Talos mount points to a disk in the worker. Check its Longhorn tag before placing a volume."
+  }
+}

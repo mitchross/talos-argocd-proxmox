@@ -1,8 +1,12 @@
 # Why the descheduler moves pods
 
-The descheduler is a CronJob that evicts a few badly placed pods so that the scheduler can place them again.
-This page explains why this cluster runs it, which pods it may move, and how to read a run.
-Read it when a pod restarted with no deploy, or when one node is full while another is idle.
+Why did a pod restart without a deployment? The descheduler can evict a pod to give the scheduler another chance to place it.
+Consider two replicas on the same node.
+
+![Two replicas of one app on one node share a failure. The descheduler can evict an eligible duplicate.](../../assets/figures/duplicates.svg)
+![The scheduler places the replacement pod. A different node is possible but not guaranteed.](../../assets/figures/reschedule.svg)
+
+[Check the guards](#the-guards-and-why-each-exists) · [Read a run](#read-a-run) · [Check placement](vpa-and-topology.md)
 
 The config is `infrastructure/scheduling/descheduler/values.yaml`.
 
@@ -18,18 +22,17 @@ New pods then fail to schedule even though spare capacity exists on the idle nod
 
 The [descheduler](https://github.com/kubernetes-sigs/descheduler) corrects that.
 Every 30 minutes it looks for pods in the wrong place and evicts a few of them.
-The Deployment recreates each evicted pod, and the scheduler places the new pod on a better node.
+For a Deployment, its ReplicaSet creates a replacement. The scheduler selects an eligible node.
 
 ## What it does here
 
 The CronJob runs two rules.
 
-**RemoveDuplicates.** If two replicas of the same app are on one node, it moves one.
-The loss of that node then does not remove every copy.
+**RemoveDuplicates.** If two replicas of the same app share a node, the descheduler can evict one. Spreading them reduces the impact of a node failure.
 
 **LowNodeUtilization.** It acts only when some nodes are busy and some are quiet at the same time.
 A busy node is above 65% of memory requests. A quiet node is below 55%.
-It moves pods from busy nodes to quiet nodes until the busy node drops under 65% or the quiet node passes 55%.
+It selects pods on busy nodes for eviction. The scheduler decides where each replacement runs.
 
 Two details of LowNodeUtilization matter:
 

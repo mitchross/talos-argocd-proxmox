@@ -1,8 +1,12 @@
 # Disk writes
 
-This page lists the rules that keep the cluster from wearing out its consumer SSDs, and
-shows how to measure the writes. Read it when you add an app or when a drive's write rate
-jumps.
+Does this file need to survive a pod replacement? Use that test when you choose storage for a cache.
+Check the drive counters if writes increase.
+
+![Frigate uses a size-limited memory emptyDir for its temporary cache. Removing the pod discards the cache.](../../assets/figures/scratch.svg)
+![A pod can mount an existing persistent volume after replacement. Repeated writes reach storage.](../../assets/figures/persistent.svg)
+
+[Review the rules](#rules) · [Measure writes](#measure) · [Choose a cache](storage-tiers.md#scratch-caches)
 
 Most Longhorn disks here are consumer SATA or NVMe drives. Each drive can take a limited
 amount of writes before it wears out (see
@@ -26,7 +30,7 @@ Each rule below removes one of those sources.
 | Bulk files | Put bulk, read-mostly data (photo libraries, downloads) on the NAS (`truenas-nfs`). Its kopiur policy uses `copyMethod: Direct`, so no Longhorn clone is made. | [disk map](disk-map.md#where-should-new-data-go) |
 | Right-sized volumes | Request what the app uses plus headroom. Longhorn reserves the full request, so oversized volumes use up the clone disk's reservations and block backups. | [disk map](disk-map.md#where-should-new-data-go) |
 | Node volume trim | Talos trims every `EPHEMERAL`, `STATE`, `ETCD` and user volume once a week by itself, so freed blocks reach the SSD and the Proxmox thin pools. Talos includes a new user volume automatically. Check with `talosctl -n <node> get volumetrimschedules`. | Talos 1.14 default `FilesystemTrimConfig` (168h) |
-| Rebalancing | The descheduler never evicts a pod that has a PVC, because the move would copy its Longhorn replica. | [descheduler](../scheduling/descheduler.md) |
+| Rebalancing | Keep StorageClasses that depend on disk locality on the descheduler protection list to avoid replica copies. Pods on plain `longhorn` can move. | [descheduler](../scheduling/descheduler.md) |
 
 When you add an app, ask three questions. Does the app log about itself to disk? Does its
 cache need persistent storage? How often does it need a backup?

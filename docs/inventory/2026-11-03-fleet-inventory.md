@@ -1,5 +1,7 @@
 # Fleet inventory — November 3, 2026
 
+[Device inventory in the Homelab Guide](https://homelab.vanillax.me/#inventory) · [All source reports](index.md#reports-and-procedures)
+
 This page lists the machines in the lab on November 3, 2026: what is inside them, how fast
 they are, what they cost to run, and what runs on them. It is a dated snapshot. The
 [disk map](../domains/storage/disk-map.md) owns the disk list.

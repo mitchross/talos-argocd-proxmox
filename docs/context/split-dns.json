@@ -1,0 +1,14 @@
+{
+  "topic": "Split DNS",
+  "guide": "docs/domains/networking/technitium-vanillax-me-migration.md",
+  "sources": [
+    "infrastructure/networking/external-dns/values-technitium.yaml",
+    "infrastructure/networking/external-dns/values.yaml",
+    "infrastructure/networking/gateway/gateway-internal-technitium.yaml",
+    "infrastructure/networking/gateway/gw-external.yaml"
+  ],
+  "figures": {
+    "dns-private": "A private answer from Technitium keeps the HTTPS request on the LAN.",
+    "dns-public": "For a published app without a private record, the client can reach Cloudflare even on the LAN."
+  }
+}

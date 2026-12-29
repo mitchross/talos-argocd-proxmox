@@ -1,0 +1,13 @@
+{
+  "topic": "Redlib routes",
+  "guide": "docs/domains/networking/rustpit.md",
+  "sources": [
+    "my-apps/media/redlib/httproute.yaml",
+    "my-apps/personal-projects/rustpit/hosts.yaml",
+    "my-apps/personal-projects/rustpit/gate-deployment.yaml"
+  ],
+  "figures": {
+    "redlib-private": "The private redlib-internal route on gateway-internal-dmz skips rustpit.",
+    "redlib-public": "The public route uses rustpit-gate. Without a matching rule, visitors get redlib-sfw."
+  }
+}
