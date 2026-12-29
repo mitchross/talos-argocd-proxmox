@@ -1,17 +1,19 @@
-# Hardware overview
+# Rack and inventory { #hardware-overview }
 
-This section lists the machines in the lab and how they are configured. Use it
-to find a machine, check what is inside it, or plan an upgrade.
+Use the Homelab Guide to find a device, trace a cable or compare measured performance.
+Use the dated reports below to check where the numbers came from.
+
+[Open the rack](https://homelab.vanillax.me/#rack) · [Find a device](https://homelab.vanillax.me/#inventory) · [Trace a port](https://homelab.vanillax.me/#network) · [Compare benchmarks](https://homelab.vanillax.me/#benchmarks)
 
 ![Omni requests a Proxmox VM through a provider. Talos runs inside the VM.](../assets/figures/virtual.svg)
 ![The Pi serves the network boot files. The machine loads Talos in RAM, joins Omni and installs Talos after template sync.](../assets/figures/bare-metal.svg)
 
 Omni manages Talos on both paths. The [TrueNAS VM](../domains/hosts/bare-metal-talos.md#add-a-truenas-vm) also boots over the network.
 
-The live view is the Homelab Guide at `homelab.vanillax.me`. It shows every
-device, disk, and benchmark, and it has the rack planner. It answers only on
-the home network. The pages below are the public, dated record that the guide
-builds from.
+The public guide hides LAN addresses. Its [inventory sources](https://homelab.vanillax.me/#inventory/sources) describe a bundled dataset.
+Check live state before making changes. Rack edits stay in your browser.
+
+## Reports and procedures
 
 | Page | What it answers |
 | --- | --- |
@@ -25,9 +27,7 @@ builds from.
 | [Bare-metal Talos workers](../domains/hosts/bare-metal-talos.md) | How to add a machine to the cluster without Proxmox. |
 | [Power and cost metering](../domains/power/metering.md) | What each machine costs to run, and how to add a smart plug. |
 
-An inventory page is a snapshot from one day. It is not a live dashboard. Each
-page states its collection date. Where two pages disagree, the newer page is
-correct.
+Use the most recent measurement for the same machine, test and unit. Check the collection date before comparing results.
 
 ## Older snapshots
 
@@ -42,6 +42,5 @@ They are not in the sidebar. Read them only for the detail named here.
 | [etcd on the Intel S3610, 11 October 2026](2026-10-11-etcd-on-s3610.md) | etcd disk latency on an enterprise SSD. |
 | [Capacity and benchmarks, 20 September 2026](2026-09-20-capacity-and-benchmarks.md) | Disk speeds for the Proxmox hosts and Kubernetes volumes. |
 
-Do not move or rename a file in `docs/inventory/` or `docs/assets/` without
-updating `scripts/build-lab-data.mjs` in the `homelab-rack-planner` repo. That
-script reads them by path.
+The `homelab-rack-planner` importer in `rust/lab-data` reads dated reports and inventory assets by path.
+Update the importer before you move or rename those files.

@@ -1,10 +1,8 @@
 # Disaster recovery runbook
 
-This runbook destroys the whole cluster, rebuilds it, and restores the data. It
-is for the operator who runs a planned rebuild or recovers from a total loss.
-The rebuild deletes every Kubernetes object and every Longhorn volume. It does
-not touch the Git repo, the Kopia repository on RustFS, the 1Password vault, or
-the Omni and Talos machine configuration.
+Use this runbook for a planned rebuild or a total cluster loss.
+A rebuild deletes all Kubernetes objects and Longhorn volumes.
+The Git repo, Kopia repository, 1Password vault and Omni machine configuration remain outside the cluster.
 
 !!! danger
     The destructive steps need a clear decision from the operator. Do not run
@@ -15,15 +13,9 @@ the Omni and Talos machine configuration.
 
 [Check the backups](#pre-nuke-checklist) before you start. Keep the Omni and Talos machine configuration outside the cluster.
 
-Other pages own the background:
+Plain Postgres uses the same recovery path as other protected volumes. [Verify the database in the app](#post-restore-acceptance).
 
-- [Storage, backup and restore architecture](storage-architecture.md) has the concepts and the per-PVC operations.
-- [How kopiur backup and restore work](domains/storage/kopiur-backup-architecture.md) has the exact backup and restore flows.
-- [Why the kopiur mover runs as the data owner](domains/storage/kopiur-mover-permissions.md) has the file permission rules.
-
-All Postgres here is plain Postgres with a kopiur backup, so a database restores
-like any other PVC. CNPG is retired. A restored database still needs the app
-checks in [post-restore acceptance](#post-restore-acceptance).
+[Storage layout](storage-architecture.md) · [Restore behavior](domains/storage/kopiur-backup-architecture.md) · [Mover permissions](domains/storage/kopiur-mover-permissions.md)
 
 <details markdown="1">
 <summary>Trace all recovery stages</summary>
@@ -88,13 +80,7 @@ flowchart TB
 The recovery is complete only when the objects, the credentials, and the data
 are all back, and you have checked them.
 
-The page has five parts. Use them in this order:
-
-1. [Pre-nuke checklist](#pre-nuke-checklist): what must be true before you destroy anything.
-2. [Rebuild sequence](#rebuild-sequence): the steps and the result of each.
-3. [What to expect while the data restores](#what-to-expect-while-the-data-restores): normal behavior and real problems.
-4. [In-cluster registry and Gitea Actions](#in-cluster-registry-and-gitea-actions): images that the cluster builds for itself.
-5. [Post-restore acceptance](#post-restore-acceptance): the four checks that close the recovery.
+[Preflight](#pre-nuke-checklist) · [Rebuild](#rebuild-sequence) · [Watch the restore](#what-to-expect-while-the-data-restores) · [Restore the registry](#in-cluster-registry-and-gitea-actions) · [Verify the result](#post-restore-acceptance)
 
 ---
 

@@ -1,7 +1,7 @@
 # Storage architecture
 
-Use this guide to choose where an app stores data. A volume claim (PVC) asks Kubernetes for storage.
-The default `longhorn` class requests two live copies for a volume.
+Choose where to store app data and what must survive a cluster loss.
+A volume claim (PVC) asks Kubernetes for storage. A backup protects the data outside the cluster.
 
 ![The default longhorn class requests two live replicas on separate nodes. These copies belong to the same cluster.](assets/figures/replicas.svg)
 ![For protected Longhorn data, the mover reads the CSI snapshot through a temporary volume. The backup reaches the Kopia repository on RustFS.](assets/figures/backup.svg)

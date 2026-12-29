@@ -1,18 +1,16 @@
 # Run Postgres in this cluster
 
-This page tells you how to check, change, and restore a Postgres database in
-this cluster without working against GitOps. It is for anyone who operates a
-database here, including people who are new to Kubernetes. To create a database,
-read [The pattern](#the-pattern) and run `/project:new-database <app>`.
-
-Every Postgres database here is plain Postgres with a kopiur backup. No
-database operator runs in this cluster. CNPG (CloudNativePG) is retired. Do not
-add it back.
+Each database runs as a Postgres Deployment with a volume that kopiur backs up.
+Use this guide to check the database or recover its files. Do not reinstall the retired CNPG operator.
 
 ![The latest successful backup contains the earlier writes. Later writes are absent after recovery.](../../assets/figures/timing.svg)
 ![After a successful restore, check the pod, then read familiar application data. A running container alone cannot confirm the contents.](../../assets/figures/verify.svg)
 
+[Check database health](#check-that-a-database-is-healthy) · [Inspect a waiting PVC](#a-pending-pvc-is-usually-good-news) · [Create a database](#the-pattern)
+
 ## The short version
+
+To create a database, follow [the pattern](#the-pattern) and run `/project:new-database <app>`.
 
 !!! tip
     - A database here is an ordinary app. It is a Deployment that runs the

@@ -96,7 +96,7 @@
 
   function init() {
     for (const image of document.querySelectorAll('p > img[src*="assets/figures/memory.svg"]')) {
-      routes(image.parentElement);
+      routes(image.closest(".illustrations") || image.parentElement);
     }
     for (const panel of document.querySelectorAll(".wave-lab, .restore-lab")) {
       const table = panel.querySelector("table");

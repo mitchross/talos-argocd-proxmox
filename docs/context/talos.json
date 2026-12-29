@@ -1,0 +1,13 @@
+{
+  "topic": "Proxmox and bare metal",
+  "guide": "docs/inventory/index.md",
+  "sources": [
+    "omni/cluster-template/cluster-template-prod-v2.yaml",
+    "omni/proxmox-providers/docker-compose.yml",
+    "omni/pi-services/booter/README.md"
+  ],
+  "figures": {
+    "virtual": "Omni requests a Talos VM through the Proxmox provider.",
+    "bare-metal": "Mini PCs boot Talos over PXE from the Pi. An Omni template sync installs Talos on disk."
+  }
+}

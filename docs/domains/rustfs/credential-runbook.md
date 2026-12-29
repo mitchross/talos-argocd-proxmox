@@ -1,9 +1,7 @@
-# RustFS credential runbook
+# Rotate the RustFS workload key { #rustfs-credential-runbook }
 
-This runbook lists the RustFS credentials, where they are stored, and how to
-rotate the key that Kubernetes uses. RustFS is the S3-compatible object store on
-the NAS. A rotation changes the workload key in 1Password and in the cluster
-Secrets. It does not change the root key, the Kopia password, or any bucket data.
+Follow this runbook to change the workload key in 1Password and the Kubernetes Secrets that use it.
+The root key, Kopia password and bucket data stay unchanged.
 
 ## The two kinds of credential
 

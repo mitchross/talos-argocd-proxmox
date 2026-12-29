@@ -1,9 +1,7 @@
-# VPA and topology spread
+# How pods get CPU, memory and a node { #vpa-and-topology-spread }
 
-This page explains how the cluster sizes pod requests and how it decides which node a pod may run on.
-The Vertical Pod Autoscaler (VPA) changes the CPU and memory a pod requests.
-Topology spread, node labels, and taints control placement.
-Read it before you add a `vpa.yaml`, add replicas to a critical workload, or let an app run on the Wi-Fi or control-plane node.
+The Vertical Pod Autoscaler (VPA) adjusts resource requests. The scheduler chooses a node.
+Check both before you change replica counts or let pods run on the Wi-Fi worker.
 
 ![The VPA recommender learns resource use. The updater acts on existing pods. The admission controller applies recommendations to incoming pods.](../../assets/figures/requests.svg)
 ![An in-place resize changes the pod requests on the same node. The scheduler evaluates placement when a pod needs scheduling.](../../assets/figures/placement.svg)

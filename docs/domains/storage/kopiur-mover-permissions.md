@@ -1,20 +1,15 @@
-# Why the kopiur mover runs as the data owner
+# Fix a mover permission error { #why-the-kopiur-mover-runs-as-the-data-owner }
 
-Read this page when a `Snapshot` fails with `PermissionDenied` or
-"unable to open file ... permission denied". It also tells you which user ID to
-put in a new stub, the per-PVC backup file `kopiur/<pvc>.yaml`.
+Use this check when a kopiur `Snapshot` fails with `PermissionDenied`.
+The mover copies files for a backup or restore. Its user and group IDs must match the data owner.
 
 ![A mover with UID 0 and all capabilities dropped cannot read another user’s mode 600 file.](../../assets/figures/denied.svg)
 ![A mover with UID 1000 can read a mode 600 file owned by UID 1000.](../../assets/figures/owner.svg)
 
-This example uses a file that only its owner can read. The mover drops all Linux capabilities.
-
 ## The short answer
 
-The mover is the short-lived Job that kopiur starts to copy a PVC's data to or
-from the Kopia repository. It must run as the user that owns the files on the
-disk. Running it as root does not help. Set the owner in the stub, for both the
-`SnapshotPolicy` and the `Restore`:
+Use the same owner in the `SnapshotPolicy` and `Restore` sections of `kopiur/<pvc>.yaml`.
+The example below uses `1000:1000`. Check the actual owner before you edit the stub.
 
 ```yaml
 mover:

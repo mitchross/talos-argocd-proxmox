@@ -1,7 +1,7 @@
-# Backup validation contract
+# Check backup coverage in CI { #backup-validation-contract }
 
-This page explains what the CI backup check proves and what it does not prove.
-Read it when the check fails or warns on your pull request.
+Use this page when a pull request fails the backup check.
+Cluster CI checks the rendered manifests. A passing check cannot prove that a backup succeeded.
 
 The check is `scripts/validate-kopiur-coverage.py`. Cluster CI runs it on the
 rendered manifests of the whole Git repo. It needs no cluster. Its offline

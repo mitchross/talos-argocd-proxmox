@@ -1,0 +1,12 @@
+{
+  "topic": "Pi and Hermes",
+  "guide": "docs/domains/ai-gpu/pi-agent-local-dev.md",
+  "sources": [
+    "my-apps/ai/hermes/config/config.yaml",
+    "docs/domains/ai-gpu/hermes.md"
+  ],
+  "figures": {
+    "pi": "Pi edits a local checkout on the workstation.",
+    "hermes": "Hermes runs scheduled tasks in a pod. The owner reviews and merges pull requests."
+  }
+}

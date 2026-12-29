@@ -121,6 +121,12 @@ Give each image alt text that explains its result. The site stacks the pair on p
 Use `viewBox="0 0 420 260"` and the label sizes in [the storage example](assets/figures/replicas.svg).
 Keep the platform map, Kustomize Component model and Postgres lifecycle illustrations in `docs/assets/`.
 
+Add each drawing to one [topic file](ai-context.md). Use the SVG filename without its extension as the figure key.
+Write one short sentence with the names a reader might search for. The site uses it as a visible caption under paired drawings.
+Set `guide` and `sources` to files relative to the Git repo root. Add each topic to `llms.txt`.
+The build checks the paths and figure keys. Review the facts against the manifests yourself.
+Keep secrets and LAN inventory out of these files.
+
 Keep interactive examples on the page. Use a Markdown table for the full set of results.
 The `wave-lab` example in [Argo CD](domains/argocd/argocd.md#current-wave-ordering) reads its steps from the table.
 Check the result with JavaScript off and in print preview.

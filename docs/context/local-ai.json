@@ -1,0 +1,12 @@
+{
+  "topic": "Local AI and Hindsight",
+  "guide": "docs/domains/ai-gpu/index.md",
+  "sources": [
+    "my-apps/ai/bifrost/config.json",
+    "my-apps/knowledge/hindsight/app/deployment.yaml"
+  ],
+  "figures": {
+    "chat": "Open WebUI uses Bifrost to reach Muse on the RTX 3090.",
+    "memory": "Hindsight uses Bifrost for reflection (Muse, RTX 3090) and extraction (Cascade-3, RX 6800)."
+  }
+}

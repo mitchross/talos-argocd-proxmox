@@ -40,7 +40,7 @@ The [shared component](https://github.com/mitchross/talos-argocd-proxmox/blob/ma
 
 ## Where to start
 
-[Learn the system](easy-guide.md) · [Open the recovery runbook](disaster-recovery.md) · [Look up a term](glossary.md) · [See the platform map](assets/platform-overview.svg)
+[Learn the system](easy-guide.md) · [Open the recovery runbook](disaster-recovery.md) · [Get AI context](ai-context.md) · [See the platform map](assets/platform-overview.svg)
 
 ## How does a machine join? { #the-stack }
 
@@ -49,7 +49,7 @@ Omni provisions Talos Linux on virtual machines and physical hosts. Proxmox runs
 ![Omni requests a Proxmox VM through a provider. Talos runs inside the VM.](assets/figures/virtual.svg)
 ![The Pi serves the network boot files. The machine loads Talos in RAM, joins Omni and installs Talos after template sync.](assets/figures/bare-metal.svg)
 
-[Find a machine](inventory/index.md) · [Trace a packet](domains/networking/topology.md) · [Check pod placement](domains/scheduling/vpa-and-topology.md)
+[Open the rack](https://homelab.vanillax.me/#rack) · [Find a machine](inventory/index.md) · [Trace a packet](domains/networking/topology.md) · [Check pod placement](domains/scheduling/vpa-and-topology.md)
 
 ## How does Git start an app? { #what-is-in-each-section }
 
@@ -71,7 +71,7 @@ Longhorn keeps live copies inside the cluster. For a protected Longhorn volume, 
 
 ## Where do model requests go?
 
-Bifrost routes local requests by model. Hindsight uses both GPUs for different tasks.
+Bifrost routes local requests by model. If the model is busy, requests wait or fail.
 
 ![Open WebUI sends a Muse request through Bifrost to llama-server on the RTX 3090.](assets/figures/chat.svg)
 ![Hindsight sends reflection through Bifrost to Muse on the RTX 3090 and extraction to Cascade-3 on the RX 6800.](assets/figures/memory.svg)
@@ -83,4 +83,4 @@ Bifrost routes local requests by model. Hindsight uses both GPUs for different t
 Start with the [adoption guide](easy-guide.md#part-8-i-just-want-to-try-kopiur-the-adoption-ladder).
 Use your own hostnames, image tags and 1Password items.
 
-[Browse the Git repo](https://github.com/mitchross/talos-argocd-proxmox) · [Read the writing guide](documentation-standard.md)
+[Glossary](glossary.md) · [Browse the Git repo](https://github.com/mitchross/talos-argocd-proxmox) · [Read the writing guide](documentation-standard.md)

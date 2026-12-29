@@ -51,6 +51,11 @@ files yourself; do not wait for the user to mention or attach them.
 At start, read `my-apps/ai/hermes/config/lessons.md` (in the Hermes pod: `/opt/data/lessons.md`).
 It holds the start checklist and lessons all agents share. When a fix teaches a lesson, add it there or to the owning skill in the same PR.
 
+## Diagram context
+
+Use [llms.txt](llms.txt) to choose one file in [docs/context](docs/context/).
+Read its facts and source paths before loading SVG markup. Check live state separately.
+
 ## Terms
 
 `docs/glossary.md` gives restore, snapshot, repository, sync, and policy one

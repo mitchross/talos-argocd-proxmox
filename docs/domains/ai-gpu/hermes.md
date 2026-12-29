@@ -1,19 +1,21 @@
 # Hermes in the cluster
 
-This page shows how this cluster hosts Hermes Agent, how to log in, and how to keep it running.
-Read it when you use, change or repair the Hermes in this cluster.
-Argo CD syncs [`my-apps/ai/hermes`](https://github.com/mitchross/talos-argocd-proxmox/tree/main/my-apps/ai/hermes) as the Application `my-apps-hermes`.
+Hermes runs in a Talos pod. Use this guide to connect, check a task or fix a deployment.
+Argo CD syncs [the Hermes directory](https://github.com/mitchross/talos-argocd-proxmox/tree/main/my-apps/ai/hermes) as `my-apps-hermes`.
 
 ![You run Pi in a terminal. It works on the local checkout and prepares a pull request for review.](../../assets/figures/pi.svg)
 ![Hermes takes chat or scheduled tasks and runs coding tools in the pod. You review and merge the pull request.](../../assets/figures/hermes.svg)
 
-Related pages:
+[Connect](#connect) · [Check a task](#runtime-limits-and-task-recovery) · [Recover skills](#skill-recovery) · [Troubleshoot](#troubleshooting)
 
-- [Pi and Hermes](pi-agent-local-dev.md) helps you choose between the two agents.
-- [Run Hermes on another cluster](hermes-other-clusters.md) and [Run Hermes on your PC](hermes-one-computer.md) are install guides that need nothing from this repo.
-- [How I use Hermes](hermes-how-i-work.md) describes the daily workflow.
-- [One map for all your repos](home-repo.md) shows how Hermes and the desktop agents find the other repos.
-- The [Hermes CLAUDE.md](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/ai/hermes/CLAUDE.md) says which repo owns which change.
+<details markdown="1">
+<summary>Install Hermes or set up a workflow</summary>
+
+[Compare Pi and Hermes](pi-agent-local-dev.md) · [Install on a PC](hermes-one-computer.md) · [Install on another cluster](hermes-other-clusters.md)
+
+[Daily workflows](hermes-how-i-work.md) · [Repository map](home-repo.md) · [Which repo owns a change](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/ai/hermes/CLAUDE.md)
+
+</details>
 
 !!! tip "Do this first"
     1. Turn on Tailscale if you are away from home.

@@ -1,0 +1,14 @@
+{
+  "topic": "Cluster recovery",
+  "guide": "docs/disaster-recovery.md",
+  "sources": [
+    "my-apps/system/restore-canary/README.md",
+    "docs/domains/postgres/run-postgres-plain-english.md"
+  ],
+  "figures": {
+    "lost": "A cluster wipe deletes Kubernetes objects, Longhorn volumes and scratch data.",
+    "survivors": "Keep the Git repo, Omni configuration, 1Password vault and Kopia repository on RustFS outside the cluster.",
+    "timing": "Recovery loses writes after the last successful backup.",
+    "verify": "Check the restore canary and read known records in the restored app. Pod readiness alone cannot prove recovery."
+  }
+}

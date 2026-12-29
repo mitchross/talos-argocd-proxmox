@@ -1,10 +1,12 @@
-# How Argo CD deploys this repo
+# Deploy with Argo CD { #how-argo-cd-deploys-this-repo }
 
-Read this guide before you deploy an app or investigate a failed sync.
-Argo CD reads the Git repo. An `Application` tells it which resources to sync for an app.
+A folder can become an app when it matches an ApplicationSet rule.
+Use this guide to trace a change in Git or investigate a failed sync.
 
 ![The my-apps ApplicationSet matches Karakeep and generates the my-apps-karakeep Application. It excludes the common folder and archives.](../../assets/figures/discovery.svg)
 ![The root orders entrypoints, including the workload ApplicationSet. Its generated Applications reconcile independently.](../../assets/figures/waves.svg)
+
+[Play the sync waves](#current-wave-ordering) · [Check the entrypoints](entrypoints.md) · [Investigate a stale deployment](#app-is-synced-at-head-but-the-cluster-runs-an-older-commit)
 
 <details markdown="1">
 <summary>See all bootstrap dependencies</summary>
@@ -98,7 +100,7 @@ Do not install Prometheus Operator CRDs early to satisfy bootstrap apps.
 Put ServiceMonitor and PrometheusRule resources in later observability overlays.
 `kube-prometheus-stack` is the sole owner and provider of `monitoring.coreos.com` CRDs.
 
-## Current wave ordering
+## Root sync waves { #current-wave-ordering }
 
 <div class="wave-lab" markdown="1">
 
@@ -118,7 +120,7 @@ cert-manager is in wave `1` so that apps in later waves can get webhook certific
 The kopiur operator is in wave `2`, and its repository and credential config is in wave `3`.
 KEDA and OpenTelemetry ServiceMonitor resources render from wave `6` observability overlays.
 
-## How Argo CD sync waves and waiting work
+## When Argo CD waits { #how-argo-cd-sync-waves-and-waiting-work }
 
 A sync wave is an order number. The `argocd.argoproj.io/sync-wave` annotation sets it on a resource or an Application.
 This repo uses waves `0` to `6`.
@@ -182,7 +184,7 @@ The sequence inside one Application is:
 
 A waiting Application does not block unrelated generated Applications.
 
-## What a Kustomize Component is
+## Kustomize components { #what-a-kustomize-component-is }
 
 ![An application explicitly imports a Kustomize Component, which patches matching resources before Argo applies the rendered output](../../assets/kustomize-component-mixin.svg){ loading=lazy }
 

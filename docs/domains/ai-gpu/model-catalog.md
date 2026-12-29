@@ -1,9 +1,7 @@
 # AI model catalog
 
-This page lists each model name a client can ask for, where that model runs,
-and what it costs.
-
-New to the stack? Read [Local AI starter kit](index.md) first.
+Check the model name, GPU and cost before you configure a client.
+Start with the [local AI guide](index.md) for a walkthrough.
 
 ![Open WebUI sends a Muse request through Bifrost to llama-server on the RTX 3090.](../../assets/figures/chat.svg)
 ![Hindsight sends reflection through Bifrost to Muse on the RTX 3090 and extraction to Cascade-3 on the RX 6800.](../../assets/figures/memory.svg)

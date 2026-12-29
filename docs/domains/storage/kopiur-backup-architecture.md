@@ -1,21 +1,14 @@
-# How kopiur backup and restore work
+# How kopiur restores an app { #how-kopiur-backup-and-restore-work }
 
-This page explains how a PVC (the request an app makes for a disk) gets a
-backup, and how a recreated PVC gets its data back before the app starts.
-Read it before you add a backup or debug one. For file permission errors, read
-[why the mover runs as the data owner](kopiur-mover-permissions.md).
-
-kopiur is the backup operator in this cluster. It is built on Kopia, a backup
-tool that stores encrypted, deduplicated data. You declare three small objects
-per PVC in Git. kopiur runs a mover, a short-lived Job, that copies the data to
-the Kopia repository on RustFS, an S3 store on the NAS.
-
-The words on this page follow the [glossary](../../glossary.md). A backup is one
-kopiur `Snapshot` upload of one PVC. A CSI snapshot is the point-in-time
-`VolumeSnapshot` that the mover reads from, and it stays in the cluster.
+A volume claim (PVC) asks Kubernetes for storage. When you rebuild an app, kopiur checks for a backup before the protected PVC binds.
 
 ![For protected Longhorn data, the mover reads the CSI snapshot through a temporary volume. The backup reaches the Kopia repository on RustFS.](../../assets/figures/backup.svg)
 ![A mover copies the backup into the waiting volume before it binds.](../../assets/figures/restore.svg)
+
+**Stop if you expected data and the repository has no matching backup.** The volume can bind empty.
+An unreachable repository leaves the PVC `Pending`.
+
+[Compare outcomes](../../index.md#the-one-idea) · [Try a restore](../../kopiur-playground.md) · [Add a backup](#5-to-add-a-backup-checklist)
 
 <details markdown="1">
 <summary>Trace the complete manifest and controller flow</summary>
@@ -105,49 +98,22 @@ flowchart TB
 
 </details>
 
-The stub holds the values that differ per PVC. The shared component adds the
-values that are the same for every PVC. Kustomize joins the two into complete
-objects, and Argo CD applies them. Those objects then drive the scheduled backup
-and restore-before-bind.
+## What to check { #the-three-stages-in-short }
 
-## The three stages in short
+| Symptom | Check first |
+|---|---|
+| The PVC stays `Pending` | [Separate a running restore from a repository error](#4-restore-before-bind-flow-the-dr-magic) |
+| A `Snapshot` reports `PermissionDenied` | [Match the mover to the file owner](kopiur-mover-permissions.md) |
+| A namespace lacks credentials | [Check the credential copy](../../backup-repository-setup.md#how-the-credentials-reach-a-namespace) |
+| CI rejects an app | [Read the backup checks](backup-validation-contract.md) |
+| You need to rebuild the cluster | [Verify the backups before you start](../../disaster-recovery.md#pre-nuke-checklist) |
 
-<div class="grid cards" markdown>
+A CSI snapshot stays in the cluster. A backup reaches the encrypted Kopia repository on RustFS.
+The [glossary](../../glossary.md) explains the object names.
 
--   **1. Build in Git**
+## Cluster and app files { #1-the-pieces-what-exists-and-where }
 
-    `Build time`
-
-    1. The stub declares the `SnapshotPolicy`, the schedule, the `Restore`,
-       and the mover UID:GID.
-    2. The shared component adds the Kopia repository, the copy method, and the
-       restore settings.
-    3. Argo CD runs Kustomize on both and applies the result.
-
--   **2. Scheduled backup**
-
-    `Runtime`
-
-    1. A `SnapshotSchedule` creates a `Snapshot` object.
-    2. The kopiur operator takes a CSI snapshot and starts a mover as the data
-       owner.
-    3. The mover uploads encrypted, deduplicated data to `s3://kopiur`.
-
--   **3. Restore-before-bind**
-
-    `Disaster recovery`
-
-    1. Argo CD recreates a PVC that points at a `Restore`.
-    2. Kubernetes keeps the PVC `Pending` while kopiur starts a mover.
-    3. The mover copies the data back. Then the PVC binds and the app starts.
-
-</div>
-
----
-
-## 1. The pieces (what exists, and where)
-
-Three things exist once for the whole cluster:
+The cluster shares these resources across apps.
 
 - `infrastructure/backup/kopiur/` defines the Kopia repository
   `cluster-kopia`, the `kopiur-rustfs` credential copy, and `longhorn-snapclass`.
@@ -156,7 +122,7 @@ Three things exist once for the whole cluster:
   the movers.
 - `my-apps/common/kopiur-backup/` holds the shared Kustomize component.
 
-Each app adds four things for every PVC that needs a backup:
+Each app declares the following resources. The stub is the file that holds the settings for one PVC.
 
 - A label on `namespace.yaml`, so the namespace receives the repository credentials.
 - A `dataSourceRef` in `pvc.yaml` that points at the `Restore`.
@@ -180,7 +146,7 @@ The one-time setup of RustFS and the credentials is in
 
 ---
 
-## 2. How a Kustomize component composes (read this if components are new)
+## How Kustomize fills the stub { #2-how-a-kustomize-component-composes-read-this-if-components-are-new }
 
 A component is a reusable bundle of patches. The app's `kustomization.yaml`
 includes it under `components:`. At build time Kustomize loads the resources the
@@ -301,7 +267,7 @@ a kind the same way, so it cannot set a per-PVC value.
 
 ---
 
-## 3. Backup flow (what happens on a schedule)
+## Scheduled backups { #3-backup-flow-what-happens-on-a-schedule }
 
 1. A `SnapshotSchedule` fires on its cron, for example `10 3 * * *`. It creates
    a `Snapshot` object.
@@ -321,7 +287,7 @@ next run tries again. kopiur writes no partial or empty backup.
 
 ---
 
-## 4. Restore-before-bind flow (the DR magic)
+## Restore before the app starts { #4-restore-before-bind-flow-the-dr-magic }
 
 A protected PVC waits while kopiur checks the Kopia repository. These two results have different consequences.
 
@@ -354,7 +320,7 @@ explains this rule.
 
 ---
 
-## 5. To add a backup (checklist)
+## Add a backup { #5-to-add-a-backup-checklist }
 
 Follow [`/project:add-backup`](https://github.com/mitchross/talos-argocd-proxmox/blob/main/.claude/commands/add-backup.md).
 It is the one procedure. It covers the data owner, the namespace label, the
@@ -372,7 +338,7 @@ file count above zero.
 
 ---
 
-## 6. Rules and upstream behavior to know
+## Failure and retention rules { #6-rules-and-upstream-behavior-to-know }
 
 kopiur is pre-1.0, so chart upgrades can change behavior. The pinned chart
 version is in `infrastructure/backup/kopiur-operator/kustomization.yaml`. The

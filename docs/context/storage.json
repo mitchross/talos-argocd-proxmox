@@ -1,0 +1,12 @@
+{
+  "topic": "Longhorn and TrueNAS",
+  "guide": "docs/domains/storage/storage-tiers.md",
+  "sources": [
+    "infrastructure/storage/longhorn/storageclass-default.yaml",
+    "infrastructure/storage/truenas-csi/storageclass.yaml"
+  ],
+  "figures": {
+    "replicas": "The default longhorn class requests two live replicas on separate nodes in one cluster.",
+    "nfs-storage": "Several pods can share a truenas-nfs volume. Each depends on the same NAS."
+  }
+}

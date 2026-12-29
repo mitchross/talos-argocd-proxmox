@@ -1,17 +1,15 @@
-# Local AI starter kit
+# How local AI requests reach a GPU { #local-ai-starter-kit }
 
-Use this guide to follow a local request to the GPU that runs it.
-Bifrost routes each request by model name.
+Bifrost routes each local request by model name. Use this guide to trace a chat or a memory request.
 
 ## The big picture
 
 ![Open WebUI sends a Muse request through Bifrost to llama-server on the RTX 3090.](../../assets/figures/chat.svg)
 ![Hindsight sends reflection through Bifrost to Muse on the RTX 3090 and extraction to Cascade-3 on the RX 6800.](../../assets/figures/memory.svg)
 
-Open WebUI can use Muse on the RTX 3090. Hindsight uses Muse for reflection and Cascade-3 on the RX 6800 for extraction.
 If a local model cannot answer, requests wait or fail. Bifrost has no automatic cloud fallback for these routes.
 
-[Check the model names](model-catalog.md) or [inspect the Hindsight settings](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/knowledge/hindsight/app/deployment.yaml).
+[Check model names](model-catalog.md) · [Copy AI context](../../ai-context.md#local-ai) · [Inspect Hindsight settings](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/knowledge/hindsight/app/deployment.yaml).
 
 <details markdown="1">
 <summary>See the clients, model servers and telemetry</summary>

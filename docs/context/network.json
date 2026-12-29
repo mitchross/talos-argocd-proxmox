@@ -1,0 +1,12 @@
+{
+  "topic": "Cilium and NFS traffic",
+  "guide": "docs/domains/networking/topology.md",
+  "sources": [
+    "infrastructure/networking/cilium/values.yaml",
+    "infrastructure/storage/truenas-csi/storageclass.yaml"
+  ],
+  "figures": {
+    "tunnel": "Cilium wraps cross-node pod packets in VXLAN between node IPs.",
+    "nfs": "NFS traffic from a node to the TrueNAS LAN address bypasses the pod tunnel."
+  }
+}

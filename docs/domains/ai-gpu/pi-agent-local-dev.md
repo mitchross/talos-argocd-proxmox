@@ -1,17 +1,12 @@
-# Pi and Hermes, and which agent to use
+# Choose Pi or Hermes { #pi-and-hermes-and-which-agent-to-use }
 
-This page helps you choose between the two AI agents in this homelab, then sets up Pi on a workstation.
-Use Pi when you sit at your keyboard. Use Hermes when the work must run without you.
-Pi runs on your PC. Hermes runs in the cluster. Both can use the local GPU model.
-If the model side is unfamiliar, read the [Local AI starter kit](index.md) first.
+Choose Pi for a terminal session on your PC. Choose Hermes when the work must continue after you disconnect.
+Both can use the [local model](index.md).
 
 ![You run Pi in a terminal. It works on the local checkout and prepares a pull request for review.](../../assets/figures/pi.svg)
 ![Hermes takes chat or scheduled tasks and runs coding tools in the pod. You review and merge the pull request.](../../assets/figures/hermes.svg)
 
-!!! tip "Do this first"
-    1. Pick the agent from the table below.
-    2. For Pi, follow [Pi in five minutes](#pi-in-five-minutes). About 5 minutes.
-    3. For Hermes, follow [Connect](hermes.md#connect) in the Hermes page.
+[Set up Pi](#pi-in-five-minutes) · [Connect to Hermes](hermes.md#connect) · [Check the model routes](model-catalog.md)
 
 ## Choose an agent
 

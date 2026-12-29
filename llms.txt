@@ -1,12 +1,29 @@
 # talos-argocd-proxmox
 
-> Current repository context for AI assistants. Use this as a reading map;
-> operational procedures and detailed rules live in the linked sources.
+> Use one topic for context. Check its sources before changing the design.
+> Git records desired state. Verify runtime state separately.
 
 GitOps Kubernetes on Talos OS and Proxmox, provisioned through Omni and managed
 by ArgoCD. ApplicationSets discover app directories; infrastructure paths are
 listed explicitly. PVC backups use kopiur with restore-before-bind. Postgres
 runs as app-owned Deployments backed up by kopiur; CNPG/Barman is retired.
+
+## Diagram context
+
+Read one JSON file for the facts behind the drawings. Resolve guide and source
+paths from the root of mitchross/talos-argocd-proxmox. Each figure key names
+an SVG under docs/assets/figures/. Read the SVG only for layout work.
+
+- [Talos nodes](docs/context/talos.json) covers Proxmox, Omni and PXE.
+- [GitOps](docs/context/gitops.json) covers app discovery and sync waves.
+- [Storage](docs/context/storage.json) compares Longhorn and TrueNAS.
+- [Backups](docs/context/kopiur.json) explains Pending, empty and restored PVCs.
+- [Mover permissions](docs/context/permissions.json) covers file ownership.
+- [Recovery](docs/context/recovery.json) lists what survives and what to verify.
+- [Networking](docs/context/network.json) compares VXLAN and NFS.
+- [Scheduling](docs/context/scheduling.json) separates sizing and placement.
+- [Local AI](docs/context/local-ai.json) maps Bifrost and Hindsight to GPUs.
+- [Agents](docs/context/agents.json) compares Pi and Hermes.
 
 ## Start here
 
