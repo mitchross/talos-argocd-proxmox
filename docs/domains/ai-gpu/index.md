@@ -78,7 +78,7 @@ Direct backend addresses (`http://vllm-service.vllm.svc.cluster.local:8080/v1` a
 
 ## Same parts on one PC or on Kubernetes
 
-The design stays simple on any machine.
+Follow the [illustrated model routes](../../learn/model-routes/index.html) to see which requests stay on the PC and which go to the cluster.
 
 | Part | One PC (containers) | Kubernetes (this homelab) |
 |---|---|---|
