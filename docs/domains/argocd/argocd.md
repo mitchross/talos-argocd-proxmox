@@ -1,12 +1,13 @@
 # How Argo CD deploys this repo
 
-Argo CD is the controller that reads this Git repo and applies it to the cluster.
-This page explains how it starts, in what order it deploys, and which sync settings this repo uses.
-Read it before you add an infrastructure component or debug an Application that does not sync.
-The runbooks at the end cover three cases: pause reconciliation, replace an immutable object, and clear a stale render.
+Read this guide before you deploy an app or investigate a failed sync.
+Argo CD reads the Git repo. An `Application` tells it which resources to sync for an app.
 
-Two words have fixed meanings here. An **Application** is the Argo CD object that deploys one directory.
-An **app** is the workload in that directory. The [glossary](../../glossary.md) has the full list.
+![The my-apps ApplicationSet matches Karakeep and generates the my-apps-karakeep Application. It excludes the common folder and archives.](../../assets/figures/discovery.svg)
+![The root orders entrypoints, including the workload ApplicationSet. Its generated Applications reconcile independently.](../../assets/figures/waves.svg)
+
+<details markdown="1">
+<summary>See all bootstrap dependencies</summary>
 
 ```mermaid
 flowchart LR
@@ -56,6 +57,8 @@ flowchart LR
   wave56@{ animation: slow }
 ```
 
+</details>
+
 The root Application orders the resources it creates directly.
 Applications that an ApplicationSet generates reconcile on their own, in no fixed order.
 
@@ -70,14 +73,11 @@ infrastructure/controllers/argocd/root.yaml
 That file is the root Application. Argo CD does not manage `root.yaml` itself.
 After it exists, Argo CD manages everything under `infrastructure/controllers/argocd/apps/`.
 
-The root Application renders three layers:
+The root manages projects, bootstrap Applications, core dependencies, standalone Applications and ApplicationSets.
+An ApplicationSet generates an `Application` for each matching directory.
 
-1. `core-dependencies`: foundational controllers and storage dependencies.
-2. `custom-entrypoints`: repository-specific Applications with explicit wave ordering.
-3. `applicationsets`: infrastructure, database, monitoring, and workload generators.
-
-An ApplicationSet is a generator. It scans directories in the Git repo and creates one Application for each match.
-That is why a new directory with a `kustomization.yaml` becomes a deployed app with no other change.
+The [workload generator](https://github.com/mitchross/talos-argocd-proxmox/blob/main/infrastructure/controllers/argocd/apps/appsets/my-apps-appset.yaml)
+matches `my-apps/*/*` and excludes shared components and archives. The infrastructure generator uses an explicit list.
 
 [Entrypoints and sync waves](entrypoints.md) lists every file in these layers.
 
@@ -100,6 +100,8 @@ Put ServiceMonitor and PrometheusRule resources in later observability overlays.
 
 ## Current wave ordering
 
+<div class="wave-lab" markdown="1">
+
 | Wave | Applications |
 |---|---|
 | `0` | Argo CD projects and bootstrap, Cilium, 1Password Connect, External Secrets |
@@ -109,6 +111,8 @@ Put ServiceMonitor and PrometheusRule resources in later observability overlays.
 | `4` | KEDA core, VPA controller and system policies, Temporal worker controller, infrastructure and database ApplicationSets |
 | `5` | Monitoring ApplicationSet, which includes `kube-prometheus-stack` |
 | `6` | OpenTelemetry operator, observability overlays, workload ApplicationSet |
+
+</div>
 
 cert-manager is in wave `1` so that apps in later waves can get webhook certificates.
 The kopiur operator is in wave `2`, and its repository and credential config is in wave `3`.

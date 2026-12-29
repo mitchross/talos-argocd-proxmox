@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 260" role="img" aria-labelledby="title desc"
+     font-family="Inter, Arial, sans-serif" font-weight="700" text-anchor="middle" fill="#191a1e" stroke="#191a1e" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+  <title id="title">How much data can you lose?</title>
+  <desc id="desc">The latest successful backup contains the earlier writes. Later writes are absent after recovery.</desc>
+  <defs>
+    <marker id="tip" markerWidth="11" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M2 1L10 6 2 11" fill="none" stroke="#191a1e" stroke-width="2.4"/>
+    </marker>
+  </defs>
+  <style>text { stroke: none }</style>
+  <rect width="420" height="260" fill="white" stroke="none"/>
+  <text x="210" y="25" font-size="21">How much data can you lose?</text>
+  <text x="106" y="83" font-size="18" fill="#066d53">In the backup</text>
+  <text x="313" y="83" font-size="18" fill="#a82a22">Later writes</text>
+  <path d="M25 120H396" fill="none" marker-end="url(#tip)"/>
+  <circle cx="48" cy="120" r="9" fill="#bce4d5"/>
+  <circle cx="93" cy="120" r="9" fill="#bce4d5"/>
+  <circle cx="138" cy="120" r="9" fill="#bce4d5"/>
+  <circle cx="183" cy="120" r="9" fill="#bce4d5"/>
+  <circle cx="228" cy="120" r="9" fill="#f7b4ae"/>
+  <circle cx="273" cy="120" r="9" fill="#f7b4ae"/>
+  <circle cx="318" cy="120" r="9" fill="#f7b4ae"/>
+  <circle cx="363" cy="120" r="9" fill="#f7b4ae"/>
+  <path d="M205 111V151" fill="none"/>
+  <g transform="translate(205 192)"><path d="M-32 -19V19C-32 35 32 35 32 19V-19Z" fill="#f6d783"/><path d="M-32 0C-32 16 32 16 32 0" fill="none"/><ellipse cy="-19" rx="32" ry="12" fill="#f6d783"/></g>
+  <text x="205" y="248" font-size="16" fill="#565960" font-weight="500" font-style="italic">Last successful backup</text>
+</svg>

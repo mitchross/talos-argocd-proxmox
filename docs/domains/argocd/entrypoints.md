@@ -4,6 +4,9 @@ An entrypoint is a file that the root Application renders directly from `infrast
 This page lists every entrypoint, its sync wave, and the rules for changing one.
 Read it before you add an infrastructure component, move an app folder, or retire an app.
 
+![The my-apps ApplicationSet matches Karakeep and generates the my-apps-karakeep Application. It excludes the common folder and archives.](../../assets/figures/discovery.svg)
+![The root orders entrypoints, including the workload ApplicationSet. Its generated Applications reconcile independently.](../../assets/figures/waves.svg)
+
 `root.yaml` is the manual seed, and Argo CD does not manage it.
 After the seed exists, Argo CD manages the whole entrypoint tree.
 That includes file moves inside `apps/`, ApplicationSet edits, and AppProject edits.

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 260" role="img" aria-labelledby="title desc"
+     font-family="Inter, Arial, sans-serif" font-weight="700" text-anchor="middle" fill="#191a1e" stroke="#191a1e" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+  <title id="title">What does the wipe delete?</title>
+  <desc id="desc">A full rebuild destroys Kubernetes objects and Longhorn volumes. Redis and scratch data have no backup.</desc>
+  <style>text { stroke: none }</style>
+  <rect width="420" height="260" fill="white" stroke="none"/>
+  <text x="210" y="25" font-size="21">What does the wipe delete?</text>
+  <g transform="translate(54 76)"><path d="M0 -31L29 -16V16L0 31L-29 16V-16Z" fill="#e7e8ea"/><path d="M-29 -16L0 0L29 -16M0 0V31" fill="none"/></g>
+  <circle cx="76" cy="94" r="14" fill="#f7b4ae"/><path d="M71 89l10 10m-10 0l10 -10" fill="none"/>
+  <text x="111" y="82" font-size="19" text-anchor="start">Kubernetes objects</text>
+  <g transform="translate(54 152)"><path d="M-32 -19V19C-32 35 32 35 32 19V-19Z" fill="#e7e8ea"/><path d="M-32 0C-32 16 32 16 32 0" fill="none"/><ellipse cy="-19" rx="32" ry="12" fill="#e7e8ea"/></g>
+  <circle cx="76" cy="170" r="14" fill="#f7b4ae"/><path d="M71 165l10 10m-10 0l10 -10" fill="none"/>
+  <text x="111" y="158" font-size="19" text-anchor="start">Longhorn volumes</text>
+  <g transform="translate(54 224)"><path d="M-33 -18Q-33 -23 -28 -23H-7L1 -15H28Q33 -15 33 -10V20Q33 24 28 24H-28Q-33 24 -33 20Z" fill="#e7e8ea"/><path d="M-32 -8H32" fill="none"/></g>
+  <circle cx="76" cy="238" r="14" fill="#f7b4ae"/><path d="M71 233l10 10m-10 0l10 -10" fill="none"/>
+  <text x="111" y="230" font-size="19" text-anchor="start">Redis and scratch data</text>
+</svg>

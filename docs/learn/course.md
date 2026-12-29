@@ -1,28 +1,15 @@
 # Course: how your data survives a cluster wipe
 
-This course teaches backup and restore in this cluster, one short lesson at a time.
-It is for a reader who is new to this lab. You need no Kubernetes experience.
+Follow Karakeep through a cluster wipe and a rebuild. The simulation runs in your browser.
+You need no Kubernetes experience or cluster access.
 
-The course follows one real app, Karakeep, through a `git push`, a full cluster
-wipe, and the rebuild. Each lesson shows a real manifest from this Git repo next
-to a plain-English explanation and an animated diagram.
+![The latest successful backup contains the earlier writes. Later writes are absent after recovery.](../assets/figures/timing.svg)
+![After a successful restore, check the pod, then read familiar application data. A running container alone cannot confirm the contents.](../assets/figures/verify.svg)
 
-<div class="grid cards" markdown>
+[:octicons-arrow-right-24: Start the course](backups-course/index.html){ .md-button .md-button--primary }
 
--   :material-backup-restore:{ .lg .middle } __Start the course__
-
-    ---
-
-    The course has 9 short lessons and takes about 14 minutes. You learn what a
-    PVC is and which line (`dataSourceRef`) makes data restore itself. You see how
-    sync waves order the startup. You see how the cluster treats databases and
-    backup-exempt disks. You see what happens when the cluster is rebuilt from
-    nothing. The course
-    remembers your progress, so you can leave and come back.
-
-    [:octicons-arrow-right-24: Open the course](backups-course/index.html){ .md-button .md-button--primary }
-
-</div>
+Nine lessons take about 14 minutes. The course saves your progress.
+Trace the `dataSourceRef` field in a real volume claim to see why the app waits for its data.
 
 !!! tip "How it works"
     The instructions are on the left, and the real file is on the right. Select

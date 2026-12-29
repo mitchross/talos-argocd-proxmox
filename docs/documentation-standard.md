@@ -113,9 +113,17 @@ write as numbered steps.
 
 Operational diagrams are inline `mermaid` blocks. MkDocs Material and GitHub both
 render them. Keep `accTitle` and `accDescr` in each block, because they give the
-diagram an accessible name and description. The hand-drawn platform map, the
-Kustomize Component model, and the Postgres lifecycle illustrations are SVG assets
-under `docs/assets/`.
+diagram an accessible name and description.
+Keep detailed Mermaid diagrams under a descriptive summary when a smaller drawing introduces the same flow.
+
+Use two SVGs in `docs/assets/figures/` for a side-by-side comparison. Put both Markdown images in one paragraph, on consecutive lines.
+Give each image alt text that explains its result. The site stacks the pair on phones.
+Use `viewBox="0 0 420 260"` and the label sizes in [the storage example](assets/figures/replicas.svg).
+Keep the platform map, Kustomize Component model and Postgres lifecycle illustrations in `docs/assets/`.
+
+Keep interactive examples on the page. Use a Markdown table for the full set of results.
+The `wave-lab` example in [Argo CD](domains/argocd/argocd.md#current-wave-ordering) reads its steps from the table.
+Check the result with JavaScript off and in print preview.
 
 Every diagram must do these things:
 

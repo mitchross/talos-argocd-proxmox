@@ -4,6 +4,11 @@ Read this page when a `Snapshot` fails with `PermissionDenied` or
 "unable to open file ... permission denied". It also tells you which user ID to
 put in a new stub, the per-PVC backup file `kopiur/<pvc>.yaml`.
 
+![A mover with UID 0 and all capabilities dropped cannot read another user’s mode 600 file.](../../assets/figures/denied.svg)
+![A mover with UID 1000 can read a mode 600 file owned by UID 1000.](../../assets/figures/owner.svg)
+
+This example uses a file that only its owner can read. The mover drops all Linux capabilities.
+
 ## The short answer
 
 The mover is the short-lived Job that kopiur starts to copy a PVC's data to or

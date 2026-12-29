@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 260" role="img" aria-labelledby="title desc"
+     font-family="Inter, Arial, sans-serif" font-weight="700" text-anchor="middle" fill="#191a1e" stroke="#191a1e" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+  <title id="title">How does a mini PC join?</title>
+  <desc id="desc">The Pi serves the network boot files. The machine loads Talos in RAM, joins Omni and installs Talos after template sync.</desc>
+  <defs>
+    <marker id="tip" markerWidth="11" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M2 1L10 6 2 11" fill="none" stroke="#191a1e" stroke-width="2.4"/>
+    </marker>
+  </defs>
+  <style>text { stroke: none }</style>
+  <rect width="420" height="260" fill="white" stroke="none"/>
+  <text x="210" y="25" font-size="21">How does a mini PC join?</text>
+  <rect x="21" y="54" width="126" height="40" rx="5" fill="#b6def6"/><text x="84" y="80" font-size="18">Pi · booter</text>
+  <path d="M154 74H246" fill="none" marker-end="url(#tip)"/>
+  <text x="200" y="62" font-size="16" fill="#565960" font-weight="500" font-style="italic">PXE</text>
+  <rect x="255" y="54" width="136" height="40" rx="5" fill="#b6def6"/><text x="323" y="80" font-size="17">Talos in RAM</text>
+  <path d="M323 99V125" fill="none" marker-end="url(#tip)"/>
+  <rect x="24" y="131" width="372" height="108" rx="9" fill="#e7e8ea"/>
+  <g transform="translate(81 177)"><rect x="-37" y="-23" width="74" height="20" rx="3" fill="#fff"/><path d="M-27 -13h20" fill="none"/><circle cx="24" cy="-13" r="3" fill="#fff"/><rect x="-37" y="3" width="74" height="20" rx="3" fill="#fff"/><path d="M-27 13h20" fill="none"/><circle cx="24" cy="13" r="3" fill="#fff"/></g>
+  <text x="81" y="221" font-size="17">Mini PC</text>
+  <rect x="157" y="151" width="216" height="44" rx="5" fill="#bce4d5"/><text x="265" y="179" font-size="18">Talos on the disk</text>
+  <text x="265" y="220" font-size="16" fill="#565960" font-weight="500" font-style="italic">after Omni template sync</text>
+</svg>

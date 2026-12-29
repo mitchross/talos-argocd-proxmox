@@ -14,6 +14,12 @@ The words on this page follow the [glossary](../../glossary.md). A backup is one
 kopiur `Snapshot` upload of one PVC. A CSI snapshot is the point-in-time
 `VolumeSnapshot` that the mover reads from, and it stays in the cluster.
 
+![For protected Longhorn data, the mover reads the CSI snapshot through a temporary volume. The backup reaches the Kopia repository on RustFS.](../../assets/figures/backup.svg)
+![A mover copies the backup into the waiting volume before it binds.](../../assets/figures/restore.svg)
+
+<details markdown="1">
+<summary>Trace the complete manifest and controller flow</summary>
+
 ```mermaid
 flowchart TB
   accTitle: Kopiur Kustomize, backup, and restore flow
@@ -96,6 +102,8 @@ flowchart TB
   restore3@{ animation: fast }
   hydrate@{ animation: slow }
 ```
+
+</details>
 
 The stub holds the values that differ per PVC. The shared component adds the
 values that are the same for every PVC. Kustomize joins the two into complete
@@ -315,8 +323,10 @@ next run tries again. kopiur writes no partial or empty backup.
 
 ## 4. Restore-before-bind flow (the DR magic)
 
-A recreated PVC does not start empty. It stays `Pending` until kopiur has copied
-its data back, and only then does it bind. The app cannot start on an empty disk.
+A protected PVC waits while kopiur checks the Kopia repository. These two results have different consequences.
+
+![The repository responds but has no matching backup. Continue allows an empty volume.](../../assets/figures/empty.svg)
+![A repository error leaves the volume claim pending. The pod waits for a successful retry.](../../assets/figures/pending.svg)
 
 1. Argo CD recreates the PVC from Git. This happens after someone deletes a PVC
    or a namespace, and during a full cluster rebuild.
@@ -334,8 +344,8 @@ kopiur raises the backend error before it decides what to do about a missing
 backup. An outage therefore cannot bind an empty volume. The source is
 `crates/controller/src/restore/mod.rs`, function `resolve_snapshot`.
 
-The middle row is the first deploy of a new app. The same manifests deploy a new
-PVC and restore an old one.
+An empty volume can be correct on the first deployment. **Stop if you expected existing data.**
+[Compare the three outcomes](../../index.md#the-one-idea).
 
 A `Restore` picks its backup once, when it is created, and keeps that choice.
 To restore a newer backup into a PVC, delete both the PVC and its `Restore`.

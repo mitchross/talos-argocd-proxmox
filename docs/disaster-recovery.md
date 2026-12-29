@@ -10,6 +10,11 @@ the Omni and Talos machine configuration.
     The destructive steps need a clear decision from the operator. Do not run
     them as routine maintenance.
 
+![A full rebuild destroys Kubernetes objects and Longhorn volumes. Redis and scratch data have no backup.](assets/figures/lost.svg)
+![The Git repo supplies app definitions. The vault supplies credentials. The off-cluster Kopia repository holds protected data.](assets/figures/survivors.svg)
+
+[Check the backups](#pre-nuke-checklist) before you start. Keep the Omni and Talos machine configuration outside the cluster.
+
 Other pages own the background:
 
 - [Storage, backup and restore architecture](storage-architecture.md) has the concepts and the per-PVC operations.
@@ -19,6 +24,9 @@ Other pages own the background:
 All Postgres here is plain Postgres with a kopiur backup, so a database restores
 like any other PVC. CNPG is retired. A restored database still needs the app
 checks in [post-restore acceptance](#post-restore-acceptance).
+
+<details markdown="1">
+<summary>Trace all recovery stages</summary>
 
 ```mermaid
 flowchart TB
@@ -75,6 +83,8 @@ flowchart TB
   data@{ animation: fast }
 ```
 
+</details>
+
 The recovery is complete only when the objects, the credentials, and the data
 are all back, and you have checked them.
 
@@ -90,23 +100,11 @@ The page has five parts. Use them in this order:
 
 ## What dies and what survives
 
-```text
-  Dies with the cluster            Survives (off-cluster)
-  -----------------------          -------------------------------
-  - Longhorn volumes               - Git repo
-  - every Kubernetes object        - Kopia repo (RustFS S3)
-  - exempt data:                   - 1Password vault
-      Redis, scratch
-                                   - Omni/Talos machine config
+The Git repo holds the desired state. The 1Password vault holds credentials.
+The Kopia repository holds backups. Keep each one available throughout the rebuild.
 
-  Survives ==[ bootstrap-argocd.sh + sync waves ]==> New cluster
-      New cluster
-        ==[ kopiur Restore populators hydrate PVCs from Kopia ]==>
-      All protected data back, unattended
-```
-
-The cluster is replaceable. The Kopia repository, the Git repo, and the
-1Password vault are not. The rebuild creates everything else from those three.
+**Stop if you expect data and cannot find a matching backup.** A reachable repository can return no match.
+In that case, `onMissingSnapshot: Continue` lets the volume bind empty.
 
 !!! warning "Longhorn runs the V1 engine. Do not switch to V2"
     Interrupted rebuilds under mass-restore load corrupt V2/SPDK replica metadata
@@ -432,6 +430,9 @@ kubectl top nodes
 ```
 
 ## Post-restore acceptance
+
+![The latest successful backup contains the earlier writes. Later writes are absent after recovery.](assets/figures/timing.svg)
+![After a successful restore, check the pod, then read familiar application data. A running container alone cannot confirm the contents.](assets/figures/verify.svg)
 
 Record all four checks with evidence from the live cluster.
 

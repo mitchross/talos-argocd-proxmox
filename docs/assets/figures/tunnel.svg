@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 260" role="img" aria-labelledby="title desc"
+     font-family="Inter, Arial, sans-serif" font-weight="700" text-anchor="middle" fill="#191a1e" stroke="#191a1e" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+  <title id="title">What crosses the switch?</title>
+  <desc id="desc">Cilium wraps a cross-node pod packet in a VXLAN packet between node IPs. The switch sees the outer node addresses.</desc>
+  <defs>
+    <marker id="tip" markerWidth="11" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M2 1L10 6 2 11" fill="none" stroke="#191a1e" stroke-width="2.4"/>
+    </marker>
+  </defs>
+  <style>text { stroke: none }</style>
+  <rect width="420" height="260" fill="white" stroke="none"/>
+  <text x="210" y="25" font-size="21">What crosses the switch?</text>
+  <g transform="translate(44 80)"><path d="M0 -31L29 -16V16L0 31L-29 16V-16Z" fill="#f7b4ae"/><path d="M-29 -16L0 0L29 -16M0 0V31" fill="none"/></g>
+  <g transform="translate(376 80)"><path d="M0 -31L29 -16V16L0 31L-29 16V-16Z" fill="#bce4d5"/><path d="M-29 -16L0 0L29 -16M0 0V31" fill="none"/></g>
+  <path d="M80 80H338" fill="none" marker-end="url(#tip)"/>
+  <text x="210" y="64" font-size="16" fill="#565960" font-weight="500" font-style="italic">Pod A to pod B</text>
+  <rect x="22" y="135" width="376" height="105" rx="9" fill="#b6def6"/>
+  <text x="210" y="162" font-size="18">Outer packet · node IPs</text>
+  <rect x="49" y="178" width="322" height="46" rx="5" fill="#fff"/><text x="210" y="207" font-size="18">Inner packet · pod IPs</text>
+</svg>

@@ -5,6 +5,9 @@ The Vertical Pod Autoscaler (VPA) changes the CPU and memory a pod requests.
 Topology spread, node labels, and taints control placement.
 Read it before you add a `vpa.yaml`, add replicas to a critical workload, or let an app run on the Wi-Fi or control-plane node.
 
+![The VPA recommender learns resource use. The updater acts on existing pods. The admission controller applies recommendations to incoming pods.](../../assets/figures/requests.svg)
+![An in-place resize changes the pod requests on the same node. The scheduler evaluates placement when a pod needs scheduling.](../../assets/figures/placement.svg)
+
 ## How VPA works
 
 A request is the amount of CPU or memory a pod reserves on a node. The scheduler uses requests to decide whether a pod fits.

@@ -4,6 +4,9 @@ This page shows how this cluster hosts Hermes Agent, how to log in, and how to k
 Read it when you use, change or repair the Hermes in this cluster.
 Argo CD syncs [`my-apps/ai/hermes`](https://github.com/mitchross/talos-argocd-proxmox/tree/main/my-apps/ai/hermes) as the Application `my-apps-hermes`.
 
+![You run Pi in a terminal. It works on the local checkout and prepares a pull request for review.](../../assets/figures/pi.svg)
+![Hermes takes chat or scheduled tasks and runs coding tools in the pod. You review and merge the pull request.](../../assets/figures/hermes.svg)
+
 Related pages:
 
 - [Pi and Hermes](pi-agent-local-dev.md) helps you choose between the two agents.
@@ -29,6 +32,9 @@ It reads the cluster without asking.
 It does day-to-day fixes such as restart, scale and cordon only after your explicit yes.
 For a code or config change, it runs Claude Code, Codex, or Antigravity CLI (`agy`) inside its own pod to open a pull request, routes diffs through the read-only `codex-reviewer` profile, and delegates native macOS/iOS or local workstation builds to Tier 2 LAN peer spokes (`mac` and `cachy`).
 You merge the pull request, and Argo CD deploys it.
+
+<details markdown="1">
+<summary>See the gateway, storage, models and workstation connections</summary>
 
 ```mermaid
 flowchart LR
@@ -60,6 +66,8 @@ flowchart LR
     Hub <-->|"Cilium :8642 + Bearer key"| MacPeer & CachyPeer
     MacPeer & CachyPeer -.->|"bifrost.vanillax.me (free)"| VLLM
 ```
+
+</details>
 
 ## Connect
 

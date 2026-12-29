@@ -1,9 +1,13 @@
 # Storage architecture
 
-This page explains where application data lives in this cluster: which StorageClass an app
-uses, which physical disk holds the data, and how many copies exist. It also gives a short
-summary of how backups protect that data. Read it before you add a PVC, the request an app
-makes for a disk.
+Use this guide to choose where an app stores data. A volume claim (PVC) asks Kubernetes for storage.
+The default `longhorn` class requests two live copies for a volume.
+
+![The default longhorn class requests two live replicas on separate nodes. These copies belong to the same cluster.](assets/figures/replicas.svg)
+![For protected Longhorn data, the mover reads the CSI snapshot through a temporary volume. The backup reaches the Kopia repository on RustFS.](assets/figures/backup.svg)
+
+<details markdown="1">
+<summary>See how backup and restore cross the cluster boundary</summary>
 
 ```mermaid
 flowchart LR
@@ -58,6 +62,8 @@ flowchart LR
   restore1@{ animation: fast }
   restore2@{ animation: fast }
 ```
+
+</details>
 
 Longhorn keeps data available inside Kubernetes. kopiur keeps a copy that you can recover
 outside Kubernetes, in the Kopia repository on RustFS, an S3 server on the TrueNAS host.

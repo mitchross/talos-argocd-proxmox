@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 32" stroke="#191a1e" stroke-width="2.4">
+  <title>Homelab</title>
+  <path d="M6 16H16L22 8H32M16 16L22 24H32" fill="none"/>
+  <circle cx="7" cy="16" r="5" fill="#f6d783"/>
+  <circle cx="32" cy="8" r="5" fill="#bce4d5"/>
+  <circle cx="32" cy="24" r="5" fill="#f7b4ae"/>
+</svg>

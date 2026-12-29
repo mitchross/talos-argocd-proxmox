@@ -1,31 +1,17 @@
 # The easy guide: how this cluster works
 
-This page explains how the cluster deploys apps, backs up their data, and rebuilds
-itself after a total loss. Read it first if you are new to this lab. It assumes no
-Kubernetes experience and shows the real YAML from this Git repo.
-
-![The complete platform from Proxmox and Omni through Talos, Argo CD, applications, and off-cluster recovery](assets/platform-overview.svg)
-
-*Git holds the desired state, 1Password holds the credentials, and RustFS holds the
-backed-up data. [Open the platform map full size](assets/platform-overview.svg).*
-
----
+Follow one app through deployment, backup and recovery. Start here if you have never used Kubernetes.
 
 ## The short version
 
-You can destroy the whole Kubernetes cluster, including every node, disk, and app.
-You then follow one runbook. Every app comes back with its data, in the right order.
-You do not run restore scripts or look up snapshot IDs.
+![The Git repo supplies app definitions. The vault supplies credentials. The off-cluster Kopia repository holds protected data.](assets/figures/survivors.svg)
+![A mover copies the backup into the waiting volume before it binds.](assets/figures/restore.svg)
 
-Three ideas make that work. Each idea builds on the one before it.
+Git supplies the app definitions. A backup supplies the data for a protected volume.
+The [platform map](assets/platform-overview.svg) shows the whole cluster.
 
-1. GitOps. The whole cluster is described in a Git repo. One directory is one app.
-2. Sync waves. Argo CD, the tool that applies Git to the cluster, starts core
-   dependencies in order. The backup machinery exists before anything needs it.
-3. Restore-before-bind. Each protected volume is filled with its backed-up data
-   before its app can start.
-
-The rest of this page explains each idea in order.
+**Check the backup before you rebuild.** If the repository responds without a matching backup,
+this configuration can start the app on an empty volume. [Compare all three outcomes](index.md#the-one-idea).
 
 !!! question "Are you here only to try kopiur?"
     You do not need sync waves, Argo CD, namespace labels, or Kustomize components
@@ -39,19 +25,11 @@ The rest of this page explains each idea in order.
 
 ## Part 0. What has to exist first
 
-This guide starts at the point where you have a working Kubernetes cluster.
-Building that cluster is a separate job. Three layers sit under everything on
-this page. Each layer must work before the next one makes sense.
+Omni provisions Talos Linux on both virtual machines (VMs) and bare-metal hosts.
+Talos runs Kubernetes. Start at [Part 1](#part-1-gitops-a-directory-is-an-application) if you already have a working cluster.
 
-```
-Proxmox        the hypervisor: actual machines with CPUs and disks
-   ↓
-Omni           the control plane that turns those machines into Talos nodes
-   ↓
-Talos          minimal Linux that runs only Kubernetes, with no SSH and no shell
-   ↓
-[you are here] GitOps, sync waves, kopiur, DR
-```
+![Omni requests a Proxmox VM through a provider. Talos runs inside the VM.](assets/figures/virtual.svg)
+![The Pi serves the network boot files. The machine loads Talos in RAM, joins Omni and installs Talos after template sync.](assets/figures/bare-metal.svg)
 
 | Layer | What it is | Where it is set up |
 | --- | --- | --- |
@@ -95,54 +73,28 @@ It is written for a reader who has never set up Omni.
 Argo CD is the controller that reads this Git repo and applies it to the cluster.
 An Argo CD `Application` is the object that tells Argo CD to deploy one directory.
 
-Nobody writes `Application` manifests by hand for the apps in this cluster.
-An ApplicationSet is an Argo CD object that generates Applications from a rule.
-The ApplicationSets here scan the directory structure and create one Application
-for each directory:
+An ApplicationSet creates Applications from a rule. The [workload rule](https://github.com/mitchross/talos-argocd-proxmox/blob/main/infrastructure/controllers/argocd/apps/appsets/my-apps-appset.yaml)
+matches `my-apps/*/*`. It skips shared components and archives.
 
-```text
-my-apps/ai/open-webui/               →  ArgoCD Application "my-apps-open-webui"
-infrastructure/storage/longhorn/     →  ArgoCD Application "longhorn"
-infrastructure/networking/gateway/   →  ArgoCD Application "infrastructure-gateway"
-monitoring/metrics/prometheus-stack/ →  ArgoCD Application "monitoring-prometheus-stack"
-```
+![The my-apps ApplicationSet matches Karakeep and generates the my-apps-karakeep Application. It excludes the common folder and archives.](assets/figures/discovery.svg)
+![The root orders entrypoints, including the workload ApplicationSet. Its generated Applications reconcile independently.](assets/figures/waves.svg)
 
-To deploy an app, create a directory, add a `kustomization.yaml`, and push to Git.
-There is no other deployment step.
+For example, [Karakeep](https://github.com/mitchross/talos-argocd-proxmox/tree/main/my-apps/knowledge/karakeep)
+has a `kustomization.yaml` that lists its resources. When you merge a change, Argo CD syncs those resources.
 
-This chain lets Argo CD manage itself:
-
-```text
-bootstrap-argocd.sh (manual, once)
-        |
-        v
-root Application (root.yaml)
-        |
-        v
-argocd/apps/  (projects + AppSets + entrypoint Applications)
-        |
-        v
-4 ApplicationSets  (infra, databases, monitoring, my-apps)
-        |
-        v
-auto-discovered apps  (my-apps/*/* etc.)
-```
-
-The only manual step is to apply `root.yaml`. After that, Argo CD manages
-everything. That includes its own Helm values and the ApplicationSets that discover
-the other apps. Git is the source of truth. The cluster is a copy that Argo CD can
-rebuild from Git.
+The operator starts Argo CD with a [manual bootstrap](domains/argocd/argocd.md#how-deployment-starts).
+The root Application manages the entrypoints. Some name individual Applications.
+The [infrastructure ApplicationSet](domains/argocd/entrypoints.md) uses an explicit path list.
 
 ---
 
 ## Part 2. How Argo waits (sync waves)
 
-A cluster rebuild has an ordering problem. Apps need volumes. Volumes need the
-backup operator. The operator needs credentials. Credentials need the secrets
-machinery. Everything needs a network. If you deploy all of it at once, most of it
-fails and retries.
+The root Application uses sync waves to start dependencies in order.
+For example, the backup operator must exist before its configuration can take effect.
 
-Sync waves solve the ordering problem. The diagram shows the order.
+<details markdown="1">
+<summary>See the complete bootstrap sequence</summary>
 
 ```mermaid
 flowchart LR
@@ -192,6 +144,8 @@ flowchart LR
   wave56@{ animation: slow }
 ```
 
+</details>
+
 Wave numbers order the resources. Health checks make each wave wait for the one
 before it.
 
@@ -213,6 +167,8 @@ generated app to become healthy.
 
 This table lists the waves in this cluster and the reason for each position.
 
+<div class="wave-lab" markdown="1">
+
 | Wave | What | Why it comes before the next wave |
 |---|---|---|
 | 0 | Cilium (the CNI, the pod network), Argo CD itself, 1Password Connect, External Secrets | Without a network, no pod can be scheduled. Without a secrets engine, no app gets credentials. |
@@ -222,6 +178,8 @@ This table lists the waves in this cluster and the reason for each position.
 | 4 | Infrastructure and database AppSets, KEDA, VPA, Temporal worker | This is the platform layer. Databases are ordinary apps, and their PVCs restore like any other PVC. |
 | 5 | Monitoring AppSet (kube-prometheus-stack) | Monitoring is not a core dependency. Core apps start without Prometheus. |
 | 6 | OTEL operator and the my-apps AppSet, which holds every user app and its per-PVC backup objects | By this point, everything a restoring PVC needs already exists. |
+
+</div>
 
 Two details make the waves work. If you copy this pattern, copy both of them.
 
@@ -255,27 +213,8 @@ During a rebuild, a restoring PVC stays `Pending` ([Part 5](#part-5-restore-befo
 explains why). Its pod cannot start, and its Application stays `Progressing`.
 Unrelated Applications from the same ApplicationSet continue to reconcile.
 
-```text
-A generated Application applies its resources
-        |
-        v
-PVC created with dataSourceRef -> Restore
-        |  (K8s withholds binding)
-        v
-PVC: Pending
-        |
-        v
-kopiur populator mover Job hydrates volume from S3
-        |
-        v
-PVC: Bound (with data)
-        |
-        v
-Pod starts -> Ready
-        |
-        v
-Application: Healthy, and the Argo CD sync completes
-```
+![A repository error leaves the volume claim pending. The pod waits for a successful retry.](assets/figures/pending.svg)
+![A mover copies the backup into the waiting volume before it binds.](assets/figures/restore.svg)
 
 ---
 
@@ -373,6 +312,12 @@ A PVC (PersistentVolumeClaim) is the request an app makes for a disk. A backup i
 one upload of one PVC to the Kopia repository, the encrypted backup store on
 RustFS.
 
+![The default longhorn class requests two live replicas on separate nodes. These copies belong to the same cluster.](assets/figures/replicas.svg)
+![For protected Longhorn data, the mover reads the CSI snapshot through a temporary volume. The backup reaches the Kopia repository on RustFS.](assets/figures/backup.svg)
+
+<details markdown="1">
+<summary>See the build, backup and restore flow</summary>
+
 ```mermaid
 flowchart TB
   accTitle: Kopiur Kustomize, backup, and restore flow
@@ -455,6 +400,8 @@ flowchart TB
   restore3@{ animation: fast }
   hydrate@{ animation: slow }
 ```
+
+</details>
 
 At build time, Git declares what to back up and how to restore it. At runtime,
 kopiur moves the data and enforces restore-before-bind.
@@ -591,7 +538,10 @@ The second command proves that the credential fanout delivered the Secret.
 
 ## Part 5. Restore-before-bind
 
-Restore-before-bind is the idea that the rest of this system depends on.
+The app waits while kopiur checks the repository. Compare the two cases that look like missing data.
+
+![The repository responds but has no matching backup. Continue allows an empty volume.](assets/figures/empty.svg)
+![A repository error leaves the volume claim pending. The pod waits for a successful retry.](assets/figures/pending.svg)
 
 ### The problem with a separate restore step
 
@@ -659,6 +609,9 @@ restore as a separate step. That brings back the race described above.
 
 ## Part 6. The mover runs as the data owner
 
+![A mover with UID 0 and all capabilities dropped cannot read another user’s mode 600 file.](assets/figures/denied.svg)
+![A mover with UID 1000 can read a mode 600 file owned by UID 1000.](assets/figures/owner.svg)
+
 Wrong mover permissions are the most common reason that a first backup fails on a
 hardened cluster.
 
@@ -704,6 +657,12 @@ namespace annotation.
 
 Disaster recovery (DR) follows one rule. Protect the parts that live outside the
 cluster, and treat the cluster as disposable.
+
+![A full rebuild destroys Kubernetes objects and Longhorn volumes. Redis and scratch data have no backup.](assets/figures/lost.svg)
+![The Git repo supplies app definitions. The vault supplies credentials. The off-cluster Kopia repository holds protected data.](assets/figures/survivors.svg)
+
+<details markdown="1">
+<summary>See the complete rebuild sequence</summary>
 
 ```mermaid
 flowchart TB
@@ -759,6 +718,8 @@ flowchart TB
   argo@{ animation: fast }
   data@{ animation: fast }
 ```
+
+</details>
 
 Recovery is complete only when the desired state, the credentials, the protected
 data, and runtime health are all back.

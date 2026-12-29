@@ -8,7 +8,10 @@ A conversion wipes every disk in the host. The procedure changes the Omni cluste
 template and, for a conversion, removes the old Proxmox VM and its provider. It
 leaves the other nodes alone.
 
-Three bare-metal nodes use this procedure. One TrueNAS VM uses the same PXE path; see
+![Omni requests a Proxmox VM through a provider. Talos runs inside the VM.](../../assets/figures/virtual.svg)
+![The Pi serves the network boot files. The machine loads Talos in RAM, joins Omni and installs Talos after template sync.](../../assets/figures/bare-metal.svg)
+
+Four bare-metal nodes use this procedure. One TrueNAS VM uses the same PXE path; see
 [Add a TrueNAS VM](#add-a-truenas-vm).
 
 | Node | Longhorn disk | Notes |

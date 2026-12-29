@@ -1,88 +1,86 @@
-# The big picture
+---
+hide:
+  - navigation
+  - toc
+---
 
-This site documents one homelab: a Kubernetes cluster on Talos Linux that Argo CD
-deploys from a Git repo. Read it to learn how the cluster works, to operate it,
-or to copy a pattern into your own cluster.
+# How this homelab rebuilds itself { #the-big-picture }
 
-Source: [`mitchross/talos-argocd-proxmox`](https://github.com/mitchross/talos-argocd-proxmox).
-This site renders the `docs/` folder of that repo.
+**Argo CD** rebuilds apps on Talos Linux. **kopiur** recovers data from backups.
 
-![Logical overview of the Proxmox, Talos, Argo CD, networking, secrets, storage, and backup platform](assets/platform-overview.svg)
+## What comes back? { #the-one-idea }
 
-*Git rebuilds the desired state. 1Password rebuilds the credentials. RustFS
-rebuilds the protected data. [Open the full-size platform map](assets/platform-overview.svg).*
+A volume claim (PVC) asks for storage. Choose a backup state to see if the app can start.
 
-## The one idea
+<div class="restore-lab" markdown="1">
 
-You can destroy the whole cluster and rebuild it, and every protected volume
-comes back with its data. Nobody runs a storage command by hand.
+![The Git repo supplies app definitions. The vault supplies credentials. The off-cluster Kopia repository holds protected data.](assets/figures/survivors.svg)
 
-Three things make that work:
+| Kopia repository | Volume claim | Result |
+|---|---|---|
+| Backup found | ![A mover copies the backup into the waiting volume before it binds.](assets/figures/restore.svg) | The mover copies data from the backup into the volume before the app starts. |
+| No matching backup | ![The repository responds but has no matching backup. Continue allows an empty volume.](assets/figures/empty.svg) | The repository responds. `onMissingSnapshot: Continue` allows an empty volume. Stop if you expected data. |
+| Unreachable | ![A repository error leaves the volume claim pending. The pod waits for a successful retry.](assets/figures/pending.svg) | The claim stays `Pending`. The app waits while kopiur retries. |
 
-1. Argo CD reads the Git repo and creates every app. A folder with a
-   `kustomization.yaml` is one app.
-2. kopiur, the backup operator, uploads each protected volume to a Kopia
-   repository that lives outside the cluster.
-3. When an app asks for its volume on a new cluster, kopiur fills the volume
-   from the last backup before the app starts.
+</div>
 
-The [disaster recovery runbook](disaster-recovery.md) has the full procedure.
+Before a rebuild, [verify the backups](disaster-recovery.md#pre-nuke-checklist). A missing backup can leave the app with an empty volume.
+
+<details markdown="1">
+<summary>Trace one real volume</summary>
+
+A protected claim refers to a `Restore` object. It tells kopiur to check the Kopia repository before the volume binds.
+The [Karakeep claim](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/knowledge/karakeep/meilisearch/pvc-meilisearch.yaml)
+points to a [`Restore`](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/knowledge/karakeep/kopiur/meilisearch-pvc.yaml).
+The [shared component](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/common/kopiur-backup/kustomization.yaml) sets the missing-backup rule.
+
+[Try a wipe in the browser](kopiur-playground.md) or [follow the Karakeep course](learn/course.md).
+
+</details>
 
 ## Where to start
 
-| You want to | Read |
-|---|---|
-| Understand the whole system from zero | [The easy guide](easy-guide.md) |
-| Learn backup and restore by doing, in the browser | [Course: survive a cluster wipe](learn/course.md) |
-| Look up a word such as restore, snapshot, or sync | [Glossary](glossary.md) |
-| Add an app or learn how Argo CD finds it | [How ArgoCD deploys this repo](domains/argocd/argocd.md) |
-| Choose where an app's data lives | [Pick a StorageClass](domains/storage/storage-tiers.md) |
-| Add or fix a backup | [How kopiur backup and restore work](domains/storage/kopiur-backup-architecture.md) |
-| Run a Postgres database | [Run Postgres here](domains/postgres/run-postgres-plain-english.md) |
-| Rebuild the cluster | [Disaster recovery runbook](disaster-recovery.md) |
-| Run a local LLM on your own GPUs | [Local AI starter kit](domains/ai-gpu/index.md) |
+[Learn the system](easy-guide.md) · [Open the recovery runbook](disaster-recovery.md) · [Look up a term](glossary.md) · [See the platform map](assets/platform-overview.svg)
 
-## What is in each section
+## How does a machine join? { #the-stack }
 
-The sidebar has eight sections. Read them top to bottom the first time.
+Omni provisions Talos Linux on virtual machines and physical hosts. Proxmox runs the virtual machines shown here.
 
-| Section | What it covers |
-|---|---|
-| Start here | The big picture, the easy guide, the interactive course, and the glossary |
-| GitOps and ArgoCD | How a change in Git becomes a running app, and how to check a risky change |
-| Storage | Which disk holds which data, the storage classes, and SSD wear |
-| Backups and recovery | kopiur backups, Postgres, and the cluster rebuild runbook |
-| Networking | The network layout, Cilium policies, and split DNS |
-| Hardware and hosts | The machines, how Ansible configures them, and power metering |
-| Running apps | Pod sizing and placement, Temporal workers, and observability |
-| Local AI | Models, GPUs, measurement, and the Pi and Hermes agents |
+![Omni requests a Proxmox VM through a provider. Talos runs inside the VM.](assets/figures/virtual.svg)
+![The Pi serves the network boot files. The machine loads Talos in RAM, joins Omni and installs Talos after template sync.](assets/figures/bare-metal.svg)
 
-## The stack
+[Find a machine](inventory/index.md) · [Trace a packet](domains/networking/topology.md) · [Check pod placement](domains/scheduling/vpa-and-topology.md)
 
-| Layer | What runs here |
-|---|---|
-| Operating system | Talos Linux on Proxmox VMs and bare-metal machines. Omni provisions the nodes. |
-| Network | Cilium, with Gateway API for routing and LoadBalancer addresses |
-| GitOps | Argo CD manages itself. ApplicationSets discover app folders. |
-| Storage | Longhorn for app volumes. A TrueNAS NAS holds bulk files and the backups. |
-| Backup | [kopiur](https://github.com/home-operations/kopiur) uploads each volume to RustFS S3 and restores it before the app starts |
-| Databases | Plain Postgres Deployments, backed up by kopiur |
-| Secrets | 1Password Connect and External Secrets Operator |
-| Observability | kube-prometheus-stack, Loki, Tempo, and OpenTelemetry |
-| Local AI | `llama-server` runs Muse Glimmer 1.5 30B on one RTX 3090 (trial; Qwen4-35B-A3B on vLLM is the rollback). Apps call it directly; `muse-glimmer-1.5-30b-uncensored` is the model name. |
-| Hosts | Ansible configures the Proxmox hosts and the Pi. Argo CD does not manage them. |
+## How does Git start an app? { #what-is-in-each-section }
 
-The [fleet inventory](inventory/2026-11-03-fleet-inventory.md) lists the machines.
-The [disk map](domains/storage/disk-map.md) lists every disk.
+Argo CD uses an ApplicationSet to generate one `Application` for each matching folder. The root sets the order for its direct children.
+
+![The my-apps ApplicationSet matches Karakeep and generates the my-apps-karakeep Application. It excludes the common folder and archives.](assets/figures/discovery.svg)
+![The root orders entrypoints, including the workload ApplicationSet. Its generated Applications reconcile independently.](assets/figures/waves.svg)
+
+[Follow a deployment](domains/argocd/argocd.md) · [Explore sync waves](domains/argocd/argocd.md#current-wave-ordering) · [Check a risky change](domains/argocd/gitops-risk-check.md)
+
+## Which copy survives?
+
+Longhorn keeps live copies inside the cluster. For a protected Longhorn volume, kopiur uploads a backup to RustFS on TrueNAS.
+
+![The default longhorn class requests two live replicas on separate nodes. These copies belong to the same cluster.](assets/figures/replicas.svg)
+![For protected Longhorn data, the mover reads the CSI snapshot through a temporary volume. The backup reaches the Kopia repository on RustFS.](assets/figures/backup.svg)
+
+[Choose storage](domains/storage/storage-tiers.md) · [Find a disk](domains/storage/disk-map.md) · [Add a backup](domains/storage/kopiur-backup-architecture.md) · [Run Postgres](domains/postgres/run-postgres-plain-english.md)
+
+## Where do model requests go?
+
+Bifrost routes local requests by model. Hindsight uses both GPUs for different tasks.
+
+![Open WebUI sends a Muse request through Bifrost to llama-server on the RTX 3090.](assets/figures/chat.svg)
+![Hindsight sends reflection through Bifrost to Muse on the RTX 3090 and extraction to Cascade-3 on the RX 6800.](assets/figures/memory.svg)
+
+[Explore local AI](domains/ai-gpu/index.md) · [Choose an agent](domains/ai-gpu/pi-agent-local-dev.md) · [Read the model catalog](domains/ai-gpu/model-catalog.md)
 
 ## Copy a pattern from this lab
 
-This is one operator's homelab, not a product. You can copy the patterns: the
-per-volume backup files, the off-cluster Kopia repository, the restore canary,
-and the sync-wave bootstrap. You cannot copy the image tags, hostnames, or
-1Password item names; replace them with your own.
+Start with the [adoption guide](easy-guide.md#part-8-i-just-want-to-try-kopiur-the-adoption-ladder).
+Use your own hostnames, image tags and 1Password items.
 
-Start with [the easy guide](easy-guide.md). It ends with the order in which to
-adopt the pieces.
-
-To change these docs, read [how these docs are written](documentation-standard.md).
+[Browse the Git repo](https://github.com/mitchross/talos-argocd-proxmox) · [Read the writing guide](documentation-standard.md)

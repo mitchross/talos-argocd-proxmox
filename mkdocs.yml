@@ -15,8 +15,11 @@ validation:
 
 theme:
   name: material
+  font: false
+  logo: assets/lab.svg
   features:
     - navigation.instant
+    - navigation.tabs
     - navigation.tracking
     - navigation.top
     - toc.follow
@@ -28,14 +31,14 @@ theme:
   palette:
     - media: "(prefers-color-scheme: light)"
       scheme: default
-      primary: brown
+      primary: white
       accent: deep orange
       toggle:
         icon: material/weather-night
         name: Switch to dark mode
     - media: "(prefers-color-scheme: dark)"
       scheme: slate
-      primary: brown
+      primary: black
       accent: deep orange
       toggle:
         icon: material/weather-sunny
@@ -80,14 +83,11 @@ extra_css:
   - assets/kopiur-playground.css
   - assets/nav-tweaks.css
   - assets/diagram-docs.css
-  - assets/motion.css
   - assets/home-repo-pacman.css
 
 extra_javascript:
   - assets/kopiur-playground.js
-  # Adds body.motion-on, which is what arms the reveal rules in motion.css.
-  # Without it every page renders fully static — never blank.
-  - assets/motion.js
+  - assets/guide.js
   - assets/home-repo-pacman.js
 
 nav:

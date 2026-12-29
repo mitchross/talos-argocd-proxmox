@@ -3,6 +3,11 @@
 This section lists the machines in the lab and how they are configured. Use it
 to find a machine, check what is inside it, or plan an upgrade.
 
+![Omni requests a Proxmox VM through a provider. Talos runs inside the VM.](../assets/figures/virtual.svg)
+![The Pi serves the network boot files. The machine loads Talos in RAM, joins Omni and installs Talos after template sync.](../assets/figures/bare-metal.svg)
+
+Omni manages Talos on both paths. The [TrueNAS VM](../domains/hosts/bare-metal-talos.md#add-a-truenas-vm) also boots over the network.
+
 The live view is the Homelab Guide at `homelab.vanillax.me`. It shows every
 device, disk, and benchmark, and it has the rack planner. It answers only on
 the home network. The pages below are the public, dated record that the guide

@@ -4,6 +4,9 @@ This page tells you which StorageClass to put on a new PVC, the request an app m
 a disk. A StorageClass is the named recipe that Kubernetes uses to create the volume. Read
 this page before you add a PVC or move one.
 
+![The default longhorn class requests two live replicas on separate nodes. These copies belong to the same cluster.](../../assets/figures/replicas.svg)
+![Several pods can mount a truenas-nfs share. All of them depend on access to the same NAS.](../../assets/figures/nfs-storage.svg)
+
 Choose a class by how the app reads and writes, how many copies the data needs, and how
 the data must come back after a failure. The class name does not tell you which physical
 drive holds the data. The [disk map](disk-map.md) does.

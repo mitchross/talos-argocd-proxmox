@@ -9,6 +9,9 @@ Every Postgres database here is plain Postgres with a kopiur backup. No
 database operator runs in this cluster. CNPG (CloudNativePG) is retired. Do not
 add it back.
 
+![The latest successful backup contains the earlier writes. Later writes are absent after recovery.](../../assets/figures/timing.svg)
+![After a successful restore, check the pod, then read familiar application data. A running container alone cannot confirm the contents.](../../assets/figures/verify.svg)
+
 ## The short version
 
 !!! tip

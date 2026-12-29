@@ -5,6 +5,9 @@ Use Pi when you sit at your keyboard. Use Hermes when the work must run without 
 Pi runs on your PC. Hermes runs in the cluster. Both can use the local GPU model.
 If the model side is unfamiliar, read the [Local AI starter kit](index.md) first.
 
+![You run Pi in a terminal. It works on the local checkout and prepares a pull request for review.](../../assets/figures/pi.svg)
+![Hermes takes chat or scheduled tasks and runs coding tools in the pod. You review and merge the pull request.](../../assets/figures/hermes.svg)
+
 !!! tip "Do this first"
     1. Pick the agent from the table below.
     2. For Pi, follow [Pi in five minutes](#pi-in-five-minutes). About 5 minutes.

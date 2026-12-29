@@ -4,9 +4,14 @@ This page shows how the machines in `talos-prod-cluster-v2` connect, which addre
 are fixed, and how pod traffic crosses between nodes. Read it before you debug a
 network symptom or add a machine.
 
-The cluster runs on three Proxmox hosts and four bare-metal mini PCs. All of them
+The cluster uses three Proxmox hosts, four bare-metal mini PCs and a TrueNAS VM. All of them
 are on one flat LAN, `192.168.10.0/24`. Every machine is wired, except the shed host,
 which sits behind a Wi-Fi media bridge.
+
+![Cilium wraps a cross-node pod packet in a VXLAN packet between node IPs. The switch sees the outer node addresses.](../../assets/figures/tunnel.svg)
+![A node reaches a TrueNAS LAN address directly for NFS, without the cross-node pod tunnel.](../../assets/figures/nfs.svg)
+
+Cilium wraps traffic between pods on different nodes in a VXLAN tunnel. A node reaches the NAS directly on the LAN.
 
 ## How the machines connect
 
