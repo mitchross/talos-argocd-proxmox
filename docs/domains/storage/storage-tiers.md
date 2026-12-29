@@ -1,12 +1,13 @@
 # Pick a StorageClass
 
-This page tells you which StorageClass to put on a new PVC, the request an app makes for
-a disk. A StorageClass is the named recipe that Kubernetes uses to create the volume. Read
-this page before you add a PVC or move one.
+A StorageClass tells Kubernetes how to create a volume.
+Choose one before you add or move a volume claim (PVC).
 
-Choose a class by how the app reads and writes, how many copies the data needs, and how
-the data must come back after a failure. The class name does not tell you which physical
-drive holds the data. The [disk map](disk-map.md) does.
+![The default longhorn class requests two live replicas on separate nodes. These copies belong to the same cluster.](../../assets/figures/replicas.svg)
+![Several pods can mount a truenas-nfs share. All of them depend on access to the same NAS.](../../assets/figures/nfs-storage.svg)
+
+Use Longhorn for app state and databases. Use NFS for bulk files that can wait during NAS downtime.
+Check the [disk map](disk-map.md) for the physical drives.
 
 ## The classes
 
@@ -87,7 +88,7 @@ The Omni cluster template sets up Longhorn data disks on the HP SFF worker (two 
 the Threadripper, `hp-elite-gen13`, `mini-pc-dell-ultra-worker` and `truenas-worker-01`. Those five nodes carry
 the `wired-storage` tag. The HP Micro in the shed sits behind a Wi-Fi bridge. Its disks
 are registered, but scheduling is disabled on them. Its data disk moved to `hp-elite-gen12`
-on 2026-12-23. `hp-elite-gen12` is compute-only and has no Longhorn disk. The [fleet inventory](../../inventory/2026-11-03-fleet-inventory.md)
+on 2026-12-23. `hp-elite-gen12` is compute-only and has no Longhorn disk. The [device inventory](https://homelab.vanillax.me/#inventory)
 lists the machines.
 
 [Storage architecture](../../storage-architecture.md#two-copies-for-data-that-cant-be-re-created)

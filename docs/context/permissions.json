@@ -1,0 +1,12 @@
+{
+  "topic": "Mover permissions",
+  "guide": "docs/domains/storage/kopiur-mover-permissions.md",
+  "sources": [
+    "my-apps/demo/nginx/kopiur/storage.yaml",
+    "my-apps/knowledge/karakeep/kopiur/meilisearch-pvc.yaml"
+  ],
+  "figures": {
+    "denied": "With all capabilities dropped, UID 0 cannot read a mode 600 file owned by UID 1000.",
+    "owner": "Match the mover UID and GID to the data owner in both SnapshotPolicy and Restore."
+  }
+}

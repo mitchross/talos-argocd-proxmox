@@ -1,8 +1,12 @@
 # Move a PVC to another StorageClass
 
-This runbook changes the StorageClass of one existing kopiur-backed PVC without losing
-data, for example from `longhorn` to `longhorn-wired-ha`. It changes one PVC and its
-`Restore`. It leaves everything else in the Application alone.
+Move one protected PVC to a different StorageClass, for example from `longhorn` to `longhorn-wired-ha`.
+The move recreates the PVC and its `Restore`. Verify the backup before deleting either object.
+
+![For protected Longhorn data, the mover reads the CSI snapshot through a temporary volume. The backup reaches the Kopia repository on RustFS.](../../assets/figures/backup.svg)
+![A mover copies the backup into the waiting volume before it binds.](../../assets/figures/restore.svg)
+
+[Check prerequisites](#before-you-start) · [Test the target class](#prove-the-target-class) · [Check the rollback](#if-a-step-fails-or-to-roll-back)
 
 Kubernetes does not let you change `spec.storageClassName` on an existing PVC. The only
 path is restore-before-bind, the same flow that the cluster uses for disaster recovery.

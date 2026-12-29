@@ -1,15 +1,9 @@
-# Backup repository setup
+# Set up the Kopia repository { #backup-repository-setup }
 
-This page describes the storage and credentials behind every backup: the S3
-store, the bucket, the keys, and how the keys reach each namespace. Read it when
-you build the backend for the first time, or when a backup cannot reach its
-storage. You do this setup once. After that, one namespace label gives an app
-access.
+Use this guide to set up backup storage or diagnose missing credentials.
+RustFS holds encrypted backups in the `kopiur` bucket on the NAS. A namespace label gives each app access.
 
-The Kopia repository is the encrypted backup store. It lives in the `kopiur`
-bucket on RustFS, an S3-compatible object store that runs on the NAS. For how a
-backup and a restore-before-bind work after this setup, see
-[how kopiur backup and restore work](domains/storage/kopiur-backup-architecture.md).
+[Trace one backup](domains/storage/kopiur-backup-architecture.md) · [Verify the backend](#verify-the-backend)
 
 !!! note "Other S3 stores work too"
     This cluster uses [RustFS](https://github.com/rustfs/rustfs) at

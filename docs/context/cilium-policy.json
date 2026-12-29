@@ -1,0 +1,13 @@
+{
+  "topic": "Cilium NetworkPolicy",
+  "guide": "docs/domains/networking/policy.md",
+  "sources": [
+    "infrastructure/networking/cilium/policies/block-lan-access.yaml",
+    "infrastructure/networking/cilium/policies/artex-namespace-baseline.yaml",
+    "infrastructure/networking/cilium/policies/pi-roam-namespace-baseline.yaml"
+  ],
+  "figures": {
+    "shared-egress": "The shared NetworkPolicy grants most pods broad access, including specific TrueNAS ports.",
+    "namespace-egress": "ARTEX starts with DNS for cluster.local. The app must declare each additional connection."
+  }
+}

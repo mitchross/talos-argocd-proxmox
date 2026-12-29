@@ -1,16 +1,21 @@
 # Hermes in the cluster
 
-This page shows how this cluster hosts Hermes Agent, how to log in, and how to keep it running.
-Read it when you use, change or repair the Hermes in this cluster.
-Argo CD syncs [`my-apps/ai/hermes`](https://github.com/mitchross/talos-argocd-proxmox/tree/main/my-apps/ai/hermes) as the Application `my-apps-hermes`.
+Hermes runs in a Talos pod. Use this guide to connect, check a task or fix a deployment.
+Argo CD syncs [the Hermes directory](https://github.com/mitchross/talos-argocd-proxmox/tree/main/my-apps/ai/hermes) as `my-apps-hermes`.
 
-Related pages:
+![You run Pi in a terminal. It works on the local checkout and prepares a pull request for review.](../../assets/figures/pi.svg)
+![Hermes takes chat or scheduled tasks and runs coding tools in the pod. You review and merge the pull request.](../../assets/figures/hermes.svg)
 
-- [Pi and Hermes](pi-agent-local-dev.md) helps you choose between the two agents.
-- [Run Hermes on another cluster](hermes-other-clusters.md) and [Run Hermes on your PC](hermes-one-computer.md) are install guides that need nothing from this repo.
-- [How I use Hermes](hermes-how-i-work.md) describes the daily workflow.
-- [One map for all your repos](home-repo.md) shows how Hermes and the desktop agents find the other repos.
-- The [Hermes CLAUDE.md](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/ai/hermes/CLAUDE.md) says which repo owns which change.
+[Connect](#connect) · [Check a task](#runtime-limits-and-task-recovery) · [Recover skills](#skill-recovery) · [Troubleshoot](#troubleshooting)
+
+<details markdown="1">
+<summary>Install Hermes or set up a workflow</summary>
+
+[Compare Pi and Hermes](pi-agent-local-dev.md) · [Install on a PC](hermes-one-computer.md) · [Install on another cluster](hermes-other-clusters.md)
+
+[Daily workflows](hermes-how-i-work.md) · [Repository map](home-repo.md) · [Which repo owns a change](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/ai/hermes/CLAUDE.md)
+
+</details>
 
 !!! tip "Do this first"
     1. Turn on Tailscale if you are away from home.
@@ -30,6 +35,9 @@ It does day-to-day fixes such as restart, scale and cordon only after your expli
 For a code or config change, it runs Claude Code, Codex, or Antigravity CLI (`agy`) inside its own pod to open a pull request, routes diffs through the read-only `codex-reviewer` profile, and delegates native macOS/iOS or local workstation builds to Tier 2 LAN peer spokes (`mac` and `cachy`).
 You merge the pull request, and Argo CD deploys it.
 
+<details markdown="1">
+<summary>See the gateway, storage, models and workstation connections</summary>
+
 ```mermaid
 flowchart LR
     subgraph Clients["Thin Clients (1 URL: hermes.vanillax.me)"]
@@ -42,7 +50,7 @@ flowchart LR
         GW["gateway-internal-technitium"] --> Dash["Hermes Dashboard :9119"]
         Dash --> Hub["Default Hermes (v1.0 · Opus 5.6)\nclaude -p · codex exec · agy -p\nFable 5.2 plan · local compaction/aux"]
         Hub <--> Rev["Codex Reviewer Profile\ngpt-6.3-astra · read-only\nponytail-review"]
-        QLab["Qwen Lab (5 profiles)\nLocal vLLM sandbox"]
+        QLab["Qwen Lab (5 profiles)\nLocal Muse via Bifrost"]
         HS[("Hindsight DB (PG 19)\nbank: hermes · 6h kopiur\nLocal model extraction")]
         VLLM["llama-server (1x 3090 · 3 slots)\nMuse 1.5 as muse-glimmer-1.5-30b-uncensored (262K)"]
         Vol[("hermes-data PVC · 6h kopiur")]
@@ -60,6 +68,8 @@ flowchart LR
     Hub <-->|"Cilium :8642 + Bearer key"| MacPeer & CachyPeer
     MacPeer & CachyPeer -.->|"bifrost.vanillax.me (free)"| VLLM
 ```
+
+</details>
 
 ## Connect
 
@@ -392,8 +402,11 @@ The digest must match `deployment.yaml` on `main`.
 
 ## Qwen Lab
 
-Qwen Lab is a team of Hermes profiles that use only the local Qwen model on vLLM.
-Use it for fun and to test what a local model can do.
+Qwen Lab uses five Hermes profiles. They share the local Muse model through Bifrost.
+
+![Qwen Lead receives a task in chat. For larger jobs it writes a spec and assigns Kanban cards.](../../assets/figures/lab-lead.svg)
+![Helpers run assigned cards in the background. A reviewer checks the changes before the lead integrates the results.](../../assets/figures/lab-team.svg)
+
 Your normal Hermes, the `default` profile, does not change.
 
 | Profile | Job |
@@ -412,7 +425,7 @@ Switch back to `default` for normal work. Lab cards go on the Kanban board `qwen
 Give jobs to the lead only. The lead writes a one-page spec, makes at most 5 cards, and the last card merges into `main`.
 The other bots refuse a multi-step job typed into their chat.
 
-The whole team shares the GPUs, about 68 output tokens a second in total. A small project takes an hour or more.
+The profiles share the same [model slots](3090-llm-optimization.md). Requests can queue while the slots are busy.
 
 | Guard | What it does |
 |---|---|
@@ -421,14 +434,14 @@ The whole team shares the GPUs, about 68 output tokens a second in total. A smal
 | Workers have no subagents | Stop in the desktop app does not reach a running subagent |
 | Best-of-3 only after a failure | Three tries cost three times the GPU time |
 | No approval prompts in the lab | A waiting prompt stalls the board. The deny list still blocks cluster tools, pushes, merges and cloud coding agents |
-| Multimodal image budget | vLLM allows up to 32 images per prompt (`--limit-mm-per-prompt '{"image":32,"video":0}'`), keeping screenshots fast and bounded |
+| Vision requests | The lab uses the same local model for text and images |
 
 Don't restart the Hermes pod to stop one chat: it kills every running card. The doctor restarts them within 5 minutes, but each bot starts its card over.
 
 To change it, edit `my-apps/ai/hermes/qwen-lab/` and open a PR.
 The seed rewrites each lab profile's `config.yaml`, `SOUL.md` and lab skills on every start.
 
-The lab talks to vLLM directly, so it has no key and no cloud fallback.
+The lab calls Bifrost without a key and has no cloud fallback.
 Memory is Hermes's built-in `MEMORY.md`, not Hindsight, so sandbox experiments stay isolated from the main `hermes` Hindsight bank.
 Search is SearXNG.
 `web_extract` has no local backend, so the lab reads pages with the browser tool.

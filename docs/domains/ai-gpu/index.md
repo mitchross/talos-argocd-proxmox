@@ -1,20 +1,18 @@
-# Local AI starter kit
+# How local AI requests reach a GPU { #local-ai-starter-kit }
 
-This page explains how local AI works in this homelab in plain English.
-Read it first if you are new to the AI stack.
-Every part below runs in this cluster except where a label marks a planned next step.
-
-!!! tip "How it works in one sentence"
-    Every app and coding tool sends requests to one front door (**Bifrost**), and Bifrost sends each request to your own graphics card so everyday AI stays free and private.
+Bifrost routes each local request by model name. Use this guide to trace a chat or a memory request.
 
 ## The big picture
 
-Think of **Bifrost** like a smart reception desk at a small office.
-Apps, chat windows, and coding agents do not need to remember which desk owns which graphics card.
-They all walk up to Bifrost (`https://bifrost.vanillax.me/v1`) and ask for a model by name.
-Bifrost forwards interactive requests (`muse-glimmer-1.5-30b-uncensored`) to the RTX 3090 and background extraction jobs (`llamacpp-amd/nemotron-cascade-3-30b-a3b`) to the AMD RX 6800.
-Nothing falls back to a paid cloud model.
-When the GPU is busy or down, requests wait or fail.
+![Open WebUI sends a Muse request through Bifrost to llama-server on the RTX 3090.](../../assets/figures/chat.svg)
+![Hindsight sends reflection through Bifrost to Muse on the RTX 3090 and extraction to Cascade-3 on the RX 6800.](../../assets/figures/memory.svg)
+
+If a local model cannot answer, requests wait or fail. Bifrost has no automatic cloud fallback for these routes.
+
+[Check model names](model-catalog.md) · [Copy AI context](../../ai-context.md#local-ai) · [Inspect Hindsight settings](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/knowledge/hindsight/app/deployment.yaml).
+
+<details markdown="1">
+<summary>See the clients, model servers and telemetry</summary>
 
 ```mermaid
 flowchart LR
@@ -54,6 +52,8 @@ flowchart LR
     classDef waiting fill:#99999933,stroke:#666666
     classDef external fill:#f0c67433,stroke:#c48b20
 ```
+
+</details>
 
 ## The parts
 

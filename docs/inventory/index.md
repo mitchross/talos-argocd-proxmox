@@ -1,33 +1,44 @@
-# Hardware overview
+# Rack and inventory { #hardware-overview }
 
-This section lists the machines in the lab and how they are configured. Use it
-to find a machine, check what is inside it, or plan an upgrade.
+Open the [Homelab Guide](https://homelab.vanillax.me/#inventory) for the latest published device inventory.
+Check the [source dates](https://homelab.vanillax.me/#inventory/sources) before you use a measurement. Each build includes a snapshot of the inventory.
 
-The live view is the Homelab Guide at `homelab.vanillax.me`. It shows every
-device, disk, and benchmark, and it has the rack planner. It answers only on
-the home network. The pages below are the public, dated record that the guide
-builds from.
+[Find a device](https://homelab.vanillax.me/#inventory){ .md-button .md-button--primary }
+[Compare disks](https://homelab.vanillax.me/#benchmarks/disk-bench){ .md-button }
 
-| Page | What it answers |
+[Source reports](#reports-and-procedures) · [Open the rack](https://homelab.vanillax.me/#rack) · [Trace a cable](https://homelab.vanillax.me/#network) · [Inspect disks](https://homelab.vanillax.me/#inventory/disks) · [Check power](https://homelab.vanillax.me/#inventory/power) · [All benchmarks](https://homelab.vanillax.me/#benchmarks)
+
+## How machines join the cluster
+
+![Omni requests a Proxmox VM through a provider. Talos runs inside the VM.](../assets/figures/virtual.svg)
+![The Pi serves the network boot files. The machine loads Talos in RAM, joins Omni and installs Talos after template sync.](../assets/figures/bare-metal.svg)
+
+Omni manages Talos on both paths. The [TrueNAS VM](../domains/hosts/bare-metal-talos.md#add-a-truenas-vm) also boots over the network.
+
+Verify the running configuration before you change a host. Rack edits stay in your browser.
+
+| Procedure | What it covers |
 | --- | --- |
-| [Fleet inventory](2026-11-03-fleet-inventory.md) | Which machines exist, with their CPU, RAM, PCIe links, measured speed, and power use. |
-| [GPUs and versions, 25 December 2026](2026-12-25-gpu-and-versions.md) | Which machine holds which graphics card, and the Talos, Kubernetes and Omni versions. |
-| [Minis, RAM and M.2 slots](2026-11-05-minis-and-slots.md) | What is inside each mini PC, which M.2 slots are free, and what to buy. |
-| [ASUS NUC 13 Pro, 11 November 2026](2026-11-11-asus-nuc13.md) | The newest mini PC: hardware facts and how it joined the cluster. |
-| [Disk benchmark, 8 December 2026](2026-12-08-disk-bench.md) | Commit, IOPS and MB/s for each physical disk, measured where it is mounted. |
 | [Disk map](../domains/storage/disk-map.md) | Which physical disk holds which data, and where new data goes. |
 | [Manage hosts with Ansible](../domains/hosts/physical-hosts-ansible.md) | How to change a setting on a Proxmox host or the Pi. |
 | [Bare-metal Talos workers](../domains/hosts/bare-metal-talos.md) | How to add a machine to the cluster without Proxmox. |
 | [Power and cost metering](../domains/power/metering.md) | What each machine costs to run, and how to add a smart plug. |
 
-An inventory page is a snapshot from one day. It is not a live dashboard. Each
-page states its collection date. Where two pages disagree, the newer page is
-correct.
+## Dated source reports { #reports-and-procedures }
+
+Use a report to check how the lab measured a result. Compare the same test and unit on the same machine.
+
+| Collection | Original report | Homelab Guide |
+| --- | --- | --- |
+| 25 Dec 2026 | [GPUs and versions](2026-12-25-gpu-and-versions.md) | [GPU host](https://homelab.vanillax.me/#host-gpu/specs) |
+| 8 Dec 2026 | [Disk benchmark method and raw data](2026-12-08-disk-bench.md) | [Disk results](https://homelab.vanillax.me/#benchmarks/disk-bench) |
+| 11 Nov 2026 | [ASUS NUC 13 Pro](2026-11-11-asus-nuc13.md) | [NUC specifications](https://homelab.vanillax.me/#host-asus-nuc13/specs) |
+| 5 Nov 2026 | [Mini PCs, RAM and M.2 slots](2026-11-05-minis-and-slots.md) | [Devices](https://homelab.vanillax.me/#inventory) |
+| 3 Nov 2026 | [Fleet inventory](2026-11-03-fleet-inventory.md) | [Devices](https://homelab.vanillax.me/#inventory) |
 
 ## Older snapshots
 
-These pages stay in the repo because the Homelab Guide cites them as sources.
-They are not in the sidebar. Read them only for the detail named here.
+The Homelab Guide also uses these reports for specific measurements.
 
 | Snapshot | Still useful for |
 | --- | --- |
@@ -37,6 +48,5 @@ They are not in the sidebar. Read them only for the detail named here.
 | [etcd on the Intel S3610, 11 October 2026](2026-10-11-etcd-on-s3610.md) | etcd disk latency on an enterprise SSD. |
 | [Capacity and benchmarks, 20 September 2026](2026-09-20-capacity-and-benchmarks.md) | Disk speeds for the Proxmox hosts and Kubernetes volumes. |
 
-Do not move or rename a file in `docs/inventory/` or `docs/assets/` without
-updating `scripts/build-lab-data.mjs` in the `homelab-rack-planner` repo. That
-script reads them by path.
+The `homelab-rack-planner` importer in `rust/lab-data` reads dated reports and inventory assets by path.
+Update the importer before you move or rename those files.

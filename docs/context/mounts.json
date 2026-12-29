@@ -1,0 +1,12 @@
+{
+  "topic": "Longhorn mount labels",
+  "guide": "docs/domains/storage/selinux-mount-context.md",
+  "sources": [
+    "infrastructure/storage/longhorn/storageclass-default.yaml",
+    "infrastructure/storage/longhorn/csi-selinux-config.yaml"
+  ],
+  "figures": {
+    "mount-context": "The Longhorn StorageClass supplies a mount context that the Talos container policy accepts.",
+    "mount-audit": "In permissive mode, a pod can write to an unlabeled volume while SELinux logs a policy violation."
+  }
+}

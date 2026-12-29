@@ -1,5 +1,7 @@
 # Fleet capacity and storage measurements — September 20
 
+[Volume benchmarks in the Homelab Guide](https://homelab.vanillax.me/#benchmarks/k8s-volume) · [All source reports](index.md#reports-and-procedures)
+
 **The lab has spare compute, but that does not yet make it safe to remove a
 machine.** Memory placement, single-copy data, hardware-bound apps and the sole
 control plane matter more than adding CPU. The Elite has the least host-memory

@@ -1,8 +1,12 @@
 # radar-ng observability cookbook
 
-This page shows how to find out what radar-ng, the weather radar app, is doing
-at this moment. It gives the dashboard, the log queries, the metrics and the
-alerts for that one app. Use it when a user reports a slow app or stale radar.
+Is the latest radar image old, or did the app take too long to fetch it?
+Start with tile age for stale data and request timing for a slow app.
+
+![Check the age of MRMS tiles in Prometheus. Use the worker logs in Loki to investigate a gap.](../../assets/figures/radar-age.svg)
+![Compare mobile request spans in Tempo with tile-server logs in Loki to locate a delay.](../../assets/figures/radar-latency.svg)
+
+[Find a log](#loki-query-cookbook) · [Check alerts](#alerts) · [Trace a symptom](#troubleshooting-flow)
 
 The platform docs (collector layout, retention, storage backends) are in
 [`monitoring/README.md`](https://github.com/mitchross/talos-argocd-proxmox/blob/main/monitoring/README.md).

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 260" role="img" aria-labelledby="title desc"
+     font-family="Inter, Arial, sans-serif" font-weight="700" text-anchor="middle" fill="#191a1e" stroke="#191a1e" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+  <title id="title">Can UID 0 bypass permissions?</title>
+  <desc id="desc">A mover with UID 0 and all capabilities dropped cannot read another user’s mode 600 file.</desc>
+  <style>text { stroke: none }</style>
+  <rect width="420" height="260" fill="white" stroke="none"/>
+  <text x="210" y="25" font-size="21">Can UID 0 bypass permissions?</text>
+  <rect x="21" y="63" width="144" height="60" rx="5" fill="#b6def6"/><text x="93" y="99" font-size="18">UID 0</text>
+  <text x="93" y="151" font-size="16" fill="#565960" font-weight="500" font-style="italic">Mover</text>
+  <path d="M173 93H221M258 93H302" fill="none"/><circle cx="239" cy="93" r="14" fill="#f7b4ae"/><path d="M234 88l10 10m-10 0l10 -10" fill="none"/>
+  <g transform="translate(331 93)"><path d="M-21 -27H7L21 -13V27H-21Z" fill="#f6d783"/><path d="M7 -27V-13H21M-11 -3h21M-11 7h15M-11 17h19" fill="none"/></g>
+  <text x="331" y="151" font-size="18">UID 1000</text>
+  <text x="331" y="174" font-size="16" fill="#565960" font-weight="500" font-style="italic">mode 600</text>
+  <circle cx="100" cy="219" r="14" fill="#f7b4ae"/><path d="M95 214l10 10m-10 0l10 -10" fill="none"/>
+  <text x="239" y="226" font-size="21" fill="#a82a22">PermissionDenied</text>
+</svg>

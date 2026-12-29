@@ -1,0 +1,13 @@
+{
+  "topic": "Cross-repo changes",
+  "guide": "docs/domains/ai-gpu/home-repo.md",
+  "sources": [
+    "AGENTS.md",
+    "scripts/tests/test_home_repo_optional.py",
+    "my-apps/personal-projects/radar-ng/kustomization.yaml"
+  ],
+  "figures": {
+    "repo-map": "Use the optional home map to find the Git repo that deploys an app such as radar-ng.",
+    "repo-rules": "Read the destination repo instructions. Make the deployment change on a feature branch and open a pull request there."
+  }
+}

@@ -1,7 +1,12 @@
-# Backup validation contract
+# Check backup coverage in CI { #backup-validation-contract }
 
-This page explains what the CI backup check proves and what it does not prove.
-Read it when the check fails or warns on your pull request.
+A pull request can pass the backup check even when no backup exists.
+Use CI to find broken references. Test recovery separately.
+
+![The SnapshotPolicy selects a claim. The claim names a Restore that points back to the same SnapshotPolicy.](../../assets/figures/backup-links.svg)
+![Validate a backup by restoring known data and comparing it with the expected contents.](../../assets/figures/backup-proof.svg)
+
+[Find a failure](#what-fails-the-check) · [Run the check](#run-it-locally) · [Check the canary](../../disaster-recovery.md#the-restore-canary)
 
 The check is `scripts/validate-kopiur-coverage.py`. Cluster CI runs it on the
 rendered manifests of the whole Git repo. It needs no cluster. Its offline
@@ -9,16 +14,7 @@ tests are in `scripts/tests/test_kopiur_coverage.py`.
 
 ## What the check follows
 
-A backup works only when four objects point at each other correctly. The check
-does not stop at "a `Restore` exists". It follows every reference from one
-object to the next:
-
-```
-SnapshotPolicy source PVC -> PVC dataSourceRef -> same-namespace named Restore
-                         -> target.populator -> source.fromPolicy back to that policy
-```
-
-In words, for each PVC in Git that has a `SnapshotPolicy`:
+For each PVC with a `SnapshotPolicy`, the check follows these links.
 
 1. The `SnapshotPolicy` names the PVC as its source.
 2. The PVC's `dataSourceRef` names a `Restore` in the same namespace.

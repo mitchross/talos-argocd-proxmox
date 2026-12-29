@@ -106,16 +106,36 @@ cluster state is. It does not need JavaScript on every page.
 
 ## Use a consistent visual language
 
-Open an architecture or concept page with one static diagram when the reader must
-otherwise assemble a flow from several files or controllers. A runbook needs a
-diagram only when ordering, state transitions, or failure boundaries are hard to
-write as numbered steps.
+Start a concept guide with the reader's question. Compare two paths in paired drawings, then link to the relevant checks.
+Trace an example before listing settings or inventory. Add another drawing where the reader needs a second comparison.
+[Network topology](domains/networking/topology.md) compares packets first, then physical connections.
+
+![Cilium wraps a cross-node pod packet in a VXLAN packet between node IPs. The switch sees the outer node addresses.](assets/figures/tunnel.svg)
+![A node reaches a TrueNAS LAN address directly for NFS, without the cross-node pod tunnel.](assets/figures/nfs.svg)
+
+Keep a runbook's warnings and prerequisites visible. Add a drawing when order or a failure boundary matters.
+Link hardware lookups to the [Homelab Guide](https://homelab.vanillax.me/#inventory).
+Keep dated [source reports](inventory/index.md#reports-and-procedures) at their original paths because the inventory importer reads them.
 
 Operational diagrams are inline `mermaid` blocks. MkDocs Material and GitHub both
 render them. Keep `accTitle` and `accDescr` in each block, because they give the
-diagram an accessible name and description. The hand-drawn platform map, the
-Kustomize Component model, and the Postgres lifecycle illustrations are SVG assets
-under `docs/assets/`.
+diagram an accessible name and description.
+Keep detailed Mermaid diagrams under a descriptive summary when a smaller drawing introduces the same flow.
+
+Use two SVGs in `docs/assets/figures/` for a side-by-side comparison. Put both Markdown images in one paragraph, on consecutive lines.
+Give each image alt text that explains its result. The site stacks the pair on phones.
+Use `viewBox="0 0 420 260"` and the label sizes in [the storage example](assets/figures/replicas.svg).
+Keep the platform map, Kustomize Component model and Postgres lifecycle illustrations in `docs/assets/`.
+
+Add each drawing to one [topic file](ai-context.md). Use the SVG filename without its extension as the figure key.
+Write one short sentence with the names a reader might search for. The site uses it as a visible caption under paired drawings.
+Set `guide` and `sources` to files relative to the Git repo root. Add each topic to `llms.txt`.
+The build checks the paths, figure keys and paired drawings in the topic guide. Review the facts against the manifests yourself.
+Keep secrets and LAN inventory out of these files.
+
+Keep interactive examples on the page. Use a Markdown table for the full set of results.
+The `wave-lab` example in [Argo CD](domains/argocd/argocd.md#current-wave-ordering) reads its steps from the table.
+Check the result with JavaScript off and in print preview.
 
 Every diagram must do these things:
 

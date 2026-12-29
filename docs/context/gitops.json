@@ -1,0 +1,13 @@
+{
+  "topic": "Argo CD discovery and sync waves",
+  "guide": "docs/domains/argocd/argocd.md",
+  "sources": [
+    "infrastructure/controllers/argocd/root.yaml",
+    "infrastructure/controllers/argocd/apps/appsets/my-apps-appset.yaml",
+    "docs/domains/argocd/entrypoints.md"
+  ],
+  "figures": {
+    "discovery": "The my-apps ApplicationSet matches my-apps/*/* and skips common and _archive directories.",
+    "waves": "Root sync waves 0–6 order entrypoints. Generated Applications sync independently."
+  }
+}

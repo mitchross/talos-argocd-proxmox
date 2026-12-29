@@ -1,8 +1,12 @@
 # Longhorn volumes and SELinux labels
 
-This page explains why every Longhorn volume is mounted with an SELinux label, how to
-check that a volume has the label, and what to do when it does not. You need it when a
-volume shows `seclabel` in its mount options or when audit records fill the node logs.
+Why can a pod write successfully while the node logs SELinux violations?
+Check the volume label that the node used at mount time.
+
+![The Longhorn mount sets the ephemeral_t context so the Talos container policy allows writes.](../../assets/figures/mount-context.svg)
+![On permissive Talos a write to an unlabeled volume can succeed and still produce an SELinux audit record.](../../assets/figures/mount-audit.svg)
+
+[Check a volume](#check-a-volume) · [Trace disk writes](disk-writes.md)
 
 Talos runs SELinux in permissive mode. SELinux blocks nothing, but it writes a record to
 the audit log for every access that its policy does not allow. SELinux needs a label on

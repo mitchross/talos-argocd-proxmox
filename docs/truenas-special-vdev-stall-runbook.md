@@ -1,9 +1,9 @@
 # TrueNAS special-vdev stall runbook
 
-This runbook covers one failure: every app on NAS storage times out and the TrueNAS box
-looks dead. It gives three rules that prevent the failure, the commands that confirm it,
-and the fixes. The fixes change ZFS properties and the pool layout on the NAS. They change
-nothing in Kubernetes except one optional scale-down.
+When all NAS-backed apps time out together, check the TrueNAS metadata disks.
+The fixes change ZFS properties and pool layout. Only the optional scale-down changes Kubernetes.
+
+[Check symptoms](#symptoms) · [Review prerequisites](#before-you-start) · [Roll back](#roll-back)
 
 A special vdev is a set of SSDs in a ZFS pool that holds the pool's metadata, and
 optionally small files. When those SSDs stall, every NFS metadata request waits for them.

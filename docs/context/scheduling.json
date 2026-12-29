@@ -1,0 +1,12 @@
+{
+  "topic": "Pod sizing and placement",
+  "guide": "docs/domains/scheduling/vpa-and-topology.md",
+  "sources": [
+    "infrastructure/scheduling/vertical-pod-autoscaler/values.yaml",
+    "scripts/validate-vpa-policies.py"
+  ],
+  "figures": {
+    "requests": "VPA applies requests through the updater for existing pods and admission control for incoming pods.",
+    "placement": "An in-place resize keeps the pod on its node. The scheduler checks placement when it schedules a pod."
+  }
+}

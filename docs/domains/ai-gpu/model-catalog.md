@@ -1,14 +1,18 @@
 # AI model catalog
 
-This page lists each model name a client can ask for, where that model runs,
-and what it costs.
+Check the model name, GPU and cost before you configure a client.
+Start with the [local AI guide](index.md) for a walkthrough.
 
-New to the stack? Read [Local AI starter kit](index.md) first.
+![Open WebUI sends a Muse request through Bifrost to llama-server on the RTX 3090.](../../assets/figures/chat.svg)
+![Hindsight sends reflection through Bifrost to Muse on the RTX 3090 and extraction to Cascade-3 on the RX 6800.](../../assets/figures/memory.svg)
 
 Most clients call **Bifrost** at `http://bifrost.bifrost.svc.cluster.local:8080/v1` (LAN: `https://bifrost.vanillax.me/v1`) with no key.
 LiteLLM is archived.
 Bifrost routes Muse requests to `vllm-service` (`llamacpp-nvidia` on the RTX 3090), where `llama-server` answers during the [Muse trial](#local-muse-glimmer-15-30b-trial).
 Both `llamacpp-nvidia/muse-glimmer-1.5-30b-uncensored` and bare `muse-glimmer-1.5-30b-uncensored` route to the RTX 3090.
+
+<details markdown="1">
+<summary>See provider names and request formats</summary>
 
 ```mermaid
 flowchart LR
@@ -24,6 +28,8 @@ flowchart LR
     classDef done fill:#7bc39733,stroke:#2e8b57
     classDef waiting fill:#99999933,stroke:#666666
 ```
+
+</details>
 
 Bifrost routes these local models.
 

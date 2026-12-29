@@ -1,23 +1,19 @@
 # Cilium network policy boundaries
 
-This page states what the shared Cilium NetworkPolicy allows and what it does not
-protect. Read it before you rely on the policy for isolation or add a namespace
-NetworkPolicy.
+Which connections can a pod open? Check its namespace first.
+Cilium applies different rules to ordinary pods and to agents that can run commands.
 
-The shared policy stops ordinary pods from reaching private LAN addresses that no
-rule lists. It allows broad cluster traffic, internet access, and a short list of
-LAN exceptions. It does not isolate apps from one another, and it does not make the
-NAS unreachable.
+![The shared Cilium policy allows cluster traffic, public IPv4 and specific LAN exceptions. It grants no general LAN access.](../../assets/figures/shared-egress.svg)
+![The shared policy excludes artex. Its baseline allows cluster.local DNS lookups. App rules must allow additional flows.](../../assets/figures/namespace-egress.svg)
 
-The policy is the `CiliumClusterwideNetworkPolicy` named `default-deny-lan-egress` in
-[`block-lan-access.yaml`](https://github.com/mitchross/talos-argocd-proxmox/blob/main/infrastructure/networking/cilium/policies/block-lan-access.yaml).
+[Look up a port](#private-network-exceptions) · [Check a connection](#verify-a-change) · [Trace a packet](topology.md)
 
 ## What the shared policy allows
 
-The selector matches every endpoint that Cilium manages except the opted-in `artex`
-and `pi-roam` namespaces (see below), which means nearly every pod on the pod network. This policy is
-not a host firewall. Host-network pods and
-host-firewall behavior need a separate assessment.
+The [shared Cilium NetworkPolicy](https://github.com/mitchross/talos-argocd-proxmox/blob/main/infrastructure/networking/cilium/policies/block-lan-access.yaml)
+is a `CiliumClusterwideNetworkPolicy` named `default-deny-lan-egress`.
+It selects Cilium endpoints outside [artex](#the-artex-namespace) and [pi-roam](#the-pi-roam-namespace).
+It does not isolate apps from each other. Assess host-network pods and host firewall rules separately.
 
 | Direction | Allowed by the shared policy |
 | --- | --- |

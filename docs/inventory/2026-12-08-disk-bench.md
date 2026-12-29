@@ -1,18 +1,24 @@
-# Disk benchmark: every disk, one method — December 8
+# Disk benchmarks { #disk-benchmark-every-disk-one-method-december-8 }
 
-**Status:** measured 2026-12-09 00:51 to 02:03 UTC (December 8, local time). The Intel 660p and
-the etcd disk (Intel S3610) followed on 2026-12-09 and 2026-12-10, the BC501 reruns on 2026-12-11.
-Raw data:
-[`results.jsonl`](../assets/disk-bench/2026-12-08/results.jsonl), medians in
-[`summary.json`](../assets/disk-bench/2026-12-08/summary.json), driver
-[`run.py`](../assets/disk-bench/2026-12-08/run.py), S3610 driver
-[`s3610.py`](../assets/disk-bench/2026-12-08/s3610.py), cooldown wrapper
-[`cool.py`](../assets/disk-bench/2026-12-08/cool.py).
+Which disk is faster? On the GPU worker, the answer changes with the write pattern.
+Compare the HPE mirror with the EN605 system disk in the December 8 test.
+
+[Open disk results](https://homelab.vanillax.me/#benchmarks/disk-bench){ .md-button .md-button--primary }
+
+![The HPE mirror recorded 3,552 commits per second. The EN605 system disk recorded 2,072.](../assets/figures/disk-commits.svg)
+![The EN605 system disk wrote 1,977 MB/s in bulk. The HPE mirror wrote 525 MB/s.](../assets/figures/disk-bulk.svg)
+
+[See every result](#results) · [Check the method](#method) · [Compare storage paths](https://homelab.vanillax.me/#benchmarks/storage-path) · [All source reports](index.md#reports-and-procedures)
+
+## Method
+
+The main test ran from 00:51 to 02:03 UTC on December 9, 2026 (December 8 locally).
+The Intel 660p and Intel S3610 tests followed on December 9 and 10. The BC501 reruns finished on December 11.
+
+[Raw results](../assets/disk-bench/2026-12-08/results.jsonl) · [Medians](../assets/disk-bench/2026-12-08/summary.json) · [Test driver](../assets/disk-bench/2026-12-08/run.py) · [S3610 driver](../assets/disk-bench/2026-12-08/s3610.py) · [Cooldown wrapper](../assets/disk-bench/2026-12-08/cool.py)
 
 The [November 11 benchmark](2026-11-11-storage-bench.md) measured storage classes (Longhorn, NFS).
 This page measures each physical disk where it is mounted, with no Longhorn or network hop.
-
-## Method
 
 - The same five fio 3.39 profiles as November 11 (`my-apps/system/storage-bench/fio/`). Each
   profile runs three times on an 8 GiB scratch file. The tables show the median.

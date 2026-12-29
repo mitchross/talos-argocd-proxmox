@@ -1,23 +1,21 @@
 # Disk map: which disk holds what
 
-This page answers two questions for every machine in the lab: which physical disk holds a
-given piece of data, and where new data should go. Use it when you place a PVC, add a
-disk, or rebuild a host.
+Which drive holds a Longhorn replica? Start with the node that stores it.
+A virtual machine adds a layer between Talos and the drive.
+
+![A Longhorn replica sits on a Talos mount backed by a VM disk and a Proxmox storage pool.](../../assets/figures/vm-disk.svg)
+![On bare metal, the Talos mount uses the local drive without a VM or a Proxmox storage pool.](../../assets/figures/local-disk.svg)
+
+[Disk inventory](https://homelab.vanillax.me/#inventory/disks) · [Choose a disk](#where-should-new-data-go) · [Check the live layout](#check-the-live-layout) · [Find a Proxmox host](#proxmox-hosts)
 
 The layout was last checked against the live machines on October 15, 2026. Update this
-page after every disk change. The [fleet inventory](../../inventory/2026-11-03-fleet-inventory.md)
+page after every disk change. The [device inventory](https://homelab.vanillax.me/#inventory)
 lists the machines and their RAM. The [full inventory](../../inventory/2026-10-15-full-inventory.md)
 has dated capacities and health observations.
 
 ## How the layers fit
 
-A byte that an app writes passes through several layers before it reaches a drive. Each
-column in the tables below is one layer:
-
-```
-Physical drive ─► Proxmox storage ─► VM disk ─► Talos mount ─► Longhorn disk ─► PVC (your app)
- (the SSD)         (LVM on that SSD)   (scsiN)     (/var/mnt/…)    (name + tag)
-```
+Use the tables to follow one replica through these layers.
 
 - A Proxmox storage is a named pool of space on one host drive. You create it by hand on
   the host, once. Omni, the tool that creates the Talos VMs, only selects it by name
@@ -114,9 +112,9 @@ The VM `talosnas1` runs on the NAS. Both of its disks are volumes on the `vm-ssd
 
 ## TrueNAS `.133`
 
-The NAS has one 10 GbE port. Only the Threadripper also has 10 GbE. The other
-Proxmox hosts reach the NAS at 2.5 GbE. The bare-metal mini PCs and the shed reach it at
-1 GbE. [NAS performance and RAM](../../nas-performance.md) has the measurements.
+TrueNAS uses separate 10 GbE ports for the NAS and the worker VM.
+All four bare-metal mini PCs and the HP SFF connect at 2.5 GbE.
+Compare [host links](../networking/topology.md#how-the-machines-connect) with [measured NAS performance](../../nas-performance.md).
 
 | Pool | Disks | Redundancy | Good for | Not for |
 |---|---|---|---|---|

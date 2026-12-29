@@ -1,0 +1,15 @@
+{
+  "topic": "Backup and restore",
+  "guide": "docs/domains/storage/kopiur-backup-architecture.md",
+  "sources": [
+    "my-apps/common/kopiur-backup/kustomization.yaml",
+    "my-apps/knowledge/karakeep/meilisearch/pvc-meilisearch.yaml",
+    "my-apps/knowledge/karakeep/kopiur/meilisearch-pvc.yaml"
+  ],
+  "figures": {
+    "backup": "For Longhorn backups, the mover reads a CSI snapshot through a temporary volume and uploads to RustFS.",
+    "restore": "The PVC names its Restore in dataSourceRef. The mover copies the matching backup before the PVC binds.",
+    "empty": "A reachable Kopia repository with no match allows an empty PVC under onMissingSnapshot: Continue. Stop if you expected data.",
+    "pending": "An unreachable Kopia repository leaves the PVC Pending. The Restore retries."
+  }
+}

@@ -1,13 +1,19 @@
 # AI observability
 
-This page shows where to see what your local AI is doing. Read it when a
-dashboard looks empty or an app feels slow.
+Where did the time go on a slow model call? Find the request in Bifrost.
+Then compare it with GPU and queue measurements for the same interval.
 
-New to the stack? Read [Local AI starter kit](index.md) first.
+![Use Bifrost to check the model, latency and errors for a single request.](../../assets/figures/ai-latency.svg)
+![Compare active and waiting requests with GPU measurements over the same time window in Grafana.](../../assets/figures/ai-load.svg)
+
+[Choose a dashboard](#who-measures-what) · [Check the queries](#check-the-live-queries) · [Trace a request](index.md)
 
 Most clients call **Bifrost** at `http://bifrost.bifrost.svc.cluster.local:8080/v1`.
 Prometheus scrapes four sources: Bifrost (`bifrost_*`), `llama-server` (`llamacpp:*`),
 `dcgm-exporter` (RTX 3090), and `gpu-thermals` (RTX 3090 VRAM/hotspot plus AMD RX 6800 `amdgpu_*`).
+
+<details markdown="1">
+<summary>See the full metrics path to Prometheus and Grafana</summary>
 
 ```mermaid
 flowchart LR
@@ -27,6 +33,8 @@ flowchart LR
     classDef done fill:#7bc39733,stroke:#2e8b57
     classDef external fill:#f0c67433,stroke:#c48b20
 ```
+
+</details>
 
 ## Who measures what
 

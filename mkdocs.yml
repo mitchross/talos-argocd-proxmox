@@ -15,8 +15,12 @@ validation:
 
 theme:
   name: material
+  font: false
+  logo: assets/lab.svg
   features:
     - navigation.instant
+    - navigation.tabs
+    - navigation.sections
     - navigation.tracking
     - navigation.top
     - toc.follow
@@ -28,14 +32,14 @@ theme:
   palette:
     - media: "(prefers-color-scheme: light)"
       scheme: default
-      primary: brown
+      primary: white
       accent: deep orange
       toggle:
         icon: material/weather-night
         name: Switch to dark mode
     - media: "(prefers-color-scheme: dark)"
       scheme: slate
-      primary: brown
+      primary: black
       accent: deep orange
       toggle:
         icon: material/weather-sunny
@@ -73,6 +77,9 @@ markdown_extensions:
       emoji_index: !!python/name:material.extensions.emoji.twemoji
       emoji_generator: !!python/name:material.extensions.emoji.to_svg
 
+hooks:
+  - scripts/docs_context.py
+
 plugins:
   - search
 
@@ -80,85 +87,99 @@ extra_css:
   - assets/kopiur-playground.css
   - assets/nav-tweaks.css
   - assets/diagram-docs.css
-  - assets/motion.css
   - assets/home-repo-pacman.css
 
 extra_javascript:
   - assets/kopiur-playground.js
-  # Adds body.motion-on, which is what arms the reveal rules in motion.css.
-  # Without it every page renders fully static — never blank.
-  - assets/motion.js
+  - assets/guide.js
   - assets/home-repo-pacman.js
 
 nav:
   - Start here:
-      - The big picture: index.md
-      - The easy guide: easy-guide.md
-      - Course — survive a cluster wipe: learn/course.md
+      - Cluster overview: index.md
+      - How it works: easy-guide.md
+      - Recovery course: learn/course.md
       - Glossary: glossary.md
-      - How these docs are written: documentation-standard.md
-  - GitOps and ArgoCD:
-      - How ArgoCD deploys this repo: domains/argocd/argocd.md
-      - Entrypoints and sync waves: domains/argocd/entrypoints.md
-      - Check a risky change before merge: domains/argocd/gitops-risk-check.md
-      - Check the live cluster before the next phase: domains/argocd/live-prerequisite-gate.md
-      - Manifest cache contract: domains/argocd/manifest-cache-contract.md
+      - Writing guide: documentation-standard.md
+  - GitOps:
+      - Deploy with Argo CD: domains/argocd/argocd.md
+      - Root sync waves: domains/argocd/entrypoints.md
+      - Check a change:
+          - Before merge: domains/argocd/gitops-risk-check.md
+          - Between phases: domains/argocd/live-prerequisite-gate.md
+          - Manifest cache: domains/argocd/manifest-cache-contract.md
   - Storage:
-      - Storage architecture: storage-architecture.md
-      - Disk map — which disk holds what: domains/storage/disk-map.md
-      - NAS flash pool layout and buy list: domains/storage/nas-flash-pool.md
-      - Pick a StorageClass: domains/storage/storage-tiers.md
-      - Move a PVC to another StorageClass: domains/storage/pvc-storageclass-migration.md
-      - Disk writes and SSD wear: domains/storage/disk-writes.md
-      - Longhorn volumes and SELinux labels: domains/storage/selinux-mount-context.md
-      - Collect storage evidence (read-only): domains/storage/collecting-storage-evidence.md
-      - NAS performance and RAM: nas-performance.md
-      - TrueNAS special-vdev stall runbook: truenas-special-vdev-stall-runbook.md
-  - Backups and recovery:
-      - How kopiur backup and restore work: domains/storage/kopiur-backup-architecture.md
-      - Try it — kopiur playground: kopiur-playground.md
-      - "Mover permissions (the #1 gotcha)": domains/storage/kopiur-mover-permissions.md
-      - Backup validation contract: domains/storage/backup-validation-contract.md
-      - Backup repository setup: backup-repository-setup.md
-      - Kopia maintenance: domains/storage/kopia-maintenance-plan.md
-      - RustFS credential runbook: domains/rustfs/credential-runbook.md
-      - Run Postgres here: domains/postgres/run-postgres-plain-english.md
-      - Disaster recovery runbook: disaster-recovery.md
-  - Networking:
-      - Topology: domains/networking/topology.md
+      - Where data lives: storage-architecture.md
+      - Disk map: domains/storage/disk-map.md
+      - Volumes:
+          - Pick a StorageClass: domains/storage/storage-tiers.md
+          - Move a PVC: domains/storage/pvc-storageclass-migration.md
+          - SELinux labels: domains/storage/selinux-mount-context.md
+          - Collect evidence: domains/storage/collecting-storage-evidence.md
+      - Disks and NAS:
+          - SSD wear: domains/storage/disk-writes.md
+          - Flash pool layout: domains/storage/nas-flash-pool.md
+          - NAS performance: nas-performance.md
+          - Stalled special vdev: truenas-special-vdev-stall-runbook.md
+  - Backups:
+      - How kopiur works: domains/storage/kopiur-backup-architecture.md
+      - Try a restore: kopiur-playground.md
+      - Disaster recovery: disaster-recovery.md
+      - Protect app data:
+          - Mover permissions: domains/storage/kopiur-mover-permissions.md
+          - Backup checks in CI: domains/storage/backup-validation-contract.md
+          - Run Postgres: domains/postgres/run-postgres-plain-english.md
+      - Kopia repository:
+          - Set up storage: backup-repository-setup.md
+          - Run maintenance: domains/storage/kopia-maintenance-plan.md
+          - Rotate RustFS keys: domains/rustfs/credential-runbook.md
+  - Network:
+      - Packet paths: domains/networking/topology.md
       - Cilium policies: domains/networking/policy.md
-      - Split DNS with Technitium: domains/networking/technitium-vanillax-me-migration.md
-      - rustpit L7 bouncer: domains/networking/rustpit.md
-  - Hardware and hosts:
-      - Hardware overview: inventory/index.md
-      - Fleet inventory: inventory/2026-11-03-fleet-inventory.md
-      - GPUs and versions: inventory/2026-12-25-gpu-and-versions.md
-      - Minis, RAM and M.2 slots: inventory/2026-11-05-minis-and-slots.md
-      - ASUS NUC 13 Pro: inventory/2026-11-11-asus-nuc13.md
-      - Disk benchmark: inventory/2026-12-08-disk-bench.md
-      - Manage hosts with Ansible: domains/hosts/physical-hosts-ansible.md
-      - Bare-metal Talos workers: domains/hosts/bare-metal-talos.md
-      - Omni contract validation: domains/scheduling/omni-contract-validation.md
-      - Power and cost metering: domains/power/metering.md
-  - Running apps:
-      - VPA and topology spread: domains/scheduling/vpa-and-topology.md
-      - Descheduler — why pods move: domains/scheduling/descheduler.md
-      - Temporal worker versioning: domains/temporal/worker-versioning-guide.md
-      - Temporal safe deployments (runbook): domains/temporal/safe-deployments.md
-      - radar-ng observability cookbook: domains/observability/radar-ng.md
+      - Split DNS: domains/networking/technitium-vanillax-me-migration.md
+      - rustpit routing: domains/networking/rustpit.md
+  - Hardware:
+      - Rack and inventory: inventory/index.md
+      - Homelab Guide:
+          - Devices: https://homelab.vanillax.me/#inventory
+          - Rack layout: https://homelab.vanillax.me/#rack
+          - Switch ports: https://homelab.vanillax.me/#network
+          - Disks: https://homelab.vanillax.me/#inventory/disks
+          - Disk benchmarks: https://homelab.vanillax.me/#benchmarks/disk-bench
+          - All benchmarks: https://homelab.vanillax.me/#benchmarks
+          - Power by plug: https://homelab.vanillax.me/#inventory/power
+      - Manage hosts:
+          - Ansible: domains/hosts/physical-hosts-ansible.md
+          - Bare-metal Talos: domains/hosts/bare-metal-talos.md
+          - Omni checks in CI: domains/scheduling/omni-contract-validation.md
+          - Power and cost: domains/power/metering.md
+      - Dated reports:
+          - GPU report, Dec 25: inventory/2026-12-25-gpu-and-versions.md
+          - Disk tests, Dec 8: inventory/2026-12-08-disk-bench.md
+          - NUC report, Nov 11: inventory/2026-11-11-asus-nuc13.md
+          - Mini PCs, Nov 5: inventory/2026-11-05-minis-and-slots.md
+          - Fleet report, Nov 3: inventory/2026-11-03-fleet-inventory.md
+  - Workloads:
+      - Pod sizing and spread: domains/scheduling/vpa-and-topology.md
+      - Why pods move: domains/scheduling/descheduler.md
+      - Temporal workers:
+          - Worker versions: domains/temporal/worker-versioning-guide.md
+          - Safe deployments: domains/temporal/safe-deployments.md
+      - Monitor radar-ng: domains/observability/radar-ng.md
   - Local AI:
-      - Starter kit — start here: domains/ai-gpu/index.md
-      - Models and GPUs:
-          - Model catalog and router: domains/ai-gpu/model-catalog.md
-          - Context and speed on 3090s: domains/ai-gpu/3090-llm-optimization.md
-          - Swap which app owns the GPUs: domains/ai-gpu/gpu-scale-swap.md
-      - Measure it — Grafana: domains/ai-gpu/ai-observability.md
-  - AI agents:
-      - Pick an agent — Pi or Hermes: domains/ai-gpu/pi-agent-local-dev.md
-      - Hermes in this cluster: domains/ai-gpu/hermes.md
-      - How I use Hermes (what to copy): domains/ai-gpu/hermes-how-i-work.md
-      - One map for all your repos: domains/ai-gpu/home-repo.md
-      - Hand a job to the local bot team: domains/ai-gpu/hermes-local-bot-team.md
-      - Install Hermes yourself:
-          - On your PC: domains/ai-gpu/hermes-one-computer.md
-          - On your own cluster: domains/ai-gpu/hermes-other-clusters.md
+      - How requests flow: domains/ai-gpu/index.md
+      - Model catalog: domains/ai-gpu/model-catalog.md
+      - Context and speed: domains/ai-gpu/3090-llm-optimization.md
+      - Switch GPU workloads: domains/ai-gpu/gpu-scale-swap.md
+      - Grafana dashboards: domains/ai-gpu/ai-observability.md
+  - Agents:
+      - Pi or Hermes: domains/ai-gpu/pi-agent-local-dev.md
+      - Hermes in Talos: domains/ai-gpu/hermes.md
+      - Daily use:
+          - Hermes workflows: domains/ai-gpu/hermes-how-i-work.md
+          - Repository map: domains/ai-gpu/home-repo.md
+          - Local bot team: domains/ai-gpu/hermes-local-bot-team.md
+      - Install Hermes:
+          - On a PC: domains/ai-gpu/hermes-one-computer.md
+          - On Kubernetes: domains/ai-gpu/hermes-other-clusters.md
+  - AI context: ai-context.md

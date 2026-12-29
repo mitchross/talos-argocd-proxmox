@@ -1,12 +1,15 @@
-# How Argo CD deploys this repo
+# Deploy with Argo CD { #how-argo-cd-deploys-this-repo }
 
-Argo CD is the controller that reads this Git repo and applies it to the cluster.
-This page explains how it starts, in what order it deploys, and which sync settings this repo uses.
-Read it before you add an infrastructure component or debug an Application that does not sync.
-The runbooks at the end cover three cases: pause reconciliation, replace an immutable object, and clear a stale render.
+A folder can become an app when it matches an ApplicationSet rule.
+Use this guide to trace a change in Git or investigate a failed sync.
 
-Two words have fixed meanings here. An **Application** is the Argo CD object that deploys one directory.
-An **app** is the workload in that directory. The [glossary](../../glossary.md) has the full list.
+![The my-apps ApplicationSet matches Karakeep and generates the my-apps-karakeep Application. It excludes the common folder and archives.](../../assets/figures/discovery.svg)
+![The root orders entrypoints, including the workload ApplicationSet. Its generated Applications reconcile independently.](../../assets/figures/waves.svg)
+
+[Play the sync waves](#current-wave-ordering) · [Check the entrypoints](entrypoints.md) · [Investigate a stale deployment](#app-is-synced-at-head-but-the-cluster-runs-an-older-commit)
+
+<details markdown="1">
+<summary>See all bootstrap dependencies</summary>
 
 ```mermaid
 flowchart LR
@@ -56,6 +59,8 @@ flowchart LR
   wave56@{ animation: slow }
 ```
 
+</details>
+
 The root Application orders the resources it creates directly.
 Applications that an ApplicationSet generates reconcile on their own, in no fixed order.
 
@@ -70,14 +75,11 @@ infrastructure/controllers/argocd/root.yaml
 That file is the root Application. Argo CD does not manage `root.yaml` itself.
 After it exists, Argo CD manages everything under `infrastructure/controllers/argocd/apps/`.
 
-The root Application renders three layers:
+The root manages projects, bootstrap Applications, core dependencies, standalone Applications and ApplicationSets.
+An ApplicationSet generates an `Application` for each matching directory.
 
-1. `core-dependencies`: foundational controllers and storage dependencies.
-2. `custom-entrypoints`: repository-specific Applications with explicit wave ordering.
-3. `applicationsets`: infrastructure, database, monitoring, and workload generators.
-
-An ApplicationSet is a generator. It scans directories in the Git repo and creates one Application for each match.
-That is why a new directory with a `kustomization.yaml` becomes a deployed app with no other change.
+The [workload generator](https://github.com/mitchross/talos-argocd-proxmox/blob/main/infrastructure/controllers/argocd/apps/appsets/my-apps-appset.yaml)
+matches `my-apps/*/*` and excludes shared components and archives. The infrastructure generator uses an explicit list.
 
 [Entrypoints and sync waves](entrypoints.md) lists every file in these layers.
 
@@ -98,7 +100,9 @@ Do not install Prometheus Operator CRDs early to satisfy bootstrap apps.
 Put ServiceMonitor and PrometheusRule resources in later observability overlays.
 `kube-prometheus-stack` is the sole owner and provider of `monitoring.coreos.com` CRDs.
 
-## Current wave ordering
+## Root sync waves { #current-wave-ordering }
+
+<div class="wave-lab" markdown="1">
 
 | Wave | Applications |
 |---|---|
@@ -110,11 +114,13 @@ Put ServiceMonitor and PrometheusRule resources in later observability overlays.
 | `5` | Monitoring ApplicationSet, which includes `kube-prometheus-stack` |
 | `6` | OpenTelemetry operator, observability overlays, workload ApplicationSet |
 
+</div>
+
 cert-manager is in wave `1` so that apps in later waves can get webhook certificates.
 The kopiur operator is in wave `2`, and its repository and credential config is in wave `3`.
 KEDA and OpenTelemetry ServiceMonitor resources render from wave `6` observability overlays.
 
-## How Argo CD sync waves and waiting work
+## When Argo CD waits { #how-argo-cd-sync-waves-and-waiting-work }
 
 A sync wave is an order number. The `argocd.argoproj.io/sync-wave` annotation sets it on a resource or an Application.
 This repo uses waves `0` to `6`.
@@ -178,7 +184,7 @@ The sequence inside one Application is:
 
 A waiting Application does not block unrelated generated Applications.
 
-## What a Kustomize Component is
+## Kustomize components { #what-a-kustomize-component-is }
 
 ![An application explicitly imports a Kustomize Component, which patches matching resources before Argo applies the rendered output](../../assets/kustomize-component-mixin.svg){ loading=lazy }
 
@@ -448,7 +454,7 @@ A second cluster adds a second desired-state target. Cluster overlays and matrix
 The sole control plane shares the HP SFF host with one worker.
 The shed reaches the LAN through a Wi-Fi media bridge. Do not make a shed node a quorum member because it has spare RAM.
 GPU workloads depend on the RTX 3090 in the Threadripper.
-The [fleet inventory](../../inventory/2026-11-03-fleet-inventory.md) has the current machine list.
+The [device inventory](https://homelab.vanillax.me/#inventory) has the current machine list.
 
 Review placement, storage, and capacity together:
 

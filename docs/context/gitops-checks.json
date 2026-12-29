@@ -1,0 +1,13 @@
+{
+  "topic": "GitOps checks",
+  "guide": "docs/domains/argocd/gitops-risk-check.md",
+  "sources": [
+    "scripts/gitops-risk-check.py",
+    "scripts/gitops-live-gate.py",
+    "docs/domains/argocd/live-prerequisite-gate.md"
+  ],
+  "figures": {
+    "git-risk": "A Git comparison can flag removals before a merge. It cannot inspect the running controller.",
+    "live-gate": "Between phases, the live check compares the cluster with a reviewed plan. A mismatch blocks the next step."
+  }
+}

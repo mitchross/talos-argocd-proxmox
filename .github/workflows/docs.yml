@@ -6,12 +6,16 @@ on:
       - main
     paths:
       - "docs/**"
+      - "llms.txt"
+      - "scripts/docs_context.py"
       - "mkdocs.yml"
       - "requirements.txt"
       - ".github/workflows/docs.yml"
   pull_request:
     paths:
       - "docs/**"
+      - "llms.txt"
+      - "scripts/docs_context.py"
       - "mkdocs.yml"
       - "requirements.txt"
       - ".github/workflows/docs.yml"

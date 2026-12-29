@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 260" role="img" aria-labelledby="title desc"
+     font-family="Inter, Arial, sans-serif" font-weight="700" text-anchor="middle" fill="#191a1e" stroke="#191a1e" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+  <title id="title">Which disk writes faster in bulk?</title>
+  <desc id="desc">The EN605 system disk wrote 1,977 MB/s in bulk. The HPE mirror wrote 525 MB/s.</desc>
+  <style>text { stroke: none }</style>
+  <rect width="420" height="260" fill="white" stroke="none"/>
+  <text x="210" y="25" font-size="21">Which disk writes faster in bulk?</text>
+  <text x="210" y="51" font-size="16" fill="#565960" font-weight="500" font-style="italic">Profile C · megabytes per second</text>
+  <text x="25" y="86" font-size="18" text-anchor="start">HPE mirror</text>
+  <text x="395" y="86" font-size="21" text-anchor="end">525</text>
+  <rect x="25" y="98" width="370" height="24" rx="3" fill="#e7e8ea"/>
+  <rect x="25" y="98" width="98" height="24" rx="3" fill="#b6def6"/>
+  <text x="25" y="167" font-size="18" text-anchor="start">EN605 NVMe</text>
+  <text x="395" y="167" font-size="21" text-anchor="end">1,977</text>
+  <rect x="25" y="179" width="370" height="24" rx="3" fill="#e7e8ea"/>
+  <rect x="25" y="179" width="370" height="24" rx="3" fill="#f6d783"/>
+  <text x="210" y="239" font-size="16" fill="#565960" font-weight="500">1 MiB sequential writes, one final sync</text>
+</svg>

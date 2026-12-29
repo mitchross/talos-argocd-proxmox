@@ -1,0 +1,12 @@
+{
+  "topic": "Manifest cache",
+  "guide": "docs/domains/argocd/manifest-cache-contract.md",
+  "sources": [
+    "infrastructure/controllers/argocd/apps/kustomization.yaml",
+    "scripts/validate-argocd-cache-paths.py"
+  ],
+  "figures": {
+    "cache-input": "A change in my-apps/common invalidates the cached manifests for Applications from both my-apps and infrastructure.",
+    "cache-other": "A docs-only edit touches neither the app directory nor the shared components. Argo CD can reuse the cached manifests."
+  }
+}

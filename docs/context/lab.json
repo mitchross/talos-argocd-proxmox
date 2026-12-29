@@ -1,0 +1,13 @@
+{
+  "topic": "Qwen Lab",
+  "guide": "docs/domains/ai-gpu/hermes-local-bot-team.md",
+  "sources": [
+    "my-apps/ai/hermes/qwen-lab/base.yaml",
+    "my-apps/ai/hermes/qwen-lab/profiles.yaml",
+    "my-apps/ai/hermes/cron/qwen-lab-doctor.py"
+  ],
+  "figures": {
+    "lab-lead": "Give the job to Qwen Lead. It writes the spec and assigns cards on the qwen-lab board.",
+    "lab-team": "The other profiles work in the background. Look for their results on the board or in the project checkout."
+  }
+}

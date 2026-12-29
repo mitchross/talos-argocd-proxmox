@@ -1,8 +1,12 @@
 # NAS performance and RAM
 
-This page answers three questions about the TrueNAS box: how fast it is, what limits it,
-and what to buy or not buy for it. Read the short answer first. The measurements that
-support it follow.
+Why can TrueNAS stream a large file quickly and still slow down a database?
+Compare a sequential transfer with reads scattered across the disks.
+
+![Sequential reads use adjacent blocks. Compare megabytes per second for a large transfer.](assets/figures/nas-bulk.svg)
+![Small random reads can wait for disk seeks. Compare operations per second.](assets/figures/nas-small.svg)
+
+[NAS benchmarks](https://homelab.vanillax.me/#benchmarks/nas) · [Check pod measurements](#from-a-kubernetes-pod-over-nfs) · [Review the test method](#test-method-and-how-to-repeat-it)
 
 The NAS-local numbers were measured on September 20, 2026, and the pod numbers on
 September 26. The NAS RAM (12× 32 GB at 1600 MT/s) and its bandwidth were measured again
@@ -70,9 +74,11 @@ The NAS wins at reads, because it serves them from its RAM cache. It loses at fi
 creation and durable writes, because each one waits for the HDD mirrors. The NAS suits
 read-mostly bulk data and does not suit databases.
 
-The host's network link caps a pod's NFS speed. The NAS has one 10 GbE port, but only the
-Threadripper host also has 10 GbE. hp-sff and hp-elite connect at 2.5 GbE, which is about
-312 MB/s at most. The bare-metal mini PCs and the shed host connect at 1 GbE.
+The [host link](domains/networking/topology.md#how-the-machines-connect) limits NFS throughput.
+TrueNAS uses separate 10 GbE ports for NAS traffic and its worker VM.
+The Threadripper connects at 10 GbE. The HP SFF and all four bare-metal mini PCs connect at 2.5 GbE.
+That gives a ceiling of 312.5 MB/s before protocol overhead.
+The shed host connects to its Wi-Fi bridge at 1 GbE. The wireless hop can reduce throughput further.
 
 ## Measured on the NAS: September 20
 
