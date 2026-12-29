@@ -1,0 +1,65 @@
+# Adds each flow to pi-roam-namespace-baseline (infrastructure/networking/cilium/policies), which denies the rest.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: pi-roam-app
+  namespace: pi-roam
+spec:
+  description: "Pi Roam: UI from the gateway envoy; egress to Bifrost and public HTTPS only"
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: pi-roam
+  ingress:
+    - fromEntities:
+        - ingress
+      toPorts:
+        - ports:
+            - port: "8799"
+              protocol: TCP
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: bifrost
+            app: bifrost
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+    # Git, npm and cloud model providers; no private range.
+    - toCIDRSet:
+        - cidr: 0.0.0.0/0
+          except:
+            - 10.0.0.0/8
+            - 100.64.0.0/10
+            - 169.254.0.0/16
+            - 172.16.0.0/12
+            - 192.168.0.0/16
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+---
+# kopiur movers: RustFS S3 and the API server for status.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: pi-roam-kopiur-movers
+  namespace: pi-roam
+spec:
+  description: "kopiur movers in pi-roam: RustFS S3 and the API server only"
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/managed-by: kopiur
+  egress:
+    - toCIDR:
+        - 192.168.10.133/32
+      toPorts:
+        - ports:
+            - port: "30292"
+              protocol: TCP
+    - toEntities:
+        - kube-apiserver
+      toPorts:
+        - ports:
+            - port: "6443"
+              protocol: TCP

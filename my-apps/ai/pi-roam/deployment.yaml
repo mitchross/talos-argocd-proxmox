@@ -1,0 +1,103 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pi-roam
+  namespace: pi-roam
+  labels:
+    app.kubernetes.io/name: pi-roam
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: pi-roam
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: pi-roam
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: pi-roam
+          # Community image; tag 0.0.1 carries Pi Roam 1.12.0 (build 202612251826).
+          image: ghcr.io/javierarrieta/pi-roam-image:0.0.1@sha256:8e4b6dd1c3a5097b29b7ed4677e3e09a3cfeb2277c8a6d5375a9cd52690fca72
+          imagePullPolicy: IfNotPresent
+          # Pi Roam prints an owner sign-in link at each start; keep it out of Loki. exec keeps signals and exit codes.
+          command: ["/usr/bin/tini", "--", "/bin/bash", "-c"]
+          args:
+            - exec docker-entrypoint.sh server > >(exec sed -uE 's@(sign-in/owner/#)[^[:space:]]+@\1REDACTED@g') 2>&1
+          workingDir: /data
+          env:
+            # Pi Roam answers 403 to any other Host header.
+            - name: PI_ROAM_PUBLIC_HOST
+              value: roam.vanillax.me
+            - name: HOME
+              value: /data
+            # Rebuilt on start, so it stays out of the PVC and its backups.
+            - name: XDG_CACHE_HOME
+              value: /tmp/cache
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          ports:
+            - name: http
+              containerPort: 8799
+              protocol: TCP
+          startupProbe:
+            httpGet: &probe
+              path: /
+              port: http
+              httpHeaders:
+                - name: Host
+                  value: roam.vanillax.me
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet: *probe
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet: *probe
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 5
+          resources:
+            requests:
+              cpu: 250m
+              memory: 1Gi
+            limits:
+              memory: 4Gi
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: tmp
+              mountPath: /tmp
+            # subPath: Pi Roam refuses the group-writable directory a whole ConfigMap mount gets from fsGroup.
+            - name: models
+              mountPath: /etc/pi/models.json
+              subPath: models.json
+              readOnly: true
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: pi-roam-data
+        - name: tmp
+          emptyDir:
+            sizeLimit: 5Gi
+        - name: models
+          configMap:
+            name: pi-roam-models
+            defaultMode: 0444

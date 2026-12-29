@@ -1,0 +1,31 @@
+{
+  "providers": {
+    "bifrost": {
+      "baseUrl": "http://bifrost.bifrost.svc.cluster.local:8080/v1",
+      "api": "openai-completions",
+      "apiKey": "!echo unused",
+      "headers": { "x-bf-passthrough-extra-params": "true" },
+      "compat": {
+        "supportsDeveloperRole": false,
+        "supportsReasoningEffort": false,
+        "maxTokensField": "max_tokens",
+        "thinkingFormat": "chat-template",
+        "chatTemplateKwargs": {
+          "reasoning_effort": { "$var": "thinking.effort", "omitWhenOff": true }
+        }
+      },
+      "models": [
+        {
+          "id": "llamacpp-nvidia/muse-glimmer-1.5-30b-uncensored",
+          "name": "Muse Glimmer 1.5 30B (local)",
+          "reasoning": true,
+          "thinkingLevelMap": { "off": null, "minimal": null, "low": "low", "medium": "medium", "high": "high", "xhigh": "xhigh", "max": null },
+          "input": ["text"],
+          "contextWindow": 131072,
+          "maxTokens": 16384,
+          "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 }
+        }
+      ]
+    }
+  }
+}

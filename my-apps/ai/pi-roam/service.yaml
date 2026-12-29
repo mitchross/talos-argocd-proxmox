@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: pi-roam
+  namespace: pi-roam
+  labels:
+    app.kubernetes.io/name: pi-roam
+spec:
+  selector:
+    app.kubernetes.io/name: pi-roam
+  ports:
+    - name: http
+      port: 8799
+      targetPort: http
+      protocol: TCP
