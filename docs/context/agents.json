@@ -1,12 +1,13 @@
 {
-  "topic": "Pi and Hermes",
+  "topic": "Pi CLI, Pi Roam and Hermes",
   "guide": "docs/domains/ai-gpu/pi-agent-local-dev.md",
   "sources": [
     "my-apps/ai/hermes/config/config.yaml",
-    "docs/domains/ai-gpu/hermes.md"
+    "docs/domains/ai-gpu/hermes.md",
+    "docs/domains/ai-gpu/pi-roam.md"
   ],
   "figures": {
-    "pi": "Pi edits a local checkout on the workstation.",
+    "pi": "Pi CLI edits a local checkout on the workstation.",
     "hermes": "Hermes runs scheduled tasks in a pod. The owner reviews and merges pull requests."
   }
 }

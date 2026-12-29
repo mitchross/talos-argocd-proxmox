@@ -1,0 +1,19 @@
+{
+  "topic": "Desktop and cluster workspaces",
+  "guide": "docs/ai-context.md",
+  "sources": [
+    "docs/domains/ai-gpu/pi-agent-local-dev.md",
+    "docs/domains/ai-gpu/hermes.md",
+    "my-apps/ai/hermes/config/SOUL.md",
+    "my-apps/ai/hermes/config/config.yaml",
+    "my-apps/ai/bifrost/config.json",
+    "my-apps/ai/pi-roam/network-policy.yaml"
+  ],
+  "figures": {
+    "coding-tools": "CachyOS, macOS and Hermes can each use Codex, Claude Code and Antigravity with separate sign-ins.",
+    "desktop-cluster": "Strata runs Muse Unbound on the PC. Bifrost routes Muse and Nemotron to the cluster GPUs."
+  },
+  "desktop": "CachyOS uses a separate RTX 3090 for Muse Glimmer 1.5 30B Unbound (Uncensored). Check the local Strata listener before use.",
+  "cluster": "Bifrost routes Muse Glimmer 1.5 30B Uncensored to the cluster RTX 3090 and Nemotron Cascade-3 to the RX 6800.",
+  "access": "Check the active account in each workspace. An installed tool does not prove subscription access. Pi Roam has its own providers."
+}

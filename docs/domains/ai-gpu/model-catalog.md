@@ -42,9 +42,9 @@ Bifrost routes these local models.
 !!! tip "In 10 seconds"
     - Muse Glimmer 1.5 30B runs locally under the name `muse-glimmer-1.5-30b-uncensored`. Nothing overflows to the cloud: when the server is busy or down, requests wait or fail.
     - Hermes helpers, Pi, Open WebUI, and Hindsight `reflect` share three Muse slots on the RTX 3090. Hindsight `retain` and `consolidation` run on Cascade-3 on the RX 6800.
-    - Only Pi's `pi-direct-openrouter` launcher reaches a paid model, by explicit choice.
+    - The Pi CLI launcher `pi-direct-openrouter` sends prompts to OpenRouter. [Pi Roam](pi-roam.md) has separate provider settings.
 
-Strata, a second local engine, is parked at 0 replicas.
+The cluster Strata deployment has zero replicas. The [desktop Strata instance](../../ai-context.md#workspaces) runs independently.
 
 The old names `inkling-2-mini*` and `qwen3.8-27b*` (plain, `-local` and `-auto`)
 still work in requests, so a client outside this repo that was not renamed keeps working.

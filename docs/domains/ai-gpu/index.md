@@ -1,11 +1,13 @@
 # How local AI requests reach a GPU { #local-ai-starter-kit }
 
-Bifrost routes each local request by model name. Use this guide to trace a chat or a memory request.
+Bifrost routes cluster requests by model name. Use this guide to trace a chat or a memory request.
 
 ## The big picture
 
 ![Open WebUI sends a Muse request through Bifrost to llama-server on the RTX 3090.](../../assets/figures/chat.svg)
 ![Hindsight sends reflection through Bifrost to Muse on the RTX 3090 and extraction to Cascade-3 on the RX 6800.](../../assets/figures/memory.svg)
+
+[Pi Roam](pi-roam.md) has its own model picker. The desktop [Strata instance](../../ai-context.md#workspaces) uses a separate GPU.
 
 If a local model cannot answer, requests wait or fail. Bifrost has no automatic cloud fallback for these routes.
 
@@ -21,7 +23,7 @@ flowchart LR
 
     subgraph Clients["1. People, agents, and apps"]
         UI["Open WebUI\nchat page"]:::input
-        Agents["Pi and Hermes\ncoding and background agents"]:::input
+        Agents["Pi CLI, Pi Roam and Hermes\nlocal model requests"]:::input
         Apps["More cluster apps\nHindsight, Karakeep,\nHome Assistant, more"]:::input
     end
 
@@ -62,9 +64,10 @@ flowchart LR
 | GPUs | Fast chips that run AI math | 1x RTX 3090 (24 GB, 200 W cap) and 1x AMD RX 6800 (16 GB, `amd-gpu-plugin` live) | `gpu-workers` node |
 | Model | The brain file that generates answers | Muse Glimmer 1.5 30B INT4 with AtomicChat LoRA and DFlash 2 (`muse-glimmer-1.5-30b-uncensored`) | NAS, copied to local NVMe |
 | Model server | Loads the brain onto the GPU | `llama-server` (`llamacpp-server` Deployment; vLLM is legacy rollback) | [`my-apps/ai/vllm/`](https://github.com/mitchross/talos-argocd-proxmox/tree/main/my-apps/ai/vllm) |
-| AI gateway | One front door for all apps, OpenAI, Claude Code, and MCP tools | Bifrost at `https://bifrost.vanillax.me` | [`my-apps/ai/bifrost/`](https://github.com/mitchross/talos-argocd-proxmox/tree/main/my-apps/ai/bifrost) |
+| AI gateway | Routes local model requests by name | Bifrost at `https://bifrost.vanillax.me` | [`my-apps/ai/bifrost/`](https://github.com/mitchross/talos-argocd-proxmox/tree/main/my-apps/ai/bifrost) |
 | Chat UI | A ChatGPT-style web page | Open WebUI | [`my-apps/ai/open-webui/`](https://github.com/mitchross/talos-argocd-proxmox/tree/main/my-apps/ai/open-webui) |
 | Desk agent | Codes with you in a terminal | Pi | `~/.pi/agent/` on each PC |
+| Browser agent | Edits a checkout in a separate pod | [Pi Roam](pi-roam.md) | [`my-apps/ai/pi-roam/`](https://github.com/mitchross/talos-argocd-proxmox/tree/main/my-apps/ai/pi-roam) |
 | Background agent | Checks health, digests, chat, and PRs while you sleep | Hermes | [`my-apps/ai/hermes/`](https://github.com/mitchross/talos-argocd-proxmox/tree/main/my-apps/ai/hermes) |
 | Memory | Helps agents remember past work | Hindsight | [`my-apps/knowledge/hindsight/`](https://github.com/mitchross/talos-argocd-proxmox/tree/main/my-apps/knowledge/hindsight) |
 | Metrics | Power, heat, speed, queue, and request counts | Prometheus and Grafana | [`dashboards/ai/`](https://github.com/mitchross/talos-argocd-proxmox/tree/main/monitoring/metrics/prometheus-stack/dashboards/ai) |
@@ -125,6 +128,6 @@ Expect `{"components":{"db_pings":"ok"},"status":"ok"}`, `llamacpp-nvidia/muse-g
 ## Rules that keep it safe
 
 - Give each graphics card to one app at a time.
-- Keep private work on local models. Only `pi-direct-openrouter` leaves the LAN.
+- Check the active provider before sending private work. Cloud providers receive your prompts.
 - Change everything through Git and Argo CD. Do not edit the cluster by hand.
 - LiteLLM is archived in `my-apps/ai/_archive/litellm`. Do not point apps at LiteLLM or Langfuse.

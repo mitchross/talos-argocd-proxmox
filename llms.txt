@@ -23,7 +23,10 @@ an SVG under docs/assets/figures/. Read the SVG only for layout work.
 - [Cilium and NFS traffic](docs/context/network.json) compares the wired LAN, the shed bridge and VXLAN.
 - [Scheduling](docs/context/scheduling.json) separates sizing and placement.
 - [Local AI](docs/context/local-ai.json) maps Bifrost and Hindsight to GPUs.
-- [Agents](docs/context/agents.json) compares Pi and Hermes.
+- [Workspaces](docs/context/workspaces.json) separates desktop and cluster models and subscription tools.
+- [Agents](docs/context/agents.json) compares Pi CLI, Roam and Hermes.
+- [Pi Roam](docs/context/pi-roam.json) covers files, the model picker and provider access.
+- [Agent memory](docs/context/agent-memory.json) explains what to share and how to check an old fix.
 - [Cilium NetworkPolicy](docs/context/cilium-policy.json) compares the shared rules with namespace isolation.
 - [Split DNS](docs/context/split-dns.json) traces private records and public DNS fallback.
 - [Redlib routes](docs/context/redlib.json) compares private and public requests through the two Gateways.
