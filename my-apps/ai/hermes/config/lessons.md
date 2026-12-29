@@ -24,6 +24,7 @@ Git owns it: `my-apps/ai/hermes/config/lessons.md` in talos-argocd-proxmox. The 
 - `hermes kanban dispatch --max N` caps the board's total running cards, not new spawns. With N already running it starts none.
 - A Hermes pod restart kills live turns and background `claude -p` runs. Before redoing the work, check the worktree and remote branch for partial work.
 - Merging a PR that changes Hermes's config, scripts or deployment restarts the pod. Merge it between runs, not while agents or cards work.
+- Check the imports when Codex SessionStart exits 1. The legacy Hindsight installer can omit `lib/upgrade_notice.py` even when `hooks.json` exists.
 - Never run `pkill -f <pattern>` or `pgrep -f` from the terminal tool: the pattern matches the tool's own shell and kills it. Find the PID with `ps -eo pid,args`, then `kill <pid>`.
 - Heredocs, `python -c` and `rm -rf` in the terminal tool trigger approval prompts that wait for Mitch. Write the script to a file under `/opt/data/cache/scratch` and run it.
 - After you merge a library skill edit, read `/opt/data/.skill-sync/alerts`. The hourly `skill-sync` job installs clean Git updates and reports holds and failures there. It opens a PR for mergeable live edits.
