@@ -131,8 +131,10 @@ If machines are not appearing in Proxmox:
   The console lists `vdpa` but no `virtio_net`. Boot once with
   `module_blacklist=eni_vdpa` (GRUB `e`; on the UKI GPU worker, boot the previous
   entry), then keep the argument with `omnictl apply -f omni/kernel-args/`.
-  The Talos 1.15.0 extension images carry the fix. Keep the argument on the GPU
-  worker until a boot without it is tested on 1.15.0.
+  Talos `v1.15.0` and `siderolabs/drbd 9.3.5-v1.15.0` carry the fix and run on the
+  8 wired node groups with `virtio_net` verified on non-blacklisted VMs (control plane
+  and `hp-sff`). Keep `module_blacklist=eni_vdpa` on the GPU worker until a boot
+  without it is tested on `v1.15.0`.
 - **`locked: true` holds one node out of an upgrade.** Set it on the node's `Machine`
   document in the cluster template. Run `omnictl cluster machine lock <uuid>` before
   the sync, so the version change cannot reach the node first. The node stays on its

@@ -12,7 +12,7 @@ Every part below runs in this cluster except where a label marks a planned next 
 Think of **Bifrost** like a smart reception desk at a small office.
 Apps, chat windows, and coding agents do not need to remember which desk owns which graphics card.
 They all walk up to Bifrost (`https://bifrost.vanillax.me/v1`) and ask for a model by name.
-Bifrost forwards the request to your local RTX 3090 today, and can also route background jobs to the AMD RX 6800 once the AMD device plugin and Vulkan model server land.
+Bifrost forwards interactive requests (`muse-glimmer-1.5-30b-uncensored`) to the RTX 3090 and background extraction jobs (`llamacpp-amd/nemotron-cascade-3-30b-a3b`) to the AMD RX 6800.
 Nothing falls back to a paid cloud model.
 When the GPU is busy or down, requests wait or fail.
 
@@ -97,7 +97,7 @@ curl -sf https://bifrost.vanillax.me/health
 curl -sf https://bifrost.vanillax.me/v1/models | jq -r '.data[].id'
 ```
 
-Expect `{"components":{"db_pings":"ok"},"status":"ok"}` and `llamacpp-nvidia/muse-glimmer-1.5-30b-uncensored`.
+Expect `{"components":{"db_pings":"ok"},"status":"ok"}`, `llamacpp-nvidia/muse-glimmer-1.5-30b-uncensored`, and `llamacpp-amd/nemotron-cascade-3-30b-a3b`.
 
 ## Build order
 
@@ -105,7 +105,7 @@ Expect `{"components":{"db_pings":"ok"},"status":"ok"}` and `llamacpp-nvidia/mus
 2. Run Bifrost (`my-apps/ai/bifrost/`) in front of it.
 3. Point Open WebUI, Hermes, Pi, and all cluster apps at Bifrost.
 4. Check Grafana `/d/gpu-overview` (both RTX 3090 and RX 6800 sensors) and `/d/vllm-inference`.
-5. Next phase: merge PR #4573 (`amd-gpu-plugin`), deploy the RX 6800 Vulkan model server, and route background apps to it through Bifrost.
+5. Run the AMD device plugin and `llamacpp-amd` Vulkan model server on the RX 6800, and route high-volume background jobs (such as Hindsight retain and consolidation) to it through Bifrost.
 
 ## Words you need
 
