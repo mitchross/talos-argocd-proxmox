@@ -188,16 +188,17 @@ temporal worker deployment manager-identity unset \
   --identity '<old status.managerIdentity>' --yes
 ```
 
-### Versions that never went live are not deleted
+### Versions that never went live stay while a workflow uses them
 
-Versions scaled to zero stay forever.
+A version scaled to zero stays after a newer version replaced it.
 
 A version that was superseded before it became current or ramping is Inactive,
-not Drained. The upstream controller does not retire Inactive versions
-([PR #577](https://github.com/temporalio/temporal-worker-controller/pull/577)).
+not Drained. The controller deletes an Inactive version only when its
+Deployment has zero replicas and no pinned workflow runs on it. The sunset
+delays for Drained versions do not apply.
 
-To prevent it, do not release faster than a rollout completes. Monitor the
-version count per deployment.
+To prevent a build-up, do not release faster than a rollout completes. Monitor
+the version count per deployment.
 
 ### Old workers overwrite shared settings
 
