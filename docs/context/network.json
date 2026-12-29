@@ -10,7 +10,7 @@
   "figures": {
     "tunnel": "Cilium wraps cross-node pod packets in VXLAN between node IPs.",
     "nfs": "NFS traffic from a node to the TrueNAS LAN address bypasses the pod tunnel.",
-    "wired": "On the wired LAN, the slower link limits transfers through the 10G switch.",
+    "wired": "Each bare-metal mini PC connects to the switch at 2.5 GbE. TrueNAS connects at 10 GbE.",
     "bridge": "The shed bridge learns the worker address. A packet addressed directly to a pod can disappear at the bridge."
   }
 }

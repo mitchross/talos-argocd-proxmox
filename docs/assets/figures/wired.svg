@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 260" role="img" aria-labelledby="title desc"
      font-family="Inter, Arial, sans-serif" font-weight="700" text-anchor="middle" fill="#191a1e" stroke="#191a1e" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
   <title id="title">Where do wired packets go?</title>
-  <desc id="desc">The switch connects a wired Talos node to TrueNAS on the LAN. Each link has its own speed.</desc>
+  <desc id="desc">Each bare-metal mini PC connects to the switch at 2.5 GbE. TrueNAS connects at 10 GbE.</desc>
   <defs>
     <marker id="tip" markerWidth="11" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="userSpaceOnUse">
       <path d="M2 1L10 6 2 11" fill="none" stroke="#191a1e" stroke-width="2.4"/>
@@ -11,14 +11,16 @@
   <rect width="420" height="260" fill="white" stroke="none"/>
   <text x="210" y="25" font-size="21">Where do wired packets go?</text>
   <g transform="translate(54 94)"><rect x="-37" y="-23" width="74" height="20" rx="3" fill="#f7b4ae"/><path d="M-27 -13h20" fill="none"/><circle cx="24" cy="-13" r="3" fill="#fff"/><rect x="-37" y="3" width="74" height="20" rx="3" fill="#f7b4ae"/><path d="M-27 13h20" fill="none"/><circle cx="24" cy="13" r="3" fill="#fff"/></g>
+  <text x="130" y="76" font-size="15">2.5 GbE</text>
+  <text x="292" y="76" font-size="15">10 GbE</text>
   <path d="M99 94H159" fill="none" marker-end="url(#tip)"/>
   <g transform="translate(210 94)"><rect x="-42" y="-17" width="84" height="34" rx="5" fill="#b6def6"/><rect x="-32" y="-5" width="10" height="10" rx="1" fill="#fff"/><rect x="-14" y="-5" width="10" height="10" rx="1" fill="#fff"/><rect x="4" y="-5" width="10" height="10" rx="1" fill="#fff"/><rect x="22" y="-5" width="10" height="10" rx="1" fill="#fff"/></g>
   <path d="M261 94H328" fill="none" marker-end="url(#tip)"/>
   <g transform="translate(370 94)"><path d="M-32 -19V19C-32 35 32 35 32 19V-19Z" fill="#f6d783"/><path d="M-32 0C-32 16 32 16 32 0" fill="none"/><ellipse cy="-19" rx="32" ry="12" fill="#f6d783"/></g>
-  <text x="54" y="157" font-size="17">Node</text>
-  <text x="210" y="157" font-size="17">10G switch</text>
+  <text x="54" y="157" font-size="17">Mini PC</text>
+  <text x="210" y="157" font-size="17">Switch</text>
   <text x="370" y="157" font-size="17">TrueNAS</text>
   <rect x="16" y="182" width="388" height="62" rx="5" fill="#e7e8ea"/>
-  <text x="210" y="207" font-size="18">Link speed varies by host</text>
-  <text x="210" y="230" font-size="16" fill="#565960" font-weight="500">A 1 GbE port still runs at 1 GbE.</text>
+  <text x="210" y="207" font-size="18">All four mini PCs use 2.5 GbE</text>
+  <text x="210" y="230" font-size="16" fill="#565960" font-weight="500">The slower link limits each transfer.</text>
 </svg>

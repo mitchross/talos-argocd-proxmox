@@ -25,7 +25,7 @@ A successful read tests that path alone.
 
 The Talos nodes share the `192.168.10.0/24` LAN. Only the shed uses a Wi-Fi bridge.
 
-![The switch connects a wired Talos node to TrueNAS on the LAN. Each link has its own speed.](../../assets/figures/wired.svg)
+![Each bare-metal mini PC connects to the switch at 2.5 GbE. TrueNAS connects at 10 GbE.](../../assets/figures/wired.svg)
 ![A Wi-Fi bridge links the LAN to the shed host. The worker runs inside a VM behind the bridge.](../../assets/figures/bridge.svg)
 
 Keep the VXLAN tunnel. The shed bridge learns the worker's address through ARP, the protocol that maps IP addresses to hardware addresses.
@@ -35,16 +35,20 @@ It drops incoming frames for addresses it has not learned. A pod behind the work
 <summary>Compare hosts, Talos roles and network links</summary>
 
 Talos runs on three Proxmox hosts, four bare-metal mini PCs and a TrueNAS VM.
+All four mini PCs negotiated **2.5 GbE full duplex** on December 29, 2026.
+Prometheus reported 312,500,000 bytes/s on each mini PC's active interface (`node_network_speed_bytes`).
+The `node_network_info` metric reported full duplex on those interfaces.
+Application throughput also depends on the rest of the path.
 
 | Physical host | Talos role | Network link |
 | --- | --- | --- |
-| HP SFF `.21` (Proxmox) | One control-plane VM and one worker VM. The worker has the `wired-storage` Longhorn tag | Wired. Both VMs fail with the same chassis |
-| Threadripper `.14` (Proxmox) | One GPU worker VM with an RTX 3090 and an RX 6800 passed through | Wired |
-| Dell Pro Micro (bare metal) | Worker `mini-pc-dell-ultra-worker` | Wired 1 GbE, no Proxmox |
-| HP Elite Mini 800 G9 (bare metal) | Worker `hp-elite-gen12`, holds the Zigbee stick | Wired 1 GbE, no Proxmox |
-| HP Elite Mini 600 G9 (bare metal) | Worker `hp-elite-gen13` | Wired 1 GbE, no Proxmox |
-| ASUS NUC 13 Pro `.188` (bare metal) | Worker `asus-nuc-gen13` | Wired 2.5 GbE capable (Intel i226-V). Switch port and negotiated speed to be recorded |
-| Shed HP micro `.20` (Proxmox) | One worker VM with the USB radios and the taint `node.vanillax.dev/link=wifi` | Ethernet to an ASUS RT-AX86U, then a Wi-Fi media bridge |
+| HP SFF `.21` (Proxmox) | One control-plane VM and one worker VM. The worker has the `wired-storage` Longhorn tag | Wired 2.5 GbE. Both VMs fail with the same chassis |
+| Threadripper `.14` (Proxmox) | One GPU worker VM with an RTX 3090 and an RX 6800 passed through | Wired 10 GbE |
+| Dell Pro Micro (bare metal) | Worker `mini-pc-dell-ultra-worker` | Wired 2.5 GbE on `enp128s20f0u8`, no Proxmox |
+| HP Elite Mini 800 G9 (bare metal) | Worker `hp-elite-gen12`, holds the Zigbee stick | Wired 2.5 GbE on `enp0s20f0u6`, no Proxmox |
+| HP Elite Mini 600 G9 (bare metal) | Worker `hp-elite-gen13` | Wired 2.5 GbE on `enp0s20f0u6`, no Proxmox |
+| ASUS NUC 13 Pro `.188` (bare metal) | Worker `asus-nuc-gen13` | Wired 2.5 GbE on `enp86s0` (Intel i226-V), no Proxmox |
+| Shed HP micro `.20` (Proxmox) | One worker VM with the USB radios and the taint `node.vanillax.dev/link=wifi` | 1 GbE to an ASUS RT-AX86U, then a Wi-Fi media bridge |
 | Pi 5 `.15` | Omni, Technitium and booter (PXE). Outside Kubernetes | Separate management and DNS host |
 | TrueNAS `.133` | NAS and RustFS. Also hosts the worker VM `truenas-worker-01` | 10 GbE on `eno49` for the NAS. The VM uses the second 10 GbE port, `eno50`. NAS downtime stalls the apps that use it and stops the VM |
 
@@ -81,8 +85,8 @@ These interfaces carry the main LAN addresses for the Threadripper host and True
 
 | Machine | Interface | Address | Speed |
 |---------|-----------|---------|-------|
-| Threadripper Proxmox | bridge `vmbr0` on NIC `nic0` | 192.168.10.14/24 | 10G |
-| TrueNAS | `eno49` for the NAS, `eno50` for the worker VM | 192.168.10.133/24 (NAS) | 10G |
+| Threadripper Proxmox | bridge `vmbr0` on NIC `nic0` | 192.168.10.14/24 | 10 GbE |
+| TrueNAS | `eno49` for the NAS, `eno50` for the worker VM | 192.168.10.133/24 (NAS) | 10 GbE each |
 
 ## Talos network settings
 

@@ -112,9 +112,9 @@ The VM `talosnas1` runs on the NAS. Both of its disks are volumes on the `vm-ssd
 
 ## TrueNAS `.133`
 
-The NAS has one 10 GbE port. Only the Threadripper also has 10 GbE. The other
-Proxmox hosts reach the NAS at 2.5 GbE. The bare-metal mini PCs and the shed reach it at
-1 GbE. [NAS performance and RAM](../../nas-performance.md) has the measurements.
+TrueNAS uses separate 10 GbE ports for the NAS and the worker VM.
+All four bare-metal mini PCs and the HP SFF connect at 2.5 GbE.
+Compare [host links](../networking/topology.md#how-the-machines-connect) with [measured NAS performance](../../nas-performance.md).
 
 | Pool | Disks | Redundancy | Good for | Not for |
 |---|---|---|---|---|
