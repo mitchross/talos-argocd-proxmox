@@ -15,7 +15,7 @@ The policy is the `CiliumClusterwideNetworkPolicy` named `default-deny-lan-egres
 ## What the shared policy allows
 
 The selector matches every endpoint that Cilium manages except the opted-in `artex`
-namespace (see below), which means nearly every pod on the pod network. This policy is
+and `pi-roam` namespaces (see below), which means nearly every pod on the pod network. This policy is
 not a host firewall. Host-network pods and
 host-firewall behavior need a separate assessment.
 
@@ -78,7 +78,7 @@ allow, then declares its actual ingress and egress dependencies.
 `artex` is the first opted-in namespace. ARTEX runs agent commands that a prompt can
 steer, so the shared policy's broad allows must not apply to it.
 
-- `default-deny-lan-egress` selects `k8s:io.kubernetes.pod.namespace NotIn [artex]`.
+- `default-deny-lan-egress` selects `k8s:io.kubernetes.pod.namespace NotIn [artex, pi-roam]`.
   `NotIn` also matches endpoints that have no namespace label, such as the gateway
   envoy (`reserved:ingress`), so every other endpoint keeps the shared policy.
 - `artex-namespace-baseline`
@@ -95,7 +95,7 @@ steer, so the shared policy's broad allows must not apply to it.
   tell them apart; the HTTPRoute's parent Gateway decides which one serves the app.
 
 `scripts/tests/test_artex_network_isolation.py` checks that each endpoint falls under
-exactly one of the two policies.
+exactly one policy side.
 
 **Order matters.** The two policies are separate objects, and Cilium applies each one
 as soon as it syncs. An artex pod that the shared policy no longer selects, while
@@ -107,6 +107,16 @@ as soon as it syncs. An artex pod that the shared policy no longer selects, whil
   remove the artex app first, then revert the two policies together.
 
 Then check them as described below.
+
+### The pi-roam namespace
+
+Pi Roam runs agent commands with no sandbox, so `pi-roam` is opted out the same way.
+`pi-roam-namespace-baseline` sets default deny both ways and allows only DNS to
+kube-dns. DNS answers every name, unlike `artex`, because the app may reach public
+HTTPS hosts. The app's own policy adds that flow and Bifrost; the LAN stays blocked.
+
+The same order applies: sync the baseline before any pi-roam pod exists, and remove
+the app before you revert the baseline.
 
 ## Verify a change
 
