@@ -70,9 +70,11 @@ The NAS wins at reads, because it serves them from its RAM cache. It loses at fi
 creation and durable writes, because each one waits for the HDD mirrors. The NAS suits
 read-mostly bulk data and does not suit databases.
 
-The host's network link caps a pod's NFS speed. The NAS has one 10 GbE port, but only the
-Threadripper host also has 10 GbE. hp-sff and hp-elite connect at 2.5 GbE, which is about
-312 MB/s at most. The bare-metal mini PCs and the shed host connect at 1 GbE.
+The [host link](domains/networking/topology.md#how-the-machines-connect) limits NFS throughput.
+TrueNAS uses separate 10 GbE ports for NAS traffic and its worker VM.
+The Threadripper connects at 10 GbE. The HP SFF and all four bare-metal mini PCs connect at 2.5 GbE.
+That gives a ceiling of 312.5 MB/s before protocol overhead.
+The shed host connects to its Wi-Fi bridge at 1 GbE. The wireless hop can reduce throughput further.
 
 ## Measured on the NAS: September 20
 
