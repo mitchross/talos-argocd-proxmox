@@ -5,6 +5,8 @@ Where does an agent change a deployment when another Git repo holds the app code
 I keep a private Git repo called `home` beside my projects. It holds a map of the projects and skills I reuse across them.
 The map points to the right checkout. Each project keeps its own build, test and deployment instructions.
 
+[How does an AI agent use this context?](home-context.md) Follow one question through the map, project rules, memory and live checks.
+
 ![For a cross-repo task, an agent reads the optional home map to locate the owning Git repo.](../../assets/figures/repo-map.svg)
 ![The destination Git repo contains its own instructions. The agent opens a pull request there.](../../assets/figures/repo-rules.svg)
 

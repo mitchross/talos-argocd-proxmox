@@ -3,6 +3,9 @@
   "guide": "docs/domains/ai-gpu/home-repo.md",
   "sources": [
     "AGENTS.md",
+    "docs/domains/ai-gpu/home-context.md",
+    ".claude/commands/verify-deploy.md",
+    "my-apps/personal-projects/radar-ng/tile-server/deployment.yaml",
     "my-apps/ai/hermes/config/agent-rules.md",
     "my-apps/ai/hermes/config/config.yaml",
     "my-apps/ai/hermes/cron/home-pull.py",

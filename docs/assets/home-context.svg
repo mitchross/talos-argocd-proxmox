@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 592" width="520" height="592"
+     role="img" aria-labelledby="title" aria-describedby="desc">
+  <title id="title">How does the agent check a RadarNG rollout?</title>
+  <desc id="desc">The home map points the agent to the deployment repo. A dashed arrow shows optional Hindsight notes. The agent follows the project rules to compare Git with the running pods. In this example, Git requests B and a pod still runs A, so the rollout is incomplete.</desc>
+  <style>
+    text { font: 19px Arial, sans-serif; text-anchor: middle; fill: #191a1e }
+    .label { font-size: 21px; font-weight: bold }
+    .step { fill: white; font-weight: bold }
+    .ink, .arrow { stroke: #191a1e; stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; fill: none }
+    .arrow { marker-end: url(#tip) }
+    .note { fill: #565960 }
+  </style>
+  <defs>
+    <marker id="tip" markerWidth="12" markerHeight="14" refX="10" refY="7" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M2 1L10 7 2 13" class="ink"/>
+    </marker>
+    <circle id="number" r="15" fill="#191a1e"/>
+    <rect id="check" x="-112" width="224" height="105" rx="9" stroke="#191a1e" stroke-width="2.4"/>
+    <g id="file" class="ink">
+      <path d="M-13 -18H4L14 -8V18H-13Z" fill="white"/>
+      <path d="M4 -18V-8H14M-6 -2H7M-6 5H7M-6 12H2"/>
+    </g>
+  </defs>
+  <rect width="520" height="592" fill="white"/>
+  <g transform="translate(0 36)">
+    <rect x="43" y="-24" width="434" height="49" rx="24" fill="#e7e8ea"/>
+    <use href="#number" x="69"/>
+    <text x="69" y="7" class="step">1</text>
+    <text x="276" y="7" class="label">Is RadarNG running version B?</text>
+  </g>
+  <path class="arrow" d="M260 66V92"/>
+
+  <g transform="translate(83 128)">
+    <g class="ink">
+      <path d="M-37 -24H-8L1 -15H37V26H-37Z" fill="#f6d783"/>
+      <path d="M-37 -8H37"/>
+      <rect x="-10" y="4" width="20" height="15" rx="3" fill="white"/>
+      <path d="M-6 4V2a6 6 0 0 1 12 0V4M0 10v3"/>
+    </g>
+    <text y="54" class="label">Private home</text>
+    <text y="77">Map and skills</text>
+  </g>
+  <path class="arrow" d="M131 128H212"/>
+  <g transform="translate(260 128)">
+    <g class="ink">
+      <rect x="-39" y="-28" width="78" height="56" rx="11" fill="#b6def6"/>
+      <rect x="-29" y="-17" width="58" height="29" rx="8" fill="#191a1e"/>
+      <path d="M-12 -7V1M12 -7V1" stroke="white" stroke-width="5"/>
+      <path d="M-8 20H8"/>
+    </g>
+    <text y="54" class="label">AI agent</text>
+    <text y="77">Picks sources</text>
+  </g>
+  <path class="arrow" d="M399 128H308" stroke-dasharray="6 6"/>
+  <g transform="translate(437 128)">
+    <g class="ink">
+      <circle r="28" fill="#e7e8ea"/>
+      <path d="M0 -17V0L14 8"/>
+    </g>
+    <text y="54" class="label">Hindsight</text>
+    <text y="77">Optional notes</text>
+  </g>
+  <path class="arrow" d="M260 214V237"/>
+
+  <rect x="70" y="244" width="380" height="68" rx="9" fill="#eff9ef" stroke="#191a1e" stroke-width="2.4"/>
+  <use href="#number" x="96" y="278"/>
+  <text x="96" y="285" class="step">2</text>
+  <text x="263" y="272" class="label">talos-argocd-proxmox</text>
+  <text x="263" y="297">AGENTS.md and verify-deploy</text>
+  <path class="arrow" d="M135 317V346"/>
+  <path class="arrow" d="M385 317V346"/>
+
+  <g transform="translate(135 352)">
+    <use href="#check" fill="#bce4d5"/>
+    <use href="#file" x="-81" y="31"/>
+    <text x="19" y="37" class="label">Git requests</text>
+    <text y="81" style="font-size:28px;font-weight:bold">Version B</text>
+  </g>
+  <g transform="translate(385 352)">
+    <use href="#check" fill="#b6def6"/>
+    <g class="ink" transform="translate(-82 31)">
+      <path d="M0 -18L17 -9V9L0 18L-17 9V-9Z" fill="white"/>
+      <path d="M-17 -9L0 0L17 -9M0 0V18"/>
+    </g>
+    <text x="18" y="37" class="label">A pod runs</text>
+    <text y="81" style="font-size:28px;font-weight:bold">Version A</text>
+  </g>
+  <path class="ink" d="M135 463V477H385V463"/>
+  <path class="arrow" d="M260 477V494"/>
+  <rect x="48" y="501" width="424" height="54" rx="9" fill="#fde4df" stroke="#191a1e" stroke-width="2.4"/>
+  <use href="#number" x="75" y="528"/>
+  <text x="75" y="535" class="step">3</text>
+  <text x="275" y="535" class="label">The rollout is incomplete.</text>
+  <text x="260" y="581" class="note">Example only. A and B stand for image versions.</text>
+</svg>
