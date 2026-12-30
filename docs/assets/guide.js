@@ -95,6 +95,9 @@
   }
 
   function init() {
+    for (const image of document.querySelectorAll("p > img.wide-diagram")) {
+      image.parentElement.classList.add("diagram-scroll");
+    }
     for (const [index, viewport] of document.querySelectorAll(".diagram-scroll").entries()) {
       if (viewport.previousElementSibling?.matches(".diagram-size")) continue;
       const toggle = element("button", "diagram-size", "Enlarge diagram");

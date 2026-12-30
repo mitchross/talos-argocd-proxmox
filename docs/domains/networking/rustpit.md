@@ -20,7 +20,7 @@ It checks rules in memory using `ArcSwap`. A rule can select a backend, called a
 <details markdown="1">
 <summary>See the complete request path and operator controls</summary>
 
-![How rustpit filters redlib traffic and isolates operator controls](../../assets/rustpit-architecture.svg)
+![The external Gateway sends public Redlib requests through rustpit-gate. The private Redlib route bypasses rustpit.](../../assets/rustpit-architecture.svg){ .wide-diagram }
 
 [Open the full-size diagram](../../assets/rustpit-architecture.svg).
 The console address `tartarust.vanillax.me` redirects to `rustpit.vanillax.me`.

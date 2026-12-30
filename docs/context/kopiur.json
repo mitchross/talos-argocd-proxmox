@@ -3,8 +3,8 @@
   "guide": "docs/domains/storage/kopiur-backup-architecture.md",
   "sources": [
     "my-apps/common/kopiur-backup/kustomization.yaml",
-    "my-apps/knowledge/karakeep/meilisearch/pvc-meilisearch.yaml",
-    "my-apps/knowledge/karakeep/kopiur/meilisearch-pvc.yaml"
+    "my-apps/knowledge/karakeep/karakeep/pvc-data.yaml",
+    "my-apps/knowledge/karakeep/kopiur/data-pvc.yaml"
   ],
   "figures": {
     "backup": "For Longhorn backups, the mover reads a CSI snapshot through a temporary volume and uploads to RustFS.",
