@@ -32,19 +32,19 @@ env:
   # Argo CD 3.5+ renders with Helm 4 only.
   KUSTOMIZE_VERSION: 5.8.3
   HELM_VERSION: 4.3.3
-  KUBECONFORM_VERSION: v0.7.0
-  KUBERNETES_VERSION: 1.37.0
+  KUBECONFORM_VERSION: v0.8.0
+  KUBERNETES_VERSION: 1.38.0
 
 jobs:
   hermes-recall:
     name: Hermes automatic recall regression
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: '3.13'
-      - run: python3 -m pip install pytest==9.2.0 hindsight-client==0.10.3 PyYAML==6.0.3
+          python-version: '3.15'
+      - run: python3 -m pip install pytest==9.2.0 hindsight-client==1.4.1 PyYAML==6.0.5
       - run: python3 scripts/test-hermes-recall.py
       - run: python3 -m pytest -q scripts/tests/test_hermes_qwen_lab_doctor.py
       - run: python3 -m pytest -q scripts/tests/test_hermes_alertmanager_watch.py
@@ -56,20 +56,20 @@ jobs:
     name: Umami injector proxy regression tests
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: '3.13'
+          python-version: '3.15'
       - run: python3 -m unittest discover -s infrastructure/networking/analytics-injector/tests -v
 
   pi-request-hook:
     name: Pi request hook regression tests
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "24"
+          node-version: '26'
       - run: node --test scripts/pi/qwen-sampling.test.mjs
 
   argocd-structure:
@@ -77,7 +77,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Validate ArgoCD app topology
         run: bash ./scripts/validate-argocd-apps.sh
@@ -101,8 +101,8 @@ jobs:
     name: Temporal Release Contract
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: imranismail/setup-kustomize@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: imranismail/setup-kustomize@53f941b41dca13ed61874bbc6b4b6e1562877530 # v3.0.0
         with:
           kustomize-version: ${{ env.KUSTOMIZE_VERSION }}
       - run: sudo apt-get update && sudo apt-get install -y lua5.4
@@ -114,10 +114,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup Kustomize
-        uses: imranismail/setup-kustomize@v2
+        uses: imranismail/setup-kustomize@53f941b41dca13ed61874bbc6b4b6e1562877530 # v3.0.0
         with:
           kustomize-version: ${{ env.KUSTOMIZE_VERSION }}
 
@@ -129,15 +129,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup Kustomize
-        uses: imranismail/setup-kustomize@v2
+        uses: imranismail/setup-kustomize@53f941b41dca13ed61874bbc6b4b6e1562877530 # v3.0.0
         with:
           kustomize-version: ${{ env.KUSTOMIZE_VERSION }}
 
       - name: Setup Helm
-        uses: azure/setup-helm@v4
+        uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
         with:
           version: v${{ env.HELM_VERSION }}
 
@@ -303,15 +303,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup Kustomize
-        uses: imranismail/setup-kustomize@v2
+        uses: imranismail/setup-kustomize@53f941b41dca13ed61874bbc6b4b6e1562877530 # v3.0.0
         with:
           kustomize-version: ${{ env.KUSTOMIZE_VERSION }}
 
       - name: Setup Helm
-        uses: azure/setup-helm@v4
+        uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
         with:
           version: v${{ env.HELM_VERSION }}
 
@@ -324,13 +324,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           # Older Node makes npx silently resolve an old Renovate; current Renovate needs Node 24+.
-          node-version: '24'
+          node-version: '26'
 
       - name: Validate Renovate config
         run: |
@@ -346,7 +346,7 @@ jobs:
     continue-on-error: true
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install shellcheck
         run: |
