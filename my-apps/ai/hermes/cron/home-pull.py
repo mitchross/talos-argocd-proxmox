@@ -1,9 +1,50 @@
 #!/usr/bin/env python3
-"""Fast-forward /opt/data/workspace/home and refresh pod skill symlinks for claude, codex, and agy."""
+"""Refresh Home links and keep local copies from masking shared skills."""
+import fcntl
+import hashlib
 import os
 from pathlib import Path
 import subprocess
 import sys
+import tempfile
+
+
+def archive_overrides(home_repo: Path, hermes_home: Path) -> int:
+    shared = home_repo / ".agents/skills"
+    live = hermes_home / "skills"
+    if not shared.is_dir() or not live.is_dir() or live.is_symlink():
+        return 0
+    saved = hermes_home / ".skill-sync/home-overrides"
+    if saved.resolve() != saved or (live / ".locks").is_symlink():
+        raise RuntimeError("linked backup or lock directory")
+    count = 0
+    for root, dirs, files in os.walk(live):
+        dirs[:] = [name for name in dirs if not name.startswith(".")]
+        if "SKILL.md" not in files:
+            continue
+        dirs.clear()
+        folder = Path(root)
+        if folder == live or folder.name in {"homelab-ops", "hermes-change-placement"}:
+            continue
+        replacement = shared / folder.name / "SKILL.md"
+        if not replacement.is_file() or replacement.resolve() != replacement or not replacement.stat().st_size:
+            continue
+        # Use the same per-skill lock as the native editor and library sync.
+        lock = live / ".locks" / (hashlib.sha256(folder.name.encode()).hexdigest() + ".lock")
+        lock.parent.mkdir(exist_ok=True)
+        with lock.open("a") as handle:
+            try:
+                fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                continue
+            if not (folder / "SKILL.md").is_file() or not replacement.is_file():
+                continue
+            saved.mkdir(parents=True, exist_ok=True, mode=0o700)
+            backup = Path(tempfile.mkdtemp(dir=saved)) / folder.relative_to(live)
+            backup.parent.mkdir(parents=True, exist_ok=True)
+            folder.rename(backup)
+            count += 1
+    return count
 
 
 def sync_symlinks(home_repo: Path, hermes_home: Path) -> tuple[int, int]:
@@ -67,7 +108,8 @@ def main() -> int:
     home_repo = Path(os.environ.get("HOME_REPO_DIR", str(hermes_home / "workspace/home")))
     status = pull_home(home_repo)
     linked, pruned = sync_symlinks(home_repo, hermes_home)
-    print(f"home-pull: {status} (linked={linked}, pruned={pruned})")
+    archived = archive_overrides(home_repo, hermes_home) if status == "ok" else 0
+    print(f"home-pull: {status} (linked={linked}, pruned={pruned}, archived={archived})")
     return 0 if status == "ok" else 1
 
 

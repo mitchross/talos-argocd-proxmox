@@ -44,6 +44,30 @@ def test_git_library_and_cache_are_missing_only(tmp_path, capsys):
     assert "imported from Git snapshot" in capsys.readouterr().out
 
 
+def test_home_skill_beats_library_and_offline_cache(tmp_path):
+    home = tmp_path / "h"
+    repo = repository(tmp_path)
+    old = put_skill(home / "skills", "devops/local")
+    seed_skills.save_last_good(home)
+    old.unlink()
+    shared = put_skill(home / "workspace/home/.agents/skills", "local", "shared")
+    seed_skills.seed(home, repo, offline=True)
+    assert not old.exists()
+    assert shared.read_text() == "shared"
+    shared.unlink()
+    seed_skills.seed(home, repo)
+    assert old.read_text() == "original"
+
+
+def test_keep_operational_skills_and_ignore_empty_or_linked_replacements(tmp_path):
+    src = tmp_path / "workspace/home/.agents/skills"
+    for name in ("homelab-ops", "hermes-change-placement", "shared"):
+        put_skill(src, name)
+    put_skill(src, "empty", "")
+    (src / "linked").symlink_to(src / "shared")
+    assert seed_skills.shared_names(tmp_path) == {"shared"}
+
+
 def test_github_and_registry_down_restores_cache(tmp_path, capsys):
     home = tmp_path / "h"
     put_skill(home / "skills", "media/keep")
@@ -93,10 +117,12 @@ def test_warm_start_does_not_fetch_registry(tmp_path):
 
 def test_snapshot_skips_pinned_names_across_categories_and_aliases(tmp_path):
     entries = [{"name": name, "category": "media", "identifier": f"official/media/{name}"}
-               for name in ["pinned", "renamed", "remote"]]
+               for name in ["pinned", "renamed", "remote", "shared"]]
     external = "owner/repo sha skills/pinned devops\nowner/repo sha skills/original devops renamed\n"
-    repo = repository(tmp_path, entries, external)
+    repo = repository(tmp_path, entries, external + "owner/repo sha skills/example devops shared-pin\n")
     home = tmp_path / "h"
+    for name in ("shared", "shared-pin"):
+        put_skill(home / "workspace/home/.agents/skills", name)
     run = subprocess.run
     imported = []
 
@@ -119,6 +145,7 @@ def test_snapshot_skips_pinned_names_across_categories_and_aliases(tmp_path):
             patch.object(seed_skills, "install_external", side_effect=install_pins):
         seed_skills.seed(home, repo, hermes="fake-hermes", bundled=tmp_path / "bundled")
     assert imported == ["remote"]
+    assert not (home / "skills/devops/shared-pin").exists()
     assert (home / ".skills-last-good.tgz").exists()
     assert not (home / "skills/media/pinned/SKILL.md").exists()
     assert not (home / "skills/media/renamed/SKILL.md").exists()

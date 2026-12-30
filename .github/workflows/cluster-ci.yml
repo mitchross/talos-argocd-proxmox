@@ -49,7 +49,7 @@ jobs:
       - run: python3 -m pytest -q scripts/tests/test_hermes_qwen_lab_doctor.py
       - run: python3 -m pytest -q scripts/tests/test_hermes_alertmanager_watch.py
       - run: python3 -m pytest -q scripts/tests/test_hermes_kanban_unlock.py
-      - run: python3 -m pytest -q scripts/tests/test_hermes_skill_sync.py
+      - run: python3 -m pytest -q scripts/tests/test_hermes_home_skills.py scripts/tests/test_hermes_seed_skills.py scripts/tests/test_hermes_skill_sync.py
       - run: python3 -m pytest -q scripts/tests/test_hermes_codex_start.py
 
   analytics-injector-proxy:

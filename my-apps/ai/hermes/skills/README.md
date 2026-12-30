@@ -27,13 +27,19 @@ For a closed PR, align both copies before making another edit.
 
 New skills can publish automatically after the first inventory.
 Keep private material outside the skill tree. Secret scanning cannot detect all private information.
-The job skips archives and excludes shared, bundled, Hub and pinned skills unless the library explicitly tracks them.
+The job always skips archives and shared Home skills. It skips bundled, Hub and pinned skills unless the library explicitly tracks them.
 It rejects links, hidden files, unsupported formats and files over 1 MB. Python bytecode caches stay local.
 
 ## Shared desktop + Hermes skills (`home` repo)
 
 Shared skills used across Mac, CachyOS, and K8s Hermes live in `mitchross/home` under `.agents/skills/` (cloned to `/opt/data/workspace/home/.agents/skills` by `seed.sh` and refreshed hourly by `cron/home-pull.py`).
 K8s Hermes reads them read-only through `skills.external_dirs` in `config/config.yaml`, and `home-pull.py` symlinks them into `/opt/data/home/.agents/skills` (for pod `codex` and `agy`) and `/opt/data/.claude/skills/` (for pod `claude -p`).
+
+Hermes prefers local copies over external skills outside the Home checkout.
+After a successful pull, `home-pull.py` moves matching local folders to `/opt/data/.skill-sync/home-overrides/<id>/<category>/<name>`.
+Each backup keeps the whole folder, including local edits. Busy skills wait for the next pull.
+The seed and library sync skip shared names. Keep `homelab-ops` and `hermes-change-placement` local.
+To restore a saved folder, first retire its shared name. Check for a newer local copy before moving it back.
 
 ## Native snapshot
 

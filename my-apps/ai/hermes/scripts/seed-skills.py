@@ -21,11 +21,18 @@ def skill_path(entry):
     return ALIASES.get(path, path)
 
 
+def shared_names(home):
+    root = home / "workspace/home/.agents/skills"
+    return {p.parent.name for p in root.glob("*/SKILL.md")
+            if p.is_file() and p.resolve() == p and p.stat().st_size} - {"homelab-ops", "hermes-change-placement"}
+
+
 def copy_missing(source, target):
+    shared = shared_names(target.parent)
     for skill in source.rglob("SKILL.md"):
         relative = skill.parent.relative_to(source)
         destination = target / relative
-        if (destination / "SKILL.md").exists():
+        if (destination / "SKILL.md").exists() or relative.name in shared:
             continue
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copytree(skill.parent, destination, dirs_exist_ok=True)
@@ -164,13 +171,16 @@ def seed(home, repo, hermes="/opt/hermes/bin/hermes", bundled=Path("/opt/hermes/
             library = root / "skills/library"
             snapshot_path = root / "skills/snapshot.json"
             snapshot = json.loads(snapshot_path.read_text())
-            external = external_entries(root / "scripts/external-skills.txt")
+            shared = shared_names(home)
+            external = [row for row in external_entries(root / "scripts/external-skills.txt")
+                        if (row[4] if len(row) > 4 else Path(row[2]).name) not in shared]
             # Restore edited bundled copies before Hermes's CLI can seed stock versions.
             copy_missing(library, home / "skills")
             if offline:
                 raise OSError("GitHub fetch failed; registry access skipped")
             pinned_names = {row[4] if len(row) > 4 else Path(row[2]).name for row in external}
-            snapshot["skills"] = [entry for entry in snapshot["skills"] if entry["name"] not in pinned_names]
+            snapshot["skills"] = [entry for entry in snapshot["skills"]
+                                  if entry["name"] not in pinned_names and Path(skill_path(entry)).name not in shared]
             pending = [entry for entry in snapshot["skills"] if not (home / "skills" / skill_path(entry) / "SKILL.md").exists()]
             complete = True
             if pending:
