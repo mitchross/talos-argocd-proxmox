@@ -44,7 +44,7 @@ spec:
       terminationGracePeriodSeconds: 60
       containers:
         - name: worker
-          image: ghcr.io/mitchross/radar-ng-temporal-worker:v2.0.117@sha256:dd15101f65b17d944f602e4678f6b411a8f2be1d190788496070fe14dcdf65fb
+          image: ghcr.io/mitchross/radar-ng-temporal-worker:v2.0.119@sha256:148a4c3c147d287400a473fa530bb69ba31c4c650e5c895fb568435ae9d1a383
           imagePullPolicy: IfNotPresent
           securityContext:
             allowPrivilegeEscalation: false
@@ -126,7 +126,7 @@ spec:
       terminationGracePeriodSeconds: 180
       containers:
         - name: worker
-          image: ghcr.io/mitchross/radar-ng-temporal-worker:v2.0.117@sha256:dd15101f65b17d944f602e4678f6b411a8f2be1d190788496070fe14dcdf65fb
+          image: ghcr.io/mitchross/radar-ng-temporal-worker:v2.0.119@sha256:148a4c3c147d287400a473fa530bb69ba31c4c650e5c895fb568435ae9d1a383
           imagePullPolicy: IfNotPresent
           securityContext:
             allowPrivilegeEscalation: false
@@ -224,7 +224,7 @@ spec:
       terminationGracePeriodSeconds: 180
       containers:
         - name: worker
-          image: ghcr.io/mitchross/radar-ng-temporal-worker:v2.0.117@sha256:dd15101f65b17d944f602e4678f6b411a8f2be1d190788496070fe14dcdf65fb
+          image: ghcr.io/mitchross/radar-ng-temporal-worker:v2.0.119@sha256:148a4c3c147d287400a473fa530bb69ba31c4c650e5c895fb568435ae9d1a383
           imagePullPolicy: IfNotPresent
           securityContext:
             allowPrivilegeEscalation: false
@@ -323,7 +323,7 @@ spec:
       terminationGracePeriodSeconds: 90
       containers:
         - name: worker
-          image: ghcr.io/mitchross/radar-ng-temporal-worker:v2.0.117@sha256:dd15101f65b17d944f602e4678f6b411a8f2be1d190788496070fe14dcdf65fb
+          image: ghcr.io/mitchross/radar-ng-temporal-worker:v2.0.119@sha256:148a4c3c147d287400a473fa530bb69ba31c4c650e5c895fb568435ae9d1a383
           imagePullPolicy: IfNotPresent
           securityContext:
             allowPrivilegeEscalation: false
@@ -402,7 +402,7 @@ spec:
       terminationGracePeriodSeconds: 30
       containers:
         - name: worker
-          image: ghcr.io/mitchross/radar-ng-temporal-worker:v2.0.117@sha256:dd15101f65b17d944f602e4678f6b411a8f2be1d190788496070fe14dcdf65fb
+          image: ghcr.io/mitchross/radar-ng-temporal-worker:v2.0.119@sha256:148a4c3c147d287400a473fa530bb69ba31c4c650e5c895fb568435ae9d1a383
           imagePullPolicy: IfNotPresent
           securityContext:
             allowPrivilegeEscalation: false
