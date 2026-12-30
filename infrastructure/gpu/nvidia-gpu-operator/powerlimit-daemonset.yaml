@@ -41,7 +41,7 @@ spec:
         - name: nvidia-powerlimit
           # renovate: ignore
           # nvcr.io is byte-identical to docker.io/nvidia/cuda and dodges Docker Hub rate limits.
-          image: nvcr.io/nvidia/cuda:12.8.1-base-ubuntu22.04
+          image: nvcr.io/nvidia/cuda:13.5.1-base-ubuntu22.04@sha256:54a7adf1daad7d948668121eeeb69a8ad244b0f2bea589e729b0472e3a5d4936
           command:
             - /bin/bash
             - -c
