@@ -30,13 +30,15 @@ To build your own cluster, follow the [Omni and Proxmox quick start](https://git
 
 <a name="backup-system"></a>
 
-## How does a bookmark survive a rebuild?
+## How does app data survive a rebuild?
+
+Argo CD uses Git to redeploy the app. [kopiur](my-apps/knowledge/karakeep/kopiur/data-pvc.yaml) restores its data from a matching Kopia backup.
 
 ![Argo CD deploys Karakeep from Git. With a matching Kopia backup, kopiur restores the files that Karakeep reads at /data.](docs/assets/karakeep-recovery.svg)
 
-Karakeep saves its data on a [storage volume](my-apps/knowledge/karakeep/karakeep/pvc-data.yaml). Git stores the [instructions for running Karakeep](my-apps/knowledge/karakeep/).
+For example, [Karakeep](my-apps/knowledge/karakeep/) saves bookmarks on a [storage volume](my-apps/knowledge/karakeep/karakeep/pvc-data.yaml). During a rebuild, kopiur restores the latest matching backup before Karakeep starts.
 
-During a rebuild, [kopiur](my-apps/knowledge/karakeep/kopiur/data-pvc.yaml) restores the latest matching backup before Karakeep starts. If it cannot reach the backup repository, the app waits. If the repository has no matching backup, Karakeep can start empty.
+If kopiur cannot reach the backup repository, Karakeep waits. If the repository has no matching backup, Karakeep can start empty.
 
 [Follow one bookmark through a rebuild](https://mitchross.github.io/talos-argocd-proxmox/learn/backups-course/).
 
