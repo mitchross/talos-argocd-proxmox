@@ -22,7 +22,7 @@
               "reasoning_effort": { "$var": "thinking.effort", "omitWhenOff": true }
             }
           },
-          "input": ["text"],
+          "input": ["text", "image"],
           "contextWindow": 131072,
           "maxTokens": 16384,
           "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 }

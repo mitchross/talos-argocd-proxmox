@@ -18,8 +18,12 @@ Use the [access guide](https://github.com/mitchross/talos-argocd-proxmox/blob/ma
 3. Ask for the working directory. Check that it belongs to the intended workspace.
 
 Use **Medium** thinking for Nemotron tool calls.
-Roam configures 131,072 context tokens for Muse and 32,768 for Nemotron.
-These client limits differ from the memory pools that the servers share across requests.
+Choose Muse for screenshots and images returned by tools. Nemotron accepts text only in Roam.
+To check vision, attach a picture and ask about a detail absent from its filename.
+If the answer says the image was omitted, check that the Muse entry lists `image` under `input`.
+
+Roam limits each Muse conversation to 131,072 tokens and each Nemotron conversation to 32,768.
+Muse shares [262,144 tokens across three slots](3090-llm-optimization.md). Images and replies count toward that pool.
 See [how Bifrost routes cluster requests](index.md) to compare Roam and Hindsight.
 
 If a choice is missing, compare the [model list](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/ai/pi-roam/models.json) with the revision in Argo CD.
