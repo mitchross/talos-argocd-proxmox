@@ -419,5 +419,19 @@
       datasourceTemplate: 'github-releases',
       extractVersionTemplate: '^v(?<version>.+)$',
     },
+    {
+      description: 'smartctl_exporter on the Proxmox hosts and the Pi, same reason as node_exporter above. The NAS runs a patched image from homelab-images until upstream releases the SCSI descriptor fix.',
+      customType: 'regex',
+      managerFilePatterns: [
+        '/^host-monitoring/(playbook\\.yaml|README\\.md)$/',
+      ],
+      matchStrings: [
+        'smartctl_exporter_version: (?<currentValue>[0-9.]+)',
+        '\\| smartctl_exporter (?<currentValue>[0-9.]+) \\|',
+      ],
+      depNameTemplate: 'prometheus-community/smartctl_exporter',
+      datasourceTemplate: 'github-releases',
+      extractVersionTemplate: '^v(?<version>.+)$',
+    },
   ],
 }
