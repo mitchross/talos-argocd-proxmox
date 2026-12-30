@@ -53,7 +53,7 @@ spec:
               subPath: llamacpp-amd
       containers:
         - name: llamacpp-amd
-          image: ghcr.io/ggml-org/llama.cpp:server-vulkan-b13681@sha256:207a52b611bfe54bee59c7a07065bfefd81f90f4da4578c47b9b1b069b003cb4
+          image: ghcr.io/ggml-org/llama.cpp:server-vulkan-b13810@sha256:d2fc2f189752a4d8c6f3d2d83dc5ba0f951763e4b5abcdaa390bb8158d39725d
           imagePullPolicy: IfNotPresent
           args:
             - --model

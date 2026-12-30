@@ -5,7 +5,7 @@ It is `llama-server`, not vLLM, behind the same Service and model name. The Qwen
 
 | Setting | Active value |
 |---|---|
-| Engine | llama.cpp `server-cuda-b13681`, pinned by digest |
+| Engine | llama.cpp `server-cuda-b13810`, pinned by digest |
 | Model | Muse Glimmer 1.5 30B INT4, AtomicChat LoRA, DFlash 2, vision projector on CPU |
 | API model | `muse-glimmer-1.5-30b-uncensored` |
 | GPUs | 1 RTX 3090, 200 W. It is the only NVIDIA card in the cluster |

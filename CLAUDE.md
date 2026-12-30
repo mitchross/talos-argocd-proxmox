@@ -9,7 +9,7 @@ Cross-cutting rules for this repo. Nested `CLAUDE.md` files hold directory-speci
 GitOps Kubernetes cluster on **Talos OS**. ArgoCD manages its own configuration and discovers applications from the directory structure.
 
 **AI/LLM Backend**: **vLLM** is the default GPU inference architecture; never Ollama.
-**Active model:** `models/muse-int4-dflash-llamacpp` (`llama-server` CUDA `b13681`) serves Muse Glimmer 1.5 30B INT4 with AtomicChat LoRA, DFlash 2 and CPU vision on **one RTX 3090** (`--ctx-size 262144 --parallel 3 --kv-unified`, 200 W cap), the only NVIDIA card in the cluster.
+**Active model:** `models/muse-int4-dflash-llamacpp` (`llama-server` CUDA `b13810`) serves Muse Glimmer 1.5 30B INT4 with AtomicChat LoRA, DFlash 2 and CPU vision on **one RTX 3090** (`--ctx-size 262144 --parallel 3 --kv-unified`, 200 W cap), the only NVIDIA card in the cluster.
 The uncommented `models/` line in `my-apps/ai/vllm/kustomization.yaml` is the model that runs now; `models/muse-glimmer-15-unbound` and `models/tech2wild-qwen4-35b-a3b-w4a16` need two 3090s, so they cannot run on this hardware; the one-card rollback is `models/muse-atomic-q4-llamacpp`. Strata is parked at 0. Nothing falls back to the cloud: when the server is busy or down, requests wait or fail.
 
 - API model: `muse-glimmer-1.5-30b-uncensored`. Apps call **Bifrost** at `http://bifrost.bifrost.svc.cluster.local:8080/v1` (LAN: `https://bifrost.vanillax.me/v1`) with no key. Bifrost routes to `http://vllm-service.vllm.svc.cluster.local:8080` as provider `llamacpp-nvidia`.
