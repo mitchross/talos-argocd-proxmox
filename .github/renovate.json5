@@ -175,19 +175,12 @@
       versioning: 'regex:^server-cuda13-b(?<major>\\d+)$',
     },
     {
-      description: 'Ignore NVIDIA CUDA updates (breaking changes)',
-      enabled: false,
-      matchPackageNames: [
-        '/^nvidia/cuda/',
-        '/^nvcr.io/nvidia/cuda/',
-      ],
-    },
-    {
-      description: 'Ignore Meilisearch updates (breaking changes)',
-      enabled: false,
+      description: 'Meilisearch never automerges: each bump upgrades the on-disk database in place and one-way (MEILI_UPGRADE_DB). Snapshot meilisearch-pvc before merging.',
       matchPackageNames: [
         '/^getmeili/meilisearch/',
       ],
+      groupName: 'meilisearch',
+      automerge: false,
     },
     {
       description: 'SearXNG uses date-based tags (YYYY.M.DD-hash)',
