@@ -1,11 +1,12 @@
-# One map for all your repos (the home repo)
+# Home repo and shared skills { #one-map-for-all-your-repos-the-home-repo }
 
-Where does an agent change a deployment when another Git repo holds the app code?
+How can an agent working in one project find code, tests or configuration in another?
 
-I keep a private Git repo called `home` beside my projects. It holds a map of the projects and skills I reuse across them.
-The map points to the right checkout. Each project keeps its own build, test and deployment instructions.
+I keep a private Git repo called `home` beside my projects. Its map tells the agent where to look.
+Its shared skills give the agent procedures it can use in several projects.
 
-[How does an AI agent use this context?](home-context.md) Follow one question through the map, project rules, memory and live checks.
+[Trace RadarNG’s database connection](home-context.md#where-does-radarng-track-busy-stations) or [adapt a pattern for a new app](home-context.md#how-can-a-new-app-learn-from-radarng).
+The diagrams below show how to find the repo for a deployment change.
 
 ![For a cross-repo task, an agent reads the optional home map to locate the owning Git repo.](../../assets/figures/repo-map.svg)
 ![The destination Git repo contains its own instructions. The agent opens a pull request there.](../../assets/figures/repo-rules.svg)
@@ -19,12 +20,13 @@ The idea comes from Matt Pocock's [The Home Repo Pattern](https://www.aihero.dev
 
 ## The problem
 
-RadarNG builds the app in one Git repo. The Talos repo holds the manifests that tell Argo CD which image to deploy.
-An agent starting in the app repo needs a way to find the deployment folder. Copies of that path can fall out of date.
+RadarNG’s code names a database setting. Talos defines where that database runs.
+A new app might need RadarNG’s approach to coordinating workers. An agent needs a way to find the relevant files in either direction.
 
 ## How the home repo fixes it
 
-I keep the deployment path in one map entry. When it moves, I update that entry.
+I keep one entry per project. I describe what the project does, where its code lives and which repo configures it.
+When a project moves, I update its entry.
 
 The folder named `home` is a normal Git checkout. On a desktop it sits under `~/programming/`.
 Here `~` means your user directory. The example shows one possible layout inside it.
@@ -47,6 +49,8 @@ A map entry can point to a public app and its deployment folder.
 ```
 
 ## Watch an agent use the map
+
+This example changes a deployment. A lookup can stop after the agent reads the relevant files.
 
 <div class="pacman-demo"></div>
 

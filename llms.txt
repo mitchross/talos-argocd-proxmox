@@ -13,7 +13,7 @@ runs as app-owned Deployments backed up by kopiur; CNPG/Barman is retired.
 Read one JSON file for the facts behind the drawings. Resolve guide and source
 paths from the root of mitchross/talos-argocd-proxmox. Each figure key names
 an SVG under docs/assets/figures/. Standalone diagrams such as the
-[home repo walkthrough](docs/assets/home-context.svg) live in docs/assets/.
+[RadarNG rollout check](docs/assets/home-context.svg) live in docs/assets/.
 The README illustrates the [Quick start](docs/assets/karakeep-quick-start.svg),
 [Karakeep recovery](docs/assets/karakeep-recovery.svg),
 [cluster rebuild](docs/assets/cluster-bootstrap.svg) and [Cilium setup](docs/assets/cilium-bootstrap.svg).
@@ -51,12 +51,13 @@ Read the SVG only for layout work.
 - [Shared context](docs/context/context-window.json) shows how concurrent requests share tokens.
 - [AI monitoring](docs/context/ai-metrics.json) compares request details with hardware load.
 - [Cross-repo changes](docs/context/repo-map.json) shows how agents find a deployment and use shared skills from an optional home repo.
+- [Cross-repo lookups](docs/context/home-context.json) covers the RadarNG Level II database and a worker coordination example.
 - [Qwen Lab](docs/context/lab.json) follows a task from chat to review.
 - [Hermes installation](docs/context/hermes-setup.json) compares the PC and server guides.
 
 ## Start here
 
-- [How an AI agent uses the home repo](docs/domains/ai-gpu/home-context.md) traces one deployment question through project rules, memory and live evidence.
+- [How an AI agent uses the home repo](docs/domains/ai-gpu/home-context.md) shows how an agent finds a service, studies another app’s tests and checks a rollout.
 - [AGENTS.md](AGENTS.md) — Codex entrypoint and agent rules.
 - [CLAUDE.md](CLAUDE.md) — shared repository rules, GitOps workflow, sync waves,
   secrets, storage, and links to directory-specific CLAUDE.md files.

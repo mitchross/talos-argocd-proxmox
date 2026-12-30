@@ -1,0 +1,20 @@
+{
+  "topic": "Cross-repo lookups",
+  "guide": "docs/domains/ai-gpu/home-context.md",
+  "sources": [
+    "AGENTS.md",
+    "docs/domains/ai-gpu/home-repo.md",
+    "my-apps/personal-projects/radar-ng/level2/externalsecret.yaml",
+    "my-apps/personal-projects/radar-ng/level2/postgres/service.yaml",
+    "my-apps/personal-projects/radar-ng/level2/postgres/deployment.yaml"
+  ],
+  "external_sources": [
+    "https://github.com/mitchross/radar-ng/blob/master/rust/crates/radar-level2/src/runtime.rs",
+    "https://github.com/mitchross/radar-ng/blob/master/rust/crates/radar-level2/src/pool_ops.rs",
+    "https://github.com/mitchross/radar-ng/blob/master/rust/crates/radar-level2/tests/pool_harness.rs"
+  ],
+  "figures": {
+    "home-database": "RadarNG names the setting. Talos places the PostgreSQL service in the radar-ng namespace.",
+    "home-example": "The feed reader can test the same rule as RadarNG. Only one worker can claim an item at a time."
+  }
+}

@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="420" height="260" viewBox="0 0 420 260"
+     role="img" aria-labelledby="title" aria-describedby="desc"
+     font-family="Inter, Arial, sans-serif" font-weight="700" text-anchor="middle" fill="#191a1e" stroke="#191a1e" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+  <title id="title">How can we avoid duplicate work?</title>
+  <desc id="desc">From a new app, the agent follows the home map to RadarNG and studies how workers claim a station.</desc>
+  <style>
+    text { stroke: none; font-size: 18px }
+    .step { font-size: 15px }
+    .detail { fill: #565960; font-size: 16px; font-weight: 500 }
+  </style>
+  <defs>
+    <marker id="tip" markerWidth="11" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M2 1L10 6 2 11" fill="none"/>
+    </marker>
+    <circle id="number" r="13" fill="white"/>
+  </defs>
+  <rect width="420" height="260" fill="white" stroke="none"/>
+  <text x="210" y="25" style="font-size:21px">How can we avoid duplicate work?</text>
+  <g transform="translate(0 71)">
+    <use href="#number" x="29"/><text class="step" x="29" y="5">1</text>
+    <g transform="translate(95 0)"><rect x="-29" y="-23" width="58" height="46" rx="5" fill="#f7b4ae"/><path d="M-28 -11H28M-19 -17h1m6 0h1M-9 -1l-7 7 7 7M9 -1l7 7-7 7M3 -3l-6 18" fill="none"/></g>
+    <text x="148" y="-3" text-anchor="start">New feed reader</text>
+    <text x="148" y="20" text-anchor="start" class="detail">Two workers, one feed</text>
+  </g>
+  <g transform="translate(0 145)">
+    <use href="#number" x="29"/><text class="step" x="29" y="5">2</text>
+    <g transform="translate(95 0)"><path d="M-32 -18Q-32 -23 -27 -23H-7L1 -15H27Q32 -15 32 -10V20Q32 24 27 24H-27Q-32 24 -32 20Z" fill="#b6def6"/><path d="M-31 -8H31" fill="none"/><rect x="-8" y="5" width="16" height="12" rx="2" fill="white"/><path d="M-5 5V3a5 5 0 0 1 10 0v2" fill="none"/></g>
+    <text x="148" y="-3" text-anchor="start">Home map</text>
+    <text x="148" y="20" text-anchor="start" class="detail">Locate the RadarNG code</text>
+  </g>
+  <g transform="translate(0 220)">
+    <use href="#number" x="29"/><text class="step" x="29" y="5">3</text>
+    <g transform="translate(95 0)"><path d="M-20 -25H7L21 -11V25H-20Z" fill="#bce4d5"/><path d="M7 -25V-11H21M-11 5l7 7L11 -3" fill="none"/></g>
+    <text x="148" y="-3" text-anchor="start">RadarNG</text>
+    <text x="148" y="20" text-anchor="start" class="detail">Read claim_poll and its test</text>
+  </g>
+  <path d="M29 90V125" fill="none" marker-end="url(#tip)"/>
+  <path d="M29 164V200" fill="none" marker-end="url(#tip)"/>
+</svg>
