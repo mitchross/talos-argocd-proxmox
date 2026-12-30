@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 260" role="img" aria-labelledby="title" aria-describedby="desc"
+     font-family="Inter, Arial, sans-serif" font-size="18" font-weight="700" text-anchor="middle" fill="#191a1e">
+  <title id="title">What does the author use?</title>
+  <desc id="desc">The author uses a locally installed skill and saves the guide and SVG in the public repo.</desc>
+  <defs>
+    <marker id="tip" markerWidth="11" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M2 1L10 6 2 11" fill="none" stroke="#191a1e" stroke-width="2.4"/>
+    </marker>
+    <rect id="box" x="-77" y="-34" width="154" height="68" rx="7" stroke-width="2.4"/>
+    <g id="person" fill="none" stroke-width="2.4">
+      <circle cy="-20" r="6"/>
+      <path d="M-13 -1Q-13 -11 0 -11Q13 -11 13 -1Z"/>
+    </g>
+  </defs>
+  <style>
+    .active { stroke: #191a1e }
+    .idle { stroke: #92959a; fill: #e7e8ea }
+    text { stroke: none; fill: #191a1e }
+    .idle text { fill: #51545b }
+    .flow { fill: none; stroke: #191a1e; stroke-width: 2.4; marker-end: url(#tip) }
+  </style>
+  <rect width="420" height="260" fill="white"/>
+  <text x="210" y="25" font-size="21">What does the author use?</text>
+  <g transform="translate(91 74)" class="active" fill="#f6d783">
+    <use href="#box"/>
+    <g fill="none" stroke-width="2.4">
+      <rect x="-12" y="-17" width="24" height="16" rx="3"/>
+      <path d="M-7 -17V-20a7 7 0 0 1 14 0V-17M0 -11v5"/>
+    </g>
+    <text y="23">Private home</text>
+  </g>
+  <g transform="translate(329 74)" class="active" fill="#b6def6">
+    <use href="#box"/>
+    <use href="#person"/>
+    <text y="23">Author</text>
+  </g>
+  <g transform="translate(329 208)" class="active" fill="#bce4d5">
+    <use href="#box"/>
+    <path d="M-19 -22h15l5 5h18V-1h-38ZM-19 -13h38" fill="none" stroke-width="2.4"/>
+    <text y="23">Public repo</text>
+  </g>
+  <g transform="translate(91 208)" class="idle" fill="#b6def6">
+    <use href="#box"/>
+    <use href="#person"/>
+    <text y="23">Reader</text>
+  </g>
+  <text x="210" y="65">1. Skill</text>
+  <path class="flow" d="M174 77H245"/>
+  <path class="flow" d="M329 115V167"/>
+  <text x="312" y="147" text-anchor="end">2. Save guide and SVG</text>
+</svg>

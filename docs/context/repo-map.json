@@ -3,11 +3,17 @@
   "guide": "docs/domains/ai-gpu/home-repo.md",
   "sources": [
     "AGENTS.md",
+    "my-apps/ai/hermes/config/agent-rules.md",
+    "my-apps/ai/hermes/config/config.yaml",
+    "my-apps/ai/hermes/cron/home-pull.py",
+    "my-apps/ai/hermes/cron/jobs.txt",
     "scripts/tests/test_home_repo_optional.py",
     "my-apps/personal-projects/radar-ng/kustomization.yaml"
   ],
   "figures": {
     "repo-map": "Use the optional home map to find the Git repo that deploys an app such as radar-ng.",
-    "repo-rules": "Read the destination repo instructions. Make the deployment change on a feature branch and open a pull request there."
+    "repo-rules": "Read the destination repo instructions. Make the deployment change on a feature branch and open a pull request there.",
+    "skill-author": "The author uses a local skill and commits the guide and SVG to the project.",
+    "skill-reader": "A relative image link keeps the published guide usable without the author’s private home repo."
   }
 }

@@ -13,7 +13,7 @@
     "It reads the map in <b>home</b>: <b>talos is the cluster; radar-ng deploys from my-apps/personal-projects/radar-ng.</b>",
     "It reads the rules in <b>talos</b>: <b>pull requests only; Argo CD deploys.</b>",
     "It goes straight to <b>the deploy folder</b>. It does not search every repo or ask you.",
-    "It bumps the image and opens a pull request. <b>Done.</b> The map cost about 40 lines of reading.",
+    "It bumps the image and opens a pull request. <b>Done.</b> The app code stays in radar-ng.",
   ];
   var W = 150, H = 64;
 

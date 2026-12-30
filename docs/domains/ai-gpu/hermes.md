@@ -13,7 +13,7 @@ Argo CD syncs [the Hermes directory](https://github.com/mitchross/talos-argocd-p
 
 [Compare Pi and Hermes](pi-agent-local-dev.md) · [Install on a PC](hermes-one-computer.md) · [Install on another cluster](hermes-other-clusters.md)
 
-[Daily workflows](hermes-how-i-work.md) · [Repository map](home-repo.md) · [Which repo owns a change](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/ai/hermes/CLAUDE.md)
+[Daily workflows](hermes-how-i-work.md) · [Home repo and shared skills](home-repo.md) · [Which repo owns a change](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/ai/hermes/CLAUDE.md)
 
 </details>
 

@@ -45,7 +45,7 @@ an SVG under docs/assets/figures/. Read the SVG only for layout work.
 - [Radar diagnostics](docs/context/radar.json) separates stale tiles from slow requests.
 - [Shared context](docs/context/context-window.json) shows how concurrent requests share tokens.
 - [AI monitoring](docs/context/ai-metrics.json) compares request details with hardware load.
-- [Cross-repo changes](docs/context/repo-map.json) shows where an agent finds the deployment and its rules.
+- [Cross-repo changes](docs/context/repo-map.json) shows how agents find a deployment and use shared skills from an optional home repo.
 - [Qwen Lab](docs/context/lab.json) follows a task from chat to review.
 - [Hermes installation](docs/context/hermes-setup.json) compares the PC and server guides.
 
