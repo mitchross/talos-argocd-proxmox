@@ -36,7 +36,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: rembg
-          image: danielgatis/rembg:2.0.98@sha256:213dc3c3e5eff5118307d0a23d44cb2edc9b1db107fb74fb0060517f64f559f1
+          image: danielgatis/rembg:2.0.99@sha256:0dcb66017167fee3b10889ab99d8b2ff4ea74ba719b1f0098a3eb8fb1511c51a
           # Limits the API only; the web UI still allows 3 parallel runs, which can hit the memory limit.
           args: ["s", "--host", "0.0.0.0", "--port", "7000", "--threads", "1", "--max-sessions", "1"]
           env:

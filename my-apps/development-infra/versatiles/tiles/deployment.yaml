@@ -51,7 +51,7 @@ spec:
               readOnly: true
       containers:
         - name: versatiles
-          image: versatiles/versatiles-frontend:v5.21.1@sha256:5e46427d7d35308bbc4bfdf83fc0ffc0d421e49104bd317e4d4593bb8a5c9951
+          image: versatiles/versatiles-frontend:v5.21.1@sha256:825ccd4522b1b5cba188455c2b974970292a081a9c344649e3cc66114f039d2c
           imagePullPolicy: IfNotPresent
           args:
             - "-c"
