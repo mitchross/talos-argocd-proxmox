@@ -223,7 +223,7 @@ That JavaScript is only a teaching model. Kustomize uses the component's
 target selector and JSON Patch operations, but the data moves the same way.
 Objects that do not match pass through unchanged.
 
-![A per-PVC stub and reusable Kustomize Component combine into a complete SnapshotPolicy](../../assets/kustomize-component-mixin.svg){ loading=lazy }
+![Kustomize combines the per-volume policy with the shared backup fields to render the SnapshotPolicy.](../../assets/kustomize-component-mixin.svg){ .wide-diagram loading=lazy }
 
 *Coral fields belong to the app. Green fields are shared defaults from the
 component. The rendered object contains both before Argo CD sees it.*

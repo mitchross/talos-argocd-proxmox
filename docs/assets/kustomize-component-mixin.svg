@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="980" viewBox="0 0 1600 980" role="img" aria-labelledby="title desc">
-  <title id="title">What a Kustomize Component does</title>
-  <desc id="desc">A before, transform, and after diagram. An application-owned SnapshotPolicy stub and a shared Component patch are loaded by Kustomize. The patch matches the resource group and kind, adds shared fields in memory, and emits a complete manifest for Argo CD without changing the source files.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="980" viewBox="0 0 1600 980" role="img" aria-labelledby="title" aria-describedby="desc">
+  <title id="title">How does the Component complete a backup policy?</title>
+  <desc id="desc">Karakeep defines the source PVC and mover permissions. Kustomize matches SnapshotPolicy by group and kind, then adds shared backup settings to the rendered policy.</desc>
 
   <defs>
     <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
@@ -27,39 +27,39 @@
   </defs>
 
   <rect width="1600" height="980" fill="#ffffff"/>
-  <text x="70" y="62" class="title">What does a Kustomize Component actually do?</text>
-  <text x="70" y="96" class="subtitle">Explicitly opt in, match Kubernetes objects, patch structured fields, then emit YAML before apply.</text>
+  <text x="70" y="62" class="title">How does the Component complete a backup policy?</text>
+  <text x="70" y="96" class="subtitle">Follow Karakeep’s data-pvc from its source file to the policy that Argo CD applies.</text>
 
-  <!-- Mental model -->
+  <!-- Build inputs -->
   <rect x="70" y="126" width="1460" height="94" rx="8" fill="#f3f6f8" stroke="#d4dce2"/>
-  <text x="100" y="161" class="label" fill="#586775">MENTAL MODEL</text>
+  <text x="100" y="161" class="label" fill="#586775">KARAKEEP BACKUP</text>
   <rect x="100" y="174" width="168" height="30" rx="5" fill="#fde8e8"/>
-  <text x="184" y="194" text-anchor="middle" class="small">not Kyverno</text>
+  <text x="184" y="194" text-anchor="middle" class="small">data-pvc</text>
   <rect x="278" y="174" width="173" height="30" rx="5" fill="#fde8e8"/>
-  <text x="365" y="194" text-anchor="middle" class="small">not file discovery</text>
-  <rect x="461" y="174" width="192" height="30" rx="5" fill="#fde8e8"/>
-  <text x="557" y="194" text-anchor="middle" class="small">not string insertion</text>
+  <text x="365" y="194" text-anchor="middle" class="small">SnapshotPolicy</text>
+  <rect x="461" y="174" width="192" height="30" rx="5" fill="#e1f3e8"/>
+  <text x="557" y="194" text-anchor="middle" class="small">kopiur-backup</text>
   <path id="mental-build" class="connector" d="M685 189 H763" marker-end="url(#arrow)"/><circle class="packet" r="5" fill="#344250" opacity="0"><set attributeName="opacity" to="1" begin=".01s" fill="freeze"/><animateMotion dur="1.7s" repeatCount="indefinite" begin="-.2s"><mpath href="#mental-build"/></animateMotion></circle>
   <rect x="790" y="151" width="705" height="53" rx="7" fill="#e1f3e8" stroke="#87c7a3"/>
-  <text x="1143" y="183" text-anchor="middle" style="font:700 19px Inter, sans-serif; fill:#276d49;">Build time: opt in -&gt; match -&gt; patch -&gt; render</text>
+  <text x="1143" y="183" text-anchor="middle" style="font:700 19px Inter, sans-serif; fill:#276d49;">Kustomize adds shared fields at build time.</text>
 
   <!-- Step headings -->
   <circle cx="94" cy="270" r="19" fill="#dc5f5f"/>
   <text x="94" y="276" text-anchor="middle" class="badge">1</text>
-  <text x="125" y="278" class="card-title">App owns the varying fields</text>
+  <text x="125" y="278" class="card-title">Karakeep sets PVC fields</text>
 
   <circle cx="594" cy="270" r="19" fill="#3fa36c"/>
   <text x="594" y="276" text-anchor="middle" class="badge">2</text>
-  <text x="625" y="278" class="card-title">Component owns shared defaults</text>
+  <text x="625" y="278" class="card-title">Component sets defaults</text>
 
   <circle cx="1100" cy="270" r="19" fill="#1594a3"/>
   <text x="1100" y="276" text-anchor="middle" class="badge">3</text>
-  <text x="1131" y="278" class="card-title">Kustomize emits the result</text>
+  <text x="1131" y="278" class="card-title">Kustomize renders the policy</text>
 
   <!-- Before card -->
   <rect x="70" y="304" width="430" height="466" rx="8" fill="#ffffff" stroke="#e4a6a6" filter="url(#shadow)"/>
   <rect x="70" y="304" width="430" height="9" rx="4" fill="#dc5f5f"/>
-  <text x="96" y="347" class="label" fill="#a33737">APP STUB - SOURCE FILE</text>
+  <text x="96" y="347" class="label" fill="#a33737">APP POLICY EXCERPT</text>
   <text x="96" y="379" class="mono">kopiur/data-pvc.yaml</text>
   <rect x="96" y="402" width="378" height="334" rx="6" fill="#f7f9fa" stroke="#dce3e8"/>
   <text x="116" y="431" class="yaml">apiVersion: kopiur.../v1alpha1</text>
@@ -74,28 +74,27 @@
   <text x="136" y="665" class="yaml">retention: { ... }</text>
   <text x="136" y="691" class="yaml">mover:</text>
   <text x="156" y="717" class="yaml">securityContext: { runAsUser: 1001 }</text>
-  <text x="96" y="756" class="small">Small on purpose: only this PVC's choices.</text>
+  <text x="96" y="756" class="small">Karakeep runs the mover as UID 1001.</text>
 
   <!-- Component card -->
   <rect x="570" y="304" width="430" height="466" rx="8" fill="#ffffff" stroke="#87c7a3" filter="url(#shadow)"/>
   <rect x="570" y="304" width="430" height="9" rx="4" fill="#3fa36c"/>
-  <text x="596" y="347" class="label" fill="#276d49">SHARED COMPONENT - SOURCE FILE</text>
+  <text x="596" y="347" class="label" fill="#276d49">SHARED PATCH EXCERPT</text>
   <text x="596" y="379" class="mono">common/kopiur-backup</text>
   <rect x="596" y="402" width="378" height="334" rx="6" fill="#f7f9fa" stroke="#dce3e8"/>
   <text x="616" y="431" class="yaml">kind: Component</text>
   <text x="616" y="457" class="yaml">patches:</text>
   <text x="636" y="483" class="yaml">- target:</text>
-  <rect x="630" y="493" width="314" height="57" rx="4" fill="#e1f3e8"/>
-  <text x="656" y="517" class="yaml-strong">group: kopiur.home-operations.com</text>
-  <text x="656" y="541" class="yaml-strong">kind: SnapshotPolicy</text>
-  <text x="636" y="577" class="yaml">patch:</text>
-  <text x="656" y="603" class="yaml">- op: add</text>
-  <text x="676" y="629" class="yaml">path: /spec/repository</text>
-  <text x="656" y="655" class="yaml">- op: add</text>
-  <text x="676" y="681" class="yaml">path: /spec/copyMethod</text>
-  <text x="656" y="707" class="yaml">- op: add</text>
-  <text x="676" y="729" class="yaml">path: /spec/volumeSnapshotClassName</text>
-  <text x="596" y="756" class="small">Reusable: every matching policy gets these fields.</text>
+  <rect x="630" y="493" width="332" height="57" rx="4" fill="#e1f3e8"/>
+  <text x="676" y="517" class="yaml-strong">kind: SnapshotPolicy</text>
+  <text x="676" y="541" class="yaml-strong">group: kopiur.home-operations.com</text>
+  <text x="656" y="577" class="yaml">patch: |</text>
+  <text x="676" y="603" class="yaml">- op: add</text>
+  <text x="696" y="629" class="yaml">path: /spec/copyMethod</text>
+  <text x="696" y="655" class="yaml-strong">value: Snapshot</text>
+  <text x="616" y="709" class="small">The same patch sets the repository</text>
+  <text x="616" y="729" class="small">and the snapshot class.</text>
+  <text x="596" y="756" class="small">The patch targets each matching policy.</text>
 
   <!-- Build arrow -->
   <path id="stub-component" class="connector" d="M515 537 H553" marker-end="url(#arrow)"/><circle class="packet" r="5" fill="#344250" opacity="0"><set attributeName="opacity" to="1" begin=".01s" fill="freeze"/><animateMotion dur="1.4s" repeatCount="indefinite" begin="-.65s"><mpath href="#stub-component"/></animateMotion></circle>
@@ -109,7 +108,7 @@
   <rect x="1070" y="304" width="460" height="466" rx="8" fill="#ffffff" stroke="#9fd3da" filter="url(#shadow)"/>
   <rect x="1070" y="304" width="460" height="9" rx="4" fill="#1594a3"/>
   <text x="1096" y="347" class="label" fill="#087e8b">RENDERED MANIFEST - IN MEMORY</text>
-  <text x="1096" y="379" class="mono">kubectl kustomize ...</text>
+  <text x="1096" y="379" class="mono">SnapshotPolicy excerpt</text>
   <rect x="1096" y="402" width="408" height="334" rx="6" fill="#f7f9fa" stroke="#dce3e8"/>
   <text x="1116" y="431" class="yaml">kind: SnapshotPolicy</text>
   <text x="1116" y="457" class="yaml">metadata:</text>
@@ -119,16 +118,17 @@
   <text x="1136" y="561" class="yaml">identity: { ... }</text>
   <text x="1136" y="587" class="yaml">retention: { ... }</text>
   <text x="1136" y="613" class="yaml">mover: { securityContext: { ... } }</text>
-  <rect x="1126" y="626" width="352" height="91" rx="4" fill="#e1f3e8" stroke="#87c7a3"/>
-  <text x="1146" y="651" class="yaml-strong">repository: { name: cluster-kopia }</text>
-  <text x="1146" y="677" class="yaml-strong">copyMethod: Snapshot</text>
-  <text x="1146" y="703" class="yaml-strong">volumeSnapshotClassName: longhorn-snapclass</text>
-  <text x="1096" y="756" class="small">Complete YAML is sent to Argo CD/Kubernetes.</text>
+  <rect x="1124" y="622" width="364" height="107" rx="4" fill="#e1f3e8" stroke="#87c7a3"/>
+  <text x="1136" y="644" class="yaml-strong">repository: { name: cluster-kopia }</text>
+  <text x="1136" y="668" class="yaml-strong">copyMethod: Snapshot</text>
+  <text x="1136" y="692" class="yaml-strong">volumeSnapshotClassName:</text>
+  <text x="1156" y="716" class="yaml-strong">longhorn-snapclass</text>
+  <text x="1096" y="756" class="small">Argo CD applies the rendered policy.</text>
 
   <!-- Bottom explanation -->
   <rect x="70" y="805" width="1460" height="112" rx="8" fill="#17212b"/>
   <text x="100" y="842" style="font:700 18px Inter, sans-serif; fill:#ffffff;">WHAT CHANGES?</text>
-  <text x="100" y="873" style="font:500 17px Inter, sans-serif; fill:#ffffff;">The source files do not change. This is a structured JSON Patch on parsed YAML, applied during every build.</text>
+  <text x="100" y="873" style="font:500 17px Inter, sans-serif; fill:#ffffff;">Kustomize patches the policy in memory. Both source files stay unchanged.</text>
   <rect x="1010" y="830" width="145" height="42" rx="6" fill="#dff4f6"/>
   <text x="1083" y="857" text-anchor="middle" style="font:700 15px Inter, sans-serif; fill:#087e8b;">SnapshotPolicy</text>
   <rect x="1165" y="830" width="168" height="42" rx="6" fill="#dff4f6"/>

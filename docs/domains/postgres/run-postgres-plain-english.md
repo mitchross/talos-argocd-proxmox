@@ -20,18 +20,16 @@ To create a database, follow [the pattern](#the-pattern) and run `/project:new-d
       the cluster. Argo CD also reverts a `kubectl edit` within minutes.
     - kopiur makes a backup of the database volume once a day. Databases with
       data that cannot be re-created get a backup every 6 hours.
-    - When a PVC is recreated, kopiur fills it from the newest backup before the
-      pod starts. This is restore-before-bind. You lose the changes made since
-      that backup.
-    - A PVC that stays `Pending` after a rebuild usually means the restore is
-      running. Read [A `Pending` PVC is usually good news](#a-pending-pvc-is-usually-good-news)
-      before you change anything.
+    - When a backup matches, kopiur restores the selected backup before the PVC binds.
+      This is restore-before-bind. You lose changes made after that backup.
+    - A `Pending` claim can mean a restore is running or the repository is unreachable.
+      [Check the restore](#a-pending-pvc-is-usually-good-news) before you change anything.
     - A rollback discards writes after the selected backup. Review the stop conditions in
       [Level 2](#level-2-roll-the-database-back-to-the-last-snapshot).
 
 ## How it works
 
-![Git restores app definitions. 1Password supplies credentials. Kopia supplies protected data.](../../assets/postgres-nuke-lifecycle.svg)
+![After a wipe, Omni supplies machine settings, Git supplies manifests, 1Password supplies credentials and Kopia supplies the database backup.](../../assets/postgres-nuke-lifecycle.svg){ .recovery-map }
 
 Keep the machine configuration outside the cluster too. You can recover writes only through the selected backup.
 [Open the lifecycle diagram](../../assets/postgres-nuke-lifecycle.svg).
@@ -64,7 +62,7 @@ Gitea is the reference database. Copy it.
 | The backup stub | `my-apps/development/gitea/kopiur/gitea-postgres-19-data.yaml` | `SnapshotPolicy` (daily) + `SnapshotSchedule` + `Restore` |
 | The password | 1Password, through an ExternalSecret, into `gitea-db-secret` | Never in Git. See [the password rule](#gotcha-4-the-password-lives-in-two-places) |
 
-This pattern restores a whole volume to its newest backup. It has no
+This pattern restores a whole volume from the selected backup. It has no
 point-in-time recovery (PITR), no replicas, and no automatic failover. If you
 need one of those, start a separate design review first.
 
@@ -122,8 +120,8 @@ to create them. Do not write the four files from memory.
 
 The pattern has three limits:
 
-- A restore gives you the newest backup, not any point in time. The daily tier
-  makes one backup a day. Data that cannot be re-created gets one every 6 hours.
+- You can recover only to a backup. Check which backup the `Restore` selected.
+  The daily tier schedules one backup a day. Data that cannot be re-created gets one every 6 hours.
 - There are no replicas and no failover. One pod runs, with the `Recreate` strategy.
 - A Postgres major upgrade is a manual dump and restore. Renovate automates
   minor and patch versions only.
@@ -254,20 +252,20 @@ and works is fine.
 
 ## Why is the claim still pending? { #a-pending-pvc-is-usually-good-news }
 
-When a database PVC is created or recreated, it stays `Pending` while kopiur
-copies the newest backup into it. That is the restore at work. A small database
-takes under a minute. A large one takes as long as the download.
+The PVC stays `Pending` during the backup lookup and the copy. Check the `Restore` status and events to distinguish progress from a failed lookup.
 
-![A matching backup restores the volume. No match can allow an empty volume. An outage blocks the claim.](../../assets/postgres-restore-decision.svg)
+![A matching backup restores the volume. No match can allow an empty volume. An outage blocks the claim.](../../assets/postgres-restore-decision.svg){ .recovery-map }
 
 A reachable repository can return no match if the database is new or the backup identity changed.
+Recreating only the PVC can reuse the backup that the existing `Restore` selected.
+[Confirm the selected backup](../storage/kopiur-backup-architecture.md#4-restore-before-bind-flow-the-dr-magic).
 [Compare the three outcomes](../../assets/postgres-restore-decision.svg).
 
 | State when the PVC is created | Result |
 |---|---|
-| A backup exists | The PVC fills from the newest backup, then binds with the data. Postgres starts and replays its WAL. |
-| The Kopia repository is unreachable (NAS down, S3 credentials broken) | The PVC stays `Pending` and kopiur retries. The PVC never binds empty. Fix the repository and the restore continues. |
+| A backup matches | The mover copies the selected backup before the PVC binds. Postgres can then start and replay its WAL. |
 | No backup matches the configured identity | `Continue` allows an empty volume. Stop if the database should contain data. |
+| The Kopia repository is unreachable (NAS down, S3 credentials broken) | The PVC stays `Pending` and kopiur retries. The outage cannot trigger an empty volume. Check repository access. |
 
 Watch the restore:
 
@@ -297,7 +295,7 @@ Check these in order:
 2. The app points at the correct Service name.
 3. Nobody rotated the password without the `ALTER ROLE` step (gotcha 4).
 
-### Level 2: roll the database back to the last snapshot
+### Level 2: roll the database back to the latest matching backup { #level-2-roll-the-database-back-to-the-last-snapshot }
 
 Use this procedure only if the latest matching backup predates the damage.
 It cannot recover an arbitrary point in time. A missed backup can make the loss window longer than the schedule.

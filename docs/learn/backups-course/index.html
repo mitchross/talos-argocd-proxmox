@@ -17,6 +17,9 @@
   h1 { font-size: clamp(1.3rem, 3.2vw, 2rem); letter-spacing: -.04em; margin: 0 }
   h2 { font-size: clamp(1.75rem, 4vw, 2.6rem); line-height: 1.12; letter-spacing: -.04em; margin: 0 }
   figure { margin: 0 }
+  .compare h2 { grid-column: 1 / -1 }
+  .compare { align-items: start; row-gap: 1rem }
+  .compare p { margin: .5rem 0 }
   img { width: 100%; max-width: 28rem; display: block; margin: auto }
   figcaption { font-size: .92rem; color: #45484f; margin-top: .7rem }
   code { background: #f1f1ef; font-size: .88em }
@@ -57,7 +60,7 @@
       <h2>What survives a cluster wipe?</h2>
       <p>Imagine you saved a bookmark in Karakeep. The cluster disappears. Can you get the bookmark back?</p>
       <p>Git stores the instructions to run Karakeep. A separate backup holds your bookmarks. You also need credentials from 1Password and the machine configuration from Omni.</p>
-      <p>Follow one volume through a rebuild. You can read the examples without connecting to a cluster.</p>
+      <p>Follow <code>data-pvc</code>, the volume claim Karakeep uses for <code>/data</code>. You can read the examples without connecting to a cluster.</p>
     </div>
     <figure>
       <img src="../../assets/figures/survivors.svg" alt="Git, the vault and the Kopia repository remain outside the cluster.">
@@ -83,7 +86,7 @@ metadata:
     <div>
       <h2>Ask for storage</h2>
       <p>A persistent volume claim (PVC) asks Kubernetes for storage. This claim requests 10 GiB from Longhorn, the storage system inside the cluster.</p>
-      <p>A replacement app can use the same volume. A cluster wipe can erase the volume and its replicas.</p>
+      <p>The <a href="https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/knowledge/karakeep/karakeep/deployment-web.yaml">web pod</a> mounts this volume at <code>/data</code>. A replacement pod can reuse it. A cluster wipe can erase the volume and its replicas.</p>
     </div>
     <figure>
       <pre>kind: PersistentVolumeClaim
@@ -100,11 +103,11 @@ spec:
   <section>
     <div>
       <h2>Wait for the backup check</h2>
-      <p>On a fresh claim, <code>dataSourceRef</code> points to a <code>Restore</code> object. The claim stays <code>Pending</code> while kopiur checks the repository.</p>
+      <p>On a fresh claim, <code>dataSourceRef</code> points to a <a href="https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/knowledge/karakeep/kopiur/data-pvc.yaml"><code>Restore</code> object</a>. The claim stays <code>Pending</code> while kopiur checks the Kopia repository.</p>
       <pre>dataSourceRef:
   apiGroup: kopiur.home-operations.com
   kind: Restore
-  name: data-pvc-restore</pre>
+  name: <mark>data-pvc-restore</mark></pre>
       <p>If a backup matches, a job called the mover copies the files before Kubernetes binds the claim to the volume.</p>
     </div>
     <figure>
@@ -112,23 +115,25 @@ spec:
       <figcaption>This is restore-before-bind. Changing an existing bound claim does not replay a backup.</figcaption>
     </figure>
   </section>
-  <section>
-    <div>
-      <h2>What if the check fails?</h2>
-      <p>If the repository is unreachable, the claim waits. Fix access and check the <code>Restore</code> status.</p>
-      <p>If the repository responds but has no matching backup, <code>onMissingSnapshot: Continue</code> lets the volume start empty.</p>
-      <p><strong>Stop if you expected bookmarks.</strong> Check the backup identity and history before you let the app write more data.</p>
-    </div>
+  <section class="compare">
+    <h2>Empty or still pending?</h2>
     <figure>
-      <img src="../../assets/figures/empty.svg" alt="A successful lookup with no match allows an empty volume.">
-      <figcaption>The <a href="https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/common/kopiur-backup/kustomization.yaml">shared Kustomize component</a> supplies this rule to Karakeep.</figcaption>
+      <img src="../../assets/figures/empty.svg" alt="No backup matches. The claim can bind empty and the pod can start.">
+      <p>The repository answers. The <a href="https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/common/kopiur-backup/kustomization.yaml">shared component</a> sets <code>onMissingSnapshot: Continue</code>.</p>
+      <p><strong>Stop if you expected bookmarks.</strong> Check the backup identity and history before you allow writes.</p>
+    </figure>
+    <figure>
+      <img src="../../assets/figures/pending.svg" alt="The repository is unreachable. The claim stays Pending and the pod waits while kopiur retries.">
+      <p>The lookup fails before kopiur can check for a match. The missing-backup rule does not apply.</p>
+      <p>Check the <code>Restore</code> error. Restore access to the repository and confirm which backup kopiur selects.</p>
     </figure>
   </section>
   <section>
     <div>
       <h2>How recent is your copy?</h2>
-      <p>The <code>SnapshotPolicy</code> names the source volume and sets file permissions. The <code>SnapshotSchedule</code> requests one backup each day.</p>
-      <p>The <code>Restore</code> uses the same policy to find the latest matching backup. Check the last successful run. A scheduled run can fail.</p>
+      <p>The <code>SnapshotPolicy</code> names the source volume and sets the mover’s user ID. The <code>SnapshotSchedule</code> requests one backup each day.</p>
+      <p>The <code>Restore</code> selects the latest matching backup when it resolves the policy. Recreating only the claim can reuse an earlier selection.</p>
+      <p>Check the <a href="../../disaster-recovery/#post-restore-acceptance">selected backup ID</a> and the last successful run. A scheduled run can fail.</p>
     </div>
     <figure>
       <pre>kind: SnapshotSchedule

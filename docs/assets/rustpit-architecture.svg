@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1280" role="img" aria-labelledby="t1-title t1-desc">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1280" role="img" aria-labelledby="t1-title" aria-describedby="t1-desc">
   <title id="t1-title">How rustpit filters redlib traffic and isolates operator controls</title>
-  <desc id="t1-desc">Four-band architecture diagram of rustpit. Band 1 shows external visitors crossing Cloudflare Free Edge into cloudflared, the unchanged Nginx analytics-injector on port 8080, and Cilium gateway-external on port 443. Band 2 shows the Redlib HTTPRoute forwarding through the two-pod rustpit-gate to two HA rustpit pods on port 8080, which evaluate rules in ArcSwap and route to redlib-sfw by default, to the egress-denied redlib-decoy pit, or to a ban response. Normal redlib has no public path; LAN and Tailscale clients reach it through the redlib-internal route on gateway-internal-dmz. Band 3 shows the LAN-only operator plane through Umami, Cilium gateway-internal-technitium, token-authenticated rustpit port 8081, and an unmanaged Kubernetes Secret updated via resourceVersion PUT and watched via ArcSwap with 1Password secrets. Band 4 shows Cilium eBPF SocketLB, app-layer auth plus intended namespace CiliumNetworkPolicy, Hubble UI, and two-replica HA.</desc>
+  <desc id="t1-desc">Public Redlib traffic passes through rustpit-gate. Rustpit sends each request to redlib-sfw or a decoy, or rejects it. The private Redlib route and operator console use separate internal Gateways.</desc>
   <defs>
     <filter id="sh" x="-20%" y="-20%" width="140%" height="140%">
       <feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#17212b" flood-opacity="0.10"/>
@@ -172,10 +172,10 @@
   <text x="1024" y="438" text-anchor="middle" class="sm" style="fill:#2d8a5b;font-weight:700">H7 default</text>
 
   <path id="b2-7c" class="connector" d="M964 584 C1018 584 1018 608 1072 608" stroke="#dc8c8c" marker-end="url(#ar)"/>
-  <text x="1024" y="592" text-anchor="middle" class="sm" style="fill:#b54747;font-weight:700">H7 pit</text>
+  <text x="1024" y="571" text-anchor="middle" class="sm" style="fill:#b54747;font-weight:700">H7 pit</text>
 
   <path id="b2-7d" class="connector" d="M964 624 C1018 624 1018 690 1072 690" stroke="#dc5f5f" marker-end="url(#ar)"/>
-  <text x="1024" y="676" text-anchor="middle" class="sm" style="fill:#b54747;font-weight:700">H7 ban</text>
+  <text x="1024" y="713" text-anchor="middle" class="sm" style="fill:#b54747;font-weight:700">H7 ban</text>
 
   <!-- ARCSWAP WATCH BRIDGE -->
   <path id="b3-arc" class="connector" d="M1360 838 V772 H694 V736" stroke="#087e8b" marker-end="url(#at)"/>
@@ -196,10 +196,10 @@
 
   <rect x="430" y="838" width="310" height="156" rx="8" fill="#dff4f6" stroke="#9fd3da" filter="url(#sh)"/>
   <text x="448" y="868" class="h">2. Cilium Gateway (LAN)</text>
-  <text x="448" y="892" class="mono">Console via .52</text>
+  <text x="448" y="892" class="mono">gateway-internal-technitium</text>
   <text x="448" y="920" class="b">Cilium Envoy + L2 ARP</text>
   <text x="448" y="942" class="b">Technitium / Tailscale DNS</text>
-  <text x="448" y="972" class="sm" style="fill:#a43b3b;font-weight:600">Redlib via DMZ Gateway .53</text>
+  <text x="448" y="972" class="sm" style="fill:#a43b3b;font-weight:600">Redlib via gateway-internal-dmz</text>
 
   <rect x="796" y="838" width="346" height="156" rx="8" fill="#fde8e8" stroke="#e4a6a6" filter="url(#sh)"/>
   <text x="814" y="868" class="h" style="fill:#a43b3b">3. Web Console &amp; API (:8081)</text>

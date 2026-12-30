@@ -130,6 +130,11 @@ Keep detailed Mermaid diagrams under a descriptive summary when a smaller drawin
 Use two SVGs in `docs/assets/figures/` for a side-by-side comparison. Put both Markdown images in one paragraph, on consecutive lines.
 Give each image alt text that explains its result. The site stacks the pair on phones.
 Use `viewBox="0 0 420 260"` and the label sizes in [the storage example](assets/figures/replicas.svg).
+Keep each actor in the same position across outcomes. Change the labels and arrows that explain the result.
+See the [three restore outcomes](index.md#the-one-idea).
+
+For a wide SVG, put the image in its own paragraph. Append `{ .wide-diagram }` to enable the enlargement button.
+Keep a direct link to the SVG for readers who disable JavaScript.
 Keep the platform map, Kustomize Component model and Postgres lifecycle illustrations in `docs/assets/`.
 
 Add each drawing to one [topic file](ai-context.md). Use the SVG filename without its extension as the figure key.

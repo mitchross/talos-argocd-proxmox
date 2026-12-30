@@ -187,7 +187,7 @@ A waiting Application does not block unrelated generated Applications.
 
 ## Kustomize components { #what-a-kustomize-component-is }
 
-![An application explicitly imports a Kustomize Component, which patches matching resources before Argo applies the rendered output](../../assets/kustomize-component-mixin.svg){ loading=lazy }
+![Kustomize matches the policy by group and kind, then adds the shared backup fields before Argo CD applies the result.](../../assets/kustomize-component-mixin.svg){ .wide-diagram loading=lazy }
 
 *The application owns varying fields; the Component owns shared defaults; the
 rendered object contains both. [Open the Kustomize Component flow full size](../../assets/kustomize-component-mixin.svg).*

@@ -12,7 +12,8 @@ This lab runs apps on Kubernetes. **Argo CD** reads Git to rebuild each app. **k
 
 ## What comes back? { #the-one-idea }
 
-A persistent volume claim (PVC) asks for storage. Compare three outcomes below. This example runs in your browser.
+A persistent volume claim (PVC) asks for storage. Follow Karakeep's `data-pvc` through three backup checks in your browser.
+Watch the middle column. A `Bound` claim can hold restored files or an empty volume.
 
 <div class="restore-lab" markdown="1">
 
@@ -20,7 +21,7 @@ A persistent volume claim (PVC) asks for storage. Compare three outcomes below. 
 
 | Kopia repository | Volume claim | Result |
 |---|---|---|
-| Backup found | ![A mover copies the backup into the waiting volume before it binds.](assets/figures/restore.svg) | The mover copies data from the backup into the volume before the app starts. |
+| Backup found | ![A mover copies the backup into the waiting volume before it binds.](assets/figures/restore.svg) | The mover copies the selected backup before the claim binds. Open a bookmark you saved before that backup. |
 | No matching backup | ![The repository responds but has no matching backup. Continue allows an empty volume.](assets/figures/empty.svg) | The repository responds. `onMissingSnapshot: Continue` allows an empty volume. Stop if you expected data. |
 | Unreachable | ![A repository error leaves the volume claim pending. The pod waits for a successful retry.](assets/figures/pending.svg) | The claim stays `Pending`. The app waits while kopiur retries. |
 
@@ -32,8 +33,8 @@ Before a rebuild, [verify the backups](disaster-recovery.md#pre-nuke-checklist).
 <summary>Trace one real volume</summary>
 
 A protected claim refers to a `Restore` object. It tells kopiur to check the Kopia repository before the volume binds.
-The [Karakeep claim](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/knowledge/karakeep/meilisearch/pvc-meilisearch.yaml)
-points to a [`Restore`](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/knowledge/karakeep/kopiur/meilisearch-pvc.yaml).
+The [Karakeep claim](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/knowledge/karakeep/karakeep/pvc-data.yaml)
+points to [`data-pvc-restore`](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/knowledge/karakeep/kopiur/data-pvc.yaml).
 The [shared component](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/common/kopiur-backup/kustomization.yaml) sets the missing-backup rule.
 
 [Try a wipe in the browser](kopiur-playground.md) or [follow the Karakeep course](learn/course.md).

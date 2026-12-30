@@ -99,6 +99,7 @@
   height: auto;
   background: white;
 }
+.md-typeset img.recovery-map { max-width: 24rem; margin-inline: auto; }
 .md-typeset .restore-lab p:has(> img), .md-typeset .illustrations {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -212,6 +213,7 @@
 @media screen {
   .diagram-scroll.enlarged { overflow-x: auto; }
   .diagram-scroll.enlarged > .mermaid { min-width: 75rem; }
+  .md-typeset .diagram-scroll.enlarged > img.wide-diagram { min-width: 80rem; }
 }
 .diagram-size, .show-table { font-size: .76rem; font-weight: 650; cursor: pointer; padding-block: .35rem; }
 .restore-lab td img { min-width: 12rem; }

@@ -222,7 +222,7 @@ Unrelated Applications from the same ApplicationSet continue to reconcile.
 
 ## Part 3. Kustomize components (shared build-time patches)
 
-![An application opts into a Kustomize Component, which patches matching resources before Argo applies the rendered YAML](assets/kustomize-component-mixin.svg){ loading=lazy }
+![Kustomize matches the policy by group and kind, then adds the shared backup fields before Argo CD applies the result.](assets/kustomize-component-mixin.svg){ .wide-diagram loading=lazy }
 
 *The app opts in, Kustomize patches the matching objects during the build, and
 Argo CD receives the complete rendered output.
