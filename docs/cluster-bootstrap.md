@@ -7,6 +7,9 @@ For a first installation on your own hardware, start with the [Omni starter](htt
 
 --8<-- "README.md:bootstrap"
 
+[bootstrap-map]: assets/cluster-bootstrap.svg
+[cilium-network]: assets/cilium-bootstrap.svg
+
 ## Upgrades and troubleshooting
 
 - A merge changes the desired machine versions in Git. Omni performs the upgrade separately.

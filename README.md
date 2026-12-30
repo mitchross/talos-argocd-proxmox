@@ -12,7 +12,11 @@ Rebuilding `talos-prod-cluster-v2`? [Follow the eight steps below](#rebuild-and-
 
 New to Kubernetes? [Follow the beginner's guide](https://mitchross.github.io/talos-argocd-proxmox/easy-guide/) or [try a restore in your browser](https://mitchross.github.io/talos-argocd-proxmox/kopiur-playground/).
 
-To inspect Karakeep's storage settings locally, run these commands with Git, `kubectl` and `grep`. No cluster or credentials are required.
+**Try it on your computer.** Find the two restore names for Karakeep, my bookmark manager. No cluster or credentials are required.
+
+![Clone the repo and run kubectl kustomize locally to find the Restore names for bookmarks and the search index.](docs/assets/karakeep-quick-start.svg)
+
+Run these commands with Git, `kubectl` and `grep`.
 
 ```sh
 git clone --depth 1 https://github.com/mitchross/talos-argocd-proxmox.git
@@ -30,7 +34,7 @@ To build your own cluster, follow the [Omni and Proxmox quick start](https://git
 
 ![Argo CD deploys Karakeep from Git. With a matching Kopia backup, kopiur restores the files that Karakeep reads at /data.](docs/assets/karakeep-recovery.svg)
 
-Karakeep, my bookmark manager, saves its data on a [storage volume](my-apps/knowledge/karakeep/karakeep/pvc-data.yaml). Git stores the [instructions for running Karakeep](my-apps/knowledge/karakeep/).
+Karakeep saves its data on a [storage volume](my-apps/knowledge/karakeep/karakeep/pvc-data.yaml). Git stores the [instructions for running Karakeep](my-apps/knowledge/karakeep/).
 
 During a rebuild, [kopiur](my-apps/knowledge/karakeep/kopiur/data-pvc.yaml) restores the latest matching backup before Karakeep starts. If it cannot reach the backup repository, the app waits. If the repository has no matching backup, Karakeep can start empty.
 
@@ -79,7 +83,13 @@ During a rebuild, [kopiur](my-apps/knowledge/karakeep/kopiur/data-pvc.yaml) rest
 The active cluster is `talos-prod-cluster-v2`. Its [Omni template](https://github.com/mitchross/talos-argocd-proxmox/blob/main/omni/cluster-template/cluster-template-prod-v2.yaml) specifies Talos 1.15.0 and Kubernetes 1.38.0.
 Run the steps in order from the repository root. Stop at the first failed check.
 
-[Prerequisites](#prerequisites) · [1. Remove](#1-remove-the-old-cluster) · [2. Provision](#2-apply-the-machine-classes-and-provision-talos) · [3. Access](#3-authenticate-and-get-cluster-access) · [4. Gateway API](#4-install-gateway-api-crds) · [5. Cilium](#5-install-cilium-cni) · [6. Secrets](#6-pre-seed-1password-secrets) · [7. Argo CD](#7-bootstrap-argo-cd) · [8. Verify](#8-verify-the-cluster-and-restored-data)
+> **A planned rebuild deletes Kubernetes objects and Longhorn volumes.**
+> Get approval for the outage and data loss window. Complete the [recovery checklist](https://mitchross.github.io/talos-argocd-proxmox/disaster-recovery/#pre-nuke-checklist).
+> If a backup is missing or unverified, stop.
+
+[![Skip removal on a first install. Provision Talos, get access, install Gateway API and Cilium, seed secrets, start Argo CD and verify restored data.][bootstrap-map]][bootstrap-map]
+
+[Prerequisites](#prerequisites) · [1. Remove](#1-remove-the-old-cluster) · [2. Talos](#2-apply-the-machine-classes-and-provision-talos) · [3. Access](#3-authenticate-and-get-cluster-access) · [4. Gateway API](#4-install-gateway-api-crds) · [5. Cilium](#5-install-cilium-cni) · [6. 1Password](#6-pre-seed-1password-secrets) · [7. Argo CD](#7-bootstrap-argo-cd) · [8. Verify](#8-verify-the-cluster-and-restored-data)
 
 | Host | Talos nodes | How they join |
 | --- | --- | --- |
@@ -92,10 +102,6 @@ Run the steps in order from the repository root. Stop at the first failed check.
 Check the [template and disk layout](https://mitchross.github.io/talos-argocd-proxmox/disaster-recovery/#talos-114-rebuild) before provisioning.
 Check the [fleet inventory](https://mitchross.github.io/talos-argocd-proxmox/inventory/) for measured capacity. A machine class describes the next VM that Omni provisions.
 The running VM can have different resources.
-
-> **A planned rebuild deletes Kubernetes objects and Longhorn volumes.**
-> Get approval for the outage and data loss window. Complete the [recovery checklist](https://mitchross.github.io/talos-argocd-proxmox/disaster-recovery/#pre-nuke-checklist).
-> If a backup is missing or unverified, stop.
 
 ### Prerequisites
 
@@ -259,6 +265,9 @@ Both definitions must exist before Cilium starts.
 ### 5. Install Cilium (CNI)
 
 The template leaves pod networking to Cilium. Argo CD needs that network before it can start.
+
+[![Until Cilium supplies the pod network, nodes can stay NotReady. When all nodes are Ready, test pod traffic between nodes.][cilium-network]][cilium-network]
+
 Install Cilium once. The command reads the [chart version](https://github.com/mitchross/talos-argocd-proxmox/blob/main/infrastructure/networking/cilium/kustomization.yaml) from Git, just like the bootstrap script.
 Match the cluster name and Envoy mode in [the managed settings](https://github.com/mitchross/talos-argocd-proxmox/blob/main/infrastructure/networking/cilium/values.yaml).
 Leave Hubble off during bootstrap so Argo CD manages its certificates in wave 0.
@@ -455,6 +464,9 @@ Keep the replica rebuild limit at two per node during mass recovery.
 Revert configuration errors through a pull request. Reverting Git cannot recover deleted data.
 Keep the affected writers stopped until you [verify the recovered data](https://mitchross.github.io/talos-argocd-proxmox/disaster-recovery/#post-restore-acceptance).
 <!-- --8<-- [end:bootstrap] -->
+
+[bootstrap-map]: docs/assets/cluster-bootstrap.svg
+[cilium-network]: docs/assets/cilium-bootstrap.svg
 
 ## Contributing
 

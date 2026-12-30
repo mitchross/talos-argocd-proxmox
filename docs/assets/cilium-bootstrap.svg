@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="220" viewBox="0 0 640 176"
+     role="img" aria-labelledby="title" aria-describedby="desc"
+     stroke="#191a1e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none">
+  <title id="title">Why can Talos nodes stay NotReady until step 5?</title>
+  <desc id="desc">Two example nodes lack a pod network. Install Cilium, wait for all nodes to become Ready, then check pod connectivity between nodes.</desc>
+  <style>
+    text { font: 600 22px Arial, sans-serif; text-anchor: middle; fill: #191a1e; stroke: none }
+    .note { font: 19px Arial, sans-serif; fill: #484a52 }
+  </style>
+  <defs>
+    <marker id="tip" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="16" refX="11" refY="8" orient="auto">
+      <path d="M3 2L11 8 3 14"/>
+    </marker>
+    <g id="node">
+      <path d="M0 55V70"/>
+      <path d="M-21 28L0 17 21 28V51L0 62 -21 51Z" fill="currentColor"/>
+      <path d="M-21 28L0 39 21 28M0 39V62"/>
+      <rect x="-36" y="70" width="72" height="26" rx="5" fill="currentColor"/>
+      <circle cx="-23" cy="83" r="4" fill="white"/>
+      <path d="M10 78V88M18 78V88M26 78V88"/>
+    </g>
+    <g id="pair">
+      <use href="#node" x="-64"/>
+      <use href="#node" x="64"/>
+    </g>
+  </defs>
+  <rect width="640" height="176" rx="14" fill="white" stroke="none"/>
+  <g transform="translate(128 0)">
+    <use href="#pair" color="#e7e8ea"/>
+    <path d="M-36 40H36" stroke-dasharray="4 5"/>
+    <circle cy="40" r="14" fill="#f9aa94"/>
+    <path d="M-5 35L5 45M-5 45L5 35"/>
+    <text y="127">NotReady</text>
+    <text class="note" y="153">No pod network</text>
+  </g>
+  <path d="M245 83H395" marker-end="url(#tip)"/>
+  <text x="320" y="66">Install Cilium</text>
+  <g transform="translate(512 0)">
+    <use href="#pair" color="#bce4d5"/>
+    <path d="M-35 33H35" marker-end="url(#tip)"/>
+    <path d="M35 47H-35" marker-end="url(#tip)"/>
+    <text y="127">Ready</text>
+    <text class="note" y="153">Test pod traffic</text>
+  </g>
+</svg>
