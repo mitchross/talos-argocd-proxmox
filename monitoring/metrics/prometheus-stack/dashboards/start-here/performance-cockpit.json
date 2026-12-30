@@ -25,6 +25,12 @@
       "title": "Capacity",
       "type": "link",
       "url": "/d/capacity"
+    },
+    {
+      "keepTime": true,
+      "title": "CI runners",
+      "type": "link",
+      "url": "/d/ci-runners"
     }
   ],
   "panels": [
