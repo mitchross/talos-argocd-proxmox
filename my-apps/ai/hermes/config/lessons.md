@@ -20,6 +20,7 @@ Git owns it: `my-apps/ai/hermes/config/lessons.md` in talos-argocd-proxmox. The 
 
 ## Lessons
 
+- Check skill selection outside Home too. A local Hermes copy can mask the shared version in other projects.
 - Cache an init container's image on the node, or reuse the main image. An uncached `wait-for-db` image took over 10 minutes to pull after a pod move (#3932).
 - `hermes kanban dispatch --max N` caps the board's total running cards, not new spawns. With N already running it starts none.
 - A Hermes pod restart kills live turns and background `claude -p` runs. Before redoing the work, check the worktree and remote branch for partial work.

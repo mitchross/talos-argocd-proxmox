@@ -1,4 +1,6 @@
 """Guard K8s Hermes shared home skills wiring: external_dirs, hourly home-pull, and pod symlinks."""
+import fcntl
+import hashlib
 import importlib.util
 from pathlib import Path
 import subprocess
@@ -16,6 +18,55 @@ spec.loader.exec_module(home_pull)
 def test_hermes_config_loads_home_external_dirs():
     cfg = yaml.safe_load((APP / "config/config.yaml").read_text())
     assert "/opt/data/workspace/home/.agents/skills" in cfg["skills"]["external_dirs"]
+
+
+def test_home_refresh_preserves_overrides_outside_the_search_path(tmp_path, monkeypatch):
+    repo = tmp_path / "workspace/home"
+    shared = repo / ".agents/skills"
+    live = tmp_path / "skills"
+    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+    monkeypatch.setenv("HOME_REPO_DIR", str(repo))
+    for root in (shared, live / "dev", live / ".archive"):
+        folder = root / "example"
+        folder.mkdir(parents=True)
+        (folder / "SKILL.md").write_text("---\nname: example\ndescription: test\n---\n")
+    local = live / "dev/example"
+    (local / "notes.md").write_text("preserve me")
+    (live / "dev/other").mkdir()
+    (live / "dev/other/SKILL.md").write_text("local only")
+    monkeypatch.setattr(home_pull, "pull_home", lambda _: "failed")
+    assert home_pull.main() == 1
+    assert local.exists()
+    monkeypatch.setattr(home_pull, "pull_home", lambda _: "ok")
+    assert home_pull.main() == 0
+    assert not local.exists()
+    assert (live / ".archive/example/SKILL.md").is_file()
+    assert (live / "dev/other/SKILL.md").read_text() == "local only"
+    assert (shared / "example/SKILL.md").is_file()
+    local.mkdir()
+    (local / "SKILL.md").write_text("reinstalled")
+    assert home_pull.main() == 0
+    assert home_pull.main() == 0
+    saved = tmp_path / ".skill-sync/home-overrides"
+    assert len(list(saved.rglob("dev/example/SKILL.md"))) == 2
+    assert next(saved.rglob("dev/example/notes.md")).read_text() == "preserve me"
+
+
+def test_busy_and_operational_skills_stay_put(tmp_path):
+    repo = tmp_path / "workspace/home"
+    live = tmp_path / "skills"
+    for name in ("busy", "homelab-ops", "hermes-change-placement"):
+        for root in (repo / ".agents/skills", live / "devops"):
+            (root / name).mkdir(parents=True)
+            (root / name / "SKILL.md").write_text("skill")
+    (live / ".locks").mkdir()
+    lock = live / ".locks" / (hashlib.sha256(b"busy").hexdigest() + ".lock")
+    with lock.open("a") as handle:
+        fcntl.flock(handle, fcntl.LOCK_EX)
+        assert home_pull.archive_overrides(repo, tmp_path) == 0
+    assert home_pull.archive_overrides(repo, tmp_path) == 1
+    assert not (live / "devops/busy").exists()
+    assert len(list(live.rglob("SKILL.md"))) == 2
 
 
 def test_kustomize_and_cron_ship_home_pull():

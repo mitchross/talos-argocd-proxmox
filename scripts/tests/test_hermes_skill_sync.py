@@ -67,6 +67,19 @@ def env(tmp_path, monkeypatch):
     return live, main, repo, commit, calls, sync
 
 
+def test_shared_name_skips_even_tracked_skills(env):
+    live, _, _, _, calls, sync = env
+    put(s.HOME / "workspace/home/.agents/skills/example/SKILL.md", "shared")
+    assert sync() == []
+    assert not live.exists()
+    put(live / "SKILL.md", "private edits")
+    put(live.parent / "homelab-ops/SKILL.md", "operational")
+    put(s.HOME / "workspace/home/.agents/skills/homelab-ops/SKILL.md", "duplicate")
+    assert sync() == []
+    assert (live.parent / "homelab-ops/SKILL.md").read_text() == "operational"
+    assert not calls
+
+
 def test_round_trip(env, monkeypatch):
     live, main, repo, commit, calls, sync = env
     assert sync() == []

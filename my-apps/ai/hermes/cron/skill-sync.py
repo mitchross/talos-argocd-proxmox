@@ -235,6 +235,7 @@ def sync(repo):
     run(repo, "git", "restore", "--source", sha, "--worktree", APP / "skills", APP / "scripts/external-skills.txt")
     tracked = names(repo / LIB)
     skip = excluded(repo)
+    shared = HOME / "workspace/home/.agents/skills"
     live = names(HOME / "skills")
     inventory = STATE / "initial"
     if not inventory.exists():
@@ -243,6 +244,10 @@ def sync(repo):
     problems = []
     for key in sorted(tracked | live):
         if key.name in {"homelab-ops", "hermes-change-placement"} or (key not in tracked and key.name in skip):
+            continue
+        # A tracked library copy must not reinstall a skill retired by home-pull.
+        replacement = shared / key.name / "SKILL.md"
+        if replacement.is_file() and replacement.resolve() == replacement and replacement.stat().st_size:
             continue
         # Share the skill manager's basename lock during the read-modify-write.
         digest = hashlib.sha256(key.name.encode()).hexdigest()
