@@ -175,6 +175,7 @@ nav:
       - Illustrated model routes: learn/model-routes/index.md
       - Model catalog: domains/ai-gpu/model-catalog.md
       - Context and speed: domains/ai-gpu/3090-llm-optimization.md
+      - Local inference field guide: domains/ai-gpu/local-inference-field-guide.md
       - Switch GPU workloads: domains/ai-gpu/gpu-scale-swap.md
       - Grafana dashboards: domains/ai-gpu/ai-observability.md
   - Agents:

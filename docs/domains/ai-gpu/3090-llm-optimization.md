@@ -11,7 +11,13 @@ A slot holds one active request. A long conversation leaves less space for the o
 
 ## Single-card Muse 1.5 trial (active)
 
-The INT4 trial adds AtomicChat LoRA and DFlash 2. The measurements below describe the earlier Q4_K_M baseline.
+The active INT4 profile uses the AtomicChat LoRA and DFlash 2.
+The [2026-12-28 measurements through Bifrost](https://github.com/mitchross/talos-argocd-proxmox/blob/main/benchmarks/ai-realworld-load/baselines/2026-12-28-muse-15-int4-dflash-3090-bifrost/README.md)
+record 19,398 MiB used and 102.34 generated tokens per second on the short coding prompt.
+Those tests did not exercise images at the context limit.
+Use the [local inference field guide](local-inference-field-guide.md) to check images, tool calls and shared capacity.
+
+### Q4_K_M reference measurements
 
 On 2026-12-24, `llama-server` (`server-cuda-b13681`) ran `AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF` (`Q4_K_M`) on one RTX 3090 at the 200 W cap. The second card in that test stayed idle at `1 MiB` (~`22 W`). The BF16 vision projector ran on CPU.
 
