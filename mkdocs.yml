@@ -102,6 +102,7 @@ nav:
       - Glossary: glossary.md
       - Writing guide: documentation-standard.md
   - GitOps:
+      - Bootstrap the cluster: cluster-bootstrap.md
       - Deploy with Argo CD: domains/argocd/argocd.md
       - Root sync waves: domains/argocd/entrypoints.md
       - Check a change:

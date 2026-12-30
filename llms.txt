@@ -13,7 +13,8 @@ runs as app-owned Deployments backed up by kopiur; CNPG/Barman is retired.
 Read one JSON file for the facts behind the drawings. Resolve guide and source
 paths from the root of mitchross/talos-argocd-proxmox. Each figure key names
 an SVG under docs/assets/figures/. Standalone diagrams such as the
-[home repo walkthrough](docs/assets/home-context.svg) live in docs/assets/.
+[home repo walkthrough](docs/assets/home-context.svg) and the
+[Karakeep recovery diagram](docs/assets/karakeep-recovery.svg) live in docs/assets/.
 Read the SVG only for layout work.
 
 - [Talos nodes](docs/context/talos.json) covers Proxmox, Omni and PXE.

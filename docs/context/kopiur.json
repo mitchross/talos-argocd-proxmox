@@ -2,6 +2,8 @@
   "topic": "Backup and restore",
   "guide": "docs/domains/storage/kopiur-backup-architecture.md",
   "sources": [
+    "docs/assets/karakeep-recovery.svg",
+    "my-apps/knowledge/karakeep/karakeep/deployment-web.yaml",
     "my-apps/common/kopiur-backup/kustomization.yaml",
     "my-apps/knowledge/karakeep/karakeep/pvc-data.yaml",
     "my-apps/knowledge/karakeep/kopiur/data-pvc.yaml"

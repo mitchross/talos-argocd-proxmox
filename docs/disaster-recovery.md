@@ -169,7 +169,7 @@ so Longhorn V1 needs no `secure: false` setting.
 
 ## Rebuild sequence
 
-Follow [Rebuild and bootstrap](https://github.com/mitchross/talos-argocd-proxmox#rebuild-and-bootstrap) for commands. Use this list to verify each stage.
+Follow [Bootstrap the Talos cluster](cluster-bootstrap.md) for commands. Use this list to verify each stage.
 
 !!! danger "Confirm the target before deleting anything"
     For a planned rebuild, get approval and complete the [preflight checklist](#pre-nuke-checklist).

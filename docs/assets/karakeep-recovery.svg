@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="340" viewBox="0 0 640 272"
+     role="img" aria-labelledby="title" aria-describedby="desc">
+  <title id="title">How does Karakeep get its bookmarks back?</title>
+  <desc id="desc">Argo CD deploys Karakeep from Git. When a matching backup exists, kopiur restores the volume before Karakeep starts and reads it at /data.</desc>
+  <style>
+    text { font: 600 21px Arial, sans-serif; text-anchor: middle; fill: #191a1e }
+    .verb { font: 18px Arial, sans-serif; fill: #484a52 }
+    .ink, .arrow { fill: none; stroke: #191a1e; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round }
+    .arrow { marker-end: url(#tip) }
+  </style>
+  <defs>
+    <marker id="tip" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="16" refX="11" refY="8" orient="auto">
+      <path class="ink" d="M3 2L11 8 3 14"/>
+    </marker>
+    <g id="volume" class="ink">
+      <path d="M-39 -21V21C-39 39 39 39 39 21V-21Z" fill="currentColor"/>
+      <ellipse cy="-21" rx="39" ry="13" fill="currentColor"/>
+    </g>
+    <rect id="controller" x="-68" y="-27" width="136" height="54" rx="7" stroke="#191a1e" stroke-width="2.4"/>
+    <g id="flow">
+      <path d="M133 0H194" class="arrow"/>
+      <path d="M348 0H474" class="arrow"/>
+    </g>
+  </defs>
+  <rect width="640" height="272" rx="14" fill="white"/>
+  <g class="ink" transform="translate(79 59)">
+    <path d="M-43 27V-27Q-43 -32 -38 -32H-12L-3 -22H38Q43 -22 43 -17V27Q43 32 38 32H-38Q-43 32 -43 27Z" fill="#fbc5a8"/>
+    <path d="M-43 -13H43M-16 9H16M0 9L12 -2" />
+    <circle cx="-16" cy="9" r="5" fill="white"/>
+    <circle cx="16" cy="9" r="5" fill="white"/>
+    <circle cx="12" cy="-2" r="5" fill="white"/>
+  </g>
+  <text x="79" y="119">Git</text>
+  <use href="#flow" y="65"/>
+  <use href="#controller" x="271" y="65" fill="#b6def6"/>
+  <text x="271" y="72">Argo CD</text>
+  <text class="verb" x="410" y="53">deploys</text>
+  <g class="ink" transform="translate(550 65)">
+    <rect x="-63" y="-43" width="126" height="86" rx="7" fill="#fff"/>
+    <path d="M-63 -22V-36Q-63 -43 -56 -43H56Q63 -43 63 -36V-22Z" fill="#bce4d5"/>
+    <path d="M-50 -32H-49M-41 -32H-40M-32 -32H-31" stroke-width="4"/>
+    <path d="M26 -22H47V6L36.5 -2 26 6Z" fill="#f7d881"/>
+  </g>
+  <text x="550" y="93">Karakeep</text>
+  <path class="arrow" d="M550 159V117"/>
+  <use href="#volume" x="79" y="202" color="#f7d881"/>
+  <path class="ink" d="M40 202C40 220 118 220 118 202"/>
+  <text x="79" y="258">Kopia backup</text>
+  <use href="#flow" y="202"/>
+  <use href="#controller" x="271" y="202" fill="#d9ccf4"/>
+  <text x="271" y="209">kopiur</text>
+  <text class="verb" x="410" y="190">restores</text>
+  <use href="#volume" x="550" y="202" color="#bce4d5"/>
+  <text x="550" y="217">/data</text>
+</svg>
