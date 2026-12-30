@@ -27,7 +27,7 @@ No snapshots, textfile collectors or custom collection programs are involved.
 | Exporter | Source and purpose | Listen address |
 | --- | --- | --- |
 | node_exporter 1.13.1 | Host kernel CPU, RAM, pressure, per-device I/O, device identity, mdraid and ZFS/ARC statistics | Host LAN IP, port 9100 |
-| smartctl_exporter 0.14.0 | Drive model, capacity, temperature, SMART status, ATA attributes and NVMe wear/error counters through smartctl | Host LAN IP, port 9633 |
+| smartctl_exporter 0.15.0 | Drive model, capacity, temperature, SMART status, ATA attributes and NVMe wear/error counters through smartctl | Host LAN IP, port 9633 |
 
 SMART polling is once per minute on demand; automatic discovery rescans every
 five minutes. Sleeping drives are not deliberately woken for SMART polling.
@@ -105,7 +105,7 @@ generated appliance configuration is not part of this deployment.
 - SMART exit status is a bitmask. The live HPE SATA drives returned 4 for a
   failed/unsupported optional command while reporting SMART OK. A nonzero
   exit status alone is not a failed-drive verdict.
-- **Upstream freshness limitation.** Version 0.14.0 retains its previous JSON
+- **Upstream freshness limitation.** Version 0.15.0 retains its previous JSON
   after a failed SMART read and does not expose the last successful read
   timestamp. Its exit-status metric can also be cached. A new Prometheus
   scrape timestamp is not proof of a new successful disk read. Gate display
@@ -136,6 +136,6 @@ Do not remove Proxmox's pre-existing smartmontools package or smartd service.
 
 Sources: [node_exporter](https://github.com/prometheus/node_exporter),
 [smartctl_exporter](https://github.com/prometheus-community/smartctl_exporter),
-[upstream cached-read behavior](https://github.com/prometheus-community/smartctl_exporter/blob/v0.14.0/readjson.go),
+[upstream cached-read behavior](https://github.com/prometheus-community/smartctl_exporter/blob/v0.15.0/readjson.go),
 [pinned Ansible collection](https://github.com/prometheus-community/ansible/tree/0.30.1),
 [TrueNAS Custom Apps](https://apps.truenas.com/managing-apps/installing-custom-apps/).
