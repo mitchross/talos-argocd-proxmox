@@ -28,3 +28,6 @@ configMapGenerator:
   - name: vpa-recommendations-dashboard
     files:
       - vpa-recommendations.json
+  - name: ci-runners-dashboard
+    files:
+      - ci-runners.json
