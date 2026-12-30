@@ -16,7 +16,7 @@ spec:
     - ReadWriteOnce
   resources:
     requests:
-      storage: 10Gi
+      storage: 20Gi
   # kopiur restore-before-bind (CRs in kopiur/registry.yaml); root-owned data, see namespace.yaml.
   dataSourceRef:
     apiGroup: kopiur.home-operations.com

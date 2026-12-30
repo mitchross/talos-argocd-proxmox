@@ -33,6 +33,8 @@ Request what the app really uses plus headroom (for example 2× current use), no
 fill the backup-clone disk on paper and hang backups. Check real use with
 `kubectl -n <ns> exec <pod> -- df -h <mount>`.
 
+Check registry logs and free space when uploads fail with `invalid content range`.
+
 A bound PVC cannot shrink. To shrink one that rebuilds itself, **rename** it in
 git (for example `photon-data` → `photon-index`): ArgoCD creates the new PVC and
 prunes the old one.
