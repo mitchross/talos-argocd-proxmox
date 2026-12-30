@@ -15,7 +15,7 @@ Bifrost routes their requests to Muse on `llama-server`.
 A profile is a separate Hermes identity with its own config, memory and instructions.
 The profiles are `qwen-lab` (titled Qwen Lead), `qwen-worker`, `qwen-reviewer`, `qwen-researcher` and `qwen-designer`.
 
-Use the lab when you want a job done with no cloud model and no cloud cost.
+Qwen Lab is the team's name. Its profiles request Muse through Bifrost, so these model calls have no cloud API charge.
 Use the default profile for everything else. The default profile keeps its cloud model, and the lab never changes it.
 
 <details markdown="1">
@@ -46,11 +46,11 @@ Connect the desktop app to Hermes in the cluster.
 
 1. Check the local model deployment from the operator workstation.
 
-   ```bash
-   kubectl -n vllm get deploy llamacpp-server
-   ```
+    ```bash
+    kubectl -n vllm get deploy llamacpp-server
+    ```
 
-   Expect `1/1` ready. Stop at `0/1`. A ready deployment alone cannot confirm the [Bifrost route](model-catalog.md#wiring).
+    Expect `1/1` ready. Stop at `0/1`. A ready deployment alone cannot confirm the [Bifrost route](model-catalog.md#wiring).
 
 2. In the desktop app, pick the `qwen-lab` profile (titled Qwen Lead) in the profile list or the Bots tab.
 3. Open a new chat. This chat is the lead's chat.
@@ -131,11 +131,12 @@ Use one of these:
 1. Ask the lead: `show the board`.
 2. List the cards from a shell in the Hermes pod:
 
-   ```bash
-   hermes kanban --board qwen-lab list
-   ```
+    ```bash
+    hermes kanban --board qwen-lab list
+    ```
 
-   Expected result: one row per card with its status. Each child card shows its parents, and the merge card is last.
+    Expected result: one row per card with its status. Each child card shows its parents, and the merge card is last.
+
 3. Read the doctor log at `/opt/data/workspace/reports/qwen-lab/doctor.log`.
 
 ## Self-healing

@@ -55,6 +55,10 @@ limit from the name of a Kubernetes StorageClass.
 
 ## Read the layers separately
 
+Start with the claim, then find its Longhorn replicas and the host disk behind each replica.
+A virtual machine can report free space even when the host cannot allocate another disk.
+The host report groups logical volumes (LVs) into volume groups (VGs).
+
 | Signal | What it means | What it does not mean |
 |---|---|---|
 | Thick VG free extents | Capacity still available for allocating/extending LVs | Guest filesystem free space; a nearly allocated VG is not automatically a full guest disk |

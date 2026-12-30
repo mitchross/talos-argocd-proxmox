@@ -95,6 +95,22 @@
   }
 
   function init() {
+    for (const [index, viewport] of document.querySelectorAll(".diagram-scroll").entries()) {
+      if (viewport.previousElementSibling?.matches(".diagram-size")) continue;
+      const toggle = element("button", "diagram-size", "Enlarge diagram");
+      toggle.type = "button";
+      viewport.setAttribute("role", "region");
+      viewport.setAttribute("aria-label", "Scrollable diagram " + (index + 1));
+      toggle.setAttribute("aria-expanded", "false");
+      toggle.onclick = () => {
+        const large = viewport.classList.toggle("enlarged");
+        toggle.setAttribute("aria-expanded", large);
+        toggle.textContent = large ? "Fit diagram to page" : "Enlarge diagram";
+        viewport.tabIndex = large ? 0 : -1;
+      };
+      viewport.before(toggle);
+    }
+
     for (const image of document.querySelectorAll('p > img[src*="assets/figures/memory.svg"]')) {
       routes(image.closest(".illustrations") || image.parentElement);
     }

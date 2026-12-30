@@ -1,17 +1,16 @@
-# Fleet inventory — October 27, 2026
+# Fleet inventory, October 27, 2026 { #fleet-inventory-october-27-2026 }
+
+Compare the load on Kubernetes nodes with their Longhorn allocations on October 27.
+The [November 3 report](2026-11-03-fleet-inventory.md) adds hardware measurements. This report retains the earlier Argo CD and storage tables.
 
 [Device inventory in the Homelab Guide](https://homelab.vanillax.me/#inventory) · [All source reports](index.md#reports-and-procedures)
-
-**Purpose:** list every machine in the lab, with what runs on it and how loaded it is.
-**Status:** historical snapshot, replaced by the [November 3 inventory](2026-11-03-fleet-inventory.md).
-It kept the Kubernetes load, Longhorn disk and Argo CD tables that the newer page does not repeat. Disks are maintained in the [disk map](../domains/storage/disk-map.md).
 
 Collection: about 02:30 UTC, from the Kubernetes API (`kubectl get nodes`, `kubectl top nodes`,
 `kubectl describe nodes`, running pods), Longhorn objects and Omni `MachineStatus`. Queries ran
 separately, so this is not an atomic snapshot. CPU and memory use are point-in-time `kubectl top`
 values. Proxmox host RAM, CPU temperatures and NAS pools were not re-collected.
 
-## What changed since October 22 (the October 21 and 22 pages are deleted; see git history)
+## Changes since October 22 { #what-changed-since-october-22-the-october-21-and-22-pages-are-deleted-see-git-history }
 
 - **The `proxmox-hp-elite` provider is gone.** It was still running on the Pi and registered in
   Omni until October 26. Its container, its Omni provider object and the `hp-elite-worker` machine

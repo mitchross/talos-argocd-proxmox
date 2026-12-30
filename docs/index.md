@@ -6,11 +6,13 @@ hide:
 
 # How this homelab rebuilds itself { #the-big-picture }
 
-**Argo CD** rebuilds apps on Talos Linux. **kopiur** recovers data from backups.
+This lab runs apps on Kubernetes. **Argo CD** reads Git to rebuild each app. **kopiur** checks for a backup before a protected volume opens.
+
+[New to Kubernetes](easy-guide.md) · [Check a running app](domains/argocd/argocd.md) · [Review a change](domains/argocd/gitops-risk-check.md)
 
 ## What comes back? { #the-one-idea }
 
-A volume claim (PVC) asks for storage. Choose a backup state to see if the app can start.
+A persistent volume claim (PVC) asks for storage. Compare three outcomes below. This example runs in your browser.
 
 <div class="restore-lab" markdown="1">
 
@@ -40,7 +42,13 @@ The [shared component](https://github.com/mitchross/talos-argocd-proxmox/blob/ma
 
 ## Where to start
 
-[Learn the system](easy-guide.md) · [Open the recovery runbook](disaster-recovery.md) · [Get AI context](ai-context.md) · [See the platform map](assets/platform-overview.svg)
+| Your goal | Start here | What to check |
+|---|---|---|
+| Learn without a cluster | [Follow one bookmark](learn/course.md), then [simulate a failure](kopiur-playground.md) | Can you explain when a volume starts empty? |
+| Diagnose a problem | [Trace a connection](domains/networking/topology.md) or [check a database](domains/postgres/run-postgres-plain-english.md#check-that-a-database-is-healthy) | Which check fails first? |
+| Change the cluster | [Compare Git revisions](domains/argocd/gitops-risk-check.md), then [check live state](domains/argocd/live-prerequisite-gate.md) | Did the controller apply the prerequisite change? |
+
+For a real outage, open the [recovery runbook](disaster-recovery.md). For background, see the [platform map](assets/platform-overview.svg) or [agent context](ai-context.md).
 
 ## How does a machine join? { #the-stack }
 
@@ -76,7 +84,7 @@ Bifrost routes local requests by model. If the model is busy, requests wait or f
 ![Open WebUI sends a Muse request through Bifrost to llama-server on the RTX 3090.](assets/figures/chat.svg)
 ![Hindsight sends reflection through Bifrost to Muse on the RTX 3090 and extraction to Cascade-3 on the RX 6800.](assets/figures/memory.svg)
 
-[Explore local AI](domains/ai-gpu/index.md) · [Choose an agent](domains/ai-gpu/pi-agent-local-dev.md) · [Read the model catalog](domains/ai-gpu/model-catalog.md)
+[See the illustrated routes](learn/model-routes/index.html) · [Explore local AI](domains/ai-gpu/index.md) · [Choose an agent](domains/ai-gpu/pi-agent-local-dev.md) · [Read the model catalog](domains/ai-gpu/model-catalog.md)
 
 ## Copy a pattern from this lab
 

@@ -1,10 +1,9 @@
 # GPU scale-swap runbook
 
-This runbook moves a graphics card from one app to another. It changes the
-committed replica counts of two apps in Git. It does not change drivers, the
-power cap, or any model file.
+Use this procedure to switch the cluster RTX 3090 between Muse and ComfyUI.
+Change both replica counts in Git. The AMD server and the desktop RTX 3090 operate independently.
 
-Each graphics card runs one app at a time. To give a card to a different app,
+To switch the NVIDIA card,
 set the current owner to 0 replicas and the new owner to 1 replica in one
 commit.
 
@@ -12,15 +11,15 @@ commit.
 
 ## The rule
 
-GPU workloads own whole cards and exclude each other. Time-slicing is off,
-every pod requests whole `nvidia.com/gpu` cards, and every Deployment uses
+The NVIDIA workloads below request whole `nvidia.com/gpu` cards. Time-slicing is off.
+Each Deployment uses
 `strategy: Recreate`. **Never run two pods on one card.**
 
 Two mechanisms enforce the rule:
 
 1. The scheduler holds a scaled-up pod in `Pending` until the outgoing pod
    releases its card. `Insufficient nvidia.com/gpu` during a swap is normal.
-2. ArgoCD selfHeal reverts `kubectl scale`. Only the value committed in Git
+2. Argo CD selfHeal reverts `kubectl scale`. Only the value committed in Git
    moves a card.
 
 ## Who holds the cards
@@ -43,16 +42,24 @@ for those two.
 ## Before you start
 
 - Pick the target state from the table above. Confirm the total is one card.
-- Read [What stops while vLLM is at 0](#what-stops-while-vllm-is-at-0). Every LLM client loses its backend during that time.
+- Read [What stops while Muse is offline](#what-stops-while-vllm-is-at-0). Requests for Muse fail while its server is offline.
 - If the incoming app is a different LLM backend, plan the Service and HTTPRoute change for the same commit. Both LAN hostnames, `vllm.vanillax.me` and `llama.vanillax.me`, route to the same Service, `vllm-service`.
 
 ## Swap the cards
 
-The edit takes about 10 minutes. ArgoCD reconciliation adds more time.
+Check the current owner before editing Git. Expect one active NVIDIA workload. Stop if ownership differs from the table.
+
+```bash
+kubectl -n vllm get deploy
+kubectl -n comfyui get deploy
+kubectl -n strata get deploy
+```
 
 ```mermaid
-flowchart LR
-    E[Edit both replica counts<br/>in one commit] --> P[PR and merge] --> A[ArgoCD syncs]
+flowchart TB
+    accTitle: How does the RTX 3090 change owners?
+    accDescr: Commit both replica counts. After merge, the incoming pod waits for the old pod to release the card.
+    E[Edit both replica counts<br/>in one commit] --> P[PR and merge] --> A[Argo CD syncs]
     A --> O[Old pod stops,<br/>card freed] --> N[New pod: Pending, then Running]
 ```
 
@@ -66,28 +73,28 @@ flowchart LR
     kubectl -n vllm get pods
     kubectl -n comfyui get pods
     kubectl -n gpu-operator exec ds/nvidia-powerlimit -- nvidia-smi
-    curl -fsS https://vllm.vanillax.me/v1/models
     ```
 
-    Expect the incoming pod `Running` and the card at the 200 W cap. When vLLM
-    is the incoming app, expect the endpoint to answer with the model list.
+    Expect the incoming pod to be ready and the card's power limit to be 200 W.
+    For Muse, check `curl -fsS https://vllm.vanillax.me/v1/models` for the model name.
+    For ComfyUI, run a small image job. Check events if the old pod has stopped and the replacement stays pending.
 
 ## Roll back
 
-Revert the swap commit through a PR. ArgoCD applies the earlier replica counts,
+Revert the swap commit through a PR. Argo CD applies the earlier replica counts,
 and the same wait-then-verify steps apply.
 
-## What stops while vLLM is at 0
+## What stops while Muse is offline { #what-stops-while-vllm-is-at-0 }
 
-Open WebUI, Perplexica, Presenton, Hermes, Home Assistant and any Pi
-session on the cluster endpoint lose their local backend.
+Any request for cluster Muse loses its backend. This includes Hermes helper tasks and Hindsight reflection.
+Nemotron on the RX 6800 remains a separate choice. Bifrost does not switch models automatically.
 
 ComfyUI's vision-to-image helper calls the chat backend. Both apps need the one
 RTX 3090, so the helper has no backend while ComfyUI holds the card.
 
 ## Rules
 
-- Do not run `kubectl scale`. ArgoCD selfHeal reverts it.
+- Do not run `kubectl scale`. Argo CD selfHeal reverts it.
 - Do not set `NVIDIA_VISIBLE_DEVICES` or `CUDA_VISIBLE_DEVICES` in workload
   pods. The device plugin assigns cards. The `nvidia-powerlimit` DaemonSet is
   the one intended exception.

@@ -11,14 +11,14 @@
       <div class="kp">
         <div class="kp-cols">
           <div class="kp-panel" data-panel="git">
-            <h4>📂 Git (survives everything)</h4>
+            <h4>Git configuration</h4>
             <div class="kp-row"><label><input type="checkbox" id="kp-dsr" checked>
               PVC has <code>dataSourceRef → Restore</code></label></div>
             <div class="kp-row kp-dim">namespace label · stub (SnapshotPolicy /
               Schedule / Restore) · <code>components: [kopiur-backup]</code></div>
           </div>
           <div class="kp-panel" data-panel="cluster">
-            <h4>☸️ Cluster (cattle)</h4>
+            <h4>Running cluster</h4>
             <div class="kp-row">pod/open-webui <span class="kp-chip" id="kp-pod">absent</span></div>
             <div class="kp-row">pvc/storage <span class="kp-chip" id="kp-pvc">absent</span></div>
             <div class="kp-row">volume contents <span class="kp-chip" id="kp-vol">—</span></div>
@@ -32,8 +32,8 @@
         <div class="kp-actions">
           <button id="kp-deploy">Sync app from Git</button>
           <button id="kp-backup">Run backup now</button>
-          <button id="kp-delpvc">Delete the PVC 😱</button>
-          <button id="kp-nuke">Nuke the cluster ☠️</button>
+          <button id="kp-delpvc">Delete the PVC</button>
+          <button id="kp-nuke">Rebuild the cluster</button>
           <button id="kp-s3toggle">Take S3 offline</button>
           <button id="kp-reset" class="kp-secondary">Reset</button>
         </div>
@@ -62,6 +62,10 @@
       chip(chips.mover, st.mover);
       chip(chips.s3, st.s3Up ? "online" : "OFFLINE");
       $("kp-s3toggle").textContent = st.s3Up ? "Take S3 offline" : "Bring S3 back online";
+      $("kp-dsr").disabled = st.busy;
+      for (const id of ["kp-deploy", "kp-backup", "kp-delpvc", "kp-nuke"]) {
+        $(id).setAttribute("aria-disabled", st.busy);
+      }
       const snapsEl = $("kp-snaps");
       snapsEl.className = "kp-snaps" + (st.snaps.length ? "" : " kp-dim");
       snapsEl.innerHTML = st.snaps.length
@@ -94,6 +98,7 @@
       log("→ PVC created with dataSourceRef → Restore/storage-restore");
       log("→ Kubernetes withholds binding: PVC = Pending ⏳");
       await sleep(600);
+      if (st.epoch !== epoch) return;
       if (!st.s3Up) {
         log("→ kopiur populator contacts the repo…");
         if (!(await waitForS3("Restore populator", epoch))) return;
@@ -107,10 +112,10 @@
         await sleep(1400);
         if (st.epoch !== epoch) return;
         st.mover = "idle";
-        st.pvc = "bound + DATA";
+        st.pvc = latest.files < 5 ? "bound (empty)" : "bound + DATA";
         st.vol = latest.files < 5 ? "empty" : "chat-history ✓";
         render();
-        log(`→ PVC Bound WITH data from snap #${latest.n} ✅`, "good");
+        if (latest.files >= 5) log(`PVC bound with data from backup #${latest.n}.`, "good");
         if (latest.files < 5) log("   …but the latest snapshot was of an EMPTY volume. Restores give you back exactly what you last backed up.", "warn");
       } else {
         log("→ repo reachable but NO snapshot for this identity");
@@ -127,7 +132,7 @@
       await sleep(500);
       if (st.epoch !== epoch) return;
       st.pod = "running"; render();
-      log("→ pod starts. ArgoCD: app Progressing → Healthy (this is what gates the sync wave)", "good");
+      log("The pod started. Check the volume contents before assuming recovery succeeded.", "good");
       if (st.vol === "empty") {
         await sleep(900);
         if (st.epoch !== epoch || st.pod !== "running") return;
@@ -138,15 +143,16 @@
 
     async function act(fn) {
       if (st.busy) return;
-      st.busy = true;
+      st.busy = true; render();
       const epoch = st.epoch;
       try { await fn(epoch); } finally { if (st.epoch === epoch) st.busy = false; render(); }
     }
 
     $("kp-deploy").addEventListener("click", () => act(async (epoch) => {
-      if (st.pvc !== "absent") { log("app already synced — delete the PVC or nuke the cluster to re-run the flow", "warn"); return; }
-      log("── ArgoCD sync: rendering kustomization (stub + component → full CRs) ──");
+      if (st.pvc !== "absent") { log("app already synced — delete the PVC or rebuild the cluster to re-run the flow", "warn"); return; }
+      log("── Argo CD sync: rendering kustomization (stub + component → full CRs) ──");
       await sleep(500);
+      if (st.epoch !== epoch) return;
       if ($("kp-dsr").checked) { await populate(epoch); }
       else {
         st.pvc = "bound (empty)"; st.vol = "EMPTY (DR GAP!)"; render();
@@ -162,6 +168,7 @@
       st.mover = "backing up"; render();
       log("→ 1. CSI VolumeSnapshot (longhorn-snapclass): point-in-time copy frozen");
       await sleep(600);
+      if (st.epoch !== epoch) return;
       if (!st.s3Up) {
         st.mover = "retrying…"; render();
         log("→ 2. mover starts… repo unreachable. Snapshot Job FAILS and retries — nothing garbage is written.", "err");
@@ -177,20 +184,21 @@
       st.mover = "idle";
       if (st.vol === "chat-history (NOT backed up yet)") st.vol = "chat-history ✓";
       render();
-      log(`→ 2. mover (uid 568) read the snapshot → kopia: encrypt + dedup → snap #${n} Completed (${files} files) ✅`, "good");
+      log(`→ 2. mover (uid 568) read the snapshot → kopia: encrypt + dedup → snap #${n} Succeeded (${files} files) ✅`, "good");
       if (files < 5) log("   you just backed up an (almost) empty volume — snap #" + n + " is now 'latest'. Careful what you restore.", "warn");
     }));
 
     $("kp-delpvc").addEventListener("click", () => act(async (epoch) => {
       if (st.pvc === "absent") { log("no PVC to delete — sync the app first", "warn"); return; }
-      log("── kubectl delete pvc storage ── (the scary part)");
+      log("Simulating deletion of the claim and its volume.");
       st.pod = "terminating"; render();
       await sleep(500);
+      if (st.epoch !== epoch) return;
       st.pod = "absent"; st.pvc = "absent"; st.vol = "—"; render();
       log("→ PVC and its data are GONE from the cluster");
       await sleep(700);
       if (st.epoch !== epoch) return;
-      log("→ ArgoCD notices drift vs Git → recreates the PVC…");
+      log("→ Argo CD notices drift vs Git → recreates the PVC…");
       if ($("kp-dsr").checked) { await populate(epoch); }
       else {
         st.pvc = "bound (empty)"; st.vol = "EMPTY (DR GAP!)"; render();
@@ -200,9 +208,9 @@
     }));
 
     $("kp-nuke").addEventListener("click", () => act(async (epoch) => {
-      log("── omnictl cluster delete … ── ☠️");
+      log("Simulating a cluster rebuild.");
       st.pod = "absent"; st.pvc = "absent"; st.vol = "—"; st.mover = "idle"; render();
-      log("→ every Kubernetes object destroyed. Git ✅ and the Kopia repo ✅ survive (the pets).");
+      log("The cluster is gone. Git, the vault and the Kopia repository survive.");
       await sleep(900);
       if (st.epoch !== epoch) return;
       log("── bootstrap-argocd.sh → sync waves walk ──");
@@ -220,19 +228,20 @@
 
     $("kp-s3toggle").addEventListener("click", () => {
       st.s3Up = !st.s3Up;
-      log(st.s3Up ? "💾 RustFS back ONLINE" : "💾 RustFS OFFLINE — watch what refuses to go wrong", st.s3Up ? "good" : "err");
+      log(st.s3Up ? "💾 RustFS back ONLINE" : "💾 RustFS OFFLINE — the next lookup must wait", st.s3Up ? "good" : "err");
       render();
     });
 
     $("kp-reset").addEventListener("click", () => {
       st.epoch++; st.busy = false;
+      $("kp-dsr").checked = true;
       st.s3Up = true; st.snaps = []; st.pvc = "absent"; st.pod = "absent"; st.vol = "—"; st.mover = "idle";
       logEl.textContent = "";
-      log("reset. Suggested tour: Sync → Backup → Delete PVC → (S3 offline + Delete PVC) → Nuke.");
+      log("Reset complete. Sync the app, run a backup, then delete the PVC.");
       render();
     });
 
-    log("👋 This is the exact state machine your PVCs live in. Start with “Sync app from Git”.");
+    log("Start the simulation with “Sync app from Git”.");
     render();
   }
 

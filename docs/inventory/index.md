@@ -26,7 +26,8 @@ Verify the running configuration before you change a host. Rack edits stay in yo
 
 ## Dated source reports { #reports-and-procedures }
 
-Use a report to check how the lab measured a result. Compare the same test and unit on the same machine.
+Use the reports to reproduce a measurement. Dates refer to collection, so a later hardware change can invalidate a comparison.
+The November storage tests include the app's storage path. The December disk tests measure drives directly.
 
 | Collection | Original report | Homelab Guide |
 | --- | --- | --- |

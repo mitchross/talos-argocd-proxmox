@@ -1,7 +1,7 @@
 # TrueNAS special-vdev stall runbook
 
 When all NAS-backed apps time out together, check the TrueNAS metadata disks.
-The fixes change ZFS properties and pool layout. Only the optional scale-down changes Kubernetes.
+Use the checks first. The fixes can change dataset properties, move system files or permanently alter the pool.
 
 [Check symptoms](#symptoms) · [Review prerequisites](#before-you-start) · [Roll back](#roll-back)
 
@@ -13,7 +13,8 @@ optionally small files. When those SSDs stall, every NFS metadata request waits 
 - BigTank is the pool of HGST 10 TB HDD mirrors.
 - The `truenas-nfs` StorageClass (`csi.truenas.io`) mounts with
   `hard,nfsvers=4.1,tcp,rsize=1048576,wsize=1048576,noatime,nconnect=16`.
-- `BigTank/k8s` uses recordsize 128K, `sync=disabled`, zstd compression and atime off.
+- Check each child dataset separately. The [StorageClass](https://github.com/mitchross/talos-argocd-proxmox/blob/main/infrastructure/storage/truenas-csi/storageclass.yaml) requests `sync=standard`.
+  Older datasets can have `sync=disabled`.
 - ARC, the ZFS RAM cache, has no size cap. A low idle ARC reading (about 5 GiB on a
   377 GiB box) is normal.
 
@@ -44,14 +45,18 @@ optionally small files. When those SSDs stall, every NFS metadata request waits 
 Run the diagnostic commands on the NAS. They only read.
 
 ```bash
-zpool events BigTank | grep class=delay          # the stall signature (healthy = 0)
+zpool events BigTank | grep delay               # correlate event times with the stall
 zfs get -r special_small_blocks BigTank/k8s      # expect 0 everywhere
 zpool iostat -vl BigTank 5                        # special-vdev latency (µs healthy)
 midclt call systemdataset.config                  # System Dataset pool placement
 ```
 
-A healthy pool shows no `class=delay` events and special-vdev latency in microseconds.
-Then apply the fix that matches what you found.
+Compare the event times with request failures. Stop `zpool iostat` with Ctrl+C after several samples.
+A past event alone cannot identify the current fault.
+
+!!! warning "Confirm the change with the storage owner"
+    Record current values and inheritance. Confirm a usable backup and the exact pool and dataset names.
+    If `zpool status BigTank` shows no `special` section, skip the special-device changes.
 
 ## Fix 1: stop sending file data to the special vdev
 
@@ -59,7 +64,7 @@ Then apply the fix that matches what you found.
 zfs set special_small_blocks=0 BigTank/k8s
 zfs set special_small_blocks=0 BigTank/k8s/frigate
 zfs set special_small_blocks=0 BigTank/k8s/kiwix
-zfs get -r -s local special_small_blocks BigTank/k8s   # only =0 should remain
+zfs get -r special_small_blocks BigTank/k8s
 ```
 
 Expect the last command to list only values of `0`.
@@ -75,32 +80,23 @@ Expect `boot-pool` in the `pool` field when you run the first command again.
 
 ## Fix 3: remove a special mirror that stalls
 
-!!! warning
-    This change cannot be reversed. After the removal, ZFS maps the moved metadata
-    indirectly, and you cannot cleanly add a special vdev back to that pool. Remove the
-    mirror only when every vdev in the pool is a mirror. The removal is not safe on a
-    pool that has a raidz vdev.
+!!! danger "Removing a mirror permanently changes the pool"
+    Stop during a stall, on a degraded pool or if any top-level data vdev uses RAIDZ.
+    Confirm the exact special mirror, available space, sector sizes and device removal support.
+    Check the [OpenZFS removal requirements](https://openzfs.github.io/openzfs-docs/man/8/zpool-remove.8.html) for the installed release.
+    Get separate approval for removal. Unplugging a special device can destroy the pool.
 
-Do this while the pool is healthy, not during a stall. ZFS moves the metadata to the HDDs,
-and the pool stays online.
+Run `zpool status -v BigTank`. Confirm all members are online. Record the layout and verify the backup independently.
+Arrange any workload pause through a reviewed Git change. Wait for demand to fall before proceeding.
 
-```bash
-# Pool healthy, NOT mid-stall
-zpool status -v BigTank                     # all ONLINE, confirm NO raidz
-kubectl -n radar-ng scale deploy --all --replicas=0   # drop NFS load; pause Argo selfHeal
-zpool remove BigTank <special-mirror-id>    # verify the id is under `special`, not a data mirror
-zpool status BigTank                         # "remove: in progress" — slow, let it finish
-```
-
-Expect `zpool status` to show `remove: in progress`. The removal is slow. Let it finish.
-Afterward the metadata lives on the HDDs, so lookups are slower but they do not stall.
+Run `zpool remove BigTank <special-mirror-id>` only for the approved top-level mirror listed under `special`.
+Monitor `zpool status BigTank` until removal finishes. Check for errors and test reads before resuming workloads.
 
 ## Roll back
 
-Fix 1 and fix 2 change one property each. To undo one, set the property back to the value
-it had, but the rules above say to keep the fixed values. Fix 3 has no rollback. After the
-removal finishes, scale the `radar-ng` Deployments back up and resume Argo CD self-heal if
-you paused it.
+Restore the recorded property values and inheritance for fix 1. Restore the previous system dataset location for fix 2 if safe.
+A completed removal has no simple rollback. Revert any temporary workload changes through Git.
+Verify that NFS mounts work and app requests complete.
 
 ## Related
 

@@ -1,4 +1,4 @@
-# rustpit L7 bouncer and pit router
+# How rustpit routes Redlib requests { #rustpit-l7-bouncer-and-pit-router }
 
 Why does Redlib show different pages at home and on the internet?
 The private route opens Redlib directly. On the public route, rustpit checks each request against visitor rules.
@@ -8,7 +8,7 @@ The private route opens Redlib directly. On the public route, rustpit checks eac
 
 [Verify the Redlib route](#verify-the-redlib-route) · [Back up the rules](#rules-backup-and-restore) · [Check split DNS](technitium-vanillax-me-migration.md)
 
-## Request path and blast radius
+## Which requests pass through rustpit? { #request-path-and-blast-radius }
 
 The [Redlib routes](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/media/redlib/httproute.yaml) select a backend for each Gateway.
 On the public path, Cloudflare challenges visitors. The Nginx `analytics-injector` runs before `gateway-external`.
@@ -41,9 +41,9 @@ A `route:sfw` rule now gives the same pages as no rule. Use `ban` to block a vis
 
 ### The endless challenge and flag words
 
-rustpit `0.1.15` adds two tools for a visitor a rule caught:
+Two controls apply to visitors who match a rule.
 
-- A `challenge` rule answers every page with a fake browser check and captcha that never pass. Pick "Endless fake challenge" in the Pit dialog. Add one only after every `rustpit` and `rustpit-gate` pod runs `0.1.15`; an older pod skips the rule.
+- A `challenge` rule answers every page with a fake browser check and captcha that never pass. Pick "Endless fake challenge" in the Pit dialog. Check both deployments before enabling it. Versions before `0.1.15` ignore the rule.
 - `flag-words.txt` (in the `rustpit-hosts` ConfigMap, read through `RUSTPIT_FLAG_WORDS_FILE`) lists words and phrases. rustpit checks the request path and each query value, such as a search, of a caught visitor only, and shows hits as red tags in the Visitors tab. It never acts on a hit. Add your own terms at the top of the file. A change rolls the pods.
 
 ### The decoy pit
@@ -190,28 +190,28 @@ After a cluster rebuild or app reinstall, follow these steps in order:
 
 1. Argo CD recreates the namespace and rustpit starts with no rules. `RustpitNoRulesLoaded` fires. rustpit creates the Secret only on its first rule write, so the PushSecret reports `Errored` (source Secret not found; Argo CD shows it `Degraded`) and pushes nothing. The 1Password copy stays intact.
 2. Do not add or edit rules in the console yet. A console write creates the Secret, and the next push replaces the 1Password copy with it.
-3. From a workstation signed in to `op`, with `jq` installed, restore the Secret. The chain stops before `kubectl` if the read fails or the document has no rules, so a failed read never creates an empty Secret that the next push would copy over the backup. The rules stay in a shell variable and never touch disk:
+3. From a workstation signed in to `op`, with `jq` installed, restore the Secret. The chain stops before `kubectl` if the read fails or the document has no rules, so a failed read never creates an empty Secret that the next push would copy over the backup. The command keeps the rules in a shell variable and pipes them to Kubernetes.
 
-```bash
-set -o pipefail
-rules="$(op read --no-newline "op://homelab-prod/rustpit-rules/rules_json")" &&
-  printf '%s' "$rules" | jq -e '.rules | length > 0' >/dev/null &&
-  printf '%s' "$rules" | kubectl -n rustpit create secret generic rustpit-rules \
-    --from-file=rules.json=/dev/stdin &&
-  kubectl -n rustpit label secret rustpit-rules \
-    app.kubernetes.io/name=rustpit app.kubernetes.io/component=rules-state
-unset rules
-```
+    ```bash
+    set -o pipefail
+    rules="$(op read --no-newline "op://homelab-prod/rustpit-rules/rules_json")" &&
+      printf '%s' "$rules" | jq -e '.rules | length > 0' >/dev/null &&
+      printf '%s' "$rules" | kubectl -n rustpit create secret generic rustpit-rules \
+        --from-file=rules.json=/dev/stdin &&
+      kubectl -n rustpit label secret rustpit-rules \
+        app.kubernetes.io/name=rustpit app.kubernetes.io/component=rules-state
+    unset rules
+    ```
 
-Expected result: `secret/rustpit-rules created` and `secret/rustpit-rules labeled`. Both pods pick the Secret up through their watch, and `RustpitNoRulesLoaded` resolves within 5 minutes. No output after the `op` line means the read or the JSON check failed; fix that before retrying. If `create` returns `AlreadyExists`, someone has already written rules from the console. Stop and compare the two copies before you replace anything; the 1Password app may still have the older version in the item's history.
+    Expected result: `secret/rustpit-rules created` and `secret/rustpit-rules labeled`. Both pods pick the Secret up through their watch, and `RustpitNoRulesLoaded` resolves within 5 minutes. No output after the `op` line means the read or the JSON check failed; fix that before retrying. If `create` returns `AlreadyExists`, someone has already written rules from the console. Stop and compare the two copies before you replace anything; the 1Password app may still have the older version in the item's history.
 
 4. Check that the backup runs again:
 
-```bash
-kubectl -n rustpit get pushsecret rustpit-rules-backup
-```
+    ```bash
+    kubectl -n rustpit get pushsecret rustpit-rules-backup
+    ```
 
-Expected result: `Status` is `Synced`. A failed push only retries; it never deletes or blanks the 1Password item. `Forbidden` or `403` in `kubectl -n rustpit describe pushsecret rustpit-rules-backup` means the Connect token in the 1Password item `external-secrets` cannot write to `homelab-prod`. Issue a token with read and write access to that vault, then update the item.
+    Expected result: `Status` is `Synced`. A failed push only retries; it never deletes or blanks the 1Password item. `Forbidden` or `403` in `kubectl -n rustpit describe pushsecret rustpit-rules-backup` means the Connect token in the 1Password item `external-secrets` cannot write to `homelab-prod`. Issue a token with read and write access to that vault, then update the item.
 
 To compare the two copies without printing either one:
 
@@ -241,7 +241,9 @@ Expected result: two `rustpit` pods `1/1 Running` and two `redlib-sfw` pods `1/1
 Check that `redlib-route` reports `Accepted=True` and `ResolvedRefs=True` on the external gateway.
 The `redlib` ReferenceGrant in `rustpit` permits only the gate Service as a backend.
 
-1. Port-forward the rustpit data plane and verify `Host: redlib.vanillax.me` proxies to `redlib-sfw`:
+### Check the data plane
+
+Port-forward the rustpit data plane and verify `Host: redlib.vanillax.me` proxies to `redlib-sfw`:
 
 ```bash
 kubectl -n rustpit port-forward svc/rustpit 18080:8080
@@ -255,7 +257,9 @@ curl -fsSI -H "Host: redlib.vanillax.me" http://127.0.0.1:18080/
 
 Expected result: `HTTP/1.1 200 OK` from the `redlib-sfw` backend.
 
-2. Verify the admin API and health probe on port `8081`:
+### Check the admin API
+
+Verify the admin API and health probe on port `8081`:
 
 ```bash
 kubectl -n rustpit port-forward svc/rustpit 18081:8081

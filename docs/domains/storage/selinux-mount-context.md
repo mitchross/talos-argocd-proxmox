@@ -15,7 +15,7 @@ pod can write to its volume without an audit record for each write.
 
 ## How it works
 
-- Every Longhorn StorageClass, and so every Longhorn PV, carries
+- The managed Longhorn classes for app data request
   `mountOptions: [context=system_u:object_r:ephemeral_t:s0]`. That is the label that the
   Talos container policy lets pods write to.
 - The `mount` command inside the `longhorn-csi-plugin` container obeys SELinux options
@@ -43,8 +43,9 @@ kubectl -n longhorn-system exec <longhorn-csi-plugin-pod> -c longhorn-csi-plugin
   python3 -c 'import ctypes; print(ctypes.CDLL("libselinux.so.1").is_selinux_enabled())'
 ```
 
-Expect `1`. A result of `0` means the config file was not added. Delete the pod, so the
-admission policy adds the file when the DaemonSet re-creates it.
+Expect `1`. A result of `0` means the plugin reports SELinux as disabled.
+Check the pod's configuration mount and the admission policy before considering a restart.
+If the check fails to run, verify that the container has Python and the SELinux library.
 
 ## A volume still shows `seclabel`
 
@@ -56,9 +57,7 @@ enough, because the node keeps the volume mounted.
 ## Audit records
 
 The node-log pipeline drops `auditd` records
-(`infrastructure/controllers/opentelemetry-operator/collector-agent.yaml`). An unlabeled
-volume therefore costs no disk writes and no Loki space. The label stops the records where
-they start.
+(`infrastructure/controllers/opentelemetry-operator/collector-agent.yaml`). This filter keeps those events out of Loki. The mount label prevents the underlying violations.
 
 ## Files
 

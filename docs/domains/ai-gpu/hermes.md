@@ -20,18 +20,16 @@ Argo CD syncs [the Hermes directory](https://github.com/mitchross/talos-argocd-p
 !!! tip "Do this first"
     1. Turn on Tailscale if you are away from home.
     2. Open `https://hermes.vanillax.me` and sign in ([Connect](#connect)).
-    3. In the Chat tab, ask "is the cluster healthy". About 2 minutes.
+    3. In Chat, ask "Which apps are unhealthy? Show the read-only checks and their results."
 
 ## What Hermes is
 
-An agent is an LLM that can also run tools, such as shell commands and file edits.
+An agent combines a language model with tools that can run commands or edit files.
 Hermes is an agent that keeps running when nobody is at a keyboard.
 One pod in the `hermes` namespace runs a gateway for cron jobs and chat platforms, plus a web dashboard.
 Hermes remembers across sessions through Hindsight, the memory service in this cluster, and loads skills on demand.
 
-Hermes is the coordinator.
-It reads the cluster without asking.
-It does day-to-day fixes such as restart, scale and cordon only after your explicit yes.
+Hermes can inspect the cluster. Ask it for evidence before approving a restart, a replica change or a node cordon.
 For a code or config change, it runs Claude Code, Codex, or Antigravity CLI (`agy`) inside its own pod to open a pull request, routes diffs through the read-only `codex-reviewer` profile, and delegates native macOS/iOS or local workstation builds to Tier 2 LAN peer spokes (`mac` and `cachy`).
 You merge the pull request, and Argo CD deploys it.
 
@@ -40,6 +38,8 @@ You merge the pull request, and Argo CD deploys it.
 
 ```mermaid
 flowchart LR
+    accTitle: How Hermes connects to other tools
+    accDescr: The cluster runs the default Hermes profile. It sends work to coding agents, local models and desktop peers.
     subgraph Clients["Thin Clients (1 URL: hermes.vanillax.me)"]
         CachyUI["CachyOS Hermes Desktop"]
         MacUI["Mac Hermes Desktop"]
@@ -48,7 +48,7 @@ flowchart LR
 
     subgraph Cluster["Talos K8s Cluster (Argo CD)"]
         GW["gateway-internal-technitium"] --> Dash["Hermes Dashboard :9119"]
-        Dash --> Hub["Default Hermes (v1.0 · Opus 5.6)\nclaude -p · codex exec · agy -p\nFable 5.2 plan · local compaction/aux"]
+        Dash --> Hub["Default Hermes (Opus 5.6)\nclaude -p · codex exec · agy -p\nFable 5.2 plan · local compaction/aux"]
         Hub <--> Rev["Codex Reviewer Profile\ngpt-6.3-astra · read-only\nponytail-review"]
         QLab["Qwen Lab (5 profiles)\nLocal Muse via Bifrost"]
         HS[("Hindsight DB (PG 19)\nbank: hermes · 6h kopiur\nLocal model extraction")]
@@ -87,14 +87,14 @@ The Tailscale app on TrueNAS (`192.168.10.133`) must provide two things:
 
 It worked when the Status page shows the gateway as running.
 
-## Pick the brain
+## Choose the chat model { #pick-the-brain }
 
-The brain is the model that answers in a chat and decides what to do next.
+The chat model answers your messages and decides which tools to use.
 The model picker sits at the bottom right of the chat box.
 Click "Refresh models" once after a new login.
 
 New sessions, the daily digest and Kanban workers on the default profile start on Claude Opus 5.6 (`claude-opus-5-6`) at medium effort, under the Anthropic provider.
-The `homelab-vllm` provider lists `muse-glimmer-1.5-30b-uncensored`, which runs on the cluster's GPUs at no cost.
+The `homelab-vllm` provider lists `muse-glimmer-1.5-30b-uncensored`, which runs on the cluster RTX 3090 without a provider fee.
 That name currently serves Muse Glimmer 1.5 30B ([model catalog](model-catalog.md)).
 It never falls back to a cloud model; when the server is down, it fails.
 GitHub Copilot comes from the `gh` login.
@@ -103,7 +103,7 @@ The choice holds for that session.
 When Claude rate-limits or returns an error, the chat moves to Codex (`gpt-6.3-astra`), then to Claude Sonnet 5.6.
 Hermes waits instead of switching when the limit resets within 2 minutes.
 
-The brain only navigates and coordinates. Other models do the delegated work:
+The chat model coordinates the task. Other models do the delegated work:
 
 | Work | Model | Set in |
 |---|---|---|
@@ -175,6 +175,8 @@ A plan, skill, Kanban card, memory or earlier conversation never authorizes a me
 
 ```mermaid
 sequenceDiagram
+    accTitle: How an iOS change reaches review
+    accDescr: Hermes coordinates the coding agent, desktop checks, a second review and the pull request.
     participant Y as You (Mac / CachyOS / Conduit)
     participant H as K8s Hermes Hub
     participant A as Coding Agent (claude / codex / agy)
@@ -325,6 +327,8 @@ This cluster runs one agent, so it uses plain Kustomize manifests and its own im
 
 ```mermaid
 flowchart LR
+    accTitle: How the Hermes image reaches the cluster
+    accDescr: The build tests and publishes an image. A pull request pins its digest for Argo CD.
     Df[images/hermes-dev/Dockerfile] --> CI[GitHub Actions build-hermes-dev.yml]
     CI --> Test[scripts/test-hermes.sh] --> GHCR[ghcr.io/mitchross/hermes-dev:main + sha tag]
     GHCR --> PR[Digest PR in this repo] --> Argo[Argo CD] --> Pod[hermes pod]
@@ -368,7 +372,7 @@ Pull requests from forks build and test but push nothing.
 | Base image digest, Claude Code, Codex, `gh`, Go, Rust | Renovate in homelab-images opens a PR (weekly routine updates on Monday mornings) | Merge it. CI publishes `<hermes-version>` and `main` |
 | `agy` | By hand. Bump `AGY_VERSION`, `AGY_URL`, and `AGY_SHA512` from the Antigravity CLI `linux_amd64.json` manifest | Same |
 | `omnictl`, `talosctl`, `kubectl` | Renovate "cluster CLIs" PR (manual approval after cluster upgrade) | Same |
-| New digest in this repo | Renovate's `kubernetes` manager watches `hermes-dev:v1.0.0@sha256:…` in `deployment.yaml` | Merge it. Argo CD restarts the pod |
+| New digest in this repo | Renovate's `kubernetes` manager watches the pinned `hermes-dev` image in `deployment.yaml` | Merge it. Argo CD restarts the pod |
 
 To pin a digest by hand, read it from the job summary or run:
 
@@ -529,6 +533,8 @@ Each store has one job:
 
 ```mermaid
 flowchart TD
+    accTitle: When Hermes adds project status
+    accDescr: For a new project chat, Hermes collects Kanban cards and open pull requests. Background runs skip this step.
     A[First message of a new chat] --> B{Kanban worker,<br/>subagent or cron run?}
     B -- yes --> Z[No status block]
     B -- no --> C{Chat folder inside<br/>a project folder?}

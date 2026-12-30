@@ -6,7 +6,8 @@ hide:
 
 # Give an agent context
 
-Where did you leave off? Pick a [topic](#copy-one-topic) for a web chat or [resume a project](#resume-a-project) with a coding agent.
+Give a web chat one [topic](#copy-one-topic) or [resume a project](#resume-a-project) with a coding agent.
+Each topic lists the files behind a diagram. Check the running service before you rely on its configuration.
 
 [Workspaces](#workspaces) · [Pi Roam](#pi-roam) · [GPU routes](#local-ai) · [Memory](#agent-memory) · [Reading map](../llms.txt)
 

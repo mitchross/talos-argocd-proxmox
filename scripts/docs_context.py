@@ -98,6 +98,10 @@ def on_page_content(html, *, page, config, files):
         return '<div class="illustrations">' + "".join(figures) + "</div>"
 
     html = IMAGE_BLOCK.sub(pair, html)
+    # Material removes the mermaid class while it loads the renderer. Keep a stable scroll container.
+    html = re.sub(
+        r'<pre class="mermaid">.*?</pre>', r'<div class="diagram-scroll">\g<0></div>', html, flags=re.DOTALL
+    )
     for topic in config.extra["diagram_topics"].values():
         if topic["guide"] == f"docs/{page.file.src_uri}":
             missing = topic["figures"].keys() - paired

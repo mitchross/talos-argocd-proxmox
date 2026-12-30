@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1280" role="img" aria-labelledby="t1-title t1-desc">
   <title id="t1-title">How rustpit filters redlib traffic and isolates operator controls</title>
-  <desc id="t1-desc">Four-band architecture diagram of rustpit. Band 1 shows external visitors crossing Cloudflare Free Edge into cloudflared, the unchanged Nginx analytics-injector on port 8080, and Cilium gateway-external on port 443. Band 2 shows the Redlib HTTPRoute forwarding through the two-pod rustpit-gate to two HA rustpit pods on port 8080, which evaluate rules in ArcSwap and route to redlib-sfw by default, to the egress-denied redlib-decoy pit, or to a ban response. Normal redlib has no public path; LAN and Tailscale clients reach it through the redlib-internal route on gateway-internal. Band 3 shows the LAN-only operator plane through Umami, Cilium gateway-internal, token-authenticated rustpit port 8081, and an unmanaged Kubernetes Secret updated via resourceVersion PUT and watched via ArcSwap with 1Password secrets. Band 4 shows Cilium eBPF SocketLB, app-layer auth plus intended namespace CiliumNetworkPolicy, Hubble UI, and two-replica HA.</desc>
+  <desc id="t1-desc">Four-band architecture diagram of rustpit. Band 1 shows external visitors crossing Cloudflare Free Edge into cloudflared, the unchanged Nginx analytics-injector on port 8080, and Cilium gateway-external on port 443. Band 2 shows the Redlib HTTPRoute forwarding through the two-pod rustpit-gate to two HA rustpit pods on port 8080, which evaluate rules in ArcSwap and route to redlib-sfw by default, to the egress-denied redlib-decoy pit, or to a ban response. Normal redlib has no public path; LAN and Tailscale clients reach it through the redlib-internal route on gateway-internal-dmz. Band 3 shows the LAN-only operator plane through Umami, Cilium gateway-internal-technitium, token-authenticated rustpit port 8081, and an unmanaged Kubernetes Secret updated via resourceVersion PUT and watched via ArcSwap with 1Password secrets. Band 4 shows Cilium eBPF SocketLB, app-layer auth plus intended namespace CiliumNetworkPolicy, Hubble UI, and two-replica HA.</desc>
   <defs>
     <filter id="sh" x="-20%" y="-20%" width="140%" height="140%">
       <feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#17212b" flood-opacity="0.10"/>
@@ -185,7 +185,7 @@
 
   <!-- BAND 3: PRIVATE OPERATOR PLANE -->
   <rect x="50" y="796" width="1500" height="220" rx="10" fill="#fdf8f8" stroke="#e4a6a6" stroke-width="1.8" stroke-dasharray="6 5"/>
-  <text x="70" y="822" class="sec" fill="#a43b3b">PRIVATE OPERATOR PLANE — LAN / TAILSCALE ONLY (ZERO LEAKS IN PUBLIC GIT)</text>
+  <text x="70" y="822" class="sec" fill="#a43b3b">PRIVATE OPERATOR ACCESS · LAN / TAILSCALE</text>
 
   <rect x="70" y="838" width="306" height="156" rx="8" fill="#ffffff" stroke="#cbd6dd" filter="url(#sh)"/>
   <text x="88" y="868" class="h">1. Umami (Discovery)</text>
@@ -196,10 +196,10 @@
 
   <rect x="430" y="838" width="310" height="156" rx="8" fill="#dff4f6" stroke="#9fd3da" filter="url(#sh)"/>
   <text x="448" y="868" class="h">2. Cilium Gateway (LAN)</text>
-  <text x="448" y="892" class="mono">gateway-internal (.52)</text>
+  <text x="448" y="892" class="mono">Console via .52</text>
   <text x="448" y="920" class="b">Cilium Envoy + L2 ARP</text>
   <text x="448" y="942" class="b">Technitium / Tailscale DNS</text>
-  <text x="448" y="972" class="sm" style="fill:#a43b3b;font-weight:600">Console :8081 + normal redlib route</text>
+  <text x="448" y="972" class="sm" style="fill:#a43b3b;font-weight:600">Redlib via DMZ Gateway .53</text>
 
   <rect x="796" y="838" width="346" height="156" rx="8" fill="#fde8e8" stroke="#e4a6a6" filter="url(#sh)"/>
   <text x="814" y="868" class="h" style="fill:#a43b3b">3. Web Console &amp; API (:8081)</text>

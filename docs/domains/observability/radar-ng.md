@@ -1,4 +1,4 @@
-# radar-ng observability cookbook
+# Diagnose stale or slow radar images { #radar-ng-observability-cookbook }
 
 Is the latest radar image old, or did the app take too long to fetch it?
 Start with tile age for stale data and request timing for a slow app.
@@ -21,15 +21,14 @@ Prometheus stores metrics. Grafana reads all three.
 | `radar-ng-mobile` (Expo app) | Tempo + Loki | OTel SDK in `src/lib/telemetry.ts` sends OTLP/HTTP to `otel.vanillax.me` (gateway) |
 | `tile-server` API logs | Loki | stdout JSON goes to otel-agent (DaemonSet), then the gateway, then Loki |
 | `tile-server` `/api/metrics` | Prometheus | ServiceMonitor at `my-apps/personal-projects/radar-ng/servicemonitor.yaml` |
-| `radar-ng-worker-*` (`mrms`, `hrrr`, `nowcast`, `aux`, `alerts`), `basemap`, and `open-meteo` logs | Loki | same pipeline as tile-server |
+| `radar-ng-worker-*` (`mrms`, `hrrr`, `nowcast`, `aux`, `alerts`, `level2`), `basemap`, and `open-meteo` logs | Loki | same pipeline as tile-server |
 | Pod CPU / memory / OOM | Prometheus | kube-state-metrics + cadvisor |
 
-The ingest and nowcast code runs in five Temporal worker pools named
-`radar-ng-worker-*` (`mrms`, `nowcast`, `hrrr`, `aux`, `alerts`). The `aux`
+The ingest and nowcast code runs in six [Temporal worker pools](https://github.com/mitchross/talos-argocd-proxmox/tree/main/my-apps/personal-projects/radar-ng/temporal-workers). The `aux`
 pool runs lightning, tropical, and air quality. If a query returns no data,
 run `kubectl -n radar-ng get pods` and check the `k8s_pod_name` selector.
 
-Loki uses OTel-semconv labels: `k8s_namespace_name`, `k8s_pod_name`,
+Loki uses the OpenTelemetry labels `k8s_namespace_name`, `k8s_pod_name`,
 `k8s_container_name` and `service_name`. Promtail-style `namespace` and
 `pod` labels do not exist. A selector that uses them returns "No data".
 

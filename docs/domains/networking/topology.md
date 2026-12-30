@@ -10,6 +10,13 @@ Follow each packet to see which connection to test.
 
 ## How pod traffic crosses nodes
 
+| Symptom | First check |
+|---|---|
+| The same name opens different apps at home and away | Compare [DNS answers](technitium-vanillax-me-migration.md#check-that-it-works) and the selected Gateway. |
+| A pod can resolve a name but cannot connect | Check the [namespace rules](policy.md) and destination port. |
+| Pods communicate on one node only | Compare the two node addresses and check the tunnel below. |
+| A node cannot mount an NFS share | Check the NAS address and [storage path](#storage-access-from-pods). |
+
 Suppose a Longhorn replica runs on another node. Cilium, the cluster network plugin, puts the pod packet inside a second packet.
 The outer packet carries the two node addresses. Cilium on the receiving node removes that wrapper and delivers the inner packet.
 

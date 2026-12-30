@@ -24,6 +24,9 @@ Hermes uses Claude for its main chat and can send helper tasks to Muse through B
 
 ## Pi in five minutes
 
+This example assumes a workstation with the lab's dotfiles. The custom launchers and sampler come from those files.
+For a browser session, skip these steps and [open Pi Roam](pi-roam.md).
+
 1. Install Pi: `npm install -g @earendil-works/pi-coding-agent`.
 2. Run `chezmoi apply`. It writes `models.json`, `settings.json`, the launchers and the sampler hook.
 3. Run `source ~/.zshrc`.
@@ -57,7 +60,7 @@ alias pi-direct-openrouter='pi --model vanillax-direct-openrouter/~deepseek/deep
 
 | Launcher | Model | Use it for |
 |---|---|---|
-| `pi` / `pi-qwen-only` | the local model, xhigh | everyday work; nothing leaves the LAN |
+| `pi` / `pi-qwen-only` | the local model, xhigh | model requests stay on the LAN. Tools can still use the network |
 | `pi-direct-openrouter` | DeepSeek Flash via OpenRouter | explicit cloud opt-in, or the model server is down |
 
 Nothing falls back to the cloud: when the model server is busy or down, the request waits or fails.

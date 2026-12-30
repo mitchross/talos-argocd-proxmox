@@ -1,7 +1,7 @@
 # Run Hermes on your PC
 
-Run Hermes on your computer to edit files and use tools locally.
-This setup needs an OpenRouter key. OpenRouter hosts the model.
+Run Hermes on your PC to work on local files. This example sends prompts through OpenRouter to a hosted model.
+Check the provider and price before you share project data.
 
 ![In the PC guide, Hermes runs locally and sends requests to OpenRouter. The computer holds the files.](../../assets/figures/hermes-pc.svg)
 ![The server guide runs hermes-dev in Docker Compose or Kubernetes and persists the data directory.](../../assets/figures/hermes-server.svg)
@@ -40,7 +40,7 @@ OpenRouter is a paid service that gives one API key for models from many provide
 1. Create an [OpenRouter](https://openrouter.ai) account, add some credit and make an API key.
 2. Run `hermes model`.
 3. Pick OpenRouter and paste the key.
-4. Pick your main model. This model does the real work, so pick a strong one.
+4. Choose a model that supports your tools and fits your budget.
 
 Hermes saves the key in `~/.hermes/.env`. Never put keys in `config.yaml`.
 [openrouter.ai/models](https://openrouter.ai/models) lists the model ids.
@@ -91,7 +91,7 @@ Start with built-in memory. Add Hindsight, a separate memory server, when Hermes
       hindsight-data:
     ```
 
-2. Save `~/hindsight/.env` with your key and a cheap model. Hindsight uses the model only to pull facts out of chats.
+2. Save the key and model ID in `~/hindsight/.env` outside Git. Memory processing can send chat data to the provider.
 
     ```bash
     OPENROUTER_API_KEY=<your OpenRouter key>

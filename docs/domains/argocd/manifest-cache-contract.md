@@ -1,7 +1,7 @@
 # Manifest cache contract
 
-Which edits require Argo CD to render an Application again?
-Compare a change to a shared component with a change to a guide.
+Argo CD can reuse the Kubernetes manifests it generated from Git. This saved result is the manifest cache.
+Check the input paths if a shared change does not reach an app.
 
 ![A change to my-apps/common matches the path hint for both my-apps and infrastructure.](../../assets/figures/cache-input.svg)
 ![A change confined to docs is outside the my-apps render paths. Argo CD may reuse cached manifests.](../../assets/figures/cache-other.svg)
@@ -42,6 +42,9 @@ Both ApplicationSets include `/my-apps/common` because they render components fr
 For example, `infrastructure/platform/container-registry` uses `my-apps/common/kopiur-backup`.
 
 ## Verify
+
+Run these checks at the repository root. They compare the rendered paths with the directories each app depends on.
+Stop on a test failure or a missing dependency. Correct the path in Git before refreshing the cluster.
 
 ```sh
 python -m unittest discover -s scripts/tests -p test_argocd_cache_paths.py -v

@@ -1,5 +1,5 @@
 site_name: talos-argocd-proxmox
-site_description: GitOps Kubernetes homelab on Talos OS, ArgoCD, Cilium, Longhorn, with self-managing applications
+site_description: GitOps Kubernetes homelab on Talos OS, Argo CD, Cilium, Longhorn, with self-managing applications
 site_url: https://mitchross.github.io/talos-argocd-proxmox/
 repo_url: https://github.com/mitchross/talos-argocd-proxmox
 repo_name: mitchross/talos-argocd-proxmox
@@ -168,6 +168,7 @@ nav:
       - Monitor radar-ng: domains/observability/radar-ng.md
   - Local AI:
       - How requests flow: domains/ai-gpu/index.md
+      - Illustrated model routes: learn/model-routes/index.html
       - Model catalog: domains/ai-gpu/model-catalog.md
       - Context and speed: domains/ai-gpu/3090-llm-optimization.md
       - Switch GPU workloads: domains/ai-gpu/gpu-scale-swap.md

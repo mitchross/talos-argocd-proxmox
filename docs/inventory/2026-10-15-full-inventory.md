@@ -1,8 +1,9 @@
-# Full infrastructure inventory — October 15, 2026
+# Infrastructure inventory, October 15, 2026 { #full-infrastructure-inventory-october-15-2026 }
+
+Use this report to trace virtual disks to the physical drives installed on October 15.
+Check the [current disk map](../domains/storage/disk-map.md) before replacing hardware.
 
 [Device inventory in the Homelab Guide](https://homelab.vanillax.me/#inventory) · [All source reports](index.md#reports-and-procedures)
-
-**Status:** dated, read-only inventory.
 
 Collection: approximately 04:00–04:10 UTC; LXC configuration checked at 04:12 UTC. Kubernetes, Talos and host queries are separate samples, not an atomic snapshot.
 

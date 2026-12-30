@@ -26,26 +26,15 @@ To create a database, follow [the pattern](#the-pattern) and run `/project:new-d
     - A PVC that stays `Pending` after a rebuild usually means the restore is
       running. Read [A `Pending` PVC is usually good news](#a-pending-pvc-is-usually-good-news)
       before you change anything.
-    - To roll a database back to its newest backup, delete two objects and let
-      Argo CD recreate them. The steps are in
+    - A rollback discards writes after the selected backup. Review the stop conditions in
       [Level 2](#level-2-roll-the-database-back-to-the-last-snapshot).
 
 ## How it works
 
-![The cluster dies on a nuke; Git, Kopia snapshots in RustFS S3, and 1Password survive off-cluster and rebuild the new cluster with no manual steps](../../assets/postgres-nuke-lifecycle.svg)
+![Git restores app definitions. 1Password supplies credentials. Kopia supplies protected data.](../../assets/postgres-nuke-lifecycle.svg)
 
-*The cluster can be thrown away, because everything it needs for a rebuild is
-stored outside it.
-[Open the full-size lifecycle diagram](../../assets/postgres-nuke-lifecycle.svg).*
-
-```text
-DIES ON NUKE                 SURVIVES (off-cluster)          REBUILT
---------------               ----------------------          -------
-The cluster                  Git repo          ── rebuilds objects ──┐
-  every pod & object         RustFS S3 (Kopia) ── refills disks   ──┤→ New cluster
-  every Longhorn disk        1Password         ── recreates secrets ┘  same apps,
-  the databases                                                        same data
-```
+Keep the machine configuration outside the cluster too. You can recover writes only through the selected backup.
+[Open the lifecycle diagram](../../assets/postgres-nuke-lifecycle.svg).
 
 Three loops run all the time. They explain most of the behavior on this page.
 
@@ -53,7 +42,7 @@ Three loops run all the time. They explain most of the behavior on this page.
 |---|---|---|
 | 1. Argo CD | About every 3 minutes, and on each Git push | Compares the cluster with Git and makes the cluster match. It recreates objects you deleted and reverts objects you edited. |
 | 2. kopiur backup | On a daily cron per database, or every 6 hours for data that cannot be re-created | Takes a CSI snapshot of the PVC and uploads it to the Kopia repository on RustFS. |
-| 3. kopiur restore-before-bind | Only when a PVC is created | Keeps the new PVC `Pending`, copies the newest backup into it, and then lets it bind. |
+| 3. kopiur restore-before-bind | When a protected PVC is created | Checks the selected source. If a backup matches, the mover fills the volume before it binds. |
 
 Postgres keeps running during a backup. Before the CSI snapshot, a kopiur hook
 runs `CHECKPOINT` in the database. The CSI snapshot is crash-consistent, which
@@ -120,16 +109,16 @@ flowchart TB
 
 ### The pattern
 
-The reference is `my-apps/development/gitea/postgres-19/`. A database is four
+The example paths below start in `my-apps/development/gitea/`. A database is four
 pieces in the directory of the app that owns it. Use `/project:new-database <app>`
 to create them. Do not write the four files from memory.
 
 | Piece | Key points |
 |---|---|
-| `postgres/deployment.yaml` | `postgres:<MAJOR.MINOR>` pinned; `Recreate`; uid/gid/fsGroup **999**; volume mounted at `/var/lib/postgresql`; `POSTGRES_DB`/`POSTGRES_USER`/`POSTGRES_PASSWORD` env declare the database on first (empty-volume) boot, with no admin tool; `--data-checksums`; `pg_isready` startup/readiness/liveness probes; 60s termination grace |
-| `postgres/service.yaml` | named port `postgres`/5432 |
-| `postgres/pvc.yaml` | `longhorn`, a `dataSourceRef` pointing at the kopiur `Restore`, and the two masking annotations |
-| `kopiur/<app>-postgres-data.yaml` | stub with mover `999:999`, **daily** retention tier (`keepDaily: 7, keepWeekly: 8`), distinct cron minute |
+| `postgres-19/deployment.yaml` | `postgres:<MAJOR.MINOR>` pinned; `Recreate`; uid/gid/fsGroup **999**; volume mounted at `/var/lib/postgresql`; `POSTGRES_DB`/`POSTGRES_USER`/`POSTGRES_PASSWORD` env declare the database on first (empty-volume) boot, with no admin tool; `--data-checksums`; `pg_isready` startup/readiness/liveness probes; 60s termination grace |
+| `postgres-19/service.yaml` | named port `postgres`/5432 |
+| `postgres-19/pvc.yaml` | `longhorn`, a `dataSourceRef` pointing at the kopiur `Restore`, and the two masking annotations |
+| `kopiur/gitea-postgres-19-data.yaml` | stub with mover `999:999`, **daily** retention tier (`keepDaily: 7, keepWeekly: 8`), distinct cron minute |
 
 The pattern has three limits:
 
@@ -155,9 +144,9 @@ broken. The examples use gitea. Replace the namespace and the app name.
 kubectl -n gitea get pod -l app=gitea-postgres-19
 # EXPECT: 2/2 Running (postgres + metrics exporter), restarts not climbing
 
-# 2. Disk bound and not full?
+# 2. Is the claim bound?
 kubectl -n gitea get pvc gitea-postgres-19-data
-# EXPECT: Bound
+# Expect Bound. Check free space separately inside the mounted volume.
 
 # 3. Backups actually happening? (THE most important check)
 kubectl -n gitea get snapshot
@@ -174,7 +163,7 @@ For trends, use Grafana. The postgres exporter sidecar publishes connection
 counts, database size, and long-running-query gauges for each database that
 carries it. See [Metrics](#metrics-seeing-inside-the-database).
 
-## The GitOps gotchas (why your instinct is wrong here)
+## Five rules for database changes { #the-gitops-gotchas-why-your-instinct-is-wrong-here }
 
 These five rules surprise people who are used to `kubectl` changes or managed
 databases. Each rule has a reason.
@@ -202,7 +191,7 @@ with a `Multi-Attach error`, and it never recovers.
 Expect about 30 to 60 seconds without the database on each image or
 configuration change. The apps reconnect without help.
 
-### Gotcha 3: version bumps, minors are free, majors are a project
+### Gotcha 3. Plan for a restart or a major upgrade { #gotcha-3-version-bumps-minors-are-free-majors-are-a-project }
 
 Renovate updates minor versions automatically, for example
 `postgres:18.3 → 18.4`. A minor update is safe because the data format does not
@@ -263,24 +252,22 @@ Do not remove the annotations. Without them, the PVC shows a permanent
 `ComparisonError` or stays OutOfSync. A PVC that looks OutOfSync but is `Bound`
 and works is fine.
 
-## A `Pending` PVC is usually good news
+## Why is the claim still pending? { #a-pending-pvc-is-usually-good-news }
 
 When a database PVC is created or recreated, it stays `Pending` while kopiur
 copies the newest backup into it. That is the restore at work. A small database
 takes under a minute. A large one takes as long as the download.
 
-![When a PVC is created: snapshot exists means it fills then binds with data; S3 unreachable means it waits Pending and never binds empty; a brand-new database binds empty once and is protected from then on](../../assets/postgres-restore-decision.svg)
+![A matching backup restores the volume. No match can allow an empty volume. An outage blocks the claim.](../../assets/postgres-restore-decision.svg)
 
-*An outage can delay a restore. It cannot produce an empty database. A PVC binds
-empty only when the Kopia repository is reachable and holds no backup, which is
-true only for a database that never existed before.
-[Open the full-size decision diagram](../../assets/postgres-restore-decision.svg).*
+A reachable repository can return no match if the database is new or the backup identity changed.
+[Compare the three outcomes](../../assets/postgres-restore-decision.svg).
 
 | State when the PVC is created | Result |
 |---|---|
 | A backup exists | The PVC fills from the newest backup, then binds with the data. Postgres starts and replays its WAL. |
 | The Kopia repository is unreachable (NAS down, S3 credentials broken) | The PVC stays `Pending` and kopiur retries. The PVC never binds empty. Fix the repository and the restore continues. |
-| The database is new and has no backup | The PVC binds empty once. Scheduled backups start from there. |
+| No backup matches the configured identity | `Continue` allows an empty volume. Stop if the database should contain data. |
 
 Watch the restore:
 
@@ -293,7 +280,7 @@ kubectl -n <ns> get events --sort-by=.lastTimestamp | tail -20
 After the PVC binds, the startup probe gives Postgres about 5 minutes to replay
 its WAL. Do not delete a pod because it starts slowly.
 
-## The restore ladder (start at level 0, escalate only if needed)
+## Choose the smallest recovery that fits the failure { #the-restore-ladder-start-at-level-0-escalate-only-if-needed }
 
 ### Level 0: pod crashed, node rebooted, OOM-kill
 
@@ -312,75 +299,57 @@ Check these in order:
 
 ### Level 2: roll the database back to the last snapshot
 
-Use this level after a bad migration, after data corruption, or when the app
-wrote wrong data and you want the state of the newest backup.
+Use this procedure only if the latest matching backup predates the damage.
+It cannot recover an arbitrary point in time. A missed backup can make the loss window longer than the schedule.
 
-!!! warning "This discards data. Check what you roll back to first"
-    Everything written after the newest backup is lost. A daily schedule loses
-    up to a day. A 6-hourly schedule loses up to 6 hours. Confirm the age and
-    the size of the newest `Snapshot` before you delete anything:
-    ```bash
-    kubectl -n <ns> get snapshot   # newest age + Succeeded + non-zero files?
-    ```
-    This pattern has no point-in-time recovery. The newest backup is the only
-    restore point.
-
-You do not pause Argo CD for this. Self-heal does the work. The restore canary
-drill uses the same steps.
+1. Identify the namespace, database claim, `Restore` and Postgres pod from the app manifests.
+2. Check the target and its backups. Replace all placeholders before running commands.
 
 ```bash
-NS=gitea; APP=gitea-postgres-19; PVC=gitea-postgres-19-data
-
-# 1. Do not scale the app to 0. Self-heal puts it back. The app shows errors
-#    while its database is gone (expected), and anything it writes in the
-#    meantime is lost with the old volume.
-
-# 2. Delete the pinned Restore CR. A Restore remembers ("pins") the snapshot
-#    it used the first time. Deleting it makes the recreated Restore pull the
-#    NEWEST snapshot instead of the old pinned one.
-kubectl -n $NS delete restore $PVC-restore
-
-# 3. Delete the PVC, then the postgres pod holding it (the PVC finalizer
-#    waits for the pod; deleting the pod releases it).
-kubectl -n $NS delete pvc $PVC --wait=false
-kubectl -n $NS delete pod -l app=$APP
-
-# 4. Let ArgoCD do the restore: self-heal notices the missing Restore + PVC
-#    and recreates both from Git; the new PVC hydrates from the newest
-#    snapshot; the new postgres pod starts on the restored data.
-#    To go faster, click SYNC on the my-apps-<app> Application in the ArgoCD UI.
-kubectl -n $NS get pvc,restore,pod -w
-# EXPECT within a few minutes: Restore recreated → PVC Pending → PVC Bound →
-# postgres pod 2/2 Running.
+kubectl -n <ns> get pvc,restore,pod
+kubectl -n <ns> get snapshot --sort-by=.metadata.creationTimestamp
+kubectl -n <ns> describe snapshot <snapshot>
 ```
 
-Finish: when Postgres is `Running`, restart the app pods so that they open new
-connections:
+!!! danger "Deleting the claim can delete the database"
+    Confirm that the selected backup belongs to this database and reached `Succeeded`.
+    Record its ID, time and file count. Verify that Argo CD manages the claim and `Restore` with self-heal enabled.
+    Get approval for the outage and lost writes.
+    Stop if the backup is missing, too old or already contains the damage.
 
-`kubectl -n $NS delete pod -l <app's pod label>`
+Pause all writers before deleting anything. For a simple app, set the app Deployment's replicas to zero in a maintenance PR.
+Keep Postgres running. A live scale command alone fails because Argo CD restores the count from Git.
+After sync, confirm that the app pods have stopped. Check for jobs, autoscalers and other clients.
+Stop here if any writer can still connect. Preserve a separate copy of the current data before proceeding.
 
-Verify: connect with psql (health check 4 above). Confirm that the data matches
-the time of the backup. Confirm that the app works.
+A `Restore` remembers its first selection. Recreate it so kopiur can select a fresh backup.
+Check that each deletion succeeds before continuing. The claim can wait for the pod to release it.
 
-If the restore fails: none of these steps change the backups in the Kopia
-repository. Run the same steps again to retry.
+```bash
+kubectl -n <ns> delete restore <restore>
+kubectl -n <ns> delete pvc <pvc> --wait=false
+kubectl -n <ns> delete pod <postgres-pod>
+```
 
-### Level 3: the whole namespace is wrecked
+Argo CD recreates the missing objects. Check the [selected backup ID](../../disaster-recovery.md#post-restore-acceptance).
+Expect a `Completed` restore with the intended ID, a `Bound` claim and a ready database.
 
-Delete the namespace:
+If the ID differs or the database fails to start, keep writers stopped.
+Inspect the [restore conditions](../../disaster-recovery.md#signs-of-a-real-problem) before another attempt.
+Reverting Git cannot recover lost writes.
 
-`kubectl delete namespace <ns>`
+[Check database health](#check-that-a-database-is-healthy). Query a known record from before the backup.
+After it matches, revert the maintenance change through a PR. Wait for Argo CD to restart the app pods.
+Confirm that the app reconnects and can save and read a new record.
 
-Argo CD recreates everything from Git (`CreateNamespace=true`). Every PVC in the
-namespace that has a backup fills from its newest backup. The level 2 warning
-applies to all of them: each PVC goes back to its newest backup.
+### Level 3. Several components failed { #level-3-the-whole-namespace-is-wrecked }
 
-### Level 4: the whole cluster is gone
+List the claims and backups for the namespace. Identify data that Git and kopiur cannot recreate.
+Recover affected volumes individually. Deleting a namespace also removes unrelated claims and can destroy unprotected data.
 
-Do not decide this alone. Databases need no special step in a cluster rebuild.
-The bootstrap runs, Argo CD deploys everything, the PVCs fill from their
-backups, and Postgres recovers. The full runbook and the pre-nuke checklist are
-in the [disaster recovery runbook](../../disaster-recovery.md).
+### Level 4. The cluster is gone { #level-4-the-whole-cluster-is-gone }
+
+Follow the [disaster recovery runbook](../../disaster-recovery.md). Verify each database after the cluster returns.
 
 ## Metrics: seeing inside the database
 

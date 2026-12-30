@@ -8,11 +8,8 @@ Check the target before you run a playbook.
 
 [Choose a playbook](#what-ansible-manages) · [Check the inventory](#the-inventory) · [Run it safely](#run-a-playbook-safely)
 
-Omni builds the Talos VMs, and Argo CD runs everything inside Kubernetes. The
-machines underneath them, three Proxmox hosts and the management Pi, are plain
-Debian systems that Argo CD cannot reach. Their operating-system settings are in
-[`host-monitoring/`][dir]. Ansible, a tool that applies settings over SSH, applies
-them from a workstation.
+Omni provisions Talos. Argo CD deploys Kubernetes apps. Ansible configures three Proxmox hosts and the management Pi over SSH. Their operating-system settings are in
+[`host-monitoring/`][dir]. Run Ansible from a workstation.
 
 You apply playbooks by hand. A merged pull request changes nothing on a host until
 someone runs the playbook against that host.

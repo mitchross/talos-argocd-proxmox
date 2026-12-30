@@ -1,7 +1,7 @@
 # Omni machine contract in CI
 
 The `Omni Machine Contract` workflow checks the machine definitions under `omni/` on every change to `omni/**`.
-Run it before changing a machine class, machine set or node label.
+Run it before changing a machine class, machine set or node label. It compares files in Git without inspecting live hardware.
 
 [Run the check](#run) · [Check the limits](#what-passing-does-not-establish) · [Find a device](https://homelab.vanillax.me/#inventory)
 

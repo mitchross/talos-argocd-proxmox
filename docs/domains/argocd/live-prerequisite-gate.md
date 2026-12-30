@@ -1,7 +1,7 @@
 # Check the live cluster before the next phase
 
-Has the controller picked up the prerequisite change?
-Run `scripts/gitops-live-gate.py` between phases of an ApplicationSet change to check live state.
+Before moving an app folder, check that the controller has applied the rule that protects the app.
+Run `scripts/gitops-live-gate.py` after the first merge and before the next change.
 
 ![Before merge, compare the committed trees. A moved directory can disappear from an ApplicationSet generator.](../../assets/figures/git-risk.svg)
 ![Between changes, compare the live objects with the expected state. A merge alone cannot prove that the controller saw it.](../../assets/figures/live-gate.svg)
@@ -11,8 +11,7 @@ Run `scripts/gitops-live-gate.py` between phases of an ApplicationSet change to 
 The check covers the `infrastructure`, `monitoring`, `my-apps` and `database` ApplicationSets.
 It only reads state. It cannot merge a PR, refresh Argo CD, change a finalizer or delete a resource.
 
-A merged commit is not a live change.
-Git can contain a safety setting while the live controller still has the old paths and finalizers.
+For example, Git can contain a safety setting while the live controller still has the old paths and deletion rules.
 A second phase that merges seconds after the first can therefore delete Applications.
 An Application that reads `Healthy` does not prove the change applied either.
 [Entrypoints and sync waves](entrypoints.md) explains which controller owns what, and the wave order.

@@ -1,7 +1,7 @@
 # Check backup coverage in CI { #backup-validation-contract }
 
 A pull request can pass the backup check even when no backup exists.
-Use CI to find broken references. Test recovery separately.
+Continuous integration (CI) checks that the configuration links each protected claim to its backup rules. Test recovery separately.
 
 ![The SnapshotPolicy selects a claim. The claim names a Restore that points back to the same SnapshotPolicy.](../../assets/figures/backup-links.svg)
 ![Validate a backup by restoring known data and comparing it with the expected contents.](../../assets/figures/backup-proof.svg)

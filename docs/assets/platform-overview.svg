@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1600" height="960" viewBox="0 0 1600 960" role="img" aria-labelledby="title desc">
   <title id="title">How the Talos GitOps homelab fits together</title>
-  <desc id="desc">Logical platform map showing Proxmox and Omni provisioning Talos, Git feeding Argo CD, 1Password feeding External Secrets, Cilium routing traffic, Longhorn storing application data, and Kopiur and Barman backing data up to RustFS on TrueNAS.</desc>
+  <desc id="desc">Logical platform map showing Omni provisioning virtual and physical Talos nodes, Git feeding Argo CD, 1Password feeding External Secrets, Cilium routing traffic, Longhorn storing application data, and kopiur copying protected volumes to RustFS on TrueNAS.</desc>
   <defs>
     <filter id="s" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#17212b" flood-opacity="0.12"/></filter>
     <marker id="at" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#087e8b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></marker>
@@ -33,11 +33,11 @@
   <rect x="1190" y="153" width="340" height="120" rx="7" fill="#fff3df" stroke="#e7b95e" filter="url(#s)"/>
   <text x="1360" y="192" text-anchor="middle" class="h">TrueNAS / RustFS</text>
   <text x="1360" y="220" text-anchor="middle" class="b">off-cluster S3 durability</text>
-  <text x="1360" y="245" text-anchor="middle" class="sm">kopiur + postgres-backups buckets</text>
+  <text x="1360" y="245" text-anchor="middle" class="sm">kopiur bucket</text>
 
   <rect x="70" y="315" width="1460" height="535" rx="10" fill="#f3f6f8" stroke="#cbd6dd" stroke-width="2"/>
   <rect x="94" y="338" width="228" height="38" rx="5" fill="#344250"/>
-  <text x="208" y="363" text-anchor="middle" class="n">TALOS ON PROXMOX</text>
+  <text x="208" y="363" text-anchor="middle" class="n">TALOS CLUSTER</text>
 
   <rect x="105" y="410" width="260" height="372" rx="8" fill="#fff" stroke="#9fd3da" filter="url(#s)"/>
   <text x="235" y="452" text-anchor="middle" class="h">Talos nodes</text>
@@ -57,15 +57,15 @@
   <rect x="800" y="493" width="120" height="62" rx="6" fill="#dff4f6"/><text x="860" y="531" text-anchor="middle" class="b">Cilium</text>
   <rect x="940" y="493" width="120" height="62" rx="6" fill="#fde8e8"/><text x="1000" y="531" text-anchor="middle" class="b">ESO</text>
   <rect x="800" y="580" width="120" height="62" rx="6" fill="#dff4f6"/><text x="860" y="618" text-anchor="middle" class="b">Longhorn</text>
-  <rect x="940" y="580" width="120" height="62" rx="6" fill="#dff4f6"/><text x="1000" y="618" text-anchor="middle" class="b">Kopiur</text>
-  <rect x="800" y="667" width="260" height="72" rx="6" fill="#dff4f6"/><text x="930" y="698" text-anchor="middle" class="b">cert-manager, CNPG, monitoring</text><text x="930" y="722" text-anchor="middle" class="sm">operators reconcile desired state</text>
+  <rect x="940" y="580" width="120" height="62" rx="6" fill="#dff4f6"/><text x="1000" y="618" text-anchor="middle" class="b">kopiur</text>
+  <rect x="800" y="667" width="260" height="72" rx="6" fill="#dff4f6"/><text x="930" y="698" text-anchor="middle" class="b">cert-manager, monitoring</text><text x="930" y="722" text-anchor="middle" class="sm">operators reconcile desired state</text>
 
   <rect x="1140" y="410" width="345" height="372" rx="8" fill="#fff" stroke="#e4a6a6" filter="url(#s)"/>
   <text x="1313" y="452" text-anchor="middle" class="h">Applications + data</text>
   <rect x="1175" y="493" width="275" height="68" rx="6" fill="#fde8e8"/><text x="1313" y="523" text-anchor="middle" class="h">Application pods</text><text x="1313" y="547" text-anchor="middle" class="sm">HTTPRoutes + Services</text>
   <rect x="1175" y="584" width="275" height="68" rx="6" fill="#dff4f6"/><text x="1313" y="614" text-anchor="middle" class="h">Longhorn PVCs</text><text x="1313" y="638" text-anchor="middle" class="sm">live application state</text>
-  <rect x="1175" y="675" width="130" height="66" rx="6" fill="#e1f3e8"/><text x="1240" y="704" text-anchor="middle" class="b">Plain PG</text><text x="1240" y="727" text-anchor="middle" class="sm">+ Kopiur</text>
-  <rect x="1320" y="675" width="130" height="66" rx="6" fill="#fff3df"/><text x="1385" y="704" text-anchor="middle" class="b">CNPG</text><text x="1385" y="727" text-anchor="middle" class="sm">+ Barman</text>
+  <rect x="1175" y="675" width="130" height="66" rx="6" fill="#e1f3e8"/><text x="1240" y="704" text-anchor="middle" class="b">Postgres</text><text x="1240" y="727" text-anchor="middle" class="sm">+ kopiur</text>
+  <rect x="1320" y="675" width="130" height="66" rx="6" fill="#fff3df"/><text x="1385" y="704" text-anchor="middle" class="b">App data</text><text x="1385" y="727" text-anchor="middle" class="sm">+ kopiur</text>
 
   <path id="omni-talos" class="connector" d="M195 261 V300 H340 V388 H235 V398" stroke="#70bcc4" marker-end="url(#at)"/>
   <circle class="packet" r="6" fill="#087e8b" opacity="0"><set attributeName="opacity" to="1" begin=".01s" fill="freeze"/><animateMotion dur="2.4s" repeatCount="indefinite" begin="-.2s"><mpath href="#omni-talos"/></animateMotion></circle>
@@ -85,10 +85,10 @@
 
   <path id="kopiur-rustfs" class="connector" d="M1060 611 H1115 V345 H1360 V285" stroke="#d8ad55" marker-end="url(#ay)"/>
   <circle class="packet" r="6" fill="#c58a25" opacity="0"><set attributeName="opacity" to="1" begin=".01s" fill="freeze"/><animateMotion dur="3.2s" repeatCount="indefinite" begin="-.5s"><mpath href="#kopiur-rustfs"/></animateMotion></circle>
-  <path id="barman-rustfs" class="connector" d="M1450 708 H1508 V305 H1390 V285" stroke="#d8ad55" marker-end="url(#ay)"/>
-  <circle class="packet" r="6" fill="#c58a25" opacity="0"><set attributeName="opacity" to="1" begin=".01s" fill="freeze"/><animateMotion dur="3.2s" repeatCount="indefinite" begin="-1.2s"><mpath href="#barman-rustfs"/></animateMotion></circle>
+  <path id="app-backup-rustfs" class="connector" d="M1450 708 H1508 V305 H1390 V285" stroke="#d8ad55" marker-end="url(#ay)"/>
+  <circle class="packet" r="6" fill="#c58a25" opacity="0"><set attributeName="opacity" to="1" begin=".01s" fill="freeze"/><animateMotion dur="3.2s" repeatCount="indefinite" begin="-1.2s"><mpath href="#app-backup-rustfs"/></animateMotion></circle>
   <text x="1235" y="371" text-anchor="middle" class="sm">off-cluster backup paths</text>
 
   <rect x="70" y="875" width="1460" height="52" rx="6" fill="#17212b"/>
-  <text x="800" y="908" text-anchor="middle" style="font:600 17px Inter,ui-sans-serif,system-ui,sans-serif;fill:#fff">Git rebuilds desired state. 1Password restores credentials. RustFS restores protected data.</text>
+  <text x="800" y="908" text-anchor="middle" style="font:600 17px Inter,ui-sans-serif,system-ui,sans-serif;fill:#fff">Git rebuilds desired state. 1Password restores credentials. kopiur reads protected data from RustFS.</text>
 </svg>
