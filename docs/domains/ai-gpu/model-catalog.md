@@ -68,7 +68,7 @@ to another app, follow the [GPU scale-swap runbook](gpu-scale-swap.md).
 
 | Property | Value |
 |---|---|
-| Engine | llama.cpp `server-cuda-b13681`, in the `muse-int4-dflash-llamacpp` component |
+| Engine | llama.cpp `server-cuda-b13810`, in the `muse-int4-dflash-llamacpp` component |
 | Weights | Meta Muse Glimmer 1.5 30B INT4 with AtomicChat LoRA and DFlash 2 |
 | Placement | one RTX 3090. The vision projector runs on CPU |
 | Context | 262,144 tokens, shared by 3 slots |

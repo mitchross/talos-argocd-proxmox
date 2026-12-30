@@ -1,8 +1,7 @@
 # Single RTX 3090 evaluation
 
 Selecting this component replaces the shared TP2 vLLM process with `llama-server`
-(`ghcr.io/ggml-org/llama.cpp:server-cuda-b13681`, pinned by digest; `b13689` has no
-published GHCR image). `Recreate` interrupts every client. Three parallel slots
+(`ghcr.io/ggml-org/llama.cpp:server-cuda-b13810`, pinned by digest). `Recreate` interrupts every client. Three parallel slots
 share one unified 262,144-token Q8_0 KV pool (`--parallel 3 --kv-unified`). When the
 pool is full, `b13681` pauses a request and recomputes it later (`--kv-unified-preempt`, on by default). The
 BF16 projector runs on CPU. `--fit off` and `--no-context-shift` prevent silent

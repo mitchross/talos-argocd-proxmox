@@ -18,7 +18,7 @@ patches:
         value: /models/SET-BY-MODEL-COMPONENT
       - op: replace
         path: /spec/template/spec/containers/0/image
-        value: ghcr.io/ggml-org/llama.cpp:server-cuda-b13681@sha256:c6ad467a2ce52c369a72e9f81140c0ebfd725b176f1351dfdb247d8d96d79f47
+        value: ghcr.io/ggml-org/llama.cpp:server-cuda-b13810@sha256:a59de71babca99f2f7c315d003e62ec13eb9627de139196e6837ebafe3c5fa92
       - op: replace
         path: /spec/template/spec/containers/0/env
         value:
