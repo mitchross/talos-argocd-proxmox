@@ -20,10 +20,10 @@
   },
   "panels": [
     {
-      "id": 1,
+      "id": 147,
       "type": "stat",
-      "title": "MRMS radar data age",
-      "description": "Time since the newest radar tile was written. Should stay < 300s during normal MRMS polling.",
+      "title": "API requests",
+      "description": "Estimated requests in the selected range. Excludes probes, telemetry and unmatched routes.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -32,7 +32,161 @@
         "x": 0,
         "y": 0,
         "w": 6,
-        "h": 5
+        "h": 3
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(increase(radar_ng_http_request_duration_seconds_count{namespace=\"radar-ng\", path!~\"/api/(livez|metrics|health|performance|telemetry/.*)|unmatched\"}[$__range]))",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "noValue": "No data",
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#60A5FA"
+          }
+        }
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center",
+        "text": {
+          "valueSize": 30
+        }
+      }
+    },
+    {
+      "id": 146,
+      "type": "stat",
+      "title": "Client samples",
+      "description": "Samples received from mobile and web builds. Reports have no device or session identifiers.",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 3
+      },
+      "targets": [
+        {
+          "expr": "sum(sum by (platform, operation) (count_over_time({k8s_namespace_name=\"radar-ng\", k8s_container_name=\"tile-server\"} |= \"client_timing\" | json event=\"msg\", platform=\"platform\", operation=\"operation\", outcome=\"outcome\", duration_ms=\"duration_ms\" | __error__=\"\" | event=\"client_timing\" | keep platform, operation [$__range])))",
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "instant": true,
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "No samples",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#42C8B7"
+          }
+        }
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center",
+        "text": {
+          "valueSize": 30
+        }
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Forecast cache hits · 1 h",
+      "description": "Share of forecast requests served from cache. Idle means no forecast requests in the last hour.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 3
+      },
+      "targets": [
+        {
+          "expr": "((100 * sum(rate(radar_ng_forecast_cache_hits_total[1h])) / sum(rate(radar_ng_forecast_requests_total[1h]))) > -1) or (sum(increase(radar_ng_forecast_requests_total[1h])) == 0) - 1",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "noValue": "No data",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "decimals": 0,
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "-1": {
+                  "text": "Idle",
+                  "color": "#A3ADBD"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center",
+        "text": {
+          "valueSize": 30
+        }
+      }
+    },
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Radar age · MRMS",
+      "description": "Time since the newest radar tile was written. Should stay < 300s during normal MRMS polling.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 3
       },
       "targets": [
         {
@@ -64,234 +218,202 @@
                 "value": 900
               }
             ]
-          }
+          },
+          "decimals": 1
         }
       },
       "options": {
-        "colorMode": "background",
-        "graphMode": "area"
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center",
+        "text": {
+          "valueSize": 30
+        }
       }
     },
     {
-      "id": 2,
-      "type": "timeseries",
-      "title": "Tile-server requests by endpoint",
+      "id": 148,
+      "type": "table",
+      "title": "API routes by p95",
+      "description": "Server time to response headers in the selected range. Histograms estimate counts and latency. Bars scale to the slowest route. Check individual traces for outliers.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
-        "x": 6,
-        "y": 0,
+        "x": 0,
+        "y": 3,
         "w": 12,
-        "h": 5
+        "h": 9
       },
       "targets": [
         {
-          "expr": "sum(rate(radar_ng_manifest_requests_total[5m]))",
-          "refId": "A",
-          "legendFormat": "manifest",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        },
-        {
-          "expr": "sum(rate(radar_ng_forecast_requests_total[5m]))",
-          "refId": "B",
-          "legendFormat": "forecast",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "reqps",
-          "min": 0
-        }
-      }
-    },
-    {
-      "id": 3,
-      "type": "stat",
-      "title": "Forecast cache hit rate",
-      "description": "Share of Open-Meteo forecast requests served from cache over the last hour.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 18,
-        "y": 0,
-        "w": 6,
-        "h": 5
-      },
-      "targets": [
-        {
-          "expr": "(100 * sum(rate(radar_ng_forecast_cache_hits_total[1h])) / sum(rate(radar_ng_forecast_requests_total[1h]))) > -1",
           "refId": "A",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "instant": true
+          "expr": "histogram_quantile(0.95, sum by (le, path) (increase(radar_ng_http_request_duration_seconds_bucket{namespace=\"radar-ng\", path!~\"/api/(livez|metrics|health|performance|telemetry/.*)|unmatched\"}[$__range]))) >= 0",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "histogram_quantile(0.50, sum by (le, path) (increase(radar_ng_http_request_duration_seconds_bucket{namespace=\"radar-ng\", path!~\"/api/(livez|metrics|health|performance|telemetry/.*)|unmatched\"}[$__range]))) >= 0",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (path) (increase(radar_ng_http_request_duration_seconds_count{namespace=\"radar-ng\", path!~\"/api/(livez|metrics|health|performance|telemetry/.*)|unmatched\"}[$__range])) > 0",
+          "instant": true,
+          "range": false,
+          "format": "table"
         }
       ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "indexByName": {
+              "path": 0,
+              "Value #A": 1,
+              "Value #B": 2,
+              "Value #C": 3
+            },
+            "renameByName": {
+              "path": "Route",
+              "Value #A": "p95",
+              "Value #B": "Median",
+              "Value #C": "Requests"
+            }
+          }
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "sortBy": [
+          {
+            "displayName": "p95",
+            "desc": true
+          }
+        ]
+      },
       "fieldConfig": {
         "defaults": {
-          "unit": "percent",
-          "min": 0,
-          "max": 100,
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
+          "custom": {
+            "minWidth": 150
+          },
+          "noValue": "—"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "p95"
+            },
+            "properties": [
               {
-                "color": "red",
-                "value": null
+                "id": "unit",
+                "value": "s"
               },
               {
-                "color": "yellow",
-                "value": 50
+                "id": "min",
+                "value": 0
               },
               {
-                "color": "green",
-                "value": 80
+                "id": "fieldMinMax",
+                "value": true
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#60A5FA"
+                }
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 148
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "basic",
+                  "valueDisplayMode": "text"
+                }
               }
             ]
           },
-          "noValue": "No forecast traffic"
-        }
-      }
-    },
-    {
-      "id": 131,
-      "type": "row",
-      "title": "Backend latency · compare with client timings",
-      "gridPos": {
-        "x": 0,
-        "y": 5,
-        "w": 24,
-        "h": 1
-      },
-      "collapsed": false,
-      "panels": []
-    },
-    {
-      "id": 132,
-      "type": "timeseries",
-      "title": "API p50 by route · 15 min",
-      "description": "Server time to response headers. Excludes unmatched routes, telemetry and probes. Requires the API histogram release.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 6,
-        "w": 12,
-        "h": 8
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Median"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              },
+              {
+                "id": "custom.width",
+                "value": 78
+              }
+            ]
           },
-          "expr": "histogram_quantile(0.50, sum by (le, job, path) (rate(radar_ng_http_request_duration_seconds_bucket{namespace=\"radar-ng\", path!~\"/api/(livez|metrics|health|performance|telemetry/.*)|unmatched\"}[15m])))",
-          "legendFormat": "{{job}} · {{path}}"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "s",
-          "custom": {
-            "spanNulls": false
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Requests"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 84
+              }
+            ]
           }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "table",
-          "placement": "bottom",
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ]
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
+        ]
       }
     },
     {
-      "id": 133,
-      "type": "timeseries",
-      "title": "API p95 by route · 15 min",
-      "description": "Slow tail by route template. Includes cache misses. Compare with the mean and request volume below.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 12,
-        "y": 6,
-        "w": 12,
-        "h": 8
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "histogram_quantile(0.95, sum by (le, job, path) (rate(radar_ng_http_request_duration_seconds_bucket{namespace=\"radar-ng\", path!~\"/api/(livez|metrics|health|performance|telemetry/.*)|unmatched\"}[15m])))",
-          "legendFormat": "{{job}} · {{path}}"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "s",
-          "custom": {
-            "spanNulls": false
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "table",
-          "placement": "bottom",
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ]
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      }
-    },
-    {
-      "id": 134,
-      "type": "timeseries",
-      "title": "Request p95 by client · 15 min",
-      "description": "Time inside the server. User-Agent is an estimate. Device timings include transfer and parsing.",
+      "id": 149,
+      "type": "table",
+      "title": "Client operations by p95",
+      "description": "Successful samples in the selected range. Timings can include transfer, parsing and rendering. Bars scale to the slowest operation. Small samples make p95 less reliable.",
       "datasource": {
         "type": "loki",
         "uid": "loki"
       },
       "gridPos": {
-        "x": 0,
-        "y": 14,
+        "x": 12,
+        "y": 3,
         "w": 12,
-        "h": 8
+        "h": 9
       },
       "targets": [
         {
@@ -300,48 +422,174 @@
             "type": "loki",
             "uid": "loki"
           },
-          "expr": "quantile_over_time(0.95, {k8s_namespace_name=\"radar-ng\", k8s_container_name=\"tile-server\"} |= \"user_agent\" | json message=\"msg\", ua=\"user_agent\", uri=\"uri\", status=\"status\", duration=\"duration\" | __error__=\"\" | message=\"request\" | ua !~ \"kube-probe.*|Prometheus.*|radar-ng-debug-harness.*\" | uri !~ \"/api/(performance|telemetry/.*|metrics)\" | label_format client=`{{ if hasPrefix \"RadarWidget\" .ua }}widget{{ else if or (contains \"watchOS\" .ua) (hasPrefix \"radar-ngWatch\" .ua) }}watch{{ else if hasPrefix \"RadarNG-CarPlay\" .ua }}carplay{{ else if hasPrefix \"Mozilla/\" .ua }}browser{{ else if contains \"okhttp\" .ua }}android{{ else if or (hasPrefix \"radarng/\" .ua) (contains \"CFNetwork\" .ua) }}ios{{ else }}other{{ end }}` | keep client, duration | unwrap duration | __error__=\"\" [15m]) by (client)",
-          "legendFormat": "{{client}}"
+          "expr": "quantile_over_time(0.95, {k8s_namespace_name=\"radar-ng\", k8s_container_name=\"tile-server\"} |= \"client_timing\" | json event=\"msg\", platform=\"platform\", operation=\"operation\", outcome=\"outcome\", duration_ms=\"duration_ms\" | __error__=\"\" | event=\"client_timing\" | outcome=\"ok\" | unwrap duration_ms | __error__=\"\" [$__range]) by (platform, operation)",
+          "queryType": "instant"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "quantile_over_time(0.50, {k8s_namespace_name=\"radar-ng\", k8s_container_name=\"tile-server\"} |= \"client_timing\" | json event=\"msg\", platform=\"platform\", operation=\"operation\", outcome=\"outcome\", duration_ms=\"duration_ms\" | __error__=\"\" | event=\"client_timing\" | outcome=\"ok\" | unwrap duration_ms | __error__=\"\" [$__range]) by (platform, operation)",
+          "queryType": "instant"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "sum by (platform, operation) (count_over_time({k8s_namespace_name=\"radar-ng\", k8s_container_name=\"tile-server\"} |= \"client_timing\" | json event=\"msg\", platform=\"platform\", operation=\"operation\", outcome=\"outcome\", duration_ms=\"duration_ms\" | __error__=\"\" | event=\"client_timing\" | outcome=\"ok\" | keep platform, operation [$__range]))",
+          "queryType": "instant"
         }
       ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "indexByName": {
+              "operation": 0,
+              "platform": 1,
+              "Value #A": 2,
+              "Value #B": 3,
+              "Value #C": 4
+            },
+            "renameByName": {
+              "operation": "Operation",
+              "platform": "Client",
+              "Value #A": "p95",
+              "Value #B": "Median",
+              "Value #C": "Samples"
+            }
+          }
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "sortBy": [
+          {
+            "displayName": "p95",
+            "desc": true
+          }
+        ]
+      },
       "fieldConfig": {
         "defaults": {
-          "unit": "s",
           "custom": {
-            "spanNulls": false
+            "minWidth": 110
+          },
+          "noValue": "—"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "p95"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "ms"
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "fieldMinMax",
+                "value": true
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#42C8B7"
+                }
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 148
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "basic",
+                  "valueDisplayMode": "text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Median"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "ms"
+              },
+              {
+                "id": "custom.width",
+                "value": 78
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Samples"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 84
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Client"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 70
+              }
+            ]
           }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "table",
-          "placement": "bottom",
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ]
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
+        ]
       }
     },
     {
-      "id": 135,
+      "id": 150,
       "type": "timeseries",
-      "title": "CPU throttling by pod · 5 min",
-      "description": "Share of CPU periods throttled. A container without a CPU quota can have no series.",
+      "title": "API response time · 15 min",
+      "description": "Server response times across all routes. Each point covers the previous 15 minutes. Gaps indicate no observations.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
-        "x": 12,
-        "y": 14,
+        "x": 0,
+        "y": 12,
         "w": 12,
-        "h": 8
+        "h": 7
       },
       "targets": [
         {
@@ -350,27 +598,68 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (pod) (rate(container_cpu_cfs_throttled_periods_total{namespace=\"radar-ng\",container!=\"\",container!=\"POD\"}[5m])) / sum by (pod) (rate(container_cpu_cfs_periods_total{namespace=\"radar-ng\",container!=\"\",container!=\"POD\"}[5m]))",
-          "legendFormat": "{{pod}}"
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(radar_ng_http_request_duration_seconds_bucket{namespace=\"radar-ng\", path!~\"/api/(livez|metrics|health|performance|telemetry/.*)|unmatched\"}[15m])))",
+          "legendFormat": "p95"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "histogram_quantile(0.50, sum by (le) (rate(radar_ng_http_request_duration_seconds_bucket{namespace=\"radar-ng\", path!~\"/api/(livez|metrics|health|performance|telemetry/.*)|unmatched\"}[15m])))",
+          "legendFormat": "Median"
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "percentunit",
+          "unit": "s",
+          "min": 0,
           "custom": {
-            "spanNulls": false
+            "spanNulls": false,
+            "lineWidth": 2,
+            "fillOpacity": 9,
+            "showPoints": "auto",
+            "pointSize": 4
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "p95"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#60A5FA"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Median"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#F4B860"
+                }
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
-          "displayMode": "table",
-          "placement": "bottom",
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ]
+          "displayMode": "list",
+          "placement": "bottom"
         },
         "tooltip": {
           "mode": "multi",
@@ -379,12 +668,149 @@
       }
     },
     {
-      "id": 136,
-      "type": "row",
-      "title": "Temporal · queue wait, execution and worker capacity",
+      "id": 151,
+      "type": "timeseries",
+      "title": "Client p95 by platform · 15 min",
+      "description": "Successful operations by platform. Each point covers the previous 15 minutes. Gaps indicate no samples.",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 12,
+        "w": 12,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "quantile_over_time(0.95, {k8s_namespace_name=\"radar-ng\", k8s_container_name=\"tile-server\"} |= \"client_timing\" | json event=\"msg\", platform=\"platform\", operation=\"operation\", outcome=\"outcome\", duration_ms=\"duration_ms\" | __error__=\"\" | event=\"client_timing\" | outcome=\"ok\" | unwrap duration_ms | __error__=\"\" [15m]) by (platform)",
+          "legendFormat": "{{platform}}",
+          "queryType": "range"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "min": 0,
+          "custom": {
+            "spanNulls": false,
+            "lineWidth": 2,
+            "fillOpacity": 9,
+            "showPoints": "auto",
+            "pointSize": 4
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "web"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#42C8B7"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ios"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#F4B860"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "android"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "purple"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 152,
+      "type": "table",
+      "title": "Slow or failed requests · select a trace ID",
+      "description": "At least one error or span of two seconds or more. Click the trace ID. Compare the client, API route, cache and upstream calls. Spans overlap. Client-only traces can include cache hits or network failures.",
+      "datasource": {
+        "type": "tempo",
+        "uid": "tempo"
+      },
       "gridPos": {
         "x": 0,
-        "y": 22,
+        "y": 19,
+        "w": 24,
+        "h": 7
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "tempo",
+            "uid": "tempo"
+          },
+          "queryType": "traceql",
+          "refId": "A",
+          "limit": 50,
+          "tableType": "traces",
+          "query": "{trace:rootService=~\"radar-ng-(web|mobile)\" && (status = error || duration >= 2s)} with (most_recent=true)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No matching traces"
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
+    },
+    {
+      "id": 136,
+      "type": "row",
+      "title": "Temporal · background work",
+      "gridPos": {
+        "x": 0,
+        "y": 26,
         "w": 24,
         "h": 1
       },
@@ -392,9 +818,119 @@
       "panels": []
     },
     {
+      "id": 153,
+      "type": "bargauge",
+      "title": "Queue wait p95",
+      "description": "High wait means a delay before a worker starts. Compare slots and pollers. Shows the six highest p95 values over the selected range.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 27,
+        "w": 12,
+        "h": 7
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "expr": "topk(6, histogram_quantile(0.95, sum by (le, task_queue) (increase(temporal_activity_schedule_to_start_latency_bucket{namespace=\"radar-ng\",exported_namespace=\"radar-ng\"}[$__range]))) >= 0)",
+          "legendFormat": "{{task_queue}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "min": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#F4B860"
+          }
+        }
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "showUnfilled": false,
+        "valueMode": "text",
+        "text": {
+          "valueSize": 18
+        },
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        }
+      }
+    },
+    {
+      "id": 154,
+      "type": "bargauge",
+      "title": "Activity execution p95",
+      "description": "Worker execution by activity. Includes time waiting on upstream services. Shows the six highest p95 values over the selected range.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 27,
+        "w": 12,
+        "h": 7
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "expr": "topk(6, histogram_quantile(0.95, sum by (le, task_queue, activity_type) (increase(temporal_activity_execution_latency_bucket{namespace=\"radar-ng\",exported_namespace=\"radar-ng\"}[$__range]))) >= 0)",
+          "legendFormat": "{{activity_type}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "min": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#60A5FA"
+          }
+        }
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "showUnfilled": false,
+        "valueMode": "text",
+        "text": {
+          "valueSize": 18
+        },
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        }
+      }
+    },
+    {
       "id": 145,
       "type": "table",
-      "title": "Temporal activity attempts · open trace",
+      "title": "Temporal activities · select a trace ID",
       "description": "Each completed attempt has a trace. Compare Queue wait with Activity execution. Check the task_queue and attempt attributes on the root span. Workers run in the background.",
       "datasource": {
         "type": "tempo",
@@ -402,9 +938,9 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 23,
+        "y": 34,
         "w": 24,
-        "h": 9
+        "h": 7
       },
       "targets": [
         {
@@ -431,2059 +967,2347 @@
       }
     },
     {
-      "id": 137,
-      "type": "timeseries",
-      "title": "Activity queue wait p95 · 15 min",
-      "description": "High wait means a delay before a worker starts. Compare slots and pollers.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
+      "id": 155,
+      "type": "row",
+      "title": "Temporal history and worker capacity",
       "gridPos": {
         "x": 0,
-        "y": 32,
-        "w": 12,
-        "h": 8
+        "y": 41,
+        "w": 24,
+        "h": 1
       },
-      "targets": [
+      "collapsed": true,
+      "panels": [
         {
-          "refId": "A",
+          "id": 137,
+          "type": "timeseries",
+          "title": "Activity queue wait p95 · 15 min",
+          "description": "High wait means a delay before a worker starts. Compare slots and pollers.",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.95, sum by (le, task_queue) (rate(temporal_activity_schedule_to_start_latency_bucket{namespace=\"radar-ng\",exported_namespace=\"radar-ng\"}[15m])))",
-          "legendFormat": "{{task_queue}}"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "ms",
-          "custom": {
-            "spanNulls": false
+          "gridPos": {
+            "x": 0,
+            "y": 42,
+            "w": 12,
+            "h": 8
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "histogram_quantile(0.95, sum by (le, task_queue) (rate(temporal_activity_schedule_to_start_latency_bucket{namespace=\"radar-ng\",exported_namespace=\"radar-ng\"}[15m])))",
+              "legendFormat": "{{task_queue}}"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "ms",
+              "custom": {
+                "spanNulls": false
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "bottom",
+              "calcs": [
+                "lastNotNull",
+                "max"
+              ]
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
           }
         },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "table",
-          "placement": "bottom",
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ]
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      }
-    },
-    {
-      "id": 138,
-      "type": "timeseries",
-      "title": "Activity execution p95 · 15 min",
-      "description": "Worker execution by activity. Includes time waiting on upstream services.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 12,
-        "y": 32,
-        "w": 12,
-        "h": 8
-      },
-      "targets": [
         {
-          "refId": "A",
+          "id": 138,
+          "type": "timeseries",
+          "title": "Activity execution p95 · 15 min",
+          "description": "Worker execution by activity. Includes time waiting on upstream services.",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.95, sum by (le, task_queue, activity_type) (rate(temporal_activity_execution_latency_bucket{namespace=\"radar-ng\",exported_namespace=\"radar-ng\"}[15m])))",
-          "legendFormat": "{{task_queue}} · {{activity_type}}"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "ms",
-          "custom": {
-            "spanNulls": false
+          "gridPos": {
+            "x": 12,
+            "y": 42,
+            "w": 12,
+            "h": 8
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "histogram_quantile(0.95, sum by (le, task_queue, activity_type) (rate(temporal_activity_execution_latency_bucket{namespace=\"radar-ng\",exported_namespace=\"radar-ng\"}[15m])))",
+              "legendFormat": "{{task_queue}} · {{activity_type}}"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "ms",
+              "custom": {
+                "spanNulls": false
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "bottom",
+              "calcs": [
+                "lastNotNull",
+                "max"
+              ]
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
           }
         },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "table",
-          "placement": "bottom",
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ]
+        {
+          "id": 139,
+          "type": "timeseries",
+          "title": "Workflow task queue wait p95 · 15 min",
+          "description": "Delay before the worker starts a workflow task.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 50,
+            "w": 12,
+            "h": 8
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "histogram_quantile(0.95, sum by (le, task_queue) (rate(temporal_workflow_task_schedule_to_start_latency_bucket{namespace=\"radar-ng\",exported_namespace=\"radar-ng\"}[15m])))",
+              "legendFormat": "{{task_queue}}"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "ms",
+              "custom": {
+                "spanNulls": false
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "bottom",
+              "calcs": [
+                "lastNotNull",
+                "max"
+              ]
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          }
         },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
+        {
+          "id": 140,
+          "type": "timeseries",
+          "title": "Workflow completion p95 · 1 h",
+          "description": "Elapsed time for completed workflows. Includes retries, waits and timers. Long-running workflows may have no completions.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 50,
+            "w": 12,
+            "h": 8
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "histogram_quantile(0.95, sum by (le, task_queue, workflow_type) (rate(temporal_workflow_endtoend_latency_bucket{namespace=\"radar-ng\",exported_namespace=\"radar-ng\"}[1h])))",
+              "legendFormat": "{{task_queue}} · {{workflow_type}}"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "ms",
+              "custom": {
+                "spanNulls": false
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "bottom",
+              "calcs": [
+                "lastNotNull",
+                "max"
+              ]
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          }
+        },
+        {
+          "id": 141,
+          "type": "timeseries",
+          "title": "Worker slots in use",
+          "description": "A full pool and rising wait time can indicate contention.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 58,
+            "w": 12,
+            "h": 8
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum by (task_queue, worker_type) (temporal_worker_task_slots_used{namespace=\"radar-ng\",exported_namespace=\"radar-ng\"}) / (sum by (task_queue, worker_type) (temporal_worker_task_slots_used{namespace=\"radar-ng\",exported_namespace=\"radar-ng\"}) + sum by (task_queue, worker_type) (temporal_worker_task_slots_available{namespace=\"radar-ng\",exported_namespace=\"radar-ng\"}))",
+              "legendFormat": "{{task_queue}} · {{worker_type}}"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit",
+              "custom": {
+                "spanNulls": false
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "bottom",
+              "calcs": [
+                "lastNotNull",
+                "max"
+              ]
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          }
+        },
+        {
+          "id": 142,
+          "type": "timeseries",
+          "title": "Failed activity attempts · 1 h",
+          "description": "A retry can succeed later. Compare workflow failures below.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 58,
+            "w": 12,
+            "h": 8
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum by (task_queue, activity_type) (increase(temporal_activity_execution_failed{namespace=\"radar-ng\",exported_namespace=\"radar-ng\"}[1h]))",
+              "legendFormat": "{{task_queue}} · {{activity_type}}"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "custom": {
+                "spanNulls": false
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "bottom",
+              "calcs": [
+                "lastNotNull",
+                "max"
+              ]
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          }
+        },
+        {
+          "id": 143,
+          "type": "timeseries",
+          "title": "Worker pods reporting by queue",
+          "description": "Counts pods with SDK slot metrics. A missing series means there is no current report.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 66,
+            "w": 12,
+            "h": 8
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "count by (task_queue) (count by (task_queue,pod) (temporal_worker_task_slots_available{namespace=\"radar-ng\",exported_namespace=\"radar-ng\"}))",
+              "legendFormat": "{{task_queue}}"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "custom": {
+                "spanNulls": false
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "bottom",
+              "calcs": [
+                "lastNotNull",
+                "max"
+              ]
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          }
+        },
+        {
+          "id": 144,
+          "type": "timeseries",
+          "title": "Workflows completed · 1 h",
+          "description": "Compare completions with the expected schedule and data age.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 66,
+            "w": 12,
+            "h": 8
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum by (task_queue, workflow_type) (increase(temporal_workflow_completed{namespace=\"radar-ng\",exported_namespace=\"radar-ng\"}[1h]))",
+              "legendFormat": "{{task_queue}} · {{workflow_type}}"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "custom": {
+                "spanNulls": false
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "bottom",
+              "calcs": [
+                "lastNotNull",
+                "max"
+              ]
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          }
         }
-      }
+      ]
     },
     {
-      "id": 139,
-      "type": "timeseries",
-      "title": "Workflow task queue wait p95 · 15 min",
-      "description": "Delay before the worker starts a workflow task.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
+      "id": 131,
+      "type": "row",
+      "title": "API history by route and client",
       "gridPos": {
         "x": 0,
-        "y": 40,
-        "w": 12,
-        "h": 8
+        "y": 42,
+        "w": 24,
+        "h": 1
       },
-      "targets": [
+      "collapsed": true,
+      "panels": [
         {
-          "refId": "A",
+          "id": 132,
+          "type": "timeseries",
+          "title": "API p50 by route · 15 min",
+          "description": "Server time to response headers. Excludes unmatched routes, telemetry and probes.",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.95, sum by (le, task_queue) (rate(temporal_workflow_task_schedule_to_start_latency_bucket{namespace=\"radar-ng\",exported_namespace=\"radar-ng\"}[15m])))",
-          "legendFormat": "{{task_queue}}"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "ms",
-          "custom": {
-            "spanNulls": false
+          "gridPos": {
+            "x": 0,
+            "y": 43,
+            "w": 12,
+            "h": 8
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "histogram_quantile(0.50, sum by (le, job, path) (rate(radar_ng_http_request_duration_seconds_bucket{namespace=\"radar-ng\", path!~\"/api/(livez|metrics|health|performance|telemetry/.*)|unmatched\"}[15m])))",
+              "legendFormat": "{{job}} · {{path}}"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s",
+              "custom": {
+                "spanNulls": false
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "bottom",
+              "calcs": [
+                "lastNotNull",
+                "max"
+              ]
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
           }
         },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "table",
-          "placement": "bottom",
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ]
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      }
-    },
-    {
-      "id": 140,
-      "type": "timeseries",
-      "title": "Workflow completion p95 · 1 h",
-      "description": "Elapsed time for completed workflows. Includes retries, waits and timers. Long-running workflows may have no completions.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 12,
-        "y": 40,
-        "w": 12,
-        "h": 8
-      },
-      "targets": [
         {
-          "refId": "A",
+          "id": 133,
+          "type": "timeseries",
+          "title": "API p95 by route · 15 min",
+          "description": "Slow tail by route template. Includes cache misses. Compare with the mean and request volume below.",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.95, sum by (le, task_queue, workflow_type) (rate(temporal_workflow_endtoend_latency_bucket{namespace=\"radar-ng\",exported_namespace=\"radar-ng\"}[1h])))",
-          "legendFormat": "{{task_queue}} · {{workflow_type}}"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "ms",
-          "custom": {
-            "spanNulls": false
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "table",
-          "placement": "bottom",
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ]
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      }
-    },
-    {
-      "id": 141,
-      "type": "timeseries",
-      "title": "Worker slots in use",
-      "description": "A full pool and rising wait time can indicate contention.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 48,
-        "w": 12,
-        "h": 8
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
+          "gridPos": {
+            "x": 12,
+            "y": 43,
+            "w": 12,
+            "h": 8
           },
-          "expr": "sum by (task_queue, worker_type) (temporal_worker_task_slots_used{namespace=\"radar-ng\",exported_namespace=\"radar-ng\"}) / (sum by (task_queue, worker_type) (temporal_worker_task_slots_used{namespace=\"radar-ng\",exported_namespace=\"radar-ng\"}) + sum by (task_queue, worker_type) (temporal_worker_task_slots_available{namespace=\"radar-ng\",exported_namespace=\"radar-ng\"}))",
-          "legendFormat": "{{task_queue}} · {{worker_type}}"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "percentunit",
-          "custom": {
-            "spanNulls": false
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "table",
-          "placement": "bottom",
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ]
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      }
-    },
-    {
-      "id": 142,
-      "type": "timeseries",
-      "title": "Failed activity attempts · 1 h",
-      "description": "A retry can succeed later. Compare workflow failures below.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 12,
-        "y": 48,
-        "w": 12,
-        "h": 8
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "histogram_quantile(0.95, sum by (le, job, path) (rate(radar_ng_http_request_duration_seconds_bucket{namespace=\"radar-ng\", path!~\"/api/(livez|metrics|health|performance|telemetry/.*)|unmatched\"}[15m])))",
+              "legendFormat": "{{job}} · {{path}}"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s",
+              "custom": {
+                "spanNulls": false
+              }
+            },
+            "overrides": []
           },
-          "expr": "sum by (task_queue, activity_type) (increase(temporal_activity_execution_failed{namespace=\"radar-ng\",exported_namespace=\"radar-ng\"}[1h]))",
-          "legendFormat": "{{task_queue}} · {{activity_type}}"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "custom": {
-            "spanNulls": false
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "bottom",
+              "calcs": [
+                "lastNotNull",
+                "max"
+              ]
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
           }
         },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "table",
-          "placement": "bottom",
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ]
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      }
-    },
-    {
-      "id": 143,
-      "type": "timeseries",
-      "title": "Worker pods reporting by queue",
-      "description": "Counts pods with SDK slot metrics. A missing series means there is no current report.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 56,
-        "w": 12,
-        "h": 8
-      },
-      "targets": [
         {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "count by (task_queue) (count by (task_queue,pod) (temporal_worker_task_slots_available{namespace=\"radar-ng\",exported_namespace=\"radar-ng\"}))",
-          "legendFormat": "{{task_queue}}"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "custom": {
-            "spanNulls": false
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "table",
-          "placement": "bottom",
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ]
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      }
-    },
-    {
-      "id": 144,
-      "type": "timeseries",
-      "title": "Workflows completed · 1 h",
-      "description": "Compare completions with the expected schedule and data age.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 12,
-        "y": 56,
-        "w": 12,
-        "h": 8
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "sum by (task_queue, workflow_type) (increase(temporal_workflow_completed{namespace=\"radar-ng\",exported_namespace=\"radar-ng\"}[1h]))",
-          "legendFormat": "{{task_queue}} · {{workflow_type}}"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "custom": {
-            "spanNulls": false
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "table",
-          "placement": "bottom",
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ]
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      }
-    },
-    {
-      "id": 4,
-      "type": "timeseries",
-      "title": "Log volume by container",
-      "datasource": {
-        "type": "loki",
-        "uid": "loki"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 64,
-        "w": 12,
-        "h": 8
-      },
-      "targets": [
-        {
-          "expr": "sum by (k8s_container_name) (count_over_time({k8s_namespace_name=\"radar-ng\"}[$__auto]))",
-          "refId": "A",
-          "legendFormat": "{{k8s_container_name}}",
+          "id": 134,
+          "type": "timeseries",
+          "title": "Server p95 by client · 15 min",
+          "description": "Time inside the server. User-Agent is an estimate. Device timings include transfer and parsing.",
           "datasource": {
             "type": "loki",
             "uid": "loki"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 51,
+            "w": 12,
+            "h": 8
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "loki",
+                "uid": "loki"
+              },
+              "expr": "quantile_over_time(0.95, {k8s_namespace_name=\"radar-ng\", k8s_container_name=\"tile-server\"} |= \"user_agent\" | json message=\"msg\", ua=\"user_agent\", uri=\"uri\", status=\"status\", duration=\"duration\" | __error__=\"\" | message=\"request\" | ua !~ \"kube-probe.*|Prometheus.*|radar-ng-debug-harness.*\" | uri !~ \"/api/(performance|telemetry/.*|metrics)\" | label_format client=`{{ if hasPrefix \"RadarWidget\" .ua }}widget{{ else if or (contains \"watchOS\" .ua) (hasPrefix \"radar-ngWatch\" .ua) }}watch{{ else if hasPrefix \"RadarNG-CarPlay\" .ua }}carplay{{ else if hasPrefix \"Mozilla/\" .ua }}browser{{ else if contains \"okhttp\" .ua }}android{{ else if or (hasPrefix \"radarng/\" .ua) (contains \"CFNetwork\" .ua) }}ios{{ else }}other{{ end }}` | keep client, duration | unwrap duration | __error__=\"\" [15m]) by (client)",
+              "legendFormat": "{{client}}"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s",
+              "custom": {
+                "spanNulls": false
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "bottom",
+              "calcs": [
+                "lastNotNull",
+                "max"
+              ]
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
           }
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "min": 0
-        }
-      },
-      "description": "Log lines per container. A sudden drop to zero means a container stopped working or logging."
-    },
-    {
-      "id": 5,
-      "type": "timeseries",
-      "title": "Forecast upstream errors",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 12,
-        "y": 64,
-        "w": 12,
-        "h": 8
-      },
-      "targets": [
+        },
         {
-          "expr": "sum(rate(radar_ng_forecast_upstream_errors_total[5m]))",
-          "refId": "A",
-          "legendFormat": "errors/sec",
+          "id": 2,
+          "type": "timeseries",
+          "title": "Tile-server requests by endpoint",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 51,
+            "w": 12,
+            "h": 8
+          },
+          "targets": [
+            {
+              "expr": "sum(rate(radar_ng_manifest_requests_total[5m]))",
+              "refId": "A",
+              "legendFormat": "manifest",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              }
+            },
+            {
+              "expr": "sum(rate(radar_ng_forecast_requests_total[5m]))",
+              "refId": "B",
+              "legendFormat": "forecast",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              }
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "reqps",
+              "min": 0
+            }
           }
         }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "reqps",
-          "min": 0
-        }
-      },
-      "description": "Failed calls from tile-server to the Open-Meteo forecast upstream."
+      ]
     },
     {
-      "id": 6,
-      "type": "logs",
-      "title": "Recent error lines (all radar-ng containers)",
-      "datasource": {
-        "type": "loki",
-        "uid": "loki"
-      },
+      "id": 156,
+      "type": "row",
+      "title": "Traffic, errors and tile freshness",
       "gridPos": {
         "x": 0,
-        "y": 72,
+        "y": 43,
         "w": 24,
-        "h": 10
+        "h": 1
       },
-      "targets": [
+      "collapsed": true,
+      "panels": [
         {
-          "expr": "{k8s_namespace_name=\"radar-ng\"} |~ \"(?i)error|exception|traceback|failed\"",
-          "refId": "A",
+          "id": 4,
+          "type": "timeseries",
+          "title": "Log volume by container",
           "datasource": {
             "type": "loki",
             "uid": "loki"
-          }
-        }
-      ],
-      "options": {
-        "showTime": true,
-        "wrapLogMessage": true,
-        "dedupStrategy": "none",
-        "sortOrder": "Descending",
-        "enableLogDetails": true
-      }
-    },
-    {
-      "id": 7,
-      "type": "timeseries",
-      "title": "Tile timestamps per layer",
-      "description": "Number of available timestamp slices per rendered layer. Drops here usually indicate an ingestor stall.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 82,
-        "w": 24,
-        "h": 8
-      },
-      "targets": [
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 44,
+            "w": 12,
+            "h": 8
+          },
+          "targets": [
+            {
+              "expr": "sum by (k8s_container_name) (count_over_time({k8s_namespace_name=\"radar-ng\"}[$__auto]))",
+              "refId": "A",
+              "legendFormat": "{{k8s_container_name}}",
+              "datasource": {
+                "type": "loki",
+                "uid": "loki"
+              }
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "min": 0
+            }
+          },
+          "description": "Log lines per container. A sudden drop to zero means a container stopped working or logging."
+        },
         {
-          "expr": "max by (layer) (radar_ng_tile_timestamps)",
-          "refId": "A",
-          "legendFormat": "{{layer}}",
+          "id": 5,
+          "type": "timeseries",
+          "title": "Forecast upstream errors",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 44,
+            "w": 12,
+            "h": 8
+          },
+          "targets": [
+            {
+              "expr": "sum(rate(radar_ng_forecast_upstream_errors_total[5m]))",
+              "refId": "A",
+              "legendFormat": "errors/sec",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              }
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "reqps",
+              "min": 0
+            }
+          },
+          "description": "Failed calls from tile-server to the Open-Meteo forecast upstream."
+        },
+        {
+          "id": 6,
+          "type": "logs",
+          "title": "Recent error lines (all radar-ng containers)",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 52,
+            "w": 24,
+            "h": 10
+          },
+          "targets": [
+            {
+              "expr": "{k8s_namespace_name=\"radar-ng\"} |~ \"(?i)error|exception|traceback|failed\"",
+              "refId": "A",
+              "datasource": {
+                "type": "loki",
+                "uid": "loki"
+              }
+            }
+          ],
+          "options": {
+            "showTime": true,
+            "wrapLogMessage": true,
+            "dedupStrategy": "none",
+            "sortOrder": "Descending",
+            "enableLogDetails": true
+          }
+        },
+        {
+          "id": 7,
+          "type": "timeseries",
+          "title": "Tile timestamps per layer",
+          "description": "Number of available timestamp slices per rendered layer. Drops here usually indicate an ingestor stall.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 62,
+            "w": 24,
+            "h": 8
+          },
+          "targets": [
+            {
+              "expr": "max by (layer) (radar_ng_tile_timestamps)",
+              "refId": "A",
+              "legendFormat": "{{layer}}",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              }
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "min": 0
+            }
           }
         }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "min": 0
-        }
-      }
+      ]
     },
     {
       "id": 100,
       "type": "row",
-      "title": "Backend pressure",
-      "collapsed": false,
+      "title": "Pod resources and throttling",
+      "collapsed": true,
       "gridPos": {
         "x": 0,
-        "y": 90,
+        "y": 44,
         "w": 24,
         "h": 1
       },
-      "panels": []
-    },
-    {
-      "id": 8,
-      "type": "timeseries",
-      "title": "Pod CPU vs request",
-      "description": "Per-pod CPU consumption normalized to the pod's CPU request. >100% means the pod is bursting into limit headroom; sustained >70% on tile-server means the CPU request is too low (VPA adjusts it).",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 91,
-        "w": 12,
-        "h": 8
-      },
-      "targets": [
+      "panels": [
         {
-          "expr": "100 * sum by (pod) (rate(container_cpu_usage_seconds_total{namespace=\"radar-ng\", container!=\"\", container!=\"POD\"}[5m])) / on (pod) group_left sum by (pod) (kube_pod_container_resource_requests{namespace=\"radar-ng\", resource=\"cpu\"})",
-          "refId": "A",
-          "legendFormat": "{{pod}}",
+          "id": 8,
+          "type": "timeseries",
+          "title": "Pod CPU vs request",
+          "description": "Per-pod CPU consumption normalized to the pod's CPU request. >100% means the pod is bursting into limit headroom; sustained >70% on tile-server means the CPU request is too low (VPA adjusts it).",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
-          }
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "percent",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "yellow",
-                "value": 70
-              },
-              {
-                "color": "red",
-                "value": 100
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 45,
+            "w": 12,
+            "h": 8
+          },
+          "targets": [
+            {
+              "expr": "100 * sum by (pod) (rate(container_cpu_usage_seconds_total{namespace=\"radar-ng\", container!=\"\", container!=\"POD\"}[5m])) / on (pod) group_left sum by (pod) (kube_pod_container_resource_requests{namespace=\"radar-ng\", resource=\"cpu\"})",
+              "refId": "A",
+              "legendFormat": "{{pod}}",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
               }
-            ]
-          }
-        }
-      },
-      "options": {
-        "legend": {
-          "displayMode": "table",
-          "placement": "bottom"
-        }
-      }
-    },
-    {
-      "id": 9,
-      "type": "timeseries",
-      "title": "Pod memory vs limit",
-      "description": "Working set as percent of memory limit. >85% sustained = OOM kill risk.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 12,
-        "y": 91,
-        "w": 12,
-        "h": 8
-      },
-      "targets": [
-        {
-          "expr": "100 * sum by (pod) (container_memory_working_set_bytes{namespace=\"radar-ng\", container!=\"\", container!=\"POD\"}) / on (pod) group_left sum by (pod) (kube_pod_container_resource_limits{namespace=\"radar-ng\", resource=\"memory\"})",
-          "refId": "A",
-          "legendFormat": "{{pod}}",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "percent",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "yellow",
-                "value": 70
-              },
-              {
-                "color": "red",
-                "value": 85
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percent",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "yellow",
+                    "value": 70
+                  },
+                  {
+                    "color": "red",
+                    "value": 100
+                  }
+                ]
               }
-            ]
-          }
-        }
-      },
-      "options": {
-        "legend": {
-          "displayMode": "table",
-          "placement": "bottom"
-        }
-      }
-    },
-    {
-      "id": 10,
-      "type": "timeseries",
-      "title": "Tile-server replicas",
-      "description": "Ready vs desired replicas. One replica is intended (RWO volumes); a gap means the pod is restarting or unscheduled.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 99,
-        "w": 12,
-        "h": 7
-      },
-      "targets": [
-        {
-          "expr": "kube_deployment_status_replicas_ready{namespace=\"radar-ng\", deployment=\"tile-server\"}",
-          "refId": "A",
-          "legendFormat": "ready",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
+            }
+          },
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "bottom"
+            }
           }
         },
         {
-          "expr": "kube_deployment_spec_replicas{namespace=\"radar-ng\", deployment=\"tile-server\"}",
-          "refId": "B",
-          "legendFormat": "desired",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "min": 0
-        }
-      }
-    },
-    {
-      "id": 11,
-      "type": "stat",
-      "title": "OOM kills — 1h",
-      "description": "Pods killed for exceeding memory limit in the last hour. Should be 0 in steady state.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 12,
-        "y": 99,
-        "w": 6,
-        "h": 7
-      },
-      "targets": [
-        {
-          "expr": "sum(increase(container_oom_events_total{namespace=\"radar-ng\"}[1h])) or vector(0)",
-          "refId": "A",
+          "id": 9,
+          "type": "timeseries",
+          "title": "Pod memory vs limit",
+          "description": "Working set as percent of memory limit. >85% sustained = OOM kill risk.",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "instant": true
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "red",
-                "value": 1
+          "gridPos": {
+            "x": 12,
+            "y": 45,
+            "w": 12,
+            "h": 8
+          },
+          "targets": [
+            {
+              "expr": "100 * sum by (pod) (container_memory_working_set_bytes{namespace=\"radar-ng\", container!=\"\", container!=\"POD\"}) / on (pod) group_left sum by (pod) (kube_pod_container_resource_limits{namespace=\"radar-ng\", resource=\"memory\"})",
+              "refId": "A",
+              "legendFormat": "{{pod}}",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
               }
-            ]
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percent",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "yellow",
+                    "value": 70
+                  },
+                  {
+                    "color": "red",
+                    "value": 85
+                  }
+                ]
+              }
+            }
+          },
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "bottom"
+            }
           }
-        }
-      },
-      "options": {
-        "colorMode": "background",
-        "graphMode": "none"
-      }
-    },
-    {
-      "id": 12,
-      "type": "stat",
-      "title": "Container restarts — 1h",
-      "description": "All restarts in radar-ng over the last hour. A tile-server spike is the one to chase.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 18,
-        "y": 99,
-        "w": 6,
-        "h": 7
-      },
-      "targets": [
+        },
         {
-          "expr": "sum(increase(kube_pod_container_status_restarts_total{namespace=\"radar-ng\"}[1h])) or vector(0)",
-          "refId": "A",
+          "id": 135,
+          "type": "timeseries",
+          "title": "CPU throttling by pod · 5 min",
+          "description": "Share of CPU periods throttled. A container without a CPU quota can have no series.",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "instant": true
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
+          "gridPos": {
+            "x": 0,
+            "y": 53,
+            "w": 24,
+            "h": 8
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
               },
-              {
-                "color": "yellow",
-                "value": 3
-              },
-              {
-                "color": "red",
-                "value": 10
+              "expr": "sum by (pod) (rate(container_cpu_cfs_throttled_periods_total{namespace=\"radar-ng\",container!=\"\",container!=\"POD\"}[5m])) / sum by (pod) (rate(container_cpu_cfs_periods_total{namespace=\"radar-ng\",container!=\"\",container!=\"POD\"}[5m]))",
+              "legendFormat": "{{pod}}"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit",
+              "custom": {
+                "spanNulls": false
               }
-            ]
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "bottom",
+              "calcs": [
+                "lastNotNull",
+                "max"
+              ]
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          }
+        },
+        {
+          "id": 10,
+          "type": "timeseries",
+          "title": "Tile-server replicas",
+          "description": "Ready vs desired replicas. One replica is intended (RWO volumes); a gap means the pod is restarting or unscheduled.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 61,
+            "w": 12,
+            "h": 7
+          },
+          "targets": [
+            {
+              "expr": "kube_deployment_status_replicas_ready{namespace=\"radar-ng\", deployment=\"tile-server\"}",
+              "refId": "A",
+              "legendFormat": "ready",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              }
+            },
+            {
+              "expr": "kube_deployment_spec_replicas{namespace=\"radar-ng\", deployment=\"tile-server\"}",
+              "refId": "B",
+              "legendFormat": "desired",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              }
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "min": 0
+            }
+          }
+        },
+        {
+          "id": 11,
+          "type": "stat",
+          "title": "OOM kills — 1h",
+          "description": "Pods killed for exceeding memory limit in the last hour. Should be 0 in steady state.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 61,
+            "w": 6,
+            "h": 7
+          },
+          "targets": [
+            {
+              "expr": "sum(increase(container_oom_events_total{namespace=\"radar-ng\"}[1h])) or vector(0)",
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "instant": true
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "red",
+                    "value": 1
+                  }
+                ]
+              }
+            }
+          },
+          "options": {
+            "colorMode": "background",
+            "graphMode": "none"
+          }
+        },
+        {
+          "id": 12,
+          "type": "stat",
+          "title": "Container restarts — 1h",
+          "description": "All restarts in radar-ng over the last hour. A tile-server spike is the one to chase.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 18,
+            "y": 61,
+            "w": 6,
+            "h": 7
+          },
+          "targets": [
+            {
+              "expr": "sum(increase(kube_pod_container_status_restarts_total{namespace=\"radar-ng\"}[1h])) or vector(0)",
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "instant": true
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "yellow",
+                    "value": 3
+                  },
+                  {
+                    "color": "red",
+                    "value": 10
+                  }
+                ]
+              }
+            }
+          },
+          "options": {
+            "colorMode": "background",
+            "graphMode": "none"
           }
         }
-      },
-      "options": {
-        "colorMode": "background",
-        "graphMode": "none"
-      }
+      ]
     },
     {
       "type": "row",
       "title": "Clients seen by the API · estimated from User-Agent",
-      "collapsed": false,
+      "collapsed": true,
       "gridPos": {
-        "h": 1,
+        "x": 0,
+        "y": 45,
         "w": 24,
-        "x": 0,
-        "y": 106
+        "h": 1
       },
-      "panels": [],
-      "id": 101
-    },
-    {
-      "type": "timeseries",
-      "title": "Requests by client",
-      "datasource": {
-        "type": "loki",
-        "uid": "loki"
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 0,
-        "y": 107
-      },
-      "targets": [
+      "panels": [
         {
-          "refId": "A",
+          "type": "timeseries",
+          "title": "Requests by client",
           "datasource": {
             "type": "loki",
             "uid": "loki"
           },
-          "expr": "sum by (client) (count_over_time({k8s_namespace_name=\"radar-ng\", k8s_container_name=\"tile-server\"} |= \"user_agent\" | json message=\"msg\", ua=\"user_agent\", uri=\"uri\", status=\"status\", duration=\"duration\" | __error__=\"\" | message=\"request\" | ua !~ \"kube-probe.*|Prometheus.*|radar-ng-debug-harness.*\" | uri !~ \"/api/(performance|telemetry/.*|metrics)\" | label_format client=`{{ if hasPrefix \"RadarWidget\" .ua }}widget{{ else if or (contains \"watchOS\" .ua) (hasPrefix \"radar-ngWatch\" .ua) }}watch{{ else if hasPrefix \"RadarNG-CarPlay\" .ua }}carplay{{ else if hasPrefix \"Mozilla/\" .ua }}browser{{ else if contains \"okhttp\" .ua }}android{{ else if or (hasPrefix \"radarng/\" .ua) (contains \"CFNetwork\" .ua) }}ios{{ else }}other{{ end }}` | keep client [$__auto]))",
-          "legendFormat": "{{client}}"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "custom": {
-            "stacking": {
-              "mode": "normal"
-            }
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
-        }
-      },
-      "description": "Rust API access logs. Excludes probes, scrapes, the debug harness and telemetry. Client names are estimates.",
-      "id": 102
-    },
-    {
-      "type": "timeseries",
-      "title": "Errors by client",
-      "datasource": {
-        "type": "loki",
-        "uid": "loki"
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 12,
-        "y": 107
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "loki",
-            "uid": "loki"
+          "gridPos": {
+            "x": 0,
+            "y": 46,
+            "w": 12,
+            "h": 8
           },
-          "expr": "sum by (client, status) (count_over_time({k8s_namespace_name=\"radar-ng\", k8s_container_name=\"tile-server\"} |= \"user_agent\" | json message=\"msg\", ua=\"user_agent\", uri=\"uri\", status=\"status\", duration=\"duration\" | __error__=\"\" | message=\"request\" | ua !~ \"kube-probe.*|Prometheus.*|radar-ng-debug-harness.*\" | uri !~ \"/api/(performance|telemetry/.*|metrics)\" | label_format client=`{{ if hasPrefix \"RadarWidget\" .ua }}widget{{ else if or (contains \"watchOS\" .ua) (hasPrefix \"radar-ngWatch\" .ua) }}watch{{ else if hasPrefix \"RadarNG-CarPlay\" .ua }}carplay{{ else if hasPrefix \"Mozilla/\" .ua }}browser{{ else if contains \"okhttp\" .ua }}android{{ else if or (hasPrefix \"radarng/\" .ua) (contains \"CFNetwork\" .ua) }}ios{{ else }}other{{ end }}` | status >= 500 or (status >= 400 and uri !~ \"/tiles/.*\") | __error__=\"\" | keep client, status [$__auto]))",
-          "legendFormat": "{{client}} {{status}}"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "custom": {
-            "stacking": {
-              "mode": "none"
-            }
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
-        }
-      },
-      "description": "5xx anywhere, and 4xx outside /tiles. A 404 tile is normal: the tiler writes no file where there is no precipitation.",
-      "id": 103
-    },
-    {
-      "type": "stat",
-      "title": "Widget requests — 24h",
-      "datasource": {
-        "type": "loki",
-        "uid": "loki"
-      },
-      "gridPos": {
-        "h": 4,
-        "w": 6,
-        "x": 0,
-        "y": 115
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "loki",
-            "uid": "loki"
-          },
-          "expr": "sum(count_over_time({k8s_namespace_name=\"radar-ng\", k8s_container_name=\"tile-server\"} |= \"user_agent\" | json message=\"msg\", ua=\"user_agent\", uri=\"uri\", status=\"status\", duration=\"duration\" | __error__=\"\" | message=\"request\" | ua !~ \"kube-probe.*|Prometheus.*|radar-ng-debug-harness.*\" | uri !~ \"/api/(performance|telemetry/.*|metrics)\" | label_format client=`{{ if hasPrefix \"RadarWidget\" .ua }}widget{{ else if or (contains \"watchOS\" .ua) (hasPrefix \"radar-ngWatch\" .ua) }}watch{{ else if hasPrefix \"RadarNG-CarPlay\" .ua }}carplay{{ else if hasPrefix \"Mozilla/\" .ua }}browser{{ else if contains \"okhttp\" .ua }}android{{ else if or (hasPrefix \"radarng/\" .ua) (contains \"CFNetwork\" .ua) }}ios{{ else }}other{{ end }}` | client=\"widget\" | keep client [24h]))",
-          "instant": true
-        }
-      ],
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ]
-        },
-        "colorMode": "background"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          }
-        },
-        "overrides": []
-      },
-      "id": 104,
-      "description": "Access log matches over 24 hours. Empty means no matching records. User-Agent detection can miss clients."
-    },
-    {
-      "type": "stat",
-      "title": "Widget failures — 24h",
-      "datasource": {
-        "type": "loki",
-        "uid": "loki"
-      },
-      "gridPos": {
-        "h": 4,
-        "w": 6,
-        "x": 6,
-        "y": 115
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "loki",
-            "uid": "loki"
-          },
-          "expr": "sum(count_over_time({k8s_namespace_name=\"radar-ng\", k8s_container_name=\"tile-server\"} |= \"user_agent\" | json message=\"msg\", ua=\"user_agent\", uri=\"uri\", status=\"status\", duration=\"duration\" | __error__=\"\" | message=\"request\" | ua !~ \"kube-probe.*|Prometheus.*|radar-ng-debug-harness.*\" | uri !~ \"/api/(performance|telemetry/.*|metrics)\" | label_format client=`{{ if hasPrefix \"RadarWidget\" .ua }}widget{{ else if or (contains \"watchOS\" .ua) (hasPrefix \"radar-ngWatch\" .ua) }}watch{{ else if hasPrefix \"RadarNG-CarPlay\" .ua }}carplay{{ else if hasPrefix \"Mozilla/\" .ua }}browser{{ else if contains \"okhttp\" .ua }}android{{ else if or (hasPrefix \"radarng/\" .ua) (contains \"CFNetwork\" .ua) }}ios{{ else }}other{{ end }}` | client=\"widget\" | status >= 500 | __error__=\"\" | keep client [24h])) or (0 * sum(count_over_time({k8s_namespace_name=\"radar-ng\", k8s_container_name=\"tile-server\"} |= \"user_agent\" | json message=\"msg\", ua=\"user_agent\", uri=\"uri\", status=\"status\", duration=\"duration\" | __error__=\"\" | message=\"request\" | ua !~ \"kube-probe.*|Prometheus.*|radar-ng-debug-harness.*\" | uri !~ \"/api/(performance|telemetry/.*|metrics)\" | label_format client=`{{ if hasPrefix \"RadarWidget\" .ua }}widget{{ else if or (contains \"watchOS\" .ua) (hasPrefix \"radar-ngWatch\" .ua) }}watch{{ else if hasPrefix \"RadarNG-CarPlay\" .ua }}carplay{{ else if hasPrefix \"Mozilla/\" .ua }}browser{{ else if contains \"okhttp\" .ua }}android{{ else if or (hasPrefix \"radarng/\" .ua) (contains \"CFNetwork\" .ua) }}ios{{ else }}other{{ end }}` | client=\"widget\" | keep client [24h])))",
-          "instant": true
-        }
-      ],
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ]
-        },
-        "colorMode": "background"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "loki",
+                "uid": "loki"
               },
-              {
-                "color": "red",
-                "value": 1
+              "expr": "sum by (client) (count_over_time({k8s_namespace_name=\"radar-ng\", k8s_container_name=\"tile-server\"} |= \"user_agent\" | json message=\"msg\", ua=\"user_agent\", uri=\"uri\", status=\"status\", duration=\"duration\" | __error__=\"\" | message=\"request\" | ua !~ \"kube-probe.*|Prometheus.*|radar-ng-debug-harness.*\" | uri !~ \"/api/(performance|telemetry/.*|metrics)\" | label_format client=`{{ if hasPrefix \"RadarWidget\" .ua }}widget{{ else if or (contains \"watchOS\" .ua) (hasPrefix \"radar-ngWatch\" .ua) }}watch{{ else if hasPrefix \"RadarNG-CarPlay\" .ua }}carplay{{ else if hasPrefix \"Mozilla/\" .ua }}browser{{ else if contains \"okhttp\" .ua }}android{{ else if or (hasPrefix \"radarng/\" .ua) (contains \"CFNetwork\" .ua) }}ios{{ else }}other{{ end }}` | keep client [$__auto]))",
+              "legendFormat": "{{client}}"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "stacking": {
+                  "mode": "normal"
+                }
               }
-            ]
-          }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            }
+          },
+          "description": "Rust API access logs. Excludes probes, scrapes, the debug harness and telemetry. Client names are estimates.",
+          "id": 102
         },
-        "overrides": []
-      },
-      "id": 105,
-      "description": "Widget server errors in 24 hours. Zero requires at least one widget request."
-    },
-    {
-      "type": "stat",
-      "title": "Watch requests — 24h",
-      "datasource": {
-        "type": "loki",
-        "uid": "loki"
-      },
-      "gridPos": {
-        "h": 4,
-        "w": 6,
-        "x": 12,
-        "y": 115
-      },
-      "targets": [
         {
-          "refId": "A",
+          "type": "timeseries",
+          "title": "Errors by client",
           "datasource": {
             "type": "loki",
             "uid": "loki"
           },
-          "expr": "sum(count_over_time({k8s_namespace_name=\"radar-ng\", k8s_container_name=\"tile-server\"} |= \"user_agent\" | json message=\"msg\", ua=\"user_agent\", uri=\"uri\", status=\"status\", duration=\"duration\" | __error__=\"\" | message=\"request\" | ua !~ \"kube-probe.*|Prometheus.*|radar-ng-debug-harness.*\" | uri !~ \"/api/(performance|telemetry/.*|metrics)\" | label_format client=`{{ if hasPrefix \"RadarWidget\" .ua }}widget{{ else if or (contains \"watchOS\" .ua) (hasPrefix \"radar-ngWatch\" .ua) }}watch{{ else if hasPrefix \"RadarNG-CarPlay\" .ua }}carplay{{ else if hasPrefix \"Mozilla/\" .ua }}browser{{ else if contains \"okhttp\" .ua }}android{{ else if or (hasPrefix \"radarng/\" .ua) (contains \"CFNetwork\" .ua) }}ios{{ else }}other{{ end }}` | client=\"watch\" | keep client [24h]))",
-          "instant": true
-        }
-      ],
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ]
-        },
-        "colorMode": "background"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
+          "gridPos": {
+            "x": 12,
+            "y": 46,
+            "w": 12,
+            "h": 8
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "loki",
+                "uid": "loki"
+              },
+              "expr": "sum by (client, status) (count_over_time({k8s_namespace_name=\"radar-ng\", k8s_container_name=\"tile-server\"} |= \"user_agent\" | json message=\"msg\", ua=\"user_agent\", uri=\"uri\", status=\"status\", duration=\"duration\" | __error__=\"\" | message=\"request\" | ua !~ \"kube-probe.*|Prometheus.*|radar-ng-debug-harness.*\" | uri !~ \"/api/(performance|telemetry/.*|metrics)\" | label_format client=`{{ if hasPrefix \"RadarWidget\" .ua }}widget{{ else if or (contains \"watchOS\" .ua) (hasPrefix \"radar-ngWatch\" .ua) }}watch{{ else if hasPrefix \"RadarNG-CarPlay\" .ua }}carplay{{ else if hasPrefix \"Mozilla/\" .ua }}browser{{ else if contains \"okhttp\" .ua }}android{{ else if or (hasPrefix \"radarng/\" .ua) (contains \"CFNetwork\" .ua) }}ios{{ else }}other{{ end }}` | status >= 500 or (status >= 400 and uri !~ \"/tiles/.*\") | __error__=\"\" | keep client, status [$__auto]))",
+              "legendFormat": "{{client}} {{status}}"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "stacking": {
+                  "mode": "none"
+                }
               }
-            ]
-          }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            }
+          },
+          "description": "5xx anywhere, and 4xx outside /tiles. A 404 tile is normal: the tiler writes no file where there is no precipitation.",
+          "id": 103
         },
-        "overrides": []
-      },
-      "id": 106,
-      "description": "Access log matches over 24 hours. Empty means no matching records. User-Agent detection can miss clients."
-    },
-    {
-      "type": "stat",
-      "title": "CarPlay requests — 24h",
-      "datasource": {
-        "type": "loki",
-        "uid": "loki"
-      },
-      "gridPos": {
-        "h": 4,
-        "w": 6,
-        "x": 18,
-        "y": 115
-      },
-      "targets": [
         {
-          "refId": "A",
+          "type": "stat",
+          "title": "Widget requests — 24h",
           "datasource": {
             "type": "loki",
             "uid": "loki"
           },
-          "expr": "sum(count_over_time({k8s_namespace_name=\"radar-ng\", k8s_container_name=\"tile-server\"} |= \"user_agent\" | json message=\"msg\", ua=\"user_agent\", uri=\"uri\", status=\"status\", duration=\"duration\" | __error__=\"\" | message=\"request\" | ua !~ \"kube-probe.*|Prometheus.*|radar-ng-debug-harness.*\" | uri !~ \"/api/(performance|telemetry/.*|metrics)\" | label_format client=`{{ if hasPrefix \"RadarWidget\" .ua }}widget{{ else if or (contains \"watchOS\" .ua) (hasPrefix \"radar-ngWatch\" .ua) }}watch{{ else if hasPrefix \"RadarNG-CarPlay\" .ua }}carplay{{ else if hasPrefix \"Mozilla/\" .ua }}browser{{ else if contains \"okhttp\" .ua }}android{{ else if or (hasPrefix \"radarng/\" .ua) (contains \"CFNetwork\" .ua) }}ios{{ else }}other{{ end }}` | client=\"carplay\" | keep client [24h]))",
-          "instant": true
-        }
-      ],
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ]
-        },
-        "colorMode": "background"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
+          "gridPos": {
+            "x": 0,
+            "y": 54,
+            "w": 6,
+            "h": 4
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "loki",
+                "uid": "loki"
+              },
+              "expr": "sum(count_over_time({k8s_namespace_name=\"radar-ng\", k8s_container_name=\"tile-server\"} |= \"user_agent\" | json message=\"msg\", ua=\"user_agent\", uri=\"uri\", status=\"status\", duration=\"duration\" | __error__=\"\" | message=\"request\" | ua !~ \"kube-probe.*|Prometheus.*|radar-ng-debug-harness.*\" | uri !~ \"/api/(performance|telemetry/.*|metrics)\" | label_format client=`{{ if hasPrefix \"RadarWidget\" .ua }}widget{{ else if or (contains \"watchOS\" .ua) (hasPrefix \"radar-ngWatch\" .ua) }}watch{{ else if hasPrefix \"RadarNG-CarPlay\" .ua }}carplay{{ else if hasPrefix \"Mozilla/\" .ua }}browser{{ else if contains \"okhttp\" .ua }}android{{ else if or (hasPrefix \"radarng/\" .ua) (contains \"CFNetwork\" .ua) }}ios{{ else }}other{{ end }}` | client=\"widget\" | keep client [24h]))",
+              "instant": true
+            }
+          ],
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "colorMode": "background"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  }
+                ]
               }
-            ]
-          }
+            },
+            "overrides": []
+          },
+          "id": 104,
+          "description": "Access log matches over 24 hours. Empty means no matching records. User-Agent detection can miss clients."
         },
-        "overrides": []
-      },
-      "id": 107,
-      "description": "Access log matches over 24 hours. Empty means no matching records. User-Agent detection can miss clients."
-    },
-    {
-      "type": "logs",
-      "title": "Widget, Watch and CarPlay requests",
-      "datasource": {
-        "type": "loki",
-        "uid": "loki"
-      },
-      "gridPos": {
-        "h": 9,
-        "w": 24,
-        "x": 0,
-        "y": 119
-      },
-      "targets": [
         {
-          "refId": "A",
+          "type": "stat",
+          "title": "Widget failures — 24h",
           "datasource": {
             "type": "loki",
             "uid": "loki"
           },
-          "expr": "{k8s_namespace_name=\"radar-ng\", k8s_container_name=\"tile-server\"} |= \"user_agent\" | json message=\"msg\", ua=\"user_agent\", uri=\"uri\", status=\"status\", duration=\"duration\" | __error__=\"\" | message=\"request\" | ua !~ \"kube-probe.*|Prometheus.*|radar-ng-debug-harness.*\" | uri !~ \"/api/(performance|telemetry/.*|metrics)\" | label_format client=`{{ if hasPrefix \"RadarWidget\" .ua }}widget{{ else if or (contains \"watchOS\" .ua) (hasPrefix \"radar-ngWatch\" .ua) }}watch{{ else if hasPrefix \"RadarNG-CarPlay\" .ua }}carplay{{ else if hasPrefix \"Mozilla/\" .ua }}browser{{ else if contains \"okhttp\" .ua }}android{{ else if or (hasPrefix \"radarng/\" .ua) (contains \"CFNetwork\" .ua) }}ios{{ else }}other{{ end }}` | client=~\"widget|watch|carplay\" | keep client, status, duration | line_format \"{{.client}}  {{.status}}  {{.duration}}s\""
+          "gridPos": {
+            "x": 6,
+            "y": 54,
+            "w": 6,
+            "h": 4
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "loki",
+                "uid": "loki"
+              },
+              "expr": "sum(count_over_time({k8s_namespace_name=\"radar-ng\", k8s_container_name=\"tile-server\"} |= \"user_agent\" | json message=\"msg\", ua=\"user_agent\", uri=\"uri\", status=\"status\", duration=\"duration\" | __error__=\"\" | message=\"request\" | ua !~ \"kube-probe.*|Prometheus.*|radar-ng-debug-harness.*\" | uri !~ \"/api/(performance|telemetry/.*|metrics)\" | label_format client=`{{ if hasPrefix \"RadarWidget\" .ua }}widget{{ else if or (contains \"watchOS\" .ua) (hasPrefix \"radar-ngWatch\" .ua) }}watch{{ else if hasPrefix \"RadarNG-CarPlay\" .ua }}carplay{{ else if hasPrefix \"Mozilla/\" .ua }}browser{{ else if contains \"okhttp\" .ua }}android{{ else if or (hasPrefix \"radarng/\" .ua) (contains \"CFNetwork\" .ua) }}ios{{ else }}other{{ end }}` | client=\"widget\" | status >= 500 | __error__=\"\" | keep client [24h])) or (0 * sum(count_over_time({k8s_namespace_name=\"radar-ng\", k8s_container_name=\"tile-server\"} |= \"user_agent\" | json message=\"msg\", ua=\"user_agent\", uri=\"uri\", status=\"status\", duration=\"duration\" | __error__=\"\" | message=\"request\" | ua !~ \"kube-probe.*|Prometheus.*|radar-ng-debug-harness.*\" | uri !~ \"/api/(performance|telemetry/.*|metrics)\" | label_format client=`{{ if hasPrefix \"RadarWidget\" .ua }}widget{{ else if or (contains \"watchOS\" .ua) (hasPrefix \"radar-ngWatch\" .ua) }}watch{{ else if hasPrefix \"RadarNG-CarPlay\" .ua }}carplay{{ else if hasPrefix \"Mozilla/\" .ua }}browser{{ else if contains \"okhttp\" .ua }}android{{ else if or (hasPrefix \"radarng/\" .ua) (contains \"CFNetwork\" .ua) }}ios{{ else }}other{{ end }}` | client=\"widget\" | keep client [24h])))",
+              "instant": true
+            }
+          ],
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "colorMode": "background"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "red",
+                    "value": 1
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "id": 105,
+          "description": "Widget server errors in 24 hours. Zero requires at least one widget request."
+        },
+        {
+          "type": "stat",
+          "title": "Watch requests — 24h",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 54,
+            "w": 6,
+            "h": 4
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "loki",
+                "uid": "loki"
+              },
+              "expr": "sum(count_over_time({k8s_namespace_name=\"radar-ng\", k8s_container_name=\"tile-server\"} |= \"user_agent\" | json message=\"msg\", ua=\"user_agent\", uri=\"uri\", status=\"status\", duration=\"duration\" | __error__=\"\" | message=\"request\" | ua !~ \"kube-probe.*|Prometheus.*|radar-ng-debug-harness.*\" | uri !~ \"/api/(performance|telemetry/.*|metrics)\" | label_format client=`{{ if hasPrefix \"RadarWidget\" .ua }}widget{{ else if or (contains \"watchOS\" .ua) (hasPrefix \"radar-ngWatch\" .ua) }}watch{{ else if hasPrefix \"RadarNG-CarPlay\" .ua }}carplay{{ else if hasPrefix \"Mozilla/\" .ua }}browser{{ else if contains \"okhttp\" .ua }}android{{ else if or (hasPrefix \"radarng/\" .ua) (contains \"CFNetwork\" .ua) }}ios{{ else }}other{{ end }}` | client=\"watch\" | keep client [24h]))",
+              "instant": true
+            }
+          ],
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "colorMode": "background"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "id": 106,
+          "description": "Access log matches over 24 hours. Empty means no matching records. User-Agent detection can miss clients."
+        },
+        {
+          "type": "stat",
+          "title": "CarPlay requests — 24h",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "gridPos": {
+            "x": 18,
+            "y": 54,
+            "w": 6,
+            "h": 4
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "loki",
+                "uid": "loki"
+              },
+              "expr": "sum(count_over_time({k8s_namespace_name=\"radar-ng\", k8s_container_name=\"tile-server\"} |= \"user_agent\" | json message=\"msg\", ua=\"user_agent\", uri=\"uri\", status=\"status\", duration=\"duration\" | __error__=\"\" | message=\"request\" | ua !~ \"kube-probe.*|Prometheus.*|radar-ng-debug-harness.*\" | uri !~ \"/api/(performance|telemetry/.*|metrics)\" | label_format client=`{{ if hasPrefix \"RadarWidget\" .ua }}widget{{ else if or (contains \"watchOS\" .ua) (hasPrefix \"radar-ngWatch\" .ua) }}watch{{ else if hasPrefix \"RadarNG-CarPlay\" .ua }}carplay{{ else if hasPrefix \"Mozilla/\" .ua }}browser{{ else if contains \"okhttp\" .ua }}android{{ else if or (hasPrefix \"radarng/\" .ua) (contains \"CFNetwork\" .ua) }}ios{{ else }}other{{ end }}` | client=\"carplay\" | keep client [24h]))",
+              "instant": true
+            }
+          ],
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "colorMode": "background"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "id": 107,
+          "description": "Access log matches over 24 hours. Empty means no matching records. User-Agent detection can miss clients."
+        },
+        {
+          "type": "logs",
+          "title": "Widget, Watch and CarPlay requests",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 58,
+            "w": 24,
+            "h": 9
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "loki",
+                "uid": "loki"
+              },
+              "expr": "{k8s_namespace_name=\"radar-ng\", k8s_container_name=\"tile-server\"} |= \"user_agent\" | json message=\"msg\", ua=\"user_agent\", uri=\"uri\", status=\"status\", duration=\"duration\" | __error__=\"\" | message=\"request\" | ua !~ \"kube-probe.*|Prometheus.*|radar-ng-debug-harness.*\" | uri !~ \"/api/(performance|telemetry/.*|metrics)\" | label_format client=`{{ if hasPrefix \"RadarWidget\" .ua }}widget{{ else if or (contains \"watchOS\" .ua) (hasPrefix \"radar-ngWatch\" .ua) }}watch{{ else if hasPrefix \"RadarNG-CarPlay\" .ua }}carplay{{ else if hasPrefix \"Mozilla/\" .ua }}browser{{ else if contains \"okhttp\" .ua }}android{{ else if or (hasPrefix \"radarng/\" .ua) (contains \"CFNetwork\" .ua) }}ios{{ else }}other{{ end }}` | client=~\"widget|watch|carplay\" | keep client, status, duration | line_format \"{{.client}}  {{.status}}  {{.duration}}s\""
+            }
+          ],
+          "options": {
+            "showTime": true,
+            "wrapLogMessage": true,
+            "sortOrder": "Descending"
+          },
+          "id": 108
         }
       ],
-      "options": {
-        "showTime": true,
-        "wrapLogMessage": true,
-        "sortOrder": "Descending"
-      },
-      "id": 108
+      "id": 101
     },
     {
       "type": "row",
       "title": "Forecast pipeline — Open-Meteo sync (Temporal)",
-      "collapsed": false,
+      "collapsed": true,
       "gridPos": {
-        "h": 1,
-        "w": 24,
         "x": 0,
-        "y": 128
+        "y": 46,
+        "w": 24,
+        "h": 1
       },
-      "panels": [],
+      "panels": [
+        {
+          "type": "timeseries",
+          "title": "Open-Meteo sync runs",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 47,
+            "w": 12,
+            "h": 8
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum(increase(temporal_workflow_completed{namespace=\"radar-ng\",workflow_type=\"OpenMeteoSyncWorkflow\"}[1h]))",
+              "legendFormat": "completed / h"
+            },
+            {
+              "refId": "B",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum(increase(temporal_workflow_failed{namespace=\"radar-ng\",workflow_type=\"OpenMeteoSyncWorkflow\"}[1h])) or vector(0)",
+              "legendFormat": "failed / h"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "stacking": {
+                  "mode": "none"
+                }
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            }
+          },
+          "description": "HRRR syncs hourly, GFS every 6 h. Since 2026-09-25 a run fails when openmeteo-api logs CRITICAL/ERROR, so failures show here instead of silently freezing data.",
+          "id": 110
+        },
+        {
+          "type": "stat",
+          "title": "Sync failures — 24h",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 47,
+            "w": 6,
+            "h": 8
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum(increase(temporal_workflow_failed{namespace=\"radar-ng\",workflow_type=\"OpenMeteoSyncWorkflow\"}[24h])) or vector(0)",
+              "instant": true
+            }
+          ],
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "colorMode": "background"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "red",
+                    "value": 1
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "id": 111
+        },
+        {
+          "type": "stat",
+          "title": "Forecast upstream errors — 24h",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 18,
+            "y": 47,
+            "w": 6,
+            "h": 8
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum(increase(radar_ng_forecast_upstream_errors_total[24h])) or vector(0)",
+              "instant": true
+            }
+          ],
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "colorMode": "background"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "red",
+                    "value": 1
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "id": 112
+        },
+        {
+          "type": "timeseries",
+          "title": "Workflow failures by type",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 55,
+            "w": 24,
+            "h": 8
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum by (workflow_type) (increase(temporal_workflow_failed{namespace=\"radar-ng\"}[1h]))",
+              "legendFormat": "{{workflow_type}}"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "stacking": {
+                  "mode": "none"
+                }
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            }
+          },
+          "description": "All radar-ng Temporal workflows: MRMS, HRRR, nowcast, lightning, tropical, alerts, Open-Meteo.",
+          "id": 113
+        }
+      ],
       "id": 109
-    },
-    {
-      "type": "timeseries",
-      "title": "Open-Meteo sync runs",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 0,
-        "y": 129
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "sum(increase(temporal_workflow_completed{namespace=\"radar-ng\",workflow_type=\"OpenMeteoSyncWorkflow\"}[1h]))",
-          "legendFormat": "completed / h"
-        },
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "sum(increase(temporal_workflow_failed{namespace=\"radar-ng\",workflow_type=\"OpenMeteoSyncWorkflow\"}[1h])) or vector(0)",
-          "legendFormat": "failed / h"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "custom": {
-            "stacking": {
-              "mode": "none"
-            }
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
-        }
-      },
-      "description": "HRRR syncs hourly, GFS every 6 h. Since 2026-09-25 a run fails when openmeteo-api logs CRITICAL/ERROR, so failures show here instead of silently freezing data.",
-      "id": 110
-    },
-    {
-      "type": "stat",
-      "title": "Sync failures — 24h",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 6,
-        "x": 12,
-        "y": 129
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "sum(increase(temporal_workflow_failed{namespace=\"radar-ng\",workflow_type=\"OpenMeteoSyncWorkflow\"}[24h])) or vector(0)",
-          "instant": true
-        }
-      ],
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ]
-        },
-        "colorMode": "background"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "red",
-                "value": 1
-              }
-            ]
-          }
-        },
-        "overrides": []
-      },
-      "id": 111
-    },
-    {
-      "type": "stat",
-      "title": "Forecast upstream errors — 24h",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 6,
-        "x": 18,
-        "y": 129
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "sum(increase(radar_ng_forecast_upstream_errors_total[24h])) or vector(0)",
-          "instant": true
-        }
-      ],
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ]
-        },
-        "colorMode": "background"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "red",
-                "value": 1
-              }
-            ]
-          }
-        },
-        "overrides": []
-      },
-      "id": 112
-    },
-    {
-      "type": "timeseries",
-      "title": "Workflow failures by type",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 24,
-        "x": 0,
-        "y": 137
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "sum by (workflow_type) (increase(temporal_workflow_failed{namespace=\"radar-ng\"}[1h]))",
-          "legendFormat": "{{workflow_type}}"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "custom": {
-            "stacking": {
-              "mode": "none"
-            }
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
-        }
-      },
-      "description": "All radar-ng Temporal workflows: MRMS, HRRR, nowcast, lightning, tropical, alerts, Open-Meteo.",
-      "id": 113
     },
     {
       "type": "row",
       "title": "API, alerts and geocoding",
-      "collapsed": false,
+      "collapsed": true,
       "gridPos": {
-        "h": 1,
+        "x": 0,
+        "y": 47,
         "w": 24,
-        "x": 0,
-        "y": 145
+        "h": 1
       },
-      "panels": [],
-      "id": 114
-    },
-    {
-      "type": "timeseries",
-      "title": "API requests by route",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 0,
-        "y": 146
-      },
-      "targets": [
+      "panels": [
         {
-          "refId": "A",
+          "type": "timeseries",
+          "title": "API requests by route",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (path) (rate(radar_ng_http_requests_total{path!~\"/api/(livez|metrics|performance|telemetry/.*)\"}[5m]))",
-          "legendFormat": "{{path}}"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "custom": {
-            "stacking": {
-              "mode": "normal"
-            }
+          "gridPos": {
+            "x": 0,
+            "y": 48,
+            "w": 12,
+            "h": 8
           },
-          "unit": "reqps"
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
-        }
-      },
-      "id": 115
-    },
-    {
-      "type": "timeseries",
-      "title": "API 5xx by route",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 12,
-        "y": 146
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "sum by (path, status) (rate(radar_ng_http_requests_total{status=~\"5..\"}[5m]))",
-          "legendFormat": "{{path}} {{status}}"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "custom": {
-            "stacking": {
-              "mode": "none"
-            }
-          },
-          "unit": "reqps"
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
-        }
-      },
-      "description": "HTTP 5xx responses by route. Check the geocoder service for search failures and NWS for alert failures.",
-      "id": 116
-    },
-    {
-      "type": "timeseries",
-      "title": "API latency (mean) by route",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 0,
-        "y": 154
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "sum by (path) (rate(radar_ng_http_request_duration_seconds_sum{path!~\"/api/(livez|metrics|performance|telemetry/.*)\"}[5m])) / sum by (path) (rate(radar_ng_http_requests_total{path!~\"/api/(livez|metrics|performance|telemetry/.*)\"}[5m]))",
-          "legendFormat": "{{path}}"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "custom": {
-            "stacking": {
-              "mode": "none"
-            }
-          },
-          "unit": "s"
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
-        }
-      },
-      "id": 117
-    },
-    {
-      "type": "stat",
-      "title": "Geocoder replicas available",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 6,
-        "x": 12,
-        "y": 154
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "sum(kube_deployment_status_replicas_available{namespace=\"geocoder\",deployment=\"geocoder-api\"})",
-          "instant": true
-        }
-      ],
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ]
-        },
-        "colorMode": "background"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "red",
-                "value": null
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
               },
-              {
-                "color": "green",
-                "value": 1
-              }
-            ]
-          }
+              "expr": "sum by (path) (rate(radar_ng_http_requests_total{path!~\"/api/(livez|metrics|performance|telemetry/.*)\"}[5m]))",
+              "legendFormat": "{{path}}"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "stacking": {
+                  "mode": "normal"
+                }
+              },
+              "unit": "reqps"
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            }
+          },
+          "id": 115
         },
-        "overrides": []
-      },
-      "description": "Available geocoder-api replicas for search and reverse geocoding.",
-      "id": 118
-    },
-    {
-      "type": "stat",
-      "title": "Rate-limited requests — 24h",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 6,
-        "x": 18,
-        "y": 154
-      },
-      "targets": [
         {
-          "refId": "A",
+          "type": "timeseries",
+          "title": "API 5xx by route",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(increase(radar_ng_rate_limited_requests_total[24h])) or vector(0)",
-          "instant": true
+          "gridPos": {
+            "x": 12,
+            "y": 48,
+            "w": 12,
+            "h": 8
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum by (path, status) (rate(radar_ng_http_requests_total{status=~\"5..\"}[5m]))",
+              "legendFormat": "{{path}} {{status}}"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "stacking": {
+                  "mode": "none"
+                }
+              },
+              "unit": "reqps"
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            }
+          },
+          "description": "HTTP 5xx responses by route. Check the geocoder service for search failures and NWS for alert failures.",
+          "id": 116
+        },
+        {
+          "type": "timeseries",
+          "title": "API latency (mean) by route",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 56,
+            "w": 12,
+            "h": 8
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum by (path) (rate(radar_ng_http_request_duration_seconds_sum{path!~\"/api/(livez|metrics|performance|telemetry/.*)\"}[5m])) / sum by (path) (rate(radar_ng_http_requests_total{path!~\"/api/(livez|metrics|performance|telemetry/.*)\"}[5m]))",
+              "legendFormat": "{{path}}"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "stacking": {
+                  "mode": "none"
+                }
+              },
+              "unit": "s"
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            }
+          },
+          "id": 117
+        },
+        {
+          "type": "stat",
+          "title": "Geocoder replicas available",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 56,
+            "w": 6,
+            "h": 8
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum(kube_deployment_status_replicas_available{namespace=\"geocoder\",deployment=\"geocoder-api\"})",
+              "instant": true
+            }
+          ],
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "colorMode": "background"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "red",
+                    "value": null
+                  },
+                  {
+                    "color": "green",
+                    "value": 1
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "description": "Available geocoder-api replicas for search and reverse geocoding.",
+          "id": 118
+        },
+        {
+          "type": "stat",
+          "title": "Rate-limited requests — 24h",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 18,
+            "y": 56,
+            "w": 6,
+            "h": 8
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum(increase(radar_ng_rate_limited_requests_total[24h])) or vector(0)",
+              "instant": true
+            }
+          ],
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "colorMode": "background"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "id": 119
         }
       ],
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ]
-        },
-        "colorMode": "background"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          }
-        },
-        "overrides": []
-      },
-      "id": 119
+      "id": 114
     },
     {
       "id": 120,
       "type": "row",
       "title": "Nowcast accuracy against observed MRMS radar",
-      "collapsed": false,
+      "collapsed": true,
       "gridPos": {
         "x": 0,
-        "y": 162,
+        "y": 48,
         "w": 24,
         "h": 1
       },
-      "panels": []
-    },
-    {
-      "id": 121,
-      "type": "stat",
-      "title": "30 min · Rain · Critical success index",
-      "description": "Rain (≥20 dBZ). Hits divided by hits, misses and false alarms combined. Higher is better. Correct dry pixels are excluded. 30-minute forecast. Rolling verification window (default 24 hours). Gaps mean no score was available.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 163,
-        "w": 6,
-        "h": 4
-      },
-      "targets": [
+      "panels": [
         {
-          "expr": "max (radar_ng_nowcast_csi{namespace=\"radar-ng\",threshold=\"rain\",lead_minutes=\"30\"})",
-          "refId": "A",
+          "id": 121,
+          "type": "stat",
+          "title": "30 min · Rain · Critical success index",
+          "description": "Rain (≥20 dBZ). Hits divided by hits, misses and false alarms combined. Higher is better. Correct dry pixels are excluded. 30-minute forecast. Rolling verification window (default 24 hours). Gaps mean no score was available.",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "instant": true,
-          "range": false
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "min": 0,
-          "unit": "percentunit",
-          "max": 1,
-          "decimals": 1,
-          "noValue": "No data"
+          "gridPos": {
+            "x": 0,
+            "y": 49,
+            "w": 6,
+            "h": 4
+          },
+          "targets": [
+            {
+              "expr": "max (radar_ng_nowcast_csi{namespace=\"radar-ng\",threshold=\"rain\",lead_minutes=\"30\"})",
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "min": 0,
+              "unit": "percentunit",
+              "max": 1,
+              "decimals": 1,
+              "noValue": "No data"
+            },
+            "overrides": []
+          },
+          "options": {
+            "colorMode": "none",
+            "graphMode": "none",
+            "textMode": "value"
+          }
         },
-        "overrides": []
-      },
-      "options": {
-        "colorMode": "none",
-        "graphMode": "none",
-        "textMode": "value"
-      }
-    },
-    {
-      "id": 122,
-      "type": "stat",
-      "title": "30 min · Rain · Detection rate",
-      "description": "Rain (≥20 dBZ). Share of observed radar pixels above the threshold that were predicted. Higher is better. The remaining share was missed. 30-minute forecast. Rolling verification window (default 24 hours). Gaps mean no score was available.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 6,
-        "y": 163,
-        "w": 6,
-        "h": 4
-      },
-      "targets": [
         {
-          "expr": "max (radar_ng_nowcast_pod{namespace=\"radar-ng\",threshold=\"rain\",lead_minutes=\"30\"})",
-          "refId": "A",
+          "id": 122,
+          "type": "stat",
+          "title": "30 min · Rain · Detection rate",
+          "description": "Rain (≥20 dBZ). Share of observed radar pixels above the threshold that were predicted. Higher is better. The remaining share was missed. 30-minute forecast. Rolling verification window (default 24 hours). Gaps mean no score was available.",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "instant": true,
-          "range": false
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "min": 0,
-          "unit": "percentunit",
-          "max": 1,
-          "decimals": 1,
-          "noValue": "No data"
+          "gridPos": {
+            "x": 6,
+            "y": 49,
+            "w": 6,
+            "h": 4
+          },
+          "targets": [
+            {
+              "expr": "max (radar_ng_nowcast_pod{namespace=\"radar-ng\",threshold=\"rain\",lead_minutes=\"30\"})",
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "min": 0,
+              "unit": "percentunit",
+              "max": 1,
+              "decimals": 1,
+              "noValue": "No data"
+            },
+            "overrides": []
+          },
+          "options": {
+            "colorMode": "none",
+            "graphMode": "none",
+            "textMode": "value"
+          }
         },
-        "overrides": []
-      },
-      "options": {
-        "colorMode": "none",
-        "graphMode": "none",
-        "textMode": "value"
-      }
-    },
-    {
-      "id": 123,
-      "type": "stat",
-      "title": "30 min · Rain · False alarm ratio",
-      "description": "Rain (≥20 dBZ). Share of predicted pixels above the threshold where the later radar scan was below it. Lower is better. 30-minute forecast. Rolling verification window (default 24 hours). Gaps mean no score was available.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 12,
-        "y": 163,
-        "w": 6,
-        "h": 4
-      },
-      "targets": [
         {
-          "expr": "max (radar_ng_nowcast_far{namespace=\"radar-ng\",threshold=\"rain\",lead_minutes=\"30\"})",
-          "refId": "A",
+          "id": 123,
+          "type": "stat",
+          "title": "30 min · Rain · False alarm ratio",
+          "description": "Rain (≥20 dBZ). Share of predicted pixels above the threshold where the later radar scan was below it. Lower is better. 30-minute forecast. Rolling verification window (default 24 hours). Gaps mean no score was available.",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "instant": true,
-          "range": false
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "min": 0,
-          "unit": "percentunit",
-          "max": 1,
-          "decimals": 1,
-          "noValue": "No data"
+          "gridPos": {
+            "x": 12,
+            "y": 49,
+            "w": 6,
+            "h": 4
+          },
+          "targets": [
+            {
+              "expr": "max (radar_ng_nowcast_far{namespace=\"radar-ng\",threshold=\"rain\",lead_minutes=\"30\"})",
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "min": 0,
+              "unit": "percentunit",
+              "max": 1,
+              "decimals": 1,
+              "noValue": "No data"
+            },
+            "overrides": []
+          },
+          "options": {
+            "colorMode": "none",
+            "graphMode": "none",
+            "textMode": "value"
+          }
         },
-        "overrides": []
-      },
-      "options": {
-        "colorMode": "none",
-        "graphMode": "none",
-        "textMode": "value"
-      }
-    },
-    {
-      "id": 124,
-      "type": "stat",
-      "title": "Scored runs",
-      "description": "Distinct forecast runs scored in the rolling verification window (default 24 hours). A run can have only some lead times verified.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 18,
-        "y": 163,
-        "w": 6,
-        "h": 4
-      },
-      "targets": [
         {
-          "expr": "max(radar_ng_nowcast_skill_runs{namespace=\"radar-ng\"})",
-          "refId": "A",
+          "id": 124,
+          "type": "stat",
+          "title": "Scored runs",
+          "description": "Distinct forecast runs scored in the rolling verification window (default 24 hours). A run can have only some lead times verified.",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "instant": true,
-          "range": false
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "min": 0,
-          "unit": "short",
-          "decimals": 0,
-          "noValue": "No data"
+          "gridPos": {
+            "x": 18,
+            "y": 49,
+            "w": 6,
+            "h": 4
+          },
+          "targets": [
+            {
+              "expr": "max(radar_ng_nowcast_skill_runs{namespace=\"radar-ng\"})",
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "min": 0,
+              "unit": "short",
+              "decimals": 0,
+              "noValue": "No data"
+            },
+            "overrides": []
+          },
+          "options": {
+            "colorMode": "none",
+            "graphMode": "none",
+            "textMode": "value"
+          }
         },
-        "overrides": []
-      },
-      "options": {
-        "colorMode": "none",
-        "graphMode": "none",
-        "textMode": "value"
-      }
-    },
-    {
-      "id": 125,
-      "type": "timeseries",
-      "title": "Rain · Critical success index",
-      "description": "Rain (≥20 dBZ). Hits divided by hits, misses and false alarms combined. Higher is better. Correct dry pixels are excluded. Each line is a forecast lead time. Rolling verification window (default 24 hours). Gaps mean no score was available.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 167,
-        "w": 8,
-        "h": 8
-      },
-      "targets": [
         {
-          "expr": "max by (lead_minutes) (radar_ng_nowcast_csi{namespace=\"radar-ng\",threshold=\"rain\"})",
-          "refId": "A",
+          "id": 125,
+          "type": "timeseries",
+          "title": "Rain · Critical success index",
+          "description": "Rain (≥20 dBZ). Hits divided by hits, misses and false alarms combined. Higher is better. Correct dry pixels are excluded. Each line is a forecast lead time. Rolling verification window (default 24 hours). Gaps mean no score was available.",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "legendFormat": "+{{lead_minutes}} min"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "min": 0,
-          "unit": "percentunit",
-          "max": 1,
-          "decimals": 1,
-          "noValue": "No data"
+          "gridPos": {
+            "x": 0,
+            "y": 53,
+            "w": 8,
+            "h": 8
+          },
+          "targets": [
+            {
+              "expr": "max by (lead_minutes) (radar_ng_nowcast_csi{namespace=\"radar-ng\",threshold=\"rain\"})",
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "legendFormat": "+{{lead_minutes}} min"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "min": 0,
+              "unit": "percentunit",
+              "max": 1,
+              "decimals": 1,
+              "noValue": "No data"
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": true
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          }
         },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      }
-    },
-    {
-      "id": 126,
-      "type": "timeseries",
-      "title": "Rain · Detection rate",
-      "description": "Rain (≥20 dBZ). Share of observed radar pixels above the threshold that were predicted. Higher is better. The remaining share was missed. Each line is a forecast lead time. Rolling verification window (default 24 hours). Gaps mean no score was available.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 8,
-        "y": 167,
-        "w": 8,
-        "h": 8
-      },
-      "targets": [
         {
-          "expr": "max by (lead_minutes) (radar_ng_nowcast_pod{namespace=\"radar-ng\",threshold=\"rain\"})",
-          "refId": "A",
+          "id": 126,
+          "type": "timeseries",
+          "title": "Rain · Detection rate",
+          "description": "Rain (≥20 dBZ). Share of observed radar pixels above the threshold that were predicted. Higher is better. The remaining share was missed. Each line is a forecast lead time. Rolling verification window (default 24 hours). Gaps mean no score was available.",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "legendFormat": "+{{lead_minutes}} min"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "min": 0,
-          "unit": "percentunit",
-          "max": 1,
-          "decimals": 1,
-          "noValue": "No data"
+          "gridPos": {
+            "x": 8,
+            "y": 53,
+            "w": 8,
+            "h": 8
+          },
+          "targets": [
+            {
+              "expr": "max by (lead_minutes) (radar_ng_nowcast_pod{namespace=\"radar-ng\",threshold=\"rain\"})",
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "legendFormat": "+{{lead_minutes}} min"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "min": 0,
+              "unit": "percentunit",
+              "max": 1,
+              "decimals": 1,
+              "noValue": "No data"
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": true
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          }
         },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      }
-    },
-    {
-      "id": 127,
-      "type": "timeseries",
-      "title": "Rain · False alarm ratio",
-      "description": "Rain (≥20 dBZ). Share of predicted pixels above the threshold where the later radar scan was below it. Lower is better. Each line is a forecast lead time. Rolling verification window (default 24 hours). Gaps mean no score was available.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 16,
-        "y": 167,
-        "w": 8,
-        "h": 8
-      },
-      "targets": [
         {
-          "expr": "max by (lead_minutes) (radar_ng_nowcast_far{namespace=\"radar-ng\",threshold=\"rain\"})",
-          "refId": "A",
+          "id": 127,
+          "type": "timeseries",
+          "title": "Rain · False alarm ratio",
+          "description": "Rain (≥20 dBZ). Share of predicted pixels above the threshold where the later radar scan was below it. Lower is better. Each line is a forecast lead time. Rolling verification window (default 24 hours). Gaps mean no score was available.",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "legendFormat": "+{{lead_minutes}} min"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "min": 0,
-          "unit": "percentunit",
-          "max": 1,
-          "decimals": 1,
-          "noValue": "No data"
+          "gridPos": {
+            "x": 16,
+            "y": 53,
+            "w": 8,
+            "h": 8
+          },
+          "targets": [
+            {
+              "expr": "max by (lead_minutes) (radar_ng_nowcast_far{namespace=\"radar-ng\",threshold=\"rain\"})",
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "legendFormat": "+{{lead_minutes}} min"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "min": 0,
+              "unit": "percentunit",
+              "max": 1,
+              "decimals": 1,
+              "noValue": "No data"
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": true
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          }
         },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      }
-    },
-    {
-      "id": 128,
-      "type": "timeseries",
-      "title": "Heavy rain · Critical success index",
-      "description": "Heavy rain (≥35 dBZ). Hits divided by hits, misses and false alarms combined. Higher is better. Correct dry pixels are excluded. Each line is a forecast lead time. Rolling verification window (default 24 hours). Gaps mean no score was available.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 175,
-        "w": 8,
-        "h": 8
-      },
-      "targets": [
         {
-          "expr": "max by (lead_minutes) (radar_ng_nowcast_csi{namespace=\"radar-ng\",threshold=\"heavy\"})",
-          "refId": "A",
+          "id": 128,
+          "type": "timeseries",
+          "title": "Heavy rain · Critical success index",
+          "description": "Heavy rain (≥35 dBZ). Hits divided by hits, misses and false alarms combined. Higher is better. Correct dry pixels are excluded. Each line is a forecast lead time. Rolling verification window (default 24 hours). Gaps mean no score was available.",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "legendFormat": "+{{lead_minutes}} min"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "min": 0,
-          "unit": "percentunit",
-          "max": 1,
-          "decimals": 1,
-          "noValue": "No data"
+          "gridPos": {
+            "x": 0,
+            "y": 61,
+            "w": 8,
+            "h": 8
+          },
+          "targets": [
+            {
+              "expr": "max by (lead_minutes) (radar_ng_nowcast_csi{namespace=\"radar-ng\",threshold=\"heavy\"})",
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "legendFormat": "+{{lead_minutes}} min"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "min": 0,
+              "unit": "percentunit",
+              "max": 1,
+              "decimals": 1,
+              "noValue": "No data"
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": true
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          }
         },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      }
-    },
-    {
-      "id": 129,
-      "type": "timeseries",
-      "title": "Heavy rain · Detection rate",
-      "description": "Heavy rain (≥35 dBZ). Share of observed radar pixels above the threshold that were predicted. Higher is better. The remaining share was missed. Each line is a forecast lead time. Rolling verification window (default 24 hours). Gaps mean no score was available.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 8,
-        "y": 175,
-        "w": 8,
-        "h": 8
-      },
-      "targets": [
         {
-          "expr": "max by (lead_minutes) (radar_ng_nowcast_pod{namespace=\"radar-ng\",threshold=\"heavy\"})",
-          "refId": "A",
+          "id": 129,
+          "type": "timeseries",
+          "title": "Heavy rain · Detection rate",
+          "description": "Heavy rain (≥35 dBZ). Share of observed radar pixels above the threshold that were predicted. Higher is better. The remaining share was missed. Each line is a forecast lead time. Rolling verification window (default 24 hours). Gaps mean no score was available.",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "legendFormat": "+{{lead_minutes}} min"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "min": 0,
-          "unit": "percentunit",
-          "max": 1,
-          "decimals": 1,
-          "noValue": "No data"
+          "gridPos": {
+            "x": 8,
+            "y": 61,
+            "w": 8,
+            "h": 8
+          },
+          "targets": [
+            {
+              "expr": "max by (lead_minutes) (radar_ng_nowcast_pod{namespace=\"radar-ng\",threshold=\"heavy\"})",
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "legendFormat": "+{{lead_minutes}} min"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "min": 0,
+              "unit": "percentunit",
+              "max": 1,
+              "decimals": 1,
+              "noValue": "No data"
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": true
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          }
         },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      }
-    },
-    {
-      "id": 130,
-      "type": "timeseries",
-      "title": "Heavy rain · False alarm ratio",
-      "description": "Heavy rain (≥35 dBZ). Share of predicted pixels above the threshold where the later radar scan was below it. Lower is better. Each line is a forecast lead time. Rolling verification window (default 24 hours). Gaps mean no score was available.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 16,
-        "y": 175,
-        "w": 8,
-        "h": 8
-      },
-      "targets": [
         {
-          "expr": "max by (lead_minutes) (radar_ng_nowcast_far{namespace=\"radar-ng\",threshold=\"heavy\"})",
-          "refId": "A",
+          "id": 130,
+          "type": "timeseries",
+          "title": "Heavy rain · False alarm ratio",
+          "description": "Heavy rain (≥35 dBZ). Share of predicted pixels above the threshold where the later radar scan was below it. Lower is better. Each line is a forecast lead time. Rolling verification window (default 24 hours). Gaps mean no score was available.",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "legendFormat": "+{{lead_minutes}} min"
+          "gridPos": {
+            "x": 16,
+            "y": 61,
+            "w": 8,
+            "h": 8
+          },
+          "targets": [
+            {
+              "expr": "max by (lead_minutes) (radar_ng_nowcast_far{namespace=\"radar-ng\",threshold=\"heavy\"})",
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "legendFormat": "+{{lead_minutes}} min"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "min": 0,
+              "unit": "percentunit",
+              "max": 1,
+              "decimals": 1,
+              "noValue": "No data"
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": true
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          }
         }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "min": 0,
-          "unit": "percentunit",
-          "max": 1,
-          "decimals": 1,
-          "noValue": "No data"
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      }
+      ]
     }
   ],
   "id": null,
