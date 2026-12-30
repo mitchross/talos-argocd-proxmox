@@ -2,6 +2,7 @@
 
 Which connections can a pod open? Check its namespace first.
 Cilium applies different rules to ordinary pods and to agents that can run commands.
+Egress means traffic leaving a pod. Ingress means traffic arriving at it.
 
 ![The shared Cilium policy allows cluster traffic, public IPv4 and specific LAN exceptions. It grants no general LAN access.](../../assets/figures/shared-egress.svg)
 ![The shared policy excludes artex. Its baseline allows cluster.local DNS lookups. App rules must allow additional flows.](../../assets/figures/namespace-egress.svg)
@@ -108,8 +109,8 @@ Then check them as described below.
 
 Pi Roam runs agent commands with no sandbox, so `pi-roam` is opted out the same way.
 `pi-roam-namespace-baseline` sets default deny both ways and allows only DNS to
-kube-dns. DNS answers every name, unlike `artex`, because the app may reach public
-HTTPS hosts. The app's own policy adds that flow and Bifrost; the LAN stays blocked.
+kube-dns. Pi Roam can ask DNS about public names. The app policy also permits public HTTPS and Bifrost.
+A DNS answer alone grants no connection to a private LAN address.
 
 The same order applies: sync the baseline before any pi-roam pod exists, and remove
 the app before you revert the baseline.

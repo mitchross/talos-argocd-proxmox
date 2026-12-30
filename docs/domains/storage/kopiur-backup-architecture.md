@@ -289,7 +289,7 @@ next run tries again. kopiur writes no partial or empty backup.
 
 ## Restore before the app starts { #4-restore-before-bind-flow-the-dr-magic }
 
-A protected PVC waits while kopiur checks the Kopia repository. These two results have different consequences.
+A protected PVC waits while kopiur checks the Kopia repository. Compare a successful match, a lookup with no match and a repository outage.
 
 ![The repository responds but has no matching backup. Continue allows an empty volume.](../../assets/figures/empty.svg)
 ![A repository error leaves the volume claim pending. The pod waits for a successful retry.](../../assets/figures/pending.svg)
@@ -303,7 +303,7 @@ A protected PVC waits while kopiur checks the Kopia repository. These two result
 | Kopia repository state | Result |
 |---|---|
 | Reachable, a backup exists | A mover copies the data back. The PVC binds and the pod starts. |
-| Reachable, no backup yet | `onMissingSnapshot: Continue` binds an empty PVC. Scheduled backups start from there. |
+| Reachable, no matching backup | `onMissingSnapshot: Continue` binds an empty PVC. Scheduled backups start from there. |
 | Unreachable | The `Restore` reports an error and retries. The PVC stays `Pending` and never binds empty. |
 
 kopiur raises the backend error before it decides what to do about a missing
@@ -314,9 +314,8 @@ An empty volume can be correct on the first deployment. **Stop if you expected e
 [Compare the three outcomes](../../index.md#the-one-idea).
 
 A `Restore` picks its backup once, when it is created, and keeps that choice.
-To restore a newer backup into a PVC, delete both the PVC and its `Restore`.
-The [disaster recovery runbook](../../disaster-recovery.md#the-restore-canary)
-explains this rule.
+Recreating only the claim can reuse that selection. Check the [selected backup ID](../../disaster-recovery.md#post-restore-acceptance) before resuming writes.
+Use the [canary drill](../../disaster-recovery.md#the-restore-canary) to practice on a test volume.
 
 ---
 

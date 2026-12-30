@@ -1,7 +1,7 @@
 # Temporal worker versioning
 
 A workflow can outlast a release. Which worker should run its next task?
-Compare a pinned workflow with a new start during a Deal Scout rollout.
+A pinned run stays with its assigned worker version. Follow a Deal Scout release to see where new runs go.
 
 ![A running pinned workflow stays on its original Build ID while the candidate starts.](../../assets/figures/worker-pinned.svg)
 ![After the smoke workflow passes, Deal Scout routes half of new starts to the candidate in its ramp step.](../../assets/figures/worker-ramp.svg)
@@ -253,6 +253,10 @@ To prevent it:
 - Require human review for Temporal, controller, and database updates.
 
 ## Test plan
+
+!!! warning "Use an isolated test environment"
+    These tests interrupt workers and the database. Use disposable workflows and data.
+    Confirm the test namespace and get approval before interrupting any service.
 
 Run these tests in a staging cluster before production. Each row gives the
 action and the expected result.

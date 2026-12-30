@@ -32,24 +32,18 @@ flowchart LR
 
 </details>
 
-Bifrost routes these local models.
+Use one of the two model IDs in the [gateway configuration](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/ai/bifrost/config.json).
+The [model list check](index.md#quick-checks) shows what the gateway advertises.
 
-| Model name | Where it runs | Cost | Paid fallback |
-|---|---|---|---|
-| `muse-glimmer-1.5-30b-uncensored` | one RTX 3090 | free | no, the request waits or fails |
-| `llamacpp-amd/nemotron-cascade-3-30b-a3b` | RX 6800 | free | no, the request waits or fails |
-| `qwen4-35b-a3b-local`, `qwen4-35b-a3b-auto` | RTX 3090 | free | no, the request waits or fails |
+| Bifrost model ID | Cluster GPU | Typical work |
+|---|---|---|
+| `llamacpp-nvidia/muse-glimmer-1.5-30b-uncensored` | RTX 3090 | Chat, Hermes helpers and Hindsight reflection |
+| `llamacpp-amd/nemotron-cascade-3-30b-a3b` | RX 6800 | Hindsight extraction and consolidation, optional Pi Roam chats |
 
-!!! tip "In 10 seconds"
-    - Muse Glimmer 1.5 30B runs locally under the name `muse-glimmer-1.5-30b-uncensored`. Nothing overflows to the cloud: when the server is busy or down, requests wait or fail.
-    - Hermes helpers, Pi, Open WebUI, and Hindsight `reflect` share three Muse slots on the RTX 3090. Hindsight `retain` and `consolidation` run on Cascade-3 on the RX 6800.
-    - The Pi CLI launcher `pi-direct-openrouter` sends prompts to OpenRouter. [Pi Roam](pi-roam.md) has separate provider settings.
+Neither route automatically falls back to a paid provider. Requests can queue or fail.
+A subscription sign-in in [Pi Roam](pi-roam.md#use-a-subscription) or [Hermes](hermes.md#pick-the-brain) uses a separate provider.
 
-The cluster Strata deployment has zero replicas. The [desktop Strata instance](../../ai-context.md#workspaces) runs independently.
-
-The old names `inkling-2-mini*` and `qwen3.8-27b*` (plain, `-local` and `-auto`)
-still work in requests, so a client outside this repo that was not renamed keeps working.
-`/v1/models` lists only `muse-glimmer-1.5-30b-uncensored`.
+Cluster Strata has zero replicas. The [desktop Strata instance](../../ai-context.md#workspaces) uses the separate RTX 3090 in the PC.
 
 Speech-to-text is the OpenVINO Model Server in `my-apps/ai/whisper`, not a chat
 model. Clients call it directly at
@@ -87,7 +81,9 @@ One long request can use most of the shared pool. When the pool is full, the ser
 `off` and `none` in `chat_template_kwargs.reasoning_effort` return HTTP 500. Send `low` instead.
 The [vLLM runbook](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/ai/vllm/README.md) lists every effort value that fails.
 
-## Rollback: Qwen4-35B-A3B
+## Two-card Qwen4 reference { #rollback-qwen4-35b-a3b }
+
+This profile needs two NVIDIA cards. The current cluster has one. Do not select this profile for a single-card rollback.
 
 This section describes the two-card vLLM setup. It needs a second RTX 3090 in the GPU node.
 
@@ -129,8 +125,8 @@ The exact flags, rollout checks and rollback are in the
 
 ## Paid: DeepSeek Flash (Pi opt-in only)
 
-No cluster app, Hermes helper or Hindsight call uses a cloud model.
-Only the Pi launcher `pi-direct-openrouter` reaches DeepSeek Flash, with a workstation key.
+The Pi CLI launcher `pi-direct-openrouter` sends prompts directly to OpenRouter using a workstation key.
+This route is independent of the two Bifrost models.
 See [Pi and Hermes](pi-agent-local-dev.md#direct-openrouter).
 
 | Property | Value |
@@ -196,5 +192,5 @@ resumes. A corrupt copy fails verification.
 
 ## Rollback
 
-`vllm-service` is the only GPU inference backend: llama.cpp now, vLLM after a rollback. To roll back a model or flag change,
-revert the commit. The staging hooks run again against the retained cache.
+For an NVIDIA model change, revert to a known single-card configuration through a pull request.
+Check the staging hooks, model list and a sample response. The AMD service uses its own deployment.

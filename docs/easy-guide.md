@@ -1,6 +1,9 @@
 # The easy guide: how this cluster works
 
-Follow one app through deployment, backup and recovery. Start here if you have never used Kubernetes.
+Follow Karakeep, a bookmark manager, through deployment, backup and recovery. You can follow the diagrams without cluster access.
+
+Kubernetes runs apps on machines called nodes. A pod runs the containers for one part of an app.
+Keep the [glossary](glossary.md#kubernetes-basics) open for unfamiliar terms. Try the [nine short lessons](learn/course.md) for a worked example.
 
 ## The short version
 
@@ -16,10 +19,9 @@ this configuration can start the app on an empty volume. [Compare all three outc
 !!! question "Are you here only to try kopiur?"
     You do not need sync waves, Argo CD, namespace labels, or Kustomize components
     to back up a volume. This cluster uses them because it runs many backups
-    unattended. The minimum for kopiur is one operator and ~30 lines of YAML on
-    any cluster with CSI snapshots. Go to
+    unattended. Start with a test volume, a repository and a compatible storage driver. See
     [the adoption ladder](#part-8-i-just-want-to-try-kopiur-the-adoption-ladder)
-    and climb only as far as you need.
+    for the setup steps.
 
 ---
 
@@ -177,7 +179,7 @@ This table lists the waves in this cluster and the reason for each position.
 | 3 | kopiur config (`ClusterRepository`, credential fanout, `VolumeSnapshotClass`) | The Kopia repository definition and the S3 credentials must exist before a mover runs. |
 | 4 | Infrastructure and database AppSets, KEDA, VPA, Temporal worker | This is the platform layer. Databases are ordinary apps, and their PVCs restore like any other PVC. |
 | 5 | Monitoring AppSet (kube-prometheus-stack) | Monitoring is not a core dependency. Core apps start without Prometheus. |
-| 6 | OTEL operator and the my-apps AppSet, which holds every user app and its per-PVC backup objects | By this point, everything a restoring PVC needs already exists. |
+| 6 | OTEL operator and the my-apps AppSet, which holds every user app and its per-PVC backup objects | Check the repository and credentials before you assume a restore can run. |
 
 </div>
 
@@ -749,8 +751,8 @@ populate, and verify the bytes.
 - There is one copy of the Kopia repository, and it is on the LAN. This is not a
   3-2-1 backup. A disaster that destroys the NAS destroys the backups. This lab
   accepts that risk.
-- The recovery point objective (RPO), the most data you can lose, equals the
-  backup interval.
+- The recovery point objective (RPO) is the amount of lost work you can tolerate.
+  Check the age of the last usable backup. Failed runs can widen the gap.
 - kopiur is pre-1.0. The chart version is pinned, and CRD fields can change
   between versions.
 
@@ -760,8 +762,7 @@ populate, and verify the bytes.
 
 People often ask if they need sync waves, Argo CD, namespace labels, and
 Kustomize components to back up a PVC. They do not. Those parts are what it takes
-to run dozens of backed-up PVCs unattended. kopiur itself takes an afternoon to
-set up.
+to run dozens of backed-up PVCs unattended. Test recovery on a disposable volume before you protect real data.
 
 Every part of this repo is one rung of this ladder. Climb only as far as your
 problem requires.

@@ -119,9 +119,8 @@ The default `longhorn` class and `longhorn-wired-ha` both make two replicas on
 different `wired-storage` nodes (both use `dataLocality: disabled` so pod moves
 never re-copy whole volumes). `longhorn-flash` and `longhorn-flash-ha` both make
 two replicas on disks tagged `flash` (`gpu-worker` + `asus-nuc-gen13`, `dataLocality: disabled`).
-Replica anti-affinity is hard, so Longhorn never puts both replicas on one node.
-A volume created or restored from these classes gets two copies, and the loss of
-one node does not stop it.
+The classes request two copies. Longhorn still needs eligible disks and enough space.
+Check [placement and disk scheduling](domains/storage/storage-tiers.md#which-nodes-hold-longhorn-data) before draining a node.
 
 Two kinds of volume keep one copy:
 
@@ -131,8 +130,8 @@ Two kinds of volume keep one copy:
 - **`longhorn-scratch` volumes.** Caches mounted as generic ephemeral volumes. Each pod
   gets a new, empty volume, so a lost copy costs only a cache.
 
-Two copies survive one failed node. They do not survive a house power cut, because every
-wired node loses power at once. Recover damaged data from the kopiur backup.
+A second healthy replica can survive a node failure. A power cut can make both copies unavailable.
+Recover damaged data from a verified kopiur backup.
 
 To raise one existing volume to two copies, run this for its `<ns>/<pvc>`:
 

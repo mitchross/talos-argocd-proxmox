@@ -1,7 +1,8 @@
 # Deploy with Argo CD { #how-argo-cd-deploys-this-repo }
 
-A folder can become an app when it matches an ApplicationSet rule.
-Use this guide to trace a change in Git or investigate a failed sync.
+An ApplicationSet generates an Argo CD Application for each matching folder.
+Argo CD compares the app's files in Git with the cluster and applies changes during a sync.
+Check [sync and health separately](../../glossary.md#gitops) when investigating a deployment.
 
 ![The my-apps ApplicationSet matches Karakeep and generates the my-apps-karakeep Application. It excludes the common folder and archives.](../../assets/figures/discovery.svg)
 ![The root orders entrypoints, including the workload ApplicationSet. Its generated Applications reconcile independently.](../../assets/figures/waves.svg)
@@ -311,7 +312,7 @@ Argo CD reads that option only from the `Application`, as `root.yaml` does. On a
 
 CI must render with the same major and minor tool versions as the Argo CD repo-server.
 The repo-server is the Argo CD component that renders manifests from Git.
-With Argo CD `v3.6.6`, Cluster CI pins these versions:
+The [Cluster CI workflow](https://github.com/mitchross/talos-argocd-proxmox/blob/main/.github/workflows/cluster-ci.yml) pins the following versions.
 
 | Tool | Version |
 |---|---|
@@ -320,7 +321,7 @@ With Argo CD `v3.6.6`, Cluster CI pins these versions:
 | Kubeconform | `0.7.0` |
 | Kubernetes schema | `1.37.0` |
 
-Argo CD 3.5 already uses Helm 4. Keep CI and local tooling aligned when you upgrade Argo CD.
+Check the repo-server tools and CI pins together when upgrading Argo CD.
 The Kubernetes schema pin is separate from the cluster's current Kubernetes version.
 
 Argo CD also passes the cluster's installed API versions to Kustomize's Helm renderer.
@@ -345,11 +346,15 @@ Some fields cannot change in place, such as the `parameters` of a `StorageClass`
 When Git changes one, the Application stays in `ComparisonError` with "field is immutable".
 `Replace=true` does not help, because the comparison fails before any sync runs.
 
-1. Confirm that the error names the object you changed in Git.
-2. Delete the live object once: `kubectl delete storageclass <name>`.
-3. Wait for the next sync. Argo CD re-creates the object from Git.
+A change to a StorageClass does not move existing claims. To move data, follow the [PVC migration procedure](../storage/pvc-storageclass-migration.md).
 
-Existing PVCs keep working, because Kubernetes reads a StorageClass only when it creates a volume.
+!!! warning "Replacing a class interrupts new volume provisioning"
+    Confirm the exact class and its Git owner. Review the live class, the desired manifest and pending claims.
+    Prefer a separate class for a new placement rule. Get approval for any replacement.
+
+1. For an approved replacement, delete only the named class with `kubectl delete storageclass <name>`.
+2. Wait for Argo CD to recreate it. Check the parameters with `kubectl get storageclass <name> -o yaml`.
+3. Verify provisioning on a disposable claim. If it fails, restore the reviewed configuration before using the class.
 
 Jobs avoid this problem with sync hooks. See the Job hook annotation rule in the root `CLAUDE.md`.
 

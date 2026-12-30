@@ -1,6 +1,6 @@
 # Split DNS with Technitium
 
-Two people open the same app name. One reaches a private Gateway and the other reaches Cloudflare.
+Split DNS gives different answers for the same name. One browser reaches a private Gateway and another reaches Cloudflare.
 Use the DNS answer to find out which route each browser takes.
 
 ![Technitium answers the LAN lookup locally. The client connects to the internal Gateway.](../../assets/figures/dns-private.svg)
@@ -137,14 +137,17 @@ AXFR error
 bad xfr rcode: 5
 ```
 
-Query private records directly against Technitium. All of them return `192.168.10.52`:
+Query Technitium directly. Check each answer against the Gateway selected by the app's HTTPRoute.
 
 ```bash
 dig @192.168.10.15 argocd.vanillax.me A +short
 dig @192.168.10.15 homeassistant.vanillax.me A +short
 dig @192.168.10.15 grafana.vanillax.me A +short
 dig @192.168.10.15 registry.vanillax.me A +short
+dig @192.168.10.15 redlib.vanillax.me A +short
 ```
+
+The first four names should return `192.168.10.52`. [Redlib](rustpit.md) uses the DMZ Gateway at `192.168.10.53`.
 
 Query names that have no private record. They return public Cloudflare addresses,
 not NXDOMAIN:
@@ -171,7 +174,7 @@ curl -fsS -o /dev/null -w '%{http_code} %{remote_ip}\n' https://argocd.vanillax.
 curl -fsS -o /dev/null -w '%{http_code} %{remote_ip}\n' https://homeassistant.vanillax.me/
 ```
 
-Private endpoints connect to `192.168.10.52` with valid TLS.
+These two endpoints should connect to `192.168.10.52` with valid TLS. Test the app separately after checking its address.
 
 ## Rules for operating it
 

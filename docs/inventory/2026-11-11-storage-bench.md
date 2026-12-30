@@ -1,10 +1,11 @@
-# Storage benchmark: every path, one method — November 11
+# Storage benchmarks, November 11, 2026 { #storage-benchmark-every-path-one-method-november-11 }
+
+Compare what a pod could read and write through each storage path on November 10 and 11.
+Use the [physical disk tests](2026-12-08-disk-bench.md) to compare drives without the network or Longhorn.
 
 [Storage benchmarks in the Homelab Guide](https://homelab.vanillax.me/#benchmarks/storage-path) · [All source reports](index.md#reports-and-procedures)
 
-**Status:** measured 2026-11-10 to 2026-11-11 for #3665. Raw data:
-[`results.jsonl`](../assets/storage-bench/2026-11-11/results.jsonl). The
-[storage tiers page](../domains/storage/storage-tiers.md#measured-numbers) uses these numbers.
+[Download the raw results](../assets/storage-bench/2026-11-11/results.jsonl) · [Compare storage classes](../domains/storage/storage-tiers.md#measured-numbers)
 
 ## Method
 

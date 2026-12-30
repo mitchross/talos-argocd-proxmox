@@ -21,7 +21,9 @@ Find the owner of the data with this command:
 
 `kubectl -n <ns> exec <pod> -- stat -c '%u:%g' <data-mountpath>`
 
-The output is `UID:GID`, for example `1000:1000`. Use those two numbers.
+The output shows the numeric user ID and group ID, for example `1000:1000`.
+Check representative files and subdirectories too. The mount root and the app's files can have different owners.
+Use [the ownership cases below](#choose-the-mover-identity) before changing either mover.
 
 ## Why root cannot read the files
 

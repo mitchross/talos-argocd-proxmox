@@ -34,7 +34,7 @@ block, so the repository uses the operator defaults:
 | quick | `0 */6 * * *` | `30m` | `kopia maintenance run` | Low-cost index and log work |
 | full | `0 3 * * *` | `1h` | `kopia maintenance run --full` | Frees the space of expired content |
 
-Quick maintenance runs every 6 hours. Full maintenance runs once a day.
+Quick maintenance runs every 6 hours. Full maintenance runs once a day. Jitter lets the start time vary to spread the load.
 
 To change the schedule, add `spec.maintenance.schedule` to
 `clusterrepository.yaml`. It needs a `quick` cron and a `full` cron, and it
@@ -62,12 +62,11 @@ kubectl get clusterrepository cluster-kopia -o wide
 ```
 
 Expect the `Maintenance` object to show `LeaseOwned: True` and `Ready: True`.
-The second command also shows the schedule that the operator resolved.
+Check `LastRunSucceeded` and the resolved schedule in the second command. An active lease alone cannot prove the last run succeeded.
 
 ## What goes wrong
 
-- A `Found too many index blobs` warning is harmless. Quick maintenance compacts
-  those index blobs.
+- If `Found too many index blobs` persists, check whether quick maintenance completed. It compacts the index blobs.
 - Do not write a manual full-maintenance Job. The operator runs `--full` daily.
 - Keep `parameters.epoch.minDuration: 6h` in `clusterrepository.yaml`. Kopia
   compacts two epochs behind. With Kopia's 24h default, the index blobs of this

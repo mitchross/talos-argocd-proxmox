@@ -1,12 +1,11 @@
-# GPUs and versions — December 25, 2026
+# GPUs and software versions, December 25, 2026 { #gpus-and-versions-december-25-2026 }
+
+This report separates the desktop RTX 3090 from the two GPUs in the cluster on December 25.
+Use [the model catalog](../domains/ai-gpu/model-catalog.md) for active routes. Check the [fleet report](2026-11-03-fleet-inventory.md) for earlier CPU and memory measurements.
 
 [GPU host in the Homelab Guide](https://homelab.vanillax.me/#host-gpu/specs) · [All source reports](index.md#reports-and-procedures)
 
-This page records which machine holds which graphics card, and the software versions of the
-cluster, on December 25, 2026. It is a dated snapshot. For CPUs, RAM and ports, read the
-[fleet inventory](2026-11-03-fleet-inventory.md).
-
-It comes from read-only commands: `lspci`, `qm config` and the PCI mappings on the Proxmox host,
+The report uses read-only measurements from `lspci`, `qm config` and the PCI mappings on the Proxmox host,
 `nvidia-smi` on the desktop, and the Kubernetes and Omni APIs.
 
 ## Graphics cards

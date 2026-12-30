@@ -1,7 +1,7 @@
 # Why the descheduler moves pods
 
-Why did a pod restart without a deployment? The descheduler can evict a pod to give the scheduler another chance to place it.
-Consider two replicas on the same node.
+Why did a pod move without a deployment? The descheduler can evict a pod so Kubernetes creates a replacement.
+A container restarting within the same pod is a different event. Check the pod identity and [eviction logs](#read-a-run).
 
 ![Two replicas of one app on one node share a failure. The descheduler can evict an eligible duplicate.](../../assets/figures/duplicates.svg)
 ![The scheduler places the replacement pod. A different node is possible but not guaranteed.](../../assets/figures/reschedule.svg)
@@ -12,11 +12,10 @@ The config is `infrastructure/scheduling/descheduler/values.yaml`.
 
 ## The problem it solves
 
-Kubernetes decides where a pod runs once, when the pod starts. It does not look at that decision again.
+The scheduler assigns a pod to a node. Moving the workload requires a replacement pod.
 
-In a homelab that goes wrong often. Reboot one Proxmox host, and every pod on it restarts on the other nodes.
-When the host comes back, it is empty.
-The nodes that took the extra load stay overloaded, because nothing tells those pods to move back.
+When a host fails, controllers can replace eligible pods on other nodes.
+The replacements can stay there after the original host returns.
 After a few reboots or upgrades, one or two nodes carry most of the cluster while another is idle.
 New pods then fail to schedule even though spare capacity exists on the idle node.
 

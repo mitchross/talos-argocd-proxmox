@@ -8,8 +8,7 @@ A virtual machine adds a layer between Talos and the drive.
 
 [Disk inventory](https://homelab.vanillax.me/#inventory/disks) · [Choose a disk](#where-should-new-data-go) · [Check the live layout](#check-the-live-layout) · [Find a Proxmox host](#proxmox-hosts)
 
-The layout was last checked against the live machines on October 15, 2026. Update this
-page after every disk change. The [device inventory](https://homelab.vanillax.me/#inventory)
+Use the [live layout checks](#check-the-live-layout) before you move a replica. Disk tags and scheduling can change independently. The [device inventory](https://homelab.vanillax.me/#inventory)
 lists the machines and their RAM. The [full inventory](../../inventory/2026-10-15-full-inventory.md)
 has dated capacities and health observations.
 
@@ -42,8 +41,9 @@ Every Longhorn disk tag that a StorageClass selects must sit on at least two dis
 different nodes. With only one disk, Longhorn has nowhere to move a copy, so a drain of
 that node waits until someone adds the tag by hand.
 
-Today `flash` sits on `ssd-flash` (GPU worker) and `asus-nuc-ssd` (`asus-nuc-gen13`), and
-`clone-ok` sits on `ssd-flash` and `hp-sff-ssd2`; `longhorn-kopiur-staging-local` and `longhorn-scratch` select it. Per-disk tags such as `gpu-bulk`
+For new `flash` replicas, check `ssd-flash` (GPU worker) and `asus-nuc-ssd` (ASUS NUC).
+The TrueNAS worker also has the `flash` tag on its disk, but disk scheduling is off.
+Both `longhorn-kopiur-staging-local` and `longhorn-scratch` select `clone-ok` on `ssd-flash` and `hp-sff-ssd2`. Per-disk tags such as `gpu-bulk`
 name one disk on purpose. Only the scratch `storage-bench` classes select them.
 
 When you add a tag to a live disk, also add it to that node's `default-disks-config` in the
@@ -99,7 +99,7 @@ with `install.diskSelector` on `disk.serial`. `hp-elite-gen13` and
 | `asus-nuc-gen13` (ASUS NUC 13 Pro) | Kingston OM8TAP4512K1-A00, 512 GB M.2 2280 NVMe (477 GiB), serial `50026B73848B87DD` | — | system + `/var` | — | Talos only |
 | same | Intel DC S3700 400 GB SATA (**enterprise, PLP**), serial `BTTV32010018400HGN`, 2.5" bottom-cover bay | — | `/var/mnt/longhorn-asus-nuc-ssd` | `asus-nuc-ssd` (tags `flash`, `asus-nuc-ssd`; `wired-storage`) | a `flash` disk: copies of `longhorn-flash-ha` and two-copy `flash` volumes |
 | `hp-elite-gen13` (HP Elite Mini 600 G9) | WD SN530 256 GB NVMe (serial `22245M458316`) | consumer NVMe | system + `/var` | — | Talos system, images, logs, `emptyDir` |
-| `hp-elite-gen13` | Intel 660p 512 GB NVMe (serial `BTNH9154019K512A`) | consumer **QLC**, past its rated writes | `/var/mnt/longhorn-hp-elite-nvme` | `hp-elite-nvme` (scheduling **off**, no tags; node tag `wired-storage`) | nothing new: the worn drive is retired from scheduling. The disk entry stays so Longhorn keeps the path. **Replace this drive first.** |
+| `hp-elite-gen13` | Intel 660p 512 GB NVMe (serial `BTNH9154019K512A`) | consumer **QLC**, past its rated writes | `/var/mnt/longhorn-hp-elite-nvme` | `hp-elite-nvme` (scheduling **off**, no disk tags, node tag `wired-storage`) | nothing new: the worn drive is retired from scheduling. The disk entry stays so Longhorn keeps the path. **Replace this drive first.** |
 
 ## TrueNAS VM worker (`truenas-worker-01`)
 
@@ -108,7 +108,7 @@ The VM `talosnas1` runs on the NAS. Both of its disks are volumes on the `vm-ssd
 | Physical drive | Class | TrueNAS volume | VM disk | Talos mount | Longhorn disk | Holds |
 |---|---|---|---|---|---|---|
 | `vm-ssd` mirror: Samsung 850 EVO 500 GB + P3-512 (both consumer, no PLP) | consumer | `vm-ssd/talosnas1-system` 60 GiB | `vda` | system + `/var` | `talos-ephemeral` (scheduling **off**) | Talos system, images, logs, `emptyDir` |
-| same mirror | consumer | `vm-ssd/talosnas1-longhorn` 230 GiB | `vdb` | `/var/mnt/longhorn-truenas-ssd` | `truenas-ssd` (scheduling **off**, no tags; node tag `wired-storage`) | nothing new: consumer mirror behind a VM saturated under DB rebuilds (#3935). The disk entry stays so Longhorn keeps the path. |
+| same mirror | consumer | `vm-ssd/talosnas1-longhorn` 230 GiB | `vdb` | `/var/mnt/longhorn-truenas-ssd` | `truenas-ssd` (scheduling **off**, disk tags `flash` and `truenas-ssd`, node tag `wired-storage`) | No new replicas. The consumer mirror can stall during database rebuilds. |
 
 ## TrueNAS `.133`
 
@@ -193,6 +193,11 @@ host with `pvesm status`.
 
 ## Moving a volume to another disk on the same node
 
+!!! danger "A replica move can lose the only copy"
+    Check the [live layout](#check-the-live-layout) and verify a usable backup first.
+    Confirm the source and target disk IDs. Get approval for this volume only.
+    The example targets `gpu-bulk`. Stop if another disk is the intended target.
+
 To move a one-copy volume, add a second copy on the target disk, wait until the volume
 is healthy, then remove the old copy. Two settings block this when both disks are on the
 same node:
@@ -210,18 +215,23 @@ kubectl -n longhorn-system patch volumes.longhorn.io $V --type merge \
   -p '{"spec":{"diskSelector":["gpu-bulk"],"replicaSoftAntiAffinity":"enabled","numberOfReplicas":2}}'
 kubectl -n longhorn-system get volumes.longhorn.io $V -o jsonpath='{.status.robustness}'   # wait for: healthy
 kubectl -n longhorn-system get replicas.longhorn.io -l longhornvolume=$V                  # note the OLD copy's name
+```
+
+Confirm that the target replica is healthy and on the intended disk. Stop if either copy is rebuilding.
+Verify the old replica name again before deletion.
+
+```bash
 kubectl -n longhorn-system delete replicas.longhorn.io <old-copy>
 kubectl -n longhorn-system patch volumes.longhorn.io $V --type merge \
   -p '{"spec":{"numberOfReplicas":1,"replicaSoftAntiAffinity":"ignored"}}'
 ```
 
-Longhorn refuses to delete the last healthy copy. A mistake in this order therefore
-stops the move and does not lose data.
+Check that the remaining replica is healthy on the target disk. Verify the data in the app before you resume writes.
 
 ## Check the live layout
 
 ```bash
-# Longhorn disks, their tags, and how much is booked vs. free
+# Longhorn disks, tags and scheduling permission
 kubectl -n longhorn-system get nodes.longhorn.io -o json | jq -r '.items[] as $n
   | $n.spec.disks | to_entries[] | "\($n.metadata.name) \(.key) tags=\(.value.tags) sched=\(.value.allowScheduling)"'
 

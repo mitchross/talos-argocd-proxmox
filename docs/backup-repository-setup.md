@@ -1,7 +1,7 @@
 # Set up the Kopia repository { #backup-repository-setup }
 
 Use this guide to set up backup storage or diagnose missing credentials.
-RustFS holds encrypted backups in the `kopiur` bucket on the NAS. A namespace label gives each app access.
+RustFS holds encrypted backups in the `kopiur` bucket on the NAS. A namespace label selects which apps receive credentials. Each protected volume also needs a backup policy.
 
 [Trace one backup](domains/storage/kopiur-backup-architecture.md) · [Verify the backend](#verify-the-backend)
 
@@ -240,29 +240,27 @@ No admission policy is involved. The full flow is in
 
 ## Verify the backend
 
+Choose one protected namespace. Replace `<ns>` with its name. These checks only read metadata and status.
+
 ```bash
-# the repository CR is healthy (operator connected/created the repo):
 kubectl get clusterrepository cluster-kopia -o wide
-
-# the Secret fans out to a labeled namespace:
-kubectl get secret kopiur-rustfs -n <ns>
-
-# the endpoint is reachable from the cluster:
-nc -zw5 192.168.10.133 30292 && echo OK
-
-# any completed mover proves auth end-to-end:
-kubectl get snapshot -A
+kubectl -n <ns> get secret kopiur-rustfs
+kubectl -n <ns> get snapshot --sort-by=.metadata.creationTimestamp
 ```
 
-Expect the `ClusterRepository` to report a healthy state, the Secret to exist,
-`nc` to print `OK`, and at least one `Snapshot` in `Succeeded`.
+Expect a healthy repository and an existing Secret. Check the latest `Snapshot` for each policy in the namespace.
+An earlier `Succeeded` run cannot verify credentials you changed later.
+
+From a host on the same network, run `nc -zw5 192.168.10.133 30292 && echo OK`.
+`OK` confirms a TCP connection from that host. A mover in the cluster still needs network access and valid credentials.
+If a backup fails, check [workload credentials](domains/rustfs/credential-runbook.md) before changing repository settings.
 
 ## Rules to keep
 
 - Register the access key on the S3 server and verify it before any
   destructive rebuild. A key that RustFS does not know blocks every restore,
   even when Git is correct. The
-  [DR pre-nuke checklist](disaster-recovery.md#pre-nuke-checklist) includes
+  [rebuild checklist](disaster-recovery.md#pre-nuke-checklist) includes
   this check.
 - Confirm that the workload key has read and write access on the `kopiur`
   bucket. With access to other buckets only, the other S3 clients work while the

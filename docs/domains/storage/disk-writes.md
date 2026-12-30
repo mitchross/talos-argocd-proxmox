@@ -29,13 +29,16 @@ Each rule below removes one of those sources.
 | Duplicate telemetry | Run one observability stack: Prometheus, Loki, Tempo and Grafana. Do not add a tool that keeps its own copy of metrics or logs, such as an eBPF APM with its own ClickHouse. Do not add an in-cluster scanner that starts a pod per image. Do not bring back Coroot, Trivy Operator or Keep. | `monitoring/` |
 | Bulk files | Put bulk, read-mostly data (photo libraries, downloads) on the NAS (`truenas-nfs`). Its kopiur policy uses `copyMethod: Direct`, so no Longhorn clone is made. | [disk map](disk-map.md#where-should-new-data-go) |
 | Right-sized volumes | Request what the app uses plus headroom. Longhorn reserves the full request, so oversized volumes use up the clone disk's reservations and block backups. | [disk map](disk-map.md#where-should-new-data-go) |
-| Node volume trim | Talos trims every `EPHEMERAL`, `STATE`, `ETCD` and user volume once a week by itself, so freed blocks reach the SSD and the Proxmox thin pools. Talos includes a new user volume automatically. Check with `talosctl -n <node> get volumetrimschedules`. | Talos 1.14 default `FilesystemTrimConfig` (168h) |
+| Node volume trim | Talos trims every `EPHEMERAL`, `STATE`, `ETCD` and user volume once a week by itself, so freed blocks reach the SSD and the Proxmox thin pools. Talos includes a new user volume automatically. Check with `talosctl -n <node> get volumetrimschedules`. | `FilesystemTrimConfig` (168h) |
 | Rebalancing | Keep StorageClasses that depend on disk locality on the descheduler protection list to avoid replica copies. Pods on plain `longhorn` can move. | [descheduler](../scheduling/descheduler.md) |
 
 When you add an app, ask three questions. Does the app log about itself to disk? Does its
 cache need persistent storage? How often does it need a backup?
 
 ## Measure
+
+Compare the same interval for the pod and the physical disk. A replica, a backup clone and a host mirror can each add writes.
+Use the [disk map](disk-map.md) to identify the drive before interpreting wear counters.
 
 The Storage & SSD wear Grafana dashboard (Cluster folder) shows TB written per day, writes
 per drive, SSD wear, the pods that write and read the most, Longhorn space reserved per

@@ -1,12 +1,17 @@
 # How these docs are written
 
-This page is the writing standard for this documentation site. Read it before you
-add or change a page. It states what each page must tell the reader and how to
-write, draw, and review it.
+Use this guide to write or review a page. Start with the question a reader needs to answer.
+Keep technical details close to the steps that use them.
 
 This repository is a running platform and a place to learn. The docs must help a
 newcomer understand the design. They must not suggest that cluster operations are
 free of risk or that they fit every setup.
+
+## Check three ways to read the page
+
+1. Read the opening without a cluster. Can you explain what the example does and what it can change?
+2. Follow one check. Does it show the expected result and when to stop?
+3. Trace a setting to its manifest. Can you distinguish the desired state, a live check and a dated measurement?
 
 ## What every page tells the reader
 
@@ -194,6 +199,8 @@ In a Mermaid block, give each animated edge an ID and an explicit speed:
 
 ```mermaid
 flowchart LR
+  accTitle: Argo CD reads the desired state
+  accDescr: The arrow points from Git to Argo CD.
   Git desired@--> Argo
   desired@{ animation: fast }
 ```

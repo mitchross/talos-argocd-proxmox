@@ -214,11 +214,11 @@ Use these rules to decide whether an app is suitable:
 After Argo CD syncs the affected Applications, check pod readiness and placement:
 
 ```sh
-kubectl get pods -A --field-selector spec.nodeName=talos-prod-cluster-v2-hp-micro-workers-pstbbd -o wide
+kubectl get nodes -l node.vanillax.dev/link=wifi
+kubectl get pods -A --field-selector spec.nodeName=<node> -o wide
 ```
 
-The node name changes when Omni replaces the machine.
-Run `kubectl get nodes -l node.vanillax.dev/link=wifi` to get the current name.
+Replace `<node>` with the name from the first command. Omni can change the name when it replaces a machine.
 
 Expect only opted-in apps and existing system or edge pods on the HP Micro.
 An eligible app can stay on a wired node, because requests, topology, and affinity still affect placement.
@@ -232,10 +232,10 @@ The Omni template's `control-plane-workloads` patch removes the control-plane `N
 Application pods can then run on the control-plane node without a control-plane toleration.
 Existing pods stay in place until a rollout or a descheduler eviction.
 
-The patch is template desired state. The live taint remains until a person applies the approved Omni patch.
-Argo CD does not apply Omni templates.
+Argo CD does not apply Omni templates. Check the live taints below before applying a patch.
+If the control-plane taint is already absent, skip the change.
 
-Use the Talos 1.14 `KubeNodeConfig.taints` deletion, not the legacy `cluster.allowSchedulingOnControlPlanes` field.
+The [Omni template](https://github.com/mitchross/talos-argocd-proxmox/blob/main/omni/cluster-template/cluster-template-prod-v2.yaml) deletes the taint under `KubeNodeConfig.taints`.
 See the [Talos control-plane scheduling guide](https://docs.siderolabs.com/talos/v1.14/deploy-and-manage-workloads/workloads-on-controlplane).
 
 ### Apply the patch

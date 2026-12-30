@@ -36,7 +36,7 @@ Review every command the agent proposes before it runs.
 - An `amd64` machine. The image has no `arm64` build.
 - Docker, or a Kubernetes cluster with a default `ReadWriteOnce` StorageClass.
 - For Kubernetes, an HTTPS Gateway (Gateway API) or an Ingress controller that passes WebSockets.
-- A DNS name for Hermes, for example `hermes.example.com`.
+- For Kubernetes, a DNS name such as `hermes.example.com` and a valid TLS certificate.
 - One model. Use a Claude Max or Pro token from `claude setup-token` on your PC, or an OpenAI-compatible server such as vLLM, llama.cpp or LiteLLM.
 
 The image is public at `ghcr.io/mitchross/hermes-dev`. Pin a digest, because the `main` tag moves with each build:
@@ -90,7 +90,16 @@ Change `default`, `base_url` and `timezone` to your values. You can also switch 
     openssl rand -base64 32
     ```
 
-4. Save this as `compose.yaml` next to `data/`:
+4. Store credentials in a private file outside Git. Only your user should be able to read it.
+   Use one `NAME=value` line per entry. Keep the dashboard password in your password manager.
+
+    ```text
+    HERMES_DASHBOARD_BASIC_AUTH_PASSWORD=<first secret>
+    HERMES_DASHBOARD_BASIC_AUTH_SECRET=<second secret>
+    ```
+
+    Add only the credential needed by your model, `CLAUDE_CODE_OAUTH_TOKEN` or `MY_LLM_API_KEY`.
+    Save this as `compose.yaml` next to `data/`. Replace `<private-file>` with the absolute path to the credentials file.
 
     ```yaml
     services:
@@ -99,19 +108,16 @@ Change `default`, `base_url` and `timezone` to your values. You can also switch 
         command: ["gateway", "run"]
         restart: unless-stopped
         ports:
-          - "9119:9119"
+          - "127.0.0.1:9119:9119"
+        env_file: "<private-file>"
         environment:
           HERMES_UID: "1000"            # your user id (`id -u`), so you can edit files in ./data
           HERMES_GID: "1000"            # your group id (`id -g`)
           HERMES_DASHBOARD: "1"
           HERMES_DASHBOARD_HOST: 0.0.0.0
-          HERMES_DASHBOARD_PUBLIC_URL: http://<server-ip>:9119
+          HERMES_DASHBOARD_PUBLIC_URL: http://127.0.0.1:9119
           HERMES_DASHBOARD_BASIC_AUTH_USERNAME: admin
-          HERMES_DASHBOARD_BASIC_AUTH_PASSWORD: "<first secret>"
-          HERMES_DASHBOARD_BASIC_AUTH_SECRET: "<second secret>"
           HERMES_GATEWAY_BOOTSTRAP_STATE: running
-          CLAUDE_CODE_OAUTH_TOKEN: "<token, or delete this line>"
-          MY_LLM_API_KEY: "<key, or delete this line>"
         volumes:
           - ./data:/opt/data
           - type: tmpfs
@@ -121,9 +127,11 @@ Change `default`, `base_url` and `timezone` to your values. You can also switch 
     ```
 
 5. Run `docker compose up -d`.
-6. Open `http://<server-ip>:9119` and sign in as `admin` with the first secret.
+6. On the Docker host, open `http://127.0.0.1:9119` and sign in as `admin` with the first secret.
 
-It worked when `curl -s http://<server-ip>:9119/api/status` shows `"gateway_state":"running"`.
+For a remote host, use a trusted tunnel to its loopback port or configure an authenticated HTTPS proxy.
+
+It worked when `curl -s http://127.0.0.1:9119/api/status` shows `"gateway_state":"running"`.
 
 Continue at [Connect and log in](#connect-and-log-in).
 
@@ -350,20 +358,21 @@ spec:
 ### Deploy
 
 1. Replace `hermes.example.com` and `<digest>` in the files.
-2. Create the namespace and the Secret. Keep the Secret values out of Git. Leave out the model key that you do not use:
+2. Prepare an owner-only file outside Git using the credential names in [Option A](#option-a-docker-compose).
+   Use literal values without quotes. Store the generated password in your password manager.
+3. Verify the cluster context. Create the namespace and load the Secret from that file.
+
+    ```bash
+    kubectl config current-context
+    ```
+
+    Stop if the context differs from the intended test cluster or the namespace already contains another installation.
 
     ```bash
     kubectl apply -f namespace.yaml
-    PASSWORD="$(openssl rand -base64 32)"
-    kubectl -n hermes create secret generic hermes \
-      --from-literal=HERMES_DASHBOARD_BASIC_AUTH_PASSWORD="$PASSWORD" \
-      --from-literal=HERMES_DASHBOARD_BASIC_AUTH_SECRET="$(openssl rand -base64 32)" \
-      --from-literal=CLAUDE_CODE_OAUTH_TOKEN="<token>" \
-      --from-literal=MY_LLM_API_KEY="<key>"
-    echo "$PASSWORD"
+    kubectl -n hermes create secret generic hermes --from-env-file=<private-file>
     ```
 
-3. Save the printed password in your password manager.
 4. Deploy and wait. The first pull is large:
 
     ```bash
@@ -384,8 +393,8 @@ curl -s -o /dev/null -w '%{http_code}\n' https://hermes.example.com/
 | Pod `1/1 Running`, PVC `Bound` | Ready |
 | `"gateway_state": "running"` | The gateway is up |
 | `302` on `/` | The dashboard sends you to its sign-in page, as it should |
-| Pod in `CreateContainerConfigError` | The Secret `hermes` is missing |
-| Pod rejected by Pod Security | The namespace is `restricted`; use `baseline` |
+| Pod in `CreateContainerConfigError` | Inspect pod events for a missing Secret, ConfigMap or key |
+| Pod rejected by Pod Security | Check the rejection message. This example starts as root and requires `baseline`. If policy requires `restricted`, stop and adapt the workload. |
 
 ## Connect and log in
 

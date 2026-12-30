@@ -99,7 +99,7 @@ In that case, `onMissingSnapshot: Continue` lets the volume bind empty.
 
 ---
 
-## Pre-nuke checklist
+## Before a planned rebuild { #pre-nuke-checklist }
 
 Do not destroy the cluster until every box is checked. The restore reads from
 each of these.
@@ -131,21 +131,23 @@ each of these.
       reinstalled host loses it. See the
       [disk map](domains/storage/disk-map.md#rebuild-prerequisites).
 
-## Talos 1.14 rebuild
+## Check the Talos template { #talos-114-rebuild }
 
 These facts explain the cluster template. Read them before you change the
 template or check the disks of new machines.
 
-The template uses Talos 1.14 Kubernetes documents for the node settings, the
-kubelet, and the control-plane components. It sets no `.machine.kubelet`. Talos
-1.14
+Check the [cluster template](https://github.com/mitchross/talos-argocd-proxmox/blob/main/omni/cluster-template/cluster-template-prod-v2.yaml) for the Talos and Kubernetes versions.
+It pins Talos 1.15.0 and Kubernetes 1.38.0. Compare both with `kubectl get nodes -o wide` before planning a rebuild.
+
+The template uses separate configuration documents for the kubelet and control plane.
+Keep `.machine.kubelet` out of the template. Talos 1.14
 [rejects it next to a `KubeletConfig`](https://github.com/siderolabs/talos/blob/v1.14.1/pkg/machinery/config/types/k8s/kubelet.go#L163),
 and Omni adds a `KubeletConfig` on every Kubernetes upgrade.
 
 Longhorn needs no kubelet bind mount. Its data disks are user volumes under
 `/var/mnt`, and Talos already exposes that path to the kubelet.
 
-Each Talos volume selects its disk by exact size:
+The GPU worker uses exact disk sizes to distinguish its data volumes. Check these allocations.
 
 | Machine | Disk layout |
 |---|---|
@@ -161,16 +163,17 @@ talosctl get volumestatus
 talosctl get mountstatus
 ```
 
-A fresh Talos 1.14 install enables workload isolation and weekly filesystem
-trimming. Keep its mount defaults. Talos 1.14
+Check the [trim schedule](domains/storage/disk-writes.md) and keep the default mount settings. The Talos 1.14 test
 [keeps `/var` executable](https://github.com/siderolabs/talos/blob/v1.14.0/internal/app/machined/pkg/controllers/block/internal/volumes/volumeconfig/system_volumes_test.go#L837),
 so Longhorn V1 needs no `secure: false` setting.
 
 ## Rebuild sequence
 
-The exact commands for steps 1 to 7 are in `README.md`, section "Rebuild and
-bootstrap". That section is the one procedure for them. This list gives the
-order and the result to expect.
+Follow [Rebuild and bootstrap](https://github.com/mitchross/talos-argocd-proxmox#rebuild-and-bootstrap) for commands. Use this list to verify each stage.
+
+!!! danger "Confirm the target before deleting anything"
+    For a planned rebuild, get approval and complete the [preflight checklist](#pre-nuke-checklist).
+    If the cluster is already gone, skip deletion. Verify the external dependencies before rebuilding.
 
 1. Delete the cluster with `omnictl cluster delete`.
    Expected result: the machines drain, and the VMs are gone in Proxmox.
@@ -247,14 +250,18 @@ apps that wait for missing Secrets. Fix the network first.
   ownership and finalizer migration. Deleting the old Application can prune the
   resources it owns.
 
-The backup pieces arrive in this order:
+The root sync uses these waves. Applications that an ApplicationSet generates sync independently.
+Check that each dependency is ready before you rely on it.
 
 | Sync wave | What arrives | Path |
 |---|---|---|
 | 2 | The kopiur operator: CRDs, operator, webhook | `infrastructure/backup/kopiur-operator/` |
 | 3 | The kopiur configuration: namespace, `ClusterRepository cluster-kopia` on RustFS `s3://kopiur`, and the `ClusterExternalSecret` that copies the credentials | `infrastructure/backup/kopiur/` |
-| 4 | Databases | |
-| 6 | Each app, with its `SnapshotPolicy`, `SnapshotSchedule`, `Restore`, and the namespace label `kopiur.home-operations.com/repo: cluster-kopia` | |
+| 4 | Shared database infrastructure | `infrastructure/controllers/argocd/apps/appsets/database-appset.yaml` |
+| 6 | The workload ApplicationSet discovers apps and their per-volume backup rules | `infrastructure/controllers/argocd/apps/appsets/my-apps-appset.yaml` |
+
+For each protected claim, check its `SnapshotPolicy`, `SnapshotSchedule` and `Restore`.
+Confirm that the app namespace has the label `kopiur.home-operations.com/repo: cluster-kopia`.
 
 ## What to expect while the data restores
 
@@ -271,7 +278,7 @@ The backup pieces arrive in this order:
   decision, so the PVC never binds empty during an outage.
 - A PVC binds empty in one case only: the repository is reachable and holds no
   backup for it (`onMissingSnapshot: Continue`). That is the reason for the
-  `Snapshot` check in the pre-nuke checklist.
+  `Snapshot` check in the preflight checklist.
 - Earlier rebuilds of about 24 PVCs took about an hour. The app count, the data
   size, the placement, and the storage load have changed since. Use the number
   as a reference, not as a recovery-time promise.
@@ -311,14 +318,24 @@ One cause is a mover pod that stays Unschedulable longer than
 reason `MoverPodWedged`. An infrastructure outage during the restore can fail
 every `Restore` at once.
 
-Delete the failed `Restore` objects and let Argo CD recreate them:
+Check one failed object and its claim. Replace `<ns>`, `<name>` and `<pvc>` with the affected names.
 
 ```bash
-kubectl get restore -A --no-headers | awk '$3=="Failed" {system("kubectl -n "$1" delete restore "$2)}'
+kubectl -n <ns> describe restore <name>
+kubectl -n <ns> get pvc <pvc>
+kubectl -n <ns> get snapshot --sort-by=.metadata.creationTimestamp
 ```
 
-Expected result: Argo CD recreates each `Restore`. Each new `Restore` uses the
-newest backup at that moment. The unbound PVC does not change during this.
+!!! warning "Confirm the recovery point before retrying"
+    Fix the failure first. Confirm that Argo CD owns the failed `Restore` and the claim is still `Pending`.
+    Verify the newest matching backup. Get approval to retry this object only. Stop if the claim has bound.
+
+```bash
+kubectl -n <ns> delete restore <name>
+kubectl -n <ns> get restore <name>
+```
+
+Argo CD recreates the object. Check the [selected backup and app data](#post-restore-acceptance) before resuming writes.
 
 ### Fix: a `Restore` in a privileged-mover namespace stays blocked
 
@@ -420,7 +437,14 @@ kubectl top nodes
 ![The latest successful backup contains the earlier writes. Later writes are absent after recovery.](assets/figures/timing.svg)
 ![After a successful restore, check the pod, then read familiar application data. A running container alone cannot confirm the contents.](assets/figures/verify.svg)
 
-Record all four checks with evidence from the live cluster.
+Check which backup each `Restore` selected. Replace `<ns>` with one application namespace.
+
+```bash
+kubectl -n <ns> get restore -o custom-columns='NAME:.metadata.name,PHASE:.status.phase,RESULT:.status.resolved.resolution,BACKUP:.status.resolved.kopiaSnapshotID'
+```
+
+`Completed` can mean `NoSnapshot`. If you expected existing data, stop writes and investigate any missing or unexpected backup ID.
+For a fresh install, an empty volume can be correct. Record all four checks with evidence from the live cluster.
 
 1. **Restore contract.** Every PVC with a backup is `Bound` through its
    `Restore`, and none is `Pending`. The first `Snapshot` after the restore
@@ -468,6 +492,10 @@ proves a restore. Only the drill does. A monthly Hermes cron job
 namespace `restore-canary` only. Run the same script by hand to drill now.
 
 ### Run the drill
+
+!!! warning "This drill deletes test storage"
+    Confirm the cluster, the `restore-canary` namespace and the `restore-canary-data` claim.
+    Stop if another drill is running or any target differs.
 
 ```
 sentinel (new UID + sha256) → forced kopiur Snapshot

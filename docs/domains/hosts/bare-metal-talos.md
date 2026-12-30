@@ -1,12 +1,11 @@
 # Bare-metal Talos workers
 
-This page shows how to add a machine to `talos-prod-cluster-v2` as a bare-metal Talos
-node, or convert a Proxmox host to one. A bare-metal node runs Talos directly on the
-hardware, with no Proxmox, no Proxmox provider, and no machine class.
+Use this procedure to add a physical Talos worker or convert a Proxmox host.
+A bare-metal worker runs Talos directly on the hardware.
 
-A conversion wipes every disk in the host. The procedure changes the Omni cluster
-template and, for a conversion, removes the old Proxmox VM and its provider. It
-leaves the other nodes alone.
+!!! danger "A conversion wipes every disk on the host"
+    Check the backups and move any VMs you still need. A conversion also removes the old VM and its provider.
+    For a new machine, skip the conversion steps.
 
 ![Omni requests a Proxmox VM through a provider. Talos runs inside the VM.](../../assets/figures/virtual.svg)
 ![The Pi serves the network boot files. The machine loads Talos in RAM, joins Omni and installs Talos after template sync.](../../assets/figures/bare-metal.svg)
@@ -19,7 +18,7 @@ Four bare-metal nodes use this procedure. One TrueNAS VM uses the same PXE path;
 | `mini-pc-dell-ultra-worker` | `dell-ultra-ssd` | Has an iGPU and an NPU. Runs Frigate (NPU detection, iGPU decode) |
 | `hp-elite-gen12` | None (compute-only) | Holds the Zigbee stick. Home Assistant runs here |
 | `hp-elite-gen13` | `hp-elite-nvme` (scheduling off: worn 660p) | Keeps the class label `hp-elite-worker` |
-| `truenas-worker-01` | `truenas-ssd` (scheduling off: #3935) | VM `talosnas1` on the TrueNAS DL360 |
+| `truenas-worker-01` | `truenas-ssd` (scheduling off on the consumer SSD mirror) | VM `talosnas1` on the TrueNAS DL360 |
 | `asus-nuc-gen13` | `asus-nuc-ssd` (Intel S3700, `flash`) | ASUS NUC 13 Pro. See [the 11 November note](../../inventory/2026-11-11-asus-nuc13.md) |
 
 The hardware in each machine is in the [device inventory](https://homelab.vanillax.me/#inventory).
@@ -120,6 +119,13 @@ Proxmox LVM stays unused until you wipe it. Confirm the device first:
 ```bash
 talosctl -n <ip> get disks
 talosctl -n <ip> get systemdisk
+```
+
+!!! danger "Confirm the disk serial and backup"
+    Match the serial to the intended data disk. Stop if it is the system disk or the identity is unclear.
+    Get approval to erase the disk. You cannot undo a wipe.
+
+```bash
 talosctl -n <ip> wipe disk <dev> --drop-partition
 ```
 
@@ -148,6 +154,12 @@ machine and its Kubernetes node:
 
 ```bash
 omnictl get links
+```
+
+!!! warning "Confirm the retired machine"
+    Match the UUID with the offline host. Verify that its workloads and data are safe elsewhere before approving removal.
+
+```bash
 omnictl delete link <old-uuid>
 ```
 
@@ -182,16 +194,16 @@ template pins it by UUID. The NAS has no Omni provider, so you create the VM by 
 
 1. Create the VM in **TrueNAS → Virtual Machines → Add**:
 
-   | Setting | Value |
-   |---|---|
-   | Boot method | UEFI, Secure Boot off |
-   | Start on boot | on |
-   | CPU | 1 socket, 8 cores, 1 thread, Host Passthrough |
-   | Memory | 64 GiB |
-   | Disk 1 (system) | VirtIO, new volume on pool `vm-ssd`, 60 GiB |
-   | Disk 2 (Longhorn) | VirtIO, new volume on pool `vm-ssd`, 230 GiB |
-   | NIC | VirtIO, attached to `eno50` |
-   | Installation media | none |
+    | Setting | Value |
+    |---|---|
+    | Boot method | UEFI, Secure Boot off |
+    | Start on boot | on |
+    | CPU | 1 socket, 8 cores, 1 thread, Host Passthrough |
+    | Memory | 64 GiB |
+    | Disk 1 (system) | VirtIO, new volume on pool `vm-ssd`, 60 GiB |
+    | Disk 2 (Longhorn) | VirtIO, new volume on pool `vm-ssd`, 230 GiB |
+    | NIC | VirtIO, attached to `eno50` |
+    | Installation media | none |
 
 2. Attach the NIC to `eno50`, not to `eno49`. A VM attached to the NAS's own port
    cannot reach the NAS, so NFS and the kopiur repository fail.

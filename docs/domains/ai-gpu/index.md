@@ -1,6 +1,7 @@
 # How local AI requests reach a GPU { #local-ai-starter-kit }
 
-Bifrost routes cluster requests by model name. Use this guide to trace a chat or a memory request.
+Bifrost sends each request to the server for the selected model.
+[Follow an illustrated route](../../learn/model-routes/index.html) or [check which models the gateway lists](#quick-checks).
 
 ## The big picture
 
@@ -62,8 +63,8 @@ flowchart LR
 | Part | Simple explanation | Here | Lives in |
 |---|---|---|---|
 | GPUs | Fast chips that run AI math | 1x RTX 3090 (24 GB, 200 W cap) and 1x AMD RX 6800 (16 GB, `amd-gpu-plugin` live) | `gpu-workers` node |
-| Model | The brain file that generates answers | Muse Glimmer 1.5 30B INT4 with AtomicChat LoRA and DFlash 2 (`muse-glimmer-1.5-30b-uncensored`) | NAS, copied to local NVMe |
-| Model server | Loads the brain onto the GPU | `llama-server` (`llamacpp-server` Deployment; vLLM is legacy rollback) | [`my-apps/ai/vllm/`](https://github.com/mitchross/talos-argocd-proxmox/tree/main/my-apps/ai/vllm) |
+| Model | The weights the server uses to generate answers | Muse Glimmer 1.5 30B INT4 with AtomicChat LoRA and DFlash 2 (`muse-glimmer-1.5-30b-uncensored`) | NAS, copied to local NVMe |
+| Model server | Loads model weights and answers requests | `llama-server` (`llamacpp-server` Deployment; vLLM is legacy rollback) | [`my-apps/ai/vllm/`](https://github.com/mitchross/talos-argocd-proxmox/tree/main/my-apps/ai/vllm) |
 | AI gateway | Routes local model requests by name | Bifrost at `https://bifrost.vanillax.me` | [`my-apps/ai/bifrost/`](https://github.com/mitchross/talos-argocd-proxmox/tree/main/my-apps/ai/bifrost) |
 | Chat UI | A ChatGPT-style web page | Open WebUI | [`my-apps/ai/open-webui/`](https://github.com/mitchross/talos-argocd-proxmox/tree/main/my-apps/ai/open-webui) |
 | Desk agent | Codes with you in a terminal | Pi | `~/.pi/agent/` on each PC |
@@ -82,8 +83,8 @@ Follow the [illustrated model routes](../../learn/model-routes/index.html) to se
 
 | Part | One PC (containers) | Kubernetes (this homelab) |
 |---|---|---|
-| GPUs | One card passed to a container | `gpu-workers` node; pods request whole `nvidia.com/gpu` cards |
-| Model server | `llama-server` on `http://localhost:8080` | `llamacpp-server` Deployment with `Recreate` |
+| GPUs | One card passed to a container | Pods request `nvidia.com/gpu` or `amd.com/gpu` on the GPU worker |
+| Model server | Use the address your local server reports | `llamacpp-server` (NVIDIA) or `llamacpp-amd` (AMD) |
 | Gateway | Bifrost container on `:8080` | `my-apps/ai/bifrost/` with `https://bifrost.vanillax.me` |
 | Secrets | `.env` file, never committed | 1Password and `ExternalSecret` |
 | Metrics | Prometheus and Grafana | `kube-prometheus-stack` |
@@ -93,7 +94,7 @@ Follow the [illustrated model routes](../../learn/model-routes/index.html) to se
 
 ## Quick checks
 
-Run these commands from any machine on the LAN to confirm the stack works:
+On the LAN, use `curl` and `jq` to check gateway health and the advertised model names.
 
 ```bash
 curl -sf https://bifrost.vanillax.me/health
@@ -102,11 +103,14 @@ curl -sf https://bifrost.vanillax.me/v1/models | jq -r '.data[].id'
 
 Expect `{"components":{"db_pings":"ok"},"status":"ok"}`, `llamacpp-nvidia/muse-glimmer-1.5-30b-uncensored`, and `llamacpp-amd/nemotron-cascade-3-30b-a3b`.
 
+A listed model can still fail to answer. Send a short request through the intended app.
+Check the [request and GPU dashboards](ai-observability.md) if it times out.
+
 ## Build order
 
 1. Run the model server (`llamacpp-server` on the RTX 3090).
 2. Run Bifrost (`my-apps/ai/bifrost/`) in front of it.
-3. Point Open WebUI, Hermes, Pi, and all cluster apps at Bifrost.
+3. Configure Bifrost for Open WebUI, Hermes helpers and other clients that use cluster models.
 4. Check Grafana `/d/gpu-overview` (both RTX 3090 and RX 6800 sensors) and `/d/vllm-inference`.
 5. Run the AMD device plugin and `llamacpp-amd` Vulkan model server on the RX 6800, and route high-volume background jobs (such as Hindsight retain and consolidation) to it through Bifrost.
 

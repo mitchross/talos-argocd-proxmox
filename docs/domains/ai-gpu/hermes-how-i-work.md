@@ -9,7 +9,8 @@ For a staged deployment, Hermes checks the live result before the next step.
 [Follow the workflow](#the-loop) · [Choose skills](#skills-that-earned-their-place) · [Start with this kit](#start-with-this-kit)
 
 For setup, see [Run Hermes on your PC](hermes-one-computer.md).
-The numbers come from Hermes's own session database and cover 19 October to 5 November 2026.
+The counts below cover Hermes sessions from October 19 through November 5, 2026. Use them as a workload sample.
+For a first project, [start with the kit](#start-with-this-kit).
 
 ## The numbers
 

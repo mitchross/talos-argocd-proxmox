@@ -1,23 +1,12 @@
-# Fleet capacity and storage measurements — September 20
+# Fleet capacity and storage measurements, September 20, 2026 { #fleet-capacity-and-storage-measurements-september-20 }
+
+Could the lab lose a machine? Spare CPU alone could not answer that question.
+This report compares host memory, pod placement and storage on September 20. Check the current inventory before moving a workload.
 
 [Volume benchmarks in the Homelab Guide](https://homelab.vanillax.me/#benchmarks/k8s-volume) · [All source reports](index.md#reports-and-procedures)
 
-**The lab has spare compute, but that does not yet make it safe to remove a
-machine.** Memory placement, single-copy data, hardware-bound apps and the sole
-control plane matter more than adding CPU. The Elite has the least host-memory
-headroom; the SFF worker/root SSD had the slowest flushed sequential write in
-this sample. Neither observation alone proves failing hardware.
-
-**Status:** historical, measured September 20, 2026. For current RAM, NVMe and PCIe measurements,
-use the [November 3 fleet inventory](2026-11-03-fleet-inventory.md).
-The numbers below describe the hardware as it was then.
-
-Original status: measured September 20, 2026. Proxmox host probes, Kubernetes volume
-probes and NAS pool probes are separate measurements. Recommendations below are
-proposals; no host migrations, resource changes or storage reconfiguration were
-performed.
-
-This answers three different questions:
+The Elite had the least spare host memory. The SFF root SSD had the slowest flushed sequential write in this sample.
+Neither result proves a disk fault. The tests ran separately and did not move any workloads.
 
 | Measurement | What it tells us | What it does not tell us |
 |---|---|---|

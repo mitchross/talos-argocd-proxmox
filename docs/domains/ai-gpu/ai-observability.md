@@ -1,7 +1,7 @@
 # AI observability
 
-Where did the time go on a slow model call? Find the request in Bifrost.
-Then compare it with GPU and queue measurements for the same interval.
+Where did the time go on a slow model call? For a request through Bifrost, note the model, time and latency.
+Compare the queue and GPU measurements for that interval.
 
 ![Use Bifrost to check the model, latency and errors for a single request.](../../assets/figures/ai-latency.svg)
 ![Compare active and waiting requests with GPU measurements over the same time window in Grafana.](../../assets/figures/ai-load.svg)
@@ -18,10 +18,10 @@ Prometheus scrapes four sources: Bifrost (`bifrost_*`), `llama-server` (`llamacp
 ```mermaid
 flowchart LR
     accTitle: AI observability data flow
-    accDescr: Clients call Bifrost, which forwards to llama-server on the RTX 3090. Bifrost, llama-server, DCGM, gpu-thermals, and Hermes all send metrics to Prometheus and Grafana.
+    accDescr: Bifrost selects the NVIDIA or AMD model server. Bifrost, llama-server, DCGM, gpu-thermals, and Hermes all send metrics to Prometheus and Grafana.
 
     Clients["Pi, Open WebUI,\nHermes, and apps"]:::input --> BF["Bifrost gateway"]:::runtime
-    BF --> LLM["llama-server\nRTX 3090"]:::done
+    BF --> LLM["llama-server\nRTX 3090 or RX 6800"]:::done
     BF -.->|"/metrics (bifrost_*)"| Prom["Prometheus and Grafana"]:::external
     LLM -.->|"/metrics (llamacpp:*)"| Prom
     DCGM["dcgm-exporter\nRTX 3090"]:::done -.-> Prom
@@ -38,6 +38,9 @@ flowchart LR
 
 ## Who measures what
 
+If the queue grows while all slots are busy, check the length and number of active requests.
+If the charts are empty, verify the scrape target and time range before restarting a server.
+
 | Tool | What it tells you |
 |---|---|
 | Bifrost Web UI (`https://bifrost.vanillax.me`) | Per-request tokens, upstream latency, model routing, and errors, without message text. Locked until an admin login is set up |
@@ -48,7 +51,7 @@ flowchart LR
 ## What is not measured yet
 
 - **Per-app virtual keys.** Apps currently share keyless access to Bifrost. Create virtual keys in the Bifrost UI later if you want strict per-app rate limits and budgets.
-- **Deep agent trace trees and prompt evals.** MLflow 3.19 (PR #4574) adds an optional tracing and evaluation workbench alongside Bifrost.
+- **Deep agent trace trees and prompt evals.** Use MLflow for optional tracing and evaluation.
 
 ## Where the dashboards are stored
 

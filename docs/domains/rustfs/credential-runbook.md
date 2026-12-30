@@ -88,42 +88,21 @@ repository credentials into every namespace that has a backup.
 
 ### Before you start
 
-- Sign in to the `op` CLI with access to the `homelab-prod` vault.
-- Create the new access key in the RustFS console, with the policy above.
-- Keep the new access key and secret key ready to paste. Do not put them in a
-  file in Git or in a chat.
+- Confirm edit access to the `rustfs` item in the `homelab-prod` vault.
+- Create a new workload key in the RustFS console with the policy above.
+- Keep the previous key active and recoverable until you verify every consumer.
 
 ### 1. Update 1Password
 
-Replace the two placeholder values by hand, then run the command.
-
-```bash
-op item edit rustfs \
-  --vault homelab-prod \
-  'rustfs-workload-access-key[text]=PASTE_RUSTFS_WORKLOAD_ACCESS_KEY_HERE' \
-  'rustfs-workload-secret-key[concealed]=PASTE_RUSTFS_WORKLOAD_SECRET_KEY_HERE'
-```
-
-If the item does not have the root fields yet, add them. This step is optional.
-
-```bash
-op item edit rustfs \
-  --vault homelab-prod \
-  'root-access-key[text]=PASTE_RUSTFS_ROOT_ACCESS_KEY_HERE' \
-  'root-secret-key[concealed]=PASTE_RUSTFS_ROOT_SECRET_KEY_HERE'
-```
+Edit the item in the 1Password app. Enter the new pair in `rustfs-workload-access-key` and `rustfs-workload-secret-key`.
+Save both fields together. Leave the root fields and `kopia_password` unchanged.
+Keep the values out of shell history, logs and chat.
 
 ### 2. Check the fields
 
-This command shows that the fields exist. It does not reveal concealed values.
-
-```bash
-op item get rustfs \
-  --vault homelab-prod \
-  --fields rustfs-workload-access-key,rustfs-workload-secret-key,kopia_password,endpoint,S3_ENDPOINT
-```
-
-Expected result: all five fields are listed.
+Compare the field names with [the item definition](#the-1password-item).
+Confirm that both workload fields are populated and the secret stays concealed.
+Stop if the wrong item or any other field changed.
 
 ### 3. Force an ESO refresh
 
@@ -140,7 +119,13 @@ kubectl annotate externalsecret -n rustfs-lifecycle rustfs-admin-credentials for
 kubectl annotate clusterexternalsecret kopiur-rustfs force-sync="$TS" --overwrite
 ```
 
-Expected result: each command prints that the object is annotated.
+An annotation confirms the refresh request only. Check the relevant ExternalSecrets before restarting any consumer.
+
+```bash
+kubectl get externalsecret -A
+```
+
+Expect a successful sync after the edit for each affected Secret. Inspect the resource's conditions and refresh time if unsure.
 
 ### 4. Restart the consumers that read the key from environment variables
 
@@ -164,10 +149,10 @@ Two consumers need no restart:
 
 - Check that the restarted pods reach `Running` and stay there.
 - Check that the next kopiur `Snapshot` reaches `Succeeded`:
-  `kubectl get snapshot -A`.
+  `kubectl get snapshot -A`. Check that the run started after the rotation.
+- Verify new logs and traces in Grafana. Retire the previous key only after all consumers work.
 
 ### Roll back
 
-Put the previous key values back in 1Password with the command in step 1. Then
-repeat steps 3 and 4. This works only while the previous key still exists in
+Restore the previous pair in the same 1Password item. Repeat steps 2 through 4. This works only while the previous key still exists in
 RustFS.

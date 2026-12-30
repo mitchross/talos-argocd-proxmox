@@ -13,9 +13,9 @@ Check the [disk map](disk-map.md) for the physical drives.
 
 | Class | Current backing / selection | Appropriate use and limitation |
 |---|---|---|
-| `longhorn` (default) | Two V1 replicas on different Longhorn nodes tagged `wired-storage` (no data locality) | App state and databases. One node can fail and the volume stays up. Volumes created before the two-copy default keep the count set on the live Volume. |
-| `longhorn-flash` | Two replicas selected by disk tag `flash`, no data locality. Three disks carry the tag: the Threadripper's 440 GiB `ssd-flash` (two mirrored HPE SATA SSDs with PLP, thick LVM), the 229 GiB `truenas-ssd` and the NUC's `asus-nuc-ssd` (both one Intel S3700 with PLP) | Selected write-heavy state and noisy local I/O. Same settings as `longhorn-flash-ha` since #3664: a reboot of one node needs no copy. |
-| `longhorn-flash-ha` | Two replicas selected by disk tag `flash`, one on each `flash` disk, no data locality | New databases that need enterprise flash. A reboot of either node needs no copy. `truenas-ssd` sits on one drive and is small: check its free space before you add a volume. |
+| `longhorn` (default) | Two V1 replicas on different Longhorn nodes tagged `wired-storage` (no data locality) | App state and databases. Check replica health and placement before taking a node offline. Volumes created before the two-copy default keep the count set on the live Volume. |
+| `longhorn-flash` | Two replicas on eligible `flash` disks with data locality disabled | Heavy writers such as ClickHouse. Check capacity on both eligible nodes. |
+| `longhorn-flash-ha` | Same placement settings as `longhorn-flash` | Databases that need enterprise SSDs with power-loss protection. |
 | `longhorn-wired-ha` | Two replicas with hard node/zone/disk separation on Longhorn nodes tagged `wired-storage` | Selected state that needs a surviving live copy. Requires healthy replicas, a working control plane, eligible compute and the rest of the application's dependencies. |
 | `longhorn-scratch` | One V1 replica on a `clone-ok` disk of a `wired-storage` node, no data locality, `WaitForFirstConsumer` | Caches that rebuild themselves, mounted only as a generic ephemeral volume. The volume is created with the pod and deleted with it. See [Scratch caches](#scratch-caches). |
 | `truenas-nfs` | TrueNAS BigTank, HDD mirrors behind a large RAM cache, RWX; each PVC is its own dataset with `sync=standard` | Bulk, read-mostly data where NAS downtime is accepted: the immich library. Measured from a pod: fast repeated reads, but only about 50 file creates and 110 `fsync` writes per second, so never databases, Docker/overlay storage or search indexes. |
@@ -84,12 +84,19 @@ staging clones share these disks, so count both when you plan capacity.
 
 ## Which nodes hold Longhorn data
 
-The Omni cluster template sets up Longhorn data disks on the HP SFF worker (two disks),
-the Threadripper, `hp-elite-gen13`, `mini-pc-dell-ultra-worker` and `truenas-worker-01`. Those five nodes carry
-the `wired-storage` tag. The HP Micro in the shed sits behind a Wi-Fi bridge. Its disks
-are registered, but scheduling is disabled on them. Its data disk moved to `hp-elite-gen12`
-on 2026-12-23. `hp-elite-gen12` is compute-only and has no Longhorn disk. The [device inventory](https://homelab.vanillax.me/#inventory)
-lists the machines.
+The `wired-storage` node tag is only one check. A disk must also allow scheduling, match the class and have enough free space.
+
+| Node with `wired-storage` | Data disks open to new replicas |
+|---|---|
+| HP SFF worker | `hp-sff-ssd` and `hp-sff-ssd2` |
+| GPU worker | `ssd-flash` (also tagged `flash`) and `gpu-bulk` |
+| ASUS NUC | `asus-nuc-ssd` (also tagged `flash`) |
+| Dell Ultra | `dell-ultra-ssd` |
+| HP Elite Gen 13 | None. The worn NVMe has scheduling disabled. |
+| TrueNAS worker | None. The disk has the `flash` tag but scheduling is disabled. |
+
+The HP Micro uses a Wi-Fi bridge. Its data disk is disabled. The HP Elite Gen 12 has no Longhorn disk.
+[Check disk tags and scheduling](disk-map.md#check-the-live-layout) before a move.
 
 [Storage architecture](../../storage-architecture.md#two-copies-for-data-that-cant-be-re-created)
 lists which volumes keep two copies.
@@ -106,7 +113,7 @@ kubectl -n longhorn-system get nodes.longhorn.io -o custom-columns='NAME:.metada
 kubectl get nodes -L topology.kubernetes.io/zone
 ```
 
-Expect `wired-storage` on the four nodes named above. The HP SFF's two Talos VMs share the
+Check for `wired-storage` on the six nodes in the table. The HP SFF's two Talos VMs share the
 `hp-sff` zone, because they run on one physical host. A node tag makes a node eligible for
 replicas. It does not prove that a given volume has two healthy copies.
 
@@ -157,7 +164,8 @@ shared files unless a separate migration is justified.
 ### Measured numbers
 
 Median of three fio runs per path, November 11 ([full page and method](../../inventory/2026-11-11-storage-bench.md)).
-"Commits/s" is 4k writes with `fsync` after each, the database case.
+"Commits/s" counts 4 KiB writes with `fsync` after each write. The p99 value is the time that 99% of operations finished within.
+The network speeds and NAS disk in these tests describe the benchmark setup. Use the [disk map](disk-map.md) for current placement.
 
 | Class or path | Pod on | Commits/s (p99) | Random read IOPS | Write / read MB/s | Small files/s |
 |---|---|---:|---:|---:|---:|

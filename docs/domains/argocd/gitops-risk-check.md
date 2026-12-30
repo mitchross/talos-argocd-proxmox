@@ -18,7 +18,7 @@ That happens when the controller reads the new folder tree with the old Applicat
 
 ## Before you start
 
-- Install Python 3.12+, PyYAML, Kustomize 5.8.3 and Helm 4.3.1. These match Cluster CI and Argo CD.
+- Install Python 3.12+ and PyYAML. Match Kustomize and Helm to the [CI renderer versions](argocd.md#renderer-version-contract).
 - Commit the scoped changes on a feature branch. The check reads committed Git trees and ignores working-tree edits.
 
 ## Run the check
@@ -37,8 +37,8 @@ A BLOCK in CI is a prompt to read the finding, not a gate.
 `--base <commit> --head <commit> --no-fetch` compares two explicit commits offline.
 Do not use it to hide a stale PR base.
 
-The check uses no cluster credentials. It makes no cluster writes, no Git writes, and no merges.
-The fetch updates remote tracking refs only. Rendering happens in temporary extracted trees.
+The check needs no cluster credentials. It cannot deploy or merge a change.
+A fetch updates local remote-tracking references. Rendering happens in temporary extracted trees.
 
 ## Read the result
 

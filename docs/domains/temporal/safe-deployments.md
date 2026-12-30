@@ -23,7 +23,7 @@ pinned and drained are unfamiliar. It takes about an hour.
 
 ## The idea in five lines
 
-1. A workflow that started on version A must finish on version A. Replaying
+1. A pinned run that started on version A stays on version A. Replaying
    its history against different code fails with a non-determinism error.
 2. Every worker image therefore gets a **Build ID**. Each workflow is
    **pinned** to the Build ID it started on.
@@ -46,10 +46,10 @@ never rolls.
 |---|---|---|---|---|
 | News Reader | `news-digest` | Progressive: 10% for 2 min, then 50% for 5 min | `NewsDeploymentSmokeWorkflow` | scale down 10 min, delete 1 h |
 | Deal Scout | `deal-scout` | Progressive: 50% for 2 min | `DealScoutDeploymentSmokeWorkflow` | scale down 10 min, delete 1 h |
-| Radar | five `radar-ng-worker-*` pools | All at once | `RadarDeploymentSmokeWorkflow` | scale down 10 min, delete 1 h |
+| Radar | six [`radar-ng-worker-*` pools](https://github.com/mitchross/talos-argocd-proxmox/tree/main/my-apps/personal-projects/radar-ng/temporal-workers) | All at once | `RadarDeploymentSmokeWorkflow` | scale down 10 min, delete 1 h |
 
-Radar uses all-at-once because its five pools share volumes and must move
-together. It still keeps the old version alive until every pinned run drains.
+Radar has six pools, including `level2`. Each pool uses `AllAtOnce` for new work.
+Check all six rollouts separately. Older workers stay available for pinned runs.
 
 The sunset timers count from the moment a version becomes Drained, not
 from promotion. Deletion waits `scaledownDelay + deleteDelay` after Drained,
@@ -73,15 +73,16 @@ waiting.
    Any change to the pod template, image or environment creates a new Build ID.
 3. Before you merge, render and test from the root of the Git repo:
 
-   ```bash
-   kustomize build my-apps/personal-projects/news-reader > /dev/null
-   kustomize build my-apps/personal-projects/radar-ng > /dev/null
-   kustomize build my-apps/personal-projects/deal-scout > /dev/null
-   python -m unittest discover -s scripts/tests -p test_temporal_deployments.py -v
-   ```
+    ```bash
+    kustomize build my-apps/personal-projects/news-reader > /dev/null
+    kustomize build my-apps/personal-projects/radar-ng > /dev/null
+    kustomize build my-apps/personal-projects/deal-scout > /dev/null
+    python -m unittest discover -s scripts/tests -p test_temporal_deployments.py -v
+    ```
 
-   Expected: every build renders and every test passes.
-4. Merge the PR. Argo CD syncs the `WorkerDeployment`. The controller creates
+    Expected: every build renders and every test passes.
+
+4. Wait for the owner to merge the PR. Argo CD syncs the `WorkerDeployment`. The controller creates
    the new Deployment, waits for it to poll, runs the gate workflow, then ramps.
 5. Watch the rollout with the commands in the next section. The release is
    complete when the resource is `Ready` and the old version shows `Drained`.
@@ -138,9 +139,9 @@ workflows are of this kind. Radar implements the pattern from the lab:
    polls every 60 seconds, so it wakes itself. A workflow that only waits on a
    signal needs a no-op wake-up signal in its code. Send it after the release:
 
-   ```bash
-   temporal workflow signal --workflow-id <workflow-id> --name <wake-up-signal>
-   ```
+    ```bash
+    temporal workflow signal --workflow-id <workflow-id> --name <wake-up-signal>
+    ```
 
 Expected after a Radar release: each watch workflow shows a new Run ID within
 a couple of minutes, and the old version drains once all of them have moved.
@@ -160,6 +161,7 @@ an older image.
 
     Expected result: the fixed Build ID appears as `Current`, the bad one as
     `Draining`, and no new workflow starts on the bad one.
+
 2. Leave the bad version running. Workflows already pinned to it stay there
    until they finish or you recover them. Do not scale it down by hand, and do
    not change routing with the CLI. The controller owns both.
@@ -181,7 +183,7 @@ an older image.
     | jq -r '.. | objects | .configMapRef?.name // .configMap?.name // empty' | sort -u
   ```
 
-- Two versions run at once. Radar's five pools need capacity for two
+- Two versions run at once. Radar's six pools need capacity for two
   generations during a rollout. Check node headroom before you add replicas.
 - A gate against the wrong image blocks the rollout forever. The gate workflow
   type must exist in the image being promoted.

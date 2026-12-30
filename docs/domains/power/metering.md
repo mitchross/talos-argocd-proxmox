@@ -1,12 +1,15 @@
 # Power and cost metering
 
 A smart plug reads 100 watts. What does it cost to leave the machine on for two hours?
-Use this example to read the energy and cost panels.
+At a constant 100 watts, two hours use 0.2 kilowatt-hours (kWh). At 20 cents per kWh, that costs 4 cents.
 
 ![At a steady 100 watts, two hours of use add 0.2 kilowatt-hours. Home Assistant integrates plug readings over time.](../../assets/figures/watts.svg)
 ![At an example rate of 20 cents per kilowatt-hour, 0.2 kilowatt-hours cost 4 cents.](../../assets/figures/cost.svg)
 
 [Power by plug](https://homelab.vanillax.me/#inventory/power) · [Find a plug](#what-is-metered) · [Check the rates](#how-cost-is-computed) · [Find the dashboards](#where-to-look)
+
+Use the sample rate only for the example. [Check your rate](#how-cost-is-computed) for the time the plug drew power.
+[Add a plug](#add-a-plug) or [inspect recorded statistics](#recorder-statistics) if the totals look wrong.
 
 Every always-on machine and both office workstations sit behind a TP-Link Tapo P115
 smart plug, or an outlet of the Tapo P316M power strip for the four mini PCs. Home Assistant reads watts from each plug and integrates them into kWh.

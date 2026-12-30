@@ -1,11 +1,10 @@
-# Mini PCs, RAM and M.2 slots — November 5, 2026
+# Mini PCs, RAM and M.2 slots, November 5, 2026 { #mini-pcs-ram-and-m2-slots-november-5-2026 }
+
+Use this report to identify the memory and storage slots present on November 5.
+Check the exact machine and free slots again before buying parts.
+The [November 3 report](2026-11-03-fleet-inventory.md) covers power and performance.
 
 [Device inventory in the Homelab Guide](https://homelab.vanillax.me/#inventory) · [All source reports](index.md#reports-and-procedures)
-
-This page shows what is inside each office mini PC, which M.2 storage slots are free across the
-fleet, and what to buy next. It is a dated snapshot. The
-[November 3 inventory](2026-11-03-fleet-inventory.md) stays the main page for power, PCIe links,
-and speeds.
 
 How it was collected, on November 5:
 

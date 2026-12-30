@@ -1,7 +1,8 @@
 # Context and speed on the RTX 3090 { #context-and-speed-on-rtx-3090s }
 
 How much room does a long prompt leave for the next request?
-The active Muse configuration gives `llama-server` one shared pool of tokens on one RTX 3090.
+Muse shares 262,144 tokens across three slots on the cluster RTX 3090.
+A slot holds one active request. A long conversation leaves less space for the others.
 
 ![One long request can occupy most of the shared context on llama-server.](../../assets/figures/context-one.svg)
 ![Three concurrent requests share the same 262,144-token context. Request sizes can differ.](../../assets/figures/context-shared.svg)
@@ -30,10 +31,12 @@ Full numbers and the paired dual-card vLLM Muse Unbound comparison are in the [2
 The [GPU inventory](../../inventory/2026-12-25-gpu-and-versions.md#graphics-cards) places one RTX 3090 in the cluster and the other in a desktop.
 The vLLM benchmarks below include older two-card profiles. The cluster can no longer run those profiles.
 
-The KV cache is the GPU memory that holds the tokens of requests in progress.
-vLLM allocates it once at start as one pool, measured in tokens.
+The key and value (KV) cache holds calculations the model can reuse for earlier tokens.
+Check the [active model settings](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/ai/vllm/models/muse-int4-dflash-llamacpp/kustomization.yaml) before comparing benchmarks.
 
-**262,144 tokens is the ceiling for one request.** vLLM runs up to 8 requests
+The following capacity figures describe the two-card vLLM benchmark. They do not apply to the active Muse server.
+
+In that test, one request could use at most 262,144 tokens. vLLM allowed up to eight requests
 at once (`--max-num-seqs 8`). They share the pool. Each one does not get its
 own 262K.
 
@@ -182,6 +185,8 @@ The audit ran with medium reasoning requested explicitly.
 
 ```mermaid
 pie showData
+    accTitle: GPU memory use in the September audit
+    accDescr: Model weights took 14.46 GiB of the 24 GiB card. The cache used 5.07 GiB, workspace used 2.55 GiB and 1.92 GiB stayed free.
     title One 24 GiB card (September audit)
     "Model weights" : 14.46
     "KV cache pool" : 5.07

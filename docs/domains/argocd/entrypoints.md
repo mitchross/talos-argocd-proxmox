@@ -14,6 +14,9 @@ That includes file moves inside `apps/`, ApplicationSet edits, and AppProject ed
 
 ## Layout
 
+All paths in the next two tables start in [the root Application's directory](https://github.com/mitchross/talos-argocd-proxmox/tree/main/infrastructure/controllers/argocd/apps).
+For example, `bootstrap/argocd.yaml` is inside that folder. Use the wave column to find what the root creates first.
+
 | Folder | Purpose |
 |--------|---------|
 | `bootstrap/` | Wave 0 foundation apps required before the rest of GitOps can converge |

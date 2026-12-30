@@ -203,13 +203,17 @@
   .lab-controls button { min-height: 2.2rem; }
 }
 @media print {
-  .lab-controls, .wave-track, .lab-result, .show-table, .route-play,
+  .lab-controls, .wave-track, .lab-result, .show-table, .route-play, .diagram-size,
   .md-typeset .restore-lab p > img.choice { display: none; }
   .md-typeset .restore-lab p:has(img) { grid-template-columns: 1fr; }
   .md-typeset .restore-lab table { display: table; }
 }
 
-.show-table { font-size: .76rem; font-weight: 650; cursor: pointer; padding-block: .35rem; }
+@media screen {
+  .diagram-scroll.enlarged { overflow-x: auto; }
+  .diagram-scroll.enlarged > .mermaid { min-width: 75rem; }
+}
+.diagram-size, .show-table { font-size: .76rem; font-weight: 650; cursor: pointer; padding-block: .35rem; }
 .restore-lab td img { min-width: 12rem; }
 @media screen {
   .interactive:not(.expanded) :is(.md-typeset__scrollwrap, table) { display: none; }

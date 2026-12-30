@@ -1,6 +1,7 @@
 # Where does Pi Roam run?
 
-Open Pi Roam in a browser to work in the cluster. Use Pi in a terminal to edit files on your computer.
+A browser tab and a desktop shortcut to this site open the same cluster workspace.
+Use Pi CLI in a local terminal when you need files on your computer.
 
 ![A terminal session edits your local checkout. The browser controls a Pi Roam pod with its own files.](../../assets/figures/roam-files.svg)
 ![Pi Roam sends local requests through Bifrost. The OpenAI Codex provider requires a separate sign-in.](../../assets/figures/roam-provider.svg)
@@ -17,6 +18,8 @@ Use the [access guide](https://github.com/mitchross/talos-argocd-proxmox/blob/ma
 3. Ask for the working directory. Check that it belongs to the intended workspace.
 
 Use **Medium** thinking for Nemotron tool calls.
+Roam configures 131,072 context tokens for Muse and 32,768 for Nemotron.
+These client limits differ from the memory pools that the servers share across requests.
 See [how Bifrost routes cluster requests](index.md) to compare Roam and Hindsight.
 
 If a choice is missing, compare the [model list](https://github.com/mitchross/talos-argocd-proxmox/blob/main/my-apps/ai/pi-roam/models.json) with the revision in Argo CD.

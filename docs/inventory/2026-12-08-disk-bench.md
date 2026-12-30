@@ -2,6 +2,7 @@
 
 Which disk is faster? On the GPU worker, the answer changes with the write pattern.
 Compare the HPE mirror with the EN605 system disk in the December 8 test.
+Use commits per second for frequent small writes and megabytes per second for large file transfers.
 
 [Open disk results](https://homelab.vanillax.me/#benchmarks/disk-bench){ .md-button .md-button--primary }
 

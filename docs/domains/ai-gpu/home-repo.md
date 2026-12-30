@@ -2,6 +2,7 @@
 
 Where should an agent change a deployment when another Git repo holds the app code?
 A map in the `home` repo points to the right checkout.
+The map tells the agent where to look. Each project's own instructions tell it how to make the change.
 
 ![For a cross-repo task, an agent reads the optional home map to locate the owning Git repo.](../../assets/figures/repo-map.svg)
 ![The destination Git repo contains its own instructions. The agent opens a pull request there.](../../assets/figures/repo-rules.svg)

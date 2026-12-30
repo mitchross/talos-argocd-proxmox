@@ -73,7 +73,7 @@
   <text x="136" y="639" class="yaml">identity: { ... }</text>
   <text x="136" y="665" class="yaml">retention: { ... }</text>
   <text x="136" y="691" class="yaml">mover:</text>
-  <text x="156" y="717" class="yaml">securityContext: { uid: 1001 }</text>
+  <text x="156" y="717" class="yaml">securityContext: { runAsUser: 1001 }</text>
   <text x="96" y="756" class="small">Small on purpose: only this PVC's choices.</text>
 
   <!-- Component card -->
@@ -118,9 +118,9 @@
   <text x="1136" y="535" class="yaml">sources: [ ... ]</text>
   <text x="1136" y="561" class="yaml">identity: { ... }</text>
   <text x="1136" y="587" class="yaml">retention: { ... }</text>
-  <text x="1136" y="613" class="yaml">mover: { uid: 1001 }</text>
+  <text x="1136" y="613" class="yaml">mover: { securityContext: { ... } }</text>
   <rect x="1126" y="626" width="352" height="91" rx="4" fill="#e1f3e8" stroke="#87c7a3"/>
-  <text x="1146" y="651" class="yaml-strong">repository: cluster-kopia</text>
+  <text x="1146" y="651" class="yaml-strong">repository: { name: cluster-kopia }</text>
   <text x="1146" y="677" class="yaml-strong">copyMethod: Snapshot</text>
   <text x="1146" y="703" class="yaml-strong">volumeSnapshotClassName: longhorn-snapclass</text>
   <text x="1096" y="756" class="small">Complete YAML is sent to Argo CD/Kubernetes.</text>

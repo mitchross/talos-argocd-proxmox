@@ -15,6 +15,9 @@ on November 3. Those results are in the
 
 ## The short answer
 
+For a database, compare the time each committed write takes. For media, compare sustained megabytes per second (MB/s).
+Use [pod measurements](#from-a-kubernetes-pod-over-nfs) for app placement. The tests run directly on the NAS exclude the client network.
+
 The NAS is good for bulk files and slow for databases.
 
 - **How fast is it?** On the NAS itself, the BigTank HDD pool reads large files at
@@ -25,7 +28,7 @@ The NAS is good for bulk files and slow for databases.
   second. A local Longhorn volume does 493 and 464.
 - **What limits it?** HDD seek time limits small reads and every durable write. The
   client's network link limits cached reads: a 10 GbE client cannot pass 1.25 GB/s and a
-  2.5 GbE client cannot pass 312.5 MB/s. The CPU is not a limit. Its 72-hour mean load was
+  2.5 GbE client cannot pass 312.5 MB/s. The CPU had capacity during this test. Its 72-hour mean load was
   1.51%.
 - **What should you put on it?** Put bulk, read-mostly files on it. Do not put databases,
   Docker or overlay storage, or search indexes on it. The
