@@ -1,7 +1,7 @@
 # AI model catalog
 
 Check the model name, GPU and cost before you configure a client.
-Use the [illustrated model routes](../../learn/model-routes/index.html) to compare desktop subscriptions, Strata, Pi Roam and Hermes.
+Use the [illustrated model routes](../../learn/model-routes/index.md) to compare desktop subscriptions, Strata, Pi Roam and Hermes.
 See the [local AI guide](index.md) for the cluster setup.
 
 ![Open WebUI sends a Muse request through Bifrost to llama-server on the RTX 3090.](../../assets/figures/chat.svg)

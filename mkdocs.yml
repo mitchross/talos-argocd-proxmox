@@ -168,7 +168,7 @@ nav:
       - Monitor radar-ng: domains/observability/radar-ng.md
   - Local AI:
       - How requests flow: domains/ai-gpu/index.md
-      - Illustrated model routes: learn/model-routes/index.html
+      - Illustrated model routes: learn/model-routes/index.md
       - Model catalog: domains/ai-gpu/model-catalog.md
       - Context and speed: domains/ai-gpu/3090-llm-optimization.md
       - Switch GPU workloads: domains/ai-gpu/gpu-scale-swap.md
