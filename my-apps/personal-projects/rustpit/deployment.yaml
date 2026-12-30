@@ -43,7 +43,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: rustpit
-          image: registry.vanillax.me/rustpit/rustpit:v0.2.9@sha256:c7e8f1622386bb1a88a7020b05aa96301ee54423f792013916e7b1c4ab611a5b
+          image: registry.vanillax.me/rustpit/rustpit:v0.2.10@sha256:2647edb8428226cfae6ffbfc3b1e481f1fc86b7461d6b9341ca63bf0be4e20cb
           imagePullPolicy: IfNotPresent
           env:
             - name: POD_NAME
@@ -99,6 +99,12 @@ spec:
                   name: rustpit-secrets
                   key: RUSTPIT_WRITE_TOKEN
                   optional: false
+            - name: RUSTPIT_STATS_DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: rustpit-stats
+                  key: RUSTPIT_STATS_DATABASE_URL
+                  optional: true
             # Console Audit tab: reads Umami page views and asks local Qwen. It only reports; it never changes rules.
             - name: RUSTPIT_AUDIT_DB_PASSWORD
               valueFrom:

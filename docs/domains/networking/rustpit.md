@@ -113,7 +113,23 @@ Rules live in an unmanaged Kubernetes Secret (`rustpit/rustpit-rules`) that Argo
 
 The namespace is Argo CD-owned, so a cluster rebuild or removing the app folder deletes `rustpit-rules`. A backup copy lives in 1Password; see [Rules backup and restore](#rules-backup-and-restore).
 
-The 2,000-event ring buffer, SSE live feed, and per-rule hit counts are local to each replica. Because the `rustpit` Service load-balances across two pods, the console displays the serving pod name in the header so operators know which replica's buffer they are viewing.
+Each replica keeps a 2,000-event ring buffer and an SSE live feed. The console header names the serving pod.
+
+### Persistent rule hits
+
+**Pitted** and **Rules** combine saved counts with live increments from both bouncers. A hit is one matched request, including assets.
+Shared rules count all matching visitors. The database stores rule IDs, random process IDs and cumulative counts.
+The 24-hour visitor lists and masked search counts still use memory.
+
+The `rustpit` database shares the Umami PostgreSQL server. Its `rustpit_stats` login is separate from the read-only audit login.
+For a fresh installation, create the database and apply [the Rustpit schema](https://gitea.vanillax.me/vanillax/rustpit/src/branch/main/docs/rule-hits.sql) as its owner.
+Grant `rustpit_stats` only database `CONNECT`, schema `USAGE` and `SELECT, INSERT, UPDATE (hits)` on `public.rule_hits`.
+Store its random hex password in the `stats_db_password` field of the `rustpit` item in `homelab-prod` before sync.
+The `rustpit-stats` ExternalSecret builds the URL before rollout. Only the bouncers read it.
+
+Check **Pitted** for **Saved across restarts**. **In memory only** means the URL was absent at startup.
+**Sync pending** means the worker has yet to connect or lost database access. It retries failed syncs every five seconds.
+Routing continues during an outage. A crash or shutdown before a successful sync can lose pending hits.
 
 ## Visitor IDs and Umami
 
