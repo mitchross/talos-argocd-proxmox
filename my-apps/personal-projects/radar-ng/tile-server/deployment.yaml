@@ -45,7 +45,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: tile-server
-          image: ghcr.io/mitchross/radar-ng-tile-server:v2.0.122@sha256:754d7c700cf58d4c14c4e66b0a630734ff0d2a0410478fb31b8b7c2fa5fdec7b
+          image: ghcr.io/mitchross/radar-ng-tile-server:v2.0.123@sha256:9249ab09422b56d59d6bd47947de9050262b14d34c87e5d43b808b4b132ee8ee
           imagePullPolicy: IfNotPresent
           securityContext:
             allowPrivilegeEscalation: false
