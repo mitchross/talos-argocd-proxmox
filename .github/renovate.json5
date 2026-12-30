@@ -16,6 +16,8 @@
   timezone: 'America/Detroit',
   prHourlyLimit: 3,
   enabledManagers: [
+    'github-actions',
+    'pip_requirements',
     'helm-values',
     'kubernetes',
     'kustomize',
