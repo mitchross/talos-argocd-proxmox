@@ -20,6 +20,7 @@ Check the change before the commit. CI renders every app; this checks only what 
 | Any manifest | `bash scripts/validate-argocd-apps.sh` and `bash scripts/validate-no-inline-scripts.sh` |
 | A file that a test in `scripts/tests/` covers | that test, with the command `.github/workflows/cluster-ci.yml` uses |
 | Interactive MkDocs page | Open the page from the sidebar and by URL. Check the header and controls both ways. Direct loads skip instant navigation. |
+| Illustrated guide | Compare diagram labels with body text on desktop and mobile. Site styles can enlarge an SVG beyond its original width. |
 | An OpenTelemetry collector | `bash scripts/validate-otel-configs.sh` |
 | PVC, VPA, `renovate.json` or a workflow | the matching step in `.github/workflows/cluster-ci.yml` |
 

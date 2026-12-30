@@ -24,6 +24,12 @@
   line-height: 1.52;
   color: var(--md-default-fg-color--light);
 }
+.md-typeset:has(> #how-an-ai-agent-uses-the-home-repo, > #one-map-for-all-your-repos-the-home-repo) {
+  h1 { font-size: clamp(1.4rem, 1.1rem + 1.3vw, 1.85rem); }
+  h1 + p { font-size: .86rem; }
+  .illustrations { max-width: 840px; margin-inline: auto; }
+  .illustrations figure { max-width: 420px; }
+}
 .md-typeset #the-big-picture + p strong {
   color: var(--md-default-fg-color);
   background: linear-gradient(transparent 60%, var(--guide-mark) 60%);
