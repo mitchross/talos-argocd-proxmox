@@ -30,8 +30,8 @@ spec:
           type: RuntimeDefault
       containers:
         - name: artex
-          # Official upstream image (BaaRai/ARTEX v0.7.1), multi-arch index digest.
-          image: ghcr.io/baarai/artex:v0.7.2@sha256:0ce5e399e215a98cc071cca93f26eeb44fbcf2636aad65e6566e7b35770e3dae
+          # Official upstream image (BaaRai/ARTEX), multi-arch index digest.
+          image: ghcr.io/baarai/artex:v0.7.3@sha256:a9a5ea8c11bc9c6aa82304a7c73915e1f1a1a0934ac78d1eae748e8ac181351a
           imagePullPolicy: IfNotPresent
           # Image ENTRYPOINT is /app/start.sh. Proxy on loopback only; explicit exec ids make a failed drop fatal.
           args: ["-addr", ":8787", "-proxy", "127.0.0.1:8788", "-exec-uid", "10001", "-exec-gid", "10001"]
