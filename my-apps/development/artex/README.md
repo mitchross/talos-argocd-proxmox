@@ -1,7 +1,7 @@
 # ARTEX
 
-[ARTEX](https://github.com/BaaRai/ARTEX) v0.7.1, a security testing agent platform, at `https://artex.vanillax.me` on the internal gateway only.
-It runs the official image `ghcr.io/baarai/artex:0.7.1` and uses the local model via Bifrost (`muse-glimmer-1.5-30b-uncensored`). No cloud model or key is configured.
+[ARTEX](https://github.com/BaaRai/ARTEX), a security testing agent platform, at `https://artex.vanillax.me` on the internal gateway only.
+It runs the official image `ghcr.io/baarai/artex` (tag and digest in `deployment.yaml`) and uses the local model via Bifrost (`muse-glimmer-1.5-30b-uncensored`). No cloud model or key is configured.
 
 ```mermaid
 flowchart LR
