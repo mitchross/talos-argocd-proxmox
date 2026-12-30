@@ -1,0 +1,128 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: glitchtip
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: glitchtip
+  template:
+    metadata:
+      labels:
+        app: glitchtip
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 75
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 5000
+        runAsGroup: 5000
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: setup
+          image: &image glitchtip/glitchtip:7.0.3@sha256:c25e1eb4cfdab78e58a9a32e6a91e2ba883151c3424ae82673b275318436150a
+          securityContext: &restricted
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          command: ["sh", "/setup/setup.sh"]
+          envFrom:
+            - secretRef:
+                name: glitchtip-secrets
+          env:
+            - &database
+              name: DATABASE_URL
+              value: "postgres://glitchtip:$(POSTGRES_PASSWORD)@glitchtip-postgres-19:5432/glitchtip"
+            - &domain
+              name: GLITCHTIP_DOMAIN
+              value: https://glitchtip.vanillax.me
+            - &queue
+              name: VALKEY_URL
+              value: ""
+          volumeMounts:
+            - name: setup
+              mountPath: /setup
+              readOnly: true
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 1Gi
+      containers:
+        - name: glitchtip
+          image: *image
+          securityContext: *restricted
+          ports:
+            - name: http
+              containerPort: 8000
+          env:
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: glitchtip-secrets
+                  key: POSTGRES_PASSWORD
+            - *database
+            - *domain
+            - *queue
+            - name: SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: glitchtip-secrets
+                  key: SECRET_KEY
+            - name: SKIP_INIT
+              value: "true"
+            - name: POD_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+            - name: ALLOWED_HOSTS
+              value: glitchtip.vanillax.me,ingest-glitchtip.vanillax.me,radar.vanillax.me
+            - name: ENABLE_USER_REGISTRATION
+              value: "false"
+            - name: ENABLE_ORGANIZATION_CREATION
+              value: "false"
+            - name: GLITCHTIP_ENABLE_UPTIME
+              value: "false"
+            - name: GLITCHTIP_ENABLE_LOGS
+              value: "false"
+            - name: GLITCHTIP_RETENTION_DAYS
+              value: "30"
+            - name: MEDIA_ROOT
+              value: /code/uploads
+          volumeMounts:
+            - name: uploads
+              mountPath: /code/uploads
+          startupProbe:
+            httpGet: &health
+              path: /_health/
+              port: http
+            periodSeconds: 5
+            failureThreshold: 48
+          readinessProbe:
+            httpGet:
+              path: /_health/full/
+              port: http
+            timeoutSeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: *health
+            timeoutSeconds: 5
+            periodSeconds: 30
+          resources:
+            requests:
+              cpu: 100m
+              memory: 512Mi
+            limits:
+              memory: 2Gi
+      volumes:
+        - name: setup
+          configMap:
+            name: glitchtip-setup
+        - name: uploads
+          persistentVolumeClaim:
+            claimName: glitchtip-uploads

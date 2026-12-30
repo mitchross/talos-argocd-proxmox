@@ -1,0 +1,48 @@
+---
+apiVersion: kopiur.home-operations.com/v1alpha1
+kind: SnapshotPolicy
+metadata:
+  name: glitchtip-uploads
+  namespace: glitchtip
+spec:
+  sources:
+    - pvc:
+        name: glitchtip-uploads
+  identity:
+    username: glitchtip-uploads
+    hostname: glitchtip
+  retention:
+    keepDaily: 14
+    keepWeekly: 8
+  mover:
+    securityContext:
+      runAsUser: 5000
+      runAsGroup: 5000
+      runAsNonRoot: true
+---
+apiVersion: kopiur.home-operations.com/v1alpha1
+kind: SnapshotSchedule
+metadata:
+  name: glitchtip-uploads-daily
+  namespace: glitchtip
+spec:
+  policyRef:
+    name: glitchtip-uploads
+  schedule:
+    cron: "38 4 * * *"
+---
+apiVersion: kopiur.home-operations.com/v1alpha1
+kind: Restore
+metadata:
+  name: glitchtip-uploads-restore
+  namespace: glitchtip
+spec:
+  source:
+    fromPolicy:
+      name: glitchtip-uploads
+      offset: 0
+  mover:
+    securityContext:
+      runAsUser: 5000
+      runAsGroup: 5000
+      runAsNonRoot: true

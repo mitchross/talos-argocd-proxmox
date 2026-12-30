@@ -1,0 +1,43 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: glitchtip
+
+resources:
+  - namespace.yaml
+  - externalsecret.yaml
+  - postgres-19/deployment.yaml
+  - postgres-19/service.yaml
+  - postgres-19/pvc.yaml
+  - kopiur/glitchtip-postgres-19-data.yaml
+  - vpa-postgres.yaml
+  - uploads.yaml
+  - kopiur/glitchtip-uploads.yaml
+  - deployment.yaml
+  - service.yaml
+  - network-policy.yaml
+  - httproute.yaml
+  - httproute-ingest.yaml
+  - vpa.yaml
+
+configMapGenerator:
+  - name: glitchtip-setup
+    files:
+      - scripts/setup.sh
+      - scripts/bootstrap.py
+
+components:
+  - ../../common/kopiur-backup
+
+patches:
+  - target:
+      kind: SnapshotPolicy
+      group: kopiur.home-operations.com
+      name: glitchtip-uploads
+    patch: |
+      - op: replace
+        path: /spec/copyMethod
+        value: Direct
+      - op: remove
+        path: /spec/volumeSnapshotClassName
+      - op: remove
+        path: /spec/staging
