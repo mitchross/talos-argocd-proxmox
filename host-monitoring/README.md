@@ -26,7 +26,7 @@ No snapshots, textfile collectors or custom collection programs are involved.
 
 | Exporter | Source and purpose | Listen address |
 | --- | --- | --- |
-| node_exporter 1.12.1 | Host kernel CPU, RAM, pressure, per-device I/O, device identity, mdraid and ZFS/ARC statistics | Host LAN IP, port 9100 |
+| node_exporter 1.13.1 | Host kernel CPU, RAM, pressure, per-device I/O, device identity, mdraid and ZFS/ARC statistics | Host LAN IP, port 9100 |
 | smartctl_exporter 0.14.0 | Drive model, capacity, temperature, SMART status, ATA attributes and NVMe wear/error counters through smartctl | Host LAN IP, port 9633 |
 
 SMART polling is once per minute on demand; automatic discovery rescans every

@@ -405,5 +405,19 @@
       depNameTemplate: 'gitea/gitea',
       datasourceTemplate: 'docker',
     },
+    {
+      description: 'node_exporter on the Proxmox hosts and the Pi is an Ansible variable, which no manager reads. Keep the README table aligned with it.',
+      customType: 'regex',
+      managerFilePatterns: [
+        '/^host-monitoring/(playbook\\.yaml|README\\.md)$/',
+      ],
+      matchStrings: [
+        'node_exporter_version: (?<currentValue>[0-9.]+)',
+        '\\| node_exporter (?<currentValue>[0-9.]+) \\|',
+      ],
+      depNameTemplate: 'prometheus/node_exporter',
+      datasourceTemplate: 'github-releases',
+      extractVersionTemplate: '^v(?<version>.+)$',
+    },
   ],
 }
