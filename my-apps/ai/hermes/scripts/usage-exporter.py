@@ -11,7 +11,9 @@ served as 0 for HOLD_SECONDS first, so Prometheus scrapes the zero and then coun
 the real value. Label sets present at startup are history and are served as-is.
 """
 
+import json
 import os
+from pathlib import Path
 import sqlite3
 import threading
 import time
@@ -49,6 +51,22 @@ _cache = {"at": 0.0, "body": b""}
 
 def _label(value):
     return str(value or "unknown").replace("\\", "\\\\").replace('"', '\\"').replace("\n", " ")
+
+
+def login_metrics(path=Path("/opt/data/state/login-check.json")):
+    try:
+        with path.open() as f:
+            checked = os.fstat(f.fileno()).st_mtime
+            results = json.load(f)
+    except (OSError, ValueError):
+        return []
+    if not isinstance(results, dict):
+        return []
+    lines = [f"hermes_login_check_timestamp_seconds {checked:.0f}"]
+    for provider in ("codex", "claude", "hermes-codex", "hermes-claude", "antigravity"):
+        if isinstance(results.get(provider), bool):
+            lines.append(f'hermes_login_ok{{provider="{provider}"}} {int(results[provider])}')
+    return lines
 
 
 def render():
@@ -96,6 +114,7 @@ def render():
         "# TYPE hermes_usage_exporter_query_seconds gauge",
         f"hermes_usage_exporter_query_seconds {time.monotonic() - started:.4f}",
     ]
+    lines.extend(login_metrics())
     return ("\n".join(lines) + "\n").encode()
 
 

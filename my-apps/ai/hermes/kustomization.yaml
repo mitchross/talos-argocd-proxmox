@@ -11,6 +11,7 @@ resources:
   - httproute.yaml
   - vpa.yaml
   - servicemonitor.yaml
+  - login-alerts.yaml
   - kopiur/hermes-data.yaml
   - pi-egress.yaml
   - peers-egress.yaml
@@ -49,6 +50,7 @@ configMapGenerator:
       - project-status.py=scripts/project-status.py
       - projects.txt=scripts/projects.txt
       - cron-jobs.txt=cron/jobs.txt
+      - cron-login-check.py=cron/login-check.py
       - cron-upstream-watch.py=cron/upstream-watch.py
       - cron-radar-kanban-unlock.py=cron/radar-kanban-unlock.py
       - cron-qwen-lab-doctor.py=cron/qwen-lab-doctor.py

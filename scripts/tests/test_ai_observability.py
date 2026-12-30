@@ -3,8 +3,10 @@ import importlib.util
 import json
 from pathlib import Path
 import re
+import runpy
 import subprocess
 import sys
+import tempfile
 from types import ModuleType
 import unittest
 from unittest.mock import patch
@@ -147,6 +149,58 @@ class AllLLMClientsTests(unittest.TestCase):
     def render(app):
         rendered = subprocess.check_output(['kustomize', 'build', str(ROOT / app), '--enable-helm'], text=True)
         return rendered, [d for d in yaml.safe_load_all(rendered) if d]
+
+    def test_hindsight_plan_consent_at_startup(self):
+        script = ROOT / 'my-apps/knowledge/hindsight/scripts/start.sh'
+        with tempfile.TemporaryDirectory() as directory:
+            admin = Path(directory) / 'hindsight-admin'
+            admin.write_text('#!/bin/sh\necho "$STATUS"\nexit "$RESULT"\n')
+            admin.chmod(0o700)
+            for signed_in, consent, status, enabled in [
+                ('yes', 'yes', 0, False),  # first boot, no login file
+                ('no', 'yes', 0, False), ('yes', 'no', 0, False),
+                ('yes', 'yes', 1, False), ('yes', 'yes', 0, True),
+            ]:
+                env = {'PATH': directory + ':/usr/bin:/bin', 'HINDSIGHT_API_LLM_CHATGPT_HOME': directory,
+                       'STATUS': f'Account: private\nSigned in: {signed_in}\nPlan usage enabled: {consent}',
+                       'RESULT': str(status)}
+                output = subprocess.check_output(['bash', script, 'env', '-u', 'STATUS'], env=env, text=True)
+                self.assertEqual('HINDSIGHT_API_RETAIN_LLM_PROVIDER=chatgpt' in output, enabled)
+                self.assertEqual('HINDSIGHT_API_RETAIN_LLM_MODEL=gpt-6-luna' in output, enabled)
+                self.assertEqual('HINDSIGHT_API_RETAIN_LLM_EXTRA_BODY={"store":false}' in output, enabled)
+                self.assertNotIn('HINDSIGHT_API_LLM_PROVIDER=', output)
+                self.assertNotIn('HINDSIGHT_API_REFLECT_LLM_MODEL=', output)
+                self.assertNotIn('HINDSIGHT_API_CONSOLIDATION_LLM_MODEL=', output)
+                self.assertNotIn('Account: private', output)
+                (Path(directory) / 'credentials.json').write_text('{}')
+
+    def test_hermes_login_signals(self):
+        app = ROOT / 'my-apps/ai/hermes'
+        check = runpy.run_path(str(app / 'cron/login-check.py'))['check']
+        metrics = runpy.run_path(str(app / 'scripts/usage-exporter.py'))['login_metrics']
+        hermes = '/opt/hermes/bin/hermes'
+        with patch('subprocess.run') as run:
+            run.return_value.returncode = 0
+            for output, expected in [('', False), ('  #1 device_code signed out', False),
+                                     ('  #1 oauth auth failed (401)', False),
+                                     ('  #1 oauth rate limit', True), ('unrecognized', None)]:
+                run.return_value.stdout = output
+                self.assertIs(check(hermes, 'auth', 'list', 'openai-codex'), expected)
+            for message, expected in [('HTTP 401', False), ('timeout', None)]:
+                run.return_value.stdout = json.dumps({'checks': {
+                    'auth.credentials': {'status': 'ok'},
+                    'network.websocket_reachability': {'status': 'fail', 'summary': message}}})
+                self.assertIs(check('codex', 'doctor', '--json'), expected)
+            run.return_value.stdout = '{"loggedIn":false}'
+            self.assertFalse(check('claude', 'auth', 'status'))
+            run.side_effect = subprocess.TimeoutExpired('agy', 60)
+            self.assertIsNone(check('agy', 'login', '--status'))
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'login-check.json'
+            self.assertEqual(metrics(path), [])
+            path.write_text('{"codex":false,"claude":true,"antigravity":null,"private":true}')
+            self.assertEqual(metrics(path)[1:], ['hermes_login_ok{provider="codex"} 0',
+                                                 'hermes_login_ok{provider="claude"} 1'])
 
     def test_hermes_and_hindsight_call_bifrost(self):
         bifrost = self.BIFROST + '/v1'

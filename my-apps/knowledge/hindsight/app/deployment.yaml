@@ -30,6 +30,7 @@ spec:
         runAsNonRoot: true
         runAsUser: 1000
         runAsGroup: 1000
+        fsGroup: 1000
         seccompProfile:
           type: RuntimeDefault
       containers:
@@ -38,7 +39,11 @@ spec:
           # so only the LLM runs outside this pod.
           image: ghcr.io/vectorize-io/hindsight:1.4.1@sha256:d0d945aebef83315ed7e6347a2472849b28fb0107987dc80eef6d35dc74d3c8a
           imagePullPolicy: IfNotPresent
+          command: ["/bin/bash", "/etc/hindsight/start.sh"]
+          args: ["/app/start-all.sh"]
           env:
+            - name: HINDSIGHT_API_LLM_CHATGPT_HOME
+              value: /var/lib/hindsight/chatgpt
             - name: POSTGRES_PASSWORD
               valueFrom:
                 secretKeyRef:
@@ -48,7 +53,7 @@ spec:
               value: "postgresql://hindsight:$(POSTGRES_PASSWORD)@hindsight-db-19:5432/hindsight"
             - name: HINDSIGHT_API_VECTOR_EXTENSION
               value: "pgvector"
-            # Fact extraction runs on the local model (no cloud fallback): saves queue or fail while the GPU node is down.
+            # Consolidation stays local. The launcher switches only retain after ChatGPT plan consent.
             - name: HINDSIGHT_API_LLM_PROVIDER
               value: "openai"
             - name: HINDSIGHT_API_LLM_BASE_URL
@@ -96,8 +101,7 @@ spec:
             # Default 100000; observed reflect calls carried 28-38k input tokens.
             - name: HINDSIGHT_API_REFLECT_MAX_CONTEXT_TOKENS
               value: "40000"
-            # Global semaphore spans both GPUs; cap per-op buckets independently (1 retain + 1 consolidation
-            # on AMD RX 6800; 1 reflect + 1 refresh on NVIDIA RTX 3090) so reflect never queues behind AMD.
+            # Each operation gets one slot so retain and consolidation cannot block reflection or refresh.
             - name: HINDSIGHT_API_LLM_MAX_CONCURRENT
               value: "4"
             - name: HINDSIGHT_API_RETAIN_LLM_MAX_CONCURRENT
@@ -171,9 +175,20 @@ spec:
             limits:
               memory: 3Gi
           volumeMounts:
+            - name: start
+              mountPath: /etc/hindsight
+              readOnly: true
+            - name: chatgpt
+              mountPath: /var/lib/hindsight
             - name: tmp
               mountPath: /tmp
       volumes:
+        - name: start
+          configMap:
+            name: hindsight-start
+        - name: chatgpt
+          persistentVolumeClaim:
+            claimName: hindsight-chatgpt
         - name: tmp
           emptyDir:
             sizeLimit: 512Mi

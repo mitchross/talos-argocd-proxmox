@@ -4,11 +4,12 @@
   "sources": [
     "my-apps/ai/bifrost/config.json",
     "my-apps/knowledge/hindsight/app/deployment.yaml",
+    "my-apps/knowledge/hindsight/scripts/start.sh",
     "my-apps/ai/vllm/kustomization.yaml",
     "my-apps/ai/llamacpp-amd/deployment.yaml"
   ],
   "figures": {
     "chat": "Open WebUI uses Bifrost to reach Muse on the RTX 3090.",
-    "memory": "Hindsight uses Nemotron Cascade-3 on the RX 6800 for extraction and consolidation. Muse on the RTX 3090 handles reflection and page updates."
+    "memory": "By default Hindsight uses Nemotron Cascade-3 on the RX 6800 for extraction and consolidation. ChatGPT plan consent moves extraction to Luna at startup. Muse on the RTX 3090 handles reflection and page updates."
   }
 }
