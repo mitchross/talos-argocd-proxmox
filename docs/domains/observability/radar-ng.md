@@ -18,7 +18,9 @@ Prometheus stores metrics. Grafana reads all three.
 
 | Component | Store | How the signal gets there |
 |---|---|---|
-| `radar-ng-mobile` (Expo app) | Tempo + Loki | OTel SDK in `src/lib/telemetry.ts` sends OTLP/HTTP to `otel.vanillax.me` (gateway) |
+| `radar-ng-mobile` and `radar-ng-web` | Tempo + Loki | Production clients send bounded timings to `/api/performance`. The API exports client spans and logs measurements. |
+| `radar-ng-api` | Tempo | The Rust API traces sampled requests and dependency calls through the internal OpenTelemetry gateway. |
+| `radar-ng-worker` | Tempo | The six worker pools and the Open-Meteo sync worker export Temporal activity attempts to the same gateway. |
 | `tile-server` API logs | Loki | stdout JSON goes to otel-agent (DaemonSet), then the gateway, then Loki |
 | `tile-server` `/api/metrics` | Prometheus | ServiceMonitor at `my-apps/personal-projects/radar-ng/servicemonitor.yaml` |
 | `radar-ng-worker-*` (`mrms`, `hrrr`, `nowcast`, `aux`, `alerts`, `level2`), `basemap`, and `open-meteo` logs | Loki | same pipeline as tile-server |
@@ -104,9 +106,7 @@ cluster.
 {service_name="radar-ng-mobile"} |= "ERROR"
 ```
 
-The app's `telemetry.ts` registers a handler with `ErrorUtils.setGlobalHandler`.
-Every fatal red-screen and unhandled promise rejection arrives in Loki with a
-stack trace.
+Only builds with optional SDK diagnostics send mobile error logs. Check the request traces for failed operations on standard builds.
 
 ### Find logs for a specific trace
 
@@ -130,30 +130,26 @@ Expect a short spike during a pod rollout, for example when the basemap pod
 restarts. The spike stops without action. For errors that continue, check the
 basemap pod (`kubectl get pods -n radar-ng -l app=basemap`).
 
-## Tempo (traces): what spans the mobile app emits
+## Trace one slow request
 
-`src/lib/telemetry.ts` exposes a `trace()` helper:
+1. Open [Mobile and web performance](https://grafana.vanillax.me/d/radar-ng-mobile-load).
+2. Select a trace ID under **Slow or failed requests**. Use **Recent requests** for a fast comparison.
+3. Read the client, API route and dependency spans from top to bottom. Nested durations overlap.
+4. Expand the client span to see the platform and outcome. Check the API span for its HTTP status.
 
-```ts
-await trace("manifest.fetch", async (span) => {
-  span.setAttribute("server", serverUrl);
-  return await fetchSelfHostedManifest(serverUrl);
-});
-```
+A long Open-Meteo span points to the forecast dependency. The forecast cache span includes any upstream fetch on a miss.
+Time outside the API span can include transfer, network delay and client processing. Device clock skew can move the bars.
+A client-only trace can mean a local cache hit or a failure before the request reached the API.
+The report can arrive after the server spans. Wait for ingestion and refresh.
+A missing report, an older app or a full export queue can leave gaps. Rendering metrics can have no trace.
 
-The app emits one instrumented span:
+## Trace a background activity
 
-| Span name | Where | Attributes |
-|---|---|---|
-| `map.fetchStyle` | `WeatherMap.tsx::usePatchedMapStyle` | `map.style`, `http.status_code` |
-
-The service name is `radar-ng-mobile`. In Grafana, open Explore, select Tempo,
-and search by service. Click a span, then "Logs for this span", to see the
-matching Loki lines.
-
-Backend spans do not exist yet. FastAPI in `tile-server` does not pass the
-`traceparent` header to its logger. To correlate a client trace with backend
-logs, add that propagation to the backend.
+Open [Backend and Temporal](https://grafana.vanillax.me/d/radar-ng-overview).
+Select a trace ID under **Temporal activity attempts**. Compare **Queue wait** with **Activity execution**.
+The root span includes the queue and attempt number. The worker records each attempt when it returns.
+Compare long waits with worker slots and activity execution times on the same dashboard.
+Scheduled weather updates run independently of device requests. Check tile age if the map loads quickly but shows old data.
 
 ## Prometheus: radar-ng metric reference
 
@@ -234,9 +230,9 @@ check Grafana radar-ng dashboard
         │
         ├─ tile-server req/sec spike ─▶ traffic surge (single replica; check CPU vs request, VPA adjusts it)
         │
-        └─ all panels green ─────────▶ client-side issue (check Tempo for radar-ng-mobile)
-                                              ├─ Tempo: span errors for radar-ng-mobile
-                                              └─ Loki: service_name=radar-ng-mobile errors
+        └─ all panels green ─────────▶ client-side issue (check client and API spans)
+                                              ├─ Tempo: failed request traces
+                                              └─ Loki: client_timing errors
 ```
 
 Read the flow from the top. Start at the Grafana dashboard, then follow the

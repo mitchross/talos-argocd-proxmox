@@ -99,6 +99,8 @@ spec:
             - name: metrics
               containerPort: 9464
           env:
+            - name: OTLP_UPSTREAM
+              value: http://otel-gateway-collector.opentelemetry.svc:4318
             - name: TEMPORAL_ADDRESS
               value: temporal-frontend.temporal.svc.cluster.local:7233
             - name: TEMPORAL_NAMESPACE
