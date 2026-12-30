@@ -113,7 +113,7 @@ def test_pull_home_fast_forwards_local_remote(tmp_path):
     origin = tmp_path / "origin.git"
     work = tmp_path / "work"
     clone = tmp_path / "clone"
-    subprocess.run(["git", "init", "-q", "--bare", str(origin)], check=True)
+    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], check=True)
     subprocess.run(["git", "init", "-q", "-b", "main", str(work)], check=True)
     (work / "README.md").write_text("v1\n")
     for args in (
