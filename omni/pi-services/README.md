@@ -17,13 +17,13 @@ The target files are desired state until deployed and verified live.
 | Omni | 1.14.1 | [1.15.2](https://github.com/siderolabs/omni/releases/tag/v1.15.2), pinned in [omni.env.example](../omni/omni.env.example); `serviceaccount create` now needs `--role` |
 | Proxmox providers | 0.3.0 | [0.4.0](https://github.com/siderolabs/omni-infra-provider-proxmox/releases/tag/v0.4.0), pinned in [Compose](../proxmox-providers/docker-compose.yml) |
 | Technitium DNS | 15.6.2 | Already latest stable; pinned in [Compose](technitium/docker-compose.yml) |
-| ProxCenter frontend | Native ARM64 1.4.14, Node 26.13.0 | [1.5.1](https://github.com/adminsyspro/proxcenter-ui/releases/tag/v1.5.1); rebuild with Node 26.13.1 / Alpine 3.24 |
+| ProxCenter frontend | Native ARM64 1.4.14, Node 26.13.0 | [1.6.1](https://github.com/adminsyspro/proxcenter-ui/releases/tag/v1.6.1); rebuild with Node 26.15.1 / Alpine 3.25 |
 | ProxCenter PostgreSQL | 16.15-alpine3.24 | Same version, pinned in the [override](proxcenter/docker-compose.override.yml); a major bump needs a dump and restore |
 | booter (PXE) | 0.4.1, running in `~/booter` | 0.4.1 with `--talos-version=v1.15.0` in [Compose](booter/docker-compose.yml); see [booter/README.md](booter/README.md) |
 
 Upstream ProxCenter's [publishing workflow](https://github.com/adminsyspro/proxcenter-ui/blob/main/.github/workflows/docker-publish.yml)
-still builds only `linux/amd64`. Its stable `v1.5.1` release resolves to
-`db050348695dfaca31cb773e0289f8786491bd11`.
+still builds only `linux/amd64`. Its stable `v1.6.1` release resolves to
+`b1a9ca21fbf5c7d1c2b5e58815ce3116c631edf2`.
 Do not run its installer or pull its frontend image on this Pi.
 
 The [build script](proxcenter/build-arm64.sh) downloads that immutable source
@@ -118,6 +118,10 @@ Verify the HTTPS UI and machine connections and inspect Omni's migration log.
 The provider release is already current; check that all three reconnect after
 Omni restarts. Keep the workstation's `omnictl` aligned with the server.
 
+ProxCenter 1.6.1 encrypts its stored secrets again a minute or two after first start, in a format
+that 1.6.0 and earlier cannot read. Take the `pg_dump` first and keep `.env` (`APP_SECRET`) with it;
+a rollback after that point means a database restore.
+
 After the ARM64 build succeeds, copy the [ProxCenter override](proxcenter/docker-compose.override.yml)
 to `/opt/proxcenter/docker-compose.override.yml`. Keep the existing base Compose
 and `.env`, including database credentials and application encryption keys.
@@ -137,7 +141,7 @@ docker exec proxcenter-frontend wget -qO- http://127.0.0.1:3000/api/health
 docker exec proxcenter-frontend node --version
 ```
 
-Expect `status: healthy`, `db: reachable` and Node `v26.13.0`. Confirm the image
+Expect `status: healthy`, `db: reachable` and Node `v26.15.1`. Confirm the image
 is ARM64, both containers are healthy, and the five configured Proxmox
 connections remain. Preserve the previous frontend image and all data volumes.
 

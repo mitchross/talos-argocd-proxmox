@@ -1,6 +1,6 @@
 services:
   frontend:
-    image: ghcr.io/adminsyspro/proxcenter-frontend:1.5.1-arm64-20261130
+    image: ghcr.io/adminsyspro/proxcenter-frontend:1.6.1-arm64-20261230
     # Upstream publishes amd64 only; this tag is built locally on the Pi.
     pull_policy: never
   postgres:
