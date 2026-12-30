@@ -20,7 +20,8 @@ services:
     volumes:
       - /:/host:ro,rslave
   smartctl-exporter:
-    image: docker.io/prometheuscommunity/smartctl-exporter:v0.14.0@sha256:cfe22c36d7d2fac48ebf619707305acb65eb0fb670656eb80f356e606d782bc1
+    # Upstream v0.15.0 plus the unmerged SCSI descriptor fix (homelab-images); use the upstream image again when a release has it.
+    image: ghcr.io/mitchross/smartctl-exporter:0.15.0-pr397
     network_mode: host
     pid: host
     restart: unless-stopped
