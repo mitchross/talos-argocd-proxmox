@@ -18,6 +18,7 @@ spec:
     metadata:
       labels:
         app: open-meteo
+        radar-ng.vanillax.dev/worker: "true"
     spec:
       terminationGracePeriodSeconds: 40
       # Must win a spot on its preferred node: on 2026-11-07 Strata (priority 1000) evicted it.
@@ -94,6 +95,9 @@ spec:
             allowPrivilegeEscalation: false
             capabilities:
               drop: [ALL]
+          ports:
+            - name: metrics
+              containerPort: 9464
           env:
             - name: TEMPORAL_ADDRESS
               value: temporal-frontend.temporal.svc.cluster.local:7233
