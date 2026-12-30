@@ -69,6 +69,7 @@ Invoke every command through the `terminal` tool. Edit the worktree copy of `my-
 6. Merge the vLLM change before its consumers, and Hermes last, because its restart kills running agents.
 
 ## Pitfalls
+- Check `input` in `my-apps/ai/pi-roam/models.json` for each vision model. Pi replaces user and tool images with text when `image` is missing.
 - Routes cover `delegate_task` only. Kanban workers run the profile's main model unless the card sets `--provider openai-codex --model gpt-6.3-astra`. The skill or prompt picks between `claude -p` and `codex exec`. Count all of them before you say where the work goes.
 - When the user asks "is the work delegating?", answer about subagents, Kanban, hand-offs and background review. The main chat stays on Opus on purpose.
 - The parent rarely picks a cheap route on its own (about 1 subagent in 60 when `balanced` was the default). To shift work, change `default` or put concrete task types in the route descriptions.
