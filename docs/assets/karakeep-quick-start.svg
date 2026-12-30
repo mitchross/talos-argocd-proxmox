@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="170" viewBox="0 0 640 136"
+     role="img" aria-labelledby="title" aria-describedby="desc"
+     stroke="#191a1e" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" fill="none">
+  <title id="title">What does the Karakeep Quick start show?</title>
+  <desc id="desc">Clone the repository. Run kubectl kustomize on your computer. Find the two Restore names for bookmarks and the search index. No cluster is needed.</desc>
+  <style>text { font: 600 22px Arial, sans-serif; text-anchor: middle; fill: #191a1e; stroke: none }</style>
+  <defs>
+    <marker id="tip" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="16" refX="11" refY="8" orient="auto">
+      <path d="M3 2L11 8 3 14"/>
+    </marker>
+    <g id="page">
+      <path d="M-24 -32H9L24 -17V32H-24Z" fill="white"/>
+      <path d="M9 -32V-17H24" fill="#e7e8ea"/>
+      <path d="M-15 21H14"/>
+    </g>
+  </defs>
+  <rect width="640" height="136" rx="14" fill="white" stroke="none"/>
+  <g transform="translate(103 53)">
+    <path d="M-43 27V-27Q-43 -32 -38 -32H-12L-3 -22H38Q43 -22 43 -17V27Q43 32 38 32H-38Q-43 32 -43 27Z" fill="#fbc5a8"/>
+    <path d="M-43 -13H43M-16 9H16M0 9L12 -2"/>
+    <circle cx="-16" cy="9" r="5" fill="white"/>
+    <circle cx="16" cy="9" r="5" fill="white"/>
+    <circle cx="12" cy="-2" r="5" fill="white"/>
+  </g>
+  <path d="M160 54H237" marker-end="url(#tip)"/>
+  <g transform="translate(307 54)">
+    <rect x="-49" y="-35" width="98" height="61" rx="6" fill="#b6def6"/>
+    <path d="M-49 -20H49M-32 -8L-21 1 -32 10M-11 10H5"/>
+    <path d="M-39 -27H-38M-30 -27H-29M-21 -27H-20" stroke-width="4"/>
+    <path d="M-60 26H60L53 35H-53Z" fill="#d9ccf4"/>
+    <path d="M-11 29H11"/>
+  </g>
+  <path d="M379 54H449" marker-end="url(#tip)"/>
+  <g transform="translate(496 54)">
+    <use href="#page"/>
+    <path d="M-15 -32H1V9L-7 2 -15 9Z" fill="#f7d881"/>
+  </g>
+  <g transform="translate(562 54)">
+    <use href="#page"/>
+    <path d="M7 3L17 13" stroke-width="5"/>
+    <circle cy="-4" r="11" fill="#bce4d5"/>
+  </g>
+  <text x="103" y="119">1. Clone the repo</text>
+  <text x="307" y="119">2. Render YAML</text>
+  <text x="529" y="119">3. Check output</text>
+</svg>

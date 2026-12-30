@@ -62,7 +62,10 @@ markdown_extensions:
       line_spans: __span
       pygments_lang_class: true
   - pymdownx.inlinehilite
-  - pymdownx.snippets
+  - pymdownx.snippets:
+      base_path:
+        - !relative $config_dir
+      check_paths: true
   - pymdownx.superfences:
       custom_fences:
         - name: mermaid
@@ -102,6 +105,7 @@ nav:
       - Glossary: glossary.md
       - Writing guide: documentation-standard.md
   - GitOps:
+      - Bootstrap the cluster: cluster-bootstrap.md
       - Deploy with Argo CD: domains/argocd/argocd.md
       - Root sync waves: domains/argocd/entrypoints.md
       - Check a change:

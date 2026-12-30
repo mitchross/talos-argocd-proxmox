@@ -14,6 +14,9 @@ Read one JSON file for the facts behind the drawings. Resolve guide and source
 paths from the root of mitchross/talos-argocd-proxmox. Each figure key names
 an SVG under docs/assets/figures/. Standalone diagrams such as the
 [home repo walkthrough](docs/assets/home-context.svg) live in docs/assets/.
+The README illustrates the [Quick start](docs/assets/karakeep-quick-start.svg),
+[Karakeep recovery](docs/assets/karakeep-recovery.svg),
+[cluster rebuild](docs/assets/cluster-bootstrap.svg) and [Cilium setup](docs/assets/cilium-bootstrap.svg).
 Read the SVG only for layout work.
 
 - [Talos nodes](docs/context/talos.json) covers Proxmox, Omni and PXE.

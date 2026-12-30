@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="390" viewBox="0 0 640 312"
+     role="img" aria-labelledby="title" aria-describedby="desc"
+     stroke="#191a1e" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" fill="none">
+  <title id="title">In what order do you rebuild the cluster?</title>
+  <desc id="desc">Check backups first. Skip removal for a first install. Provision Talos, get access, install Gateway API definitions and Cilium, seed secrets, bootstrap Argo CD, then verify restored data.</desc>
+  <style>
+    text { font: 600 22px Arial, sans-serif; text-anchor: middle; stroke: none; fill: #191a1e }
+    .note { font: 19px Arial, sans-serif; fill: #484a52 }
+    .num { font-size: 18px; fill: white }
+  </style>
+  <defs>
+    <marker id="tip" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="16" refX="11" refY="8" orient="auto">
+      <path d="M3 2L11 8 3 14"/>
+    </marker>
+    <g id="arrows" marker-end="url(#tip)">
+      <path d="M130 0H179"/>
+      <path d="M290 0H339"/>
+      <path d="M450 0H489"/>
+    </g>
+    <g id="server">
+      <rect x="-31" y="-13" width="62" height="26" rx="5" fill="currentColor"/>
+      <circle cx="-18" r="4" fill="white"/>
+      <path d="M5 -5V5M13 -5V5M21 -5V5"/>
+    </g>
+    <circle id="number" cx="-48" cy="-26" r="14" fill="#191a1e" stroke="none"/>
+    <rect id="pod" x="-10" y="-10" width="20" height="20" rx="5" fill="#b6def6"/>
+  </defs>
+  <rect width="640" height="312" rx="14" fill="white" stroke="none"/>
+  <use href="#arrows" y="55"/>
+  <path d="M589 55H610Q624 55 624 69V138Q624 152 610 152H26Q12 152 12 166V200Q12 214 26 214H35" marker-end="url(#tip)"/>
+  <use href="#arrows" y="214"/>
+  <g transform="translate(80 55)">
+    <use href="#server" y="-16" color="#e7e8ea"/>
+    <use href="#server" y="16" color="#e7e8ea"/>
+    <circle cx="23" cy="19" r="16" fill="#f9aa94"/>
+    <path d="M16 19H30" stroke-width="3.5"/>
+    <use href="#number"/><text class="num" x="-48" y="-20">1</text>
+    <text y="55">Remove</text><text class="note" y="78">Rebuilds only</text>
+  </g>
+  <g transform="translate(240 55)">
+    <use href="#server" y="-16" color="#bce4d5"/>
+    <use href="#server" y="16" color="#bce4d5"/>
+    <use href="#number"/><text class="num" x="-48" y="-20">2</text>
+    <text y="55">Talos</text><text class="note" y="78">Provision nodes</text>
+  </g>
+  <g transform="translate(400 55)">
+    <g transform="rotate(-34)">
+      <path d="M-5 -7H39L46 0 36 10 28 2 20 10 13 4H-5A21 21 0 1 1 -5 -7Z" fill="#f7d881"/>
+      <circle cx="-29" cy="-1.5" r="5" fill="white"/>
+    </g>
+    <use href="#number"/><text class="num" x="-48" y="-20">3</text>
+    <text y="55">Access</text><text class="note" y="78">Set up clients</text>
+  </g>
+  <g transform="translate(545 55)">
+    <path d="M-25 -33H10L26 -17V33H-25Z" fill="#d9ccf4"/>
+    <path d="M10 -33V-17H26M-14 -17H-4M-14 -6H14M-14 5H14M-14 16H4"/>
+    <use href="#number"/><text class="num" x="-48" y="-20">4</text>
+    <text y="55" style="font-size:20px">Gateway API</text><text class="note" y="78">Install CRDs</text>
+  </g>
+  <g transform="translate(80 214)">
+    <path d="M0 -19V0M-26 20V0H26V20"/>
+    <use href="#pod" y="-21"/>
+    <use href="#pod" x="-26" y="21"/>
+    <use href="#pod" x="26" y="21"/>
+    <use href="#number"/><text class="num" x="-48" y="-20">5</text>
+    <text y="55">Cilium</text><text class="note" y="78">Connect pods</text>
+  </g>
+  <g transform="translate(240 214)">
+    <path d="M-18 -6V-16A18 18 0 0 1 18 -16V-6H10V-16A10 10 0 0 0 -10 -16V-6Z" fill="white"/>
+    <rect x="-29" y="-8" width="58" height="41" rx="6" fill="#f7d881"/>
+    <path d="M0 12V21" stroke-width="5"/>
+    <circle cy="8" r="5" fill="#191a1e"/>
+    <use href="#number"/><text class="num" x="-48" y="-20">6</text>
+    <text y="55">1Password</text><text class="note" y="78">Seed secrets</text>
+  </g>
+  <g transform="translate(400 214)">
+    <path d="M-32 -6A33 33 0 0 1 28 -17L32 -11" marker-end="url(#tip)"/>
+    <path d="M32 6A33 33 0 0 1 -28 17L-32 11" marker-end="url(#tip)"/>
+    <path d="M-17 -10L0 -19 17 -10V10L0 19 -17 10Z" fill="#b6def6"/>
+    <path d="M-17 -10L0 0 17 -10M0 0V19"/>
+    <use href="#number"/><text class="num" x="-48" y="-20">7</text>
+    <text y="55">Argo CD</text><text class="note" y="78">Sync from Git</text>
+  </g>
+  <g transform="translate(560 214)">
+    <path d="M-30 -20V20C-30 36 30 36 30 20V-20Z" fill="#bce4d5"/>
+    <ellipse cy="-20" rx="30" ry="12" fill="#bce4d5"/>
+    <path d="M-30 0C-30 16 30 16 30 0"/>
+    <circle cx="23" cy="18" r="17" fill="#bce4d5"/>
+    <path d="M15 18L21 24 32 11" stroke-width="3.5"/>
+    <use href="#number"/><text class="num" x="-48" y="-20">8</text>
+    <text y="55">Verify</text><text class="note" y="78">Restored data</text>
+  </g>
+</svg>

@@ -220,7 +220,7 @@ Host evidence: `lsblk`, `lscpu`, `/proc/meminfo`, `pveversion`, `qm list`, filte
 NAS evidence: `zpool status`, `zpool list`, `zfs list`, ARC counters, and read-only middleware queries for VMs, apps, shares and replication.
 Cluster evidence: Kubernetes node, pod, PVC, PV, Argo CD and Longhorn APIs; Talos `disks`, `discoveredvolumes` and `mountstatus` resources.
 
-Use the [README service-account access procedure](https://github.com/mitchross/talos-argocd-proxmox#3-authenticate-and-get-cluster-access) before Talos queries.
+Use the [cluster access procedure](../cluster-bootstrap.md#3-authenticate-and-get-cluster-access) before Talos queries.
 Use the [Proxmox storage reference](https://pve.proxmox.com/pve-docs/pvesm.1.html) for storage accounting and commands.
 Raw responses remain private under `/tmp/talos-inventory-20261015`; published files omit credentials, disk serials and raw middleware configurations.
 

@@ -2,6 +2,9 @@
   "topic": "Cluster recovery",
   "guide": "docs/disaster-recovery.md",
   "sources": [
+    "docs/assets/cluster-bootstrap.svg",
+    "README.md",
+    "scripts/bootstrap-argocd.sh",
     "my-apps/system/restore-canary/README.md",
     "docs/domains/postgres/run-postgres-plain-english.md"
   ],
