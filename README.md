@@ -4,7 +4,23 @@
 
 My Kubernetes homelab spans four mini PCs and virtual machines on Proxmox and TrueNAS. Omni installs Talos Linux on each node. Argo CD keeps the apps in sync with this repo.
 
-[Read the docs](https://mitchross.github.io/talos-argocd-proxmox/) · [View the rack](https://homelab.vanillax.me/#rack) · [Starter repo](https://github.com/mitchross/sidero-omni-talos-proxmox-starter)
+[Read the docs](https://mitchross.github.io/talos-argocd-proxmox/) · [View the rack](https://homelab.vanillax.me/#rack) · [Bootstrap this lab](#rebuild-and-bootstrap)
+
+## Quick start
+
+New to Kubernetes? [Follow the beginner's guide](https://mitchross.github.io/talos-argocd-proxmox/easy-guide/) or [try a restore in your browser](https://mitchross.github.io/talos-argocd-proxmox/kopiur-playground/).
+
+To inspect Karakeep's storage settings locally, run these commands with Git, `kubectl` and `grep`. No cluster or credentials are required.
+
+```sh
+git clone --depth 1 https://github.com/mitchross/talos-argocd-proxmox.git
+cd talos-argocd-proxmox
+kubectl kustomize my-apps/knowledge/karakeep | grep -A 3 'dataSourceRef:'
+```
+
+Look for `data-pvc-restore` and `meilisearch-pvc-restore`. They tell Kubernetes how to restore the bookmarks and search index.
+
+To build your own cluster, follow the [Omni and Proxmox quick start](https://github.com/mitchross/sidero-omni-talos-proxmox-starter#quick-start).
 
 <a name="backup-system"></a>
 
@@ -16,7 +32,7 @@ Karakeep, my bookmark manager, saves its data on a [storage volume](my-apps/know
 
 During a rebuild, [kopiur](my-apps/knowledge/karakeep/kopiur/data-pvc.yaml) restores the latest matching backup before Karakeep starts. If it cannot reach the backup repository, the app waits. If the repository has no matching backup, Karakeep can start empty.
 
-[Follow one bookmark](https://mitchross.github.io/talos-argocd-proxmox/learn/backups-course/) or [try a restore in your browser](https://mitchross.github.io/talos-argocd-proxmox/kopiur-playground/). Neither needs a cluster.
+[Follow one bookmark through a rebuild](https://mitchross.github.io/talos-argocd-proxmox/learn/backups-course/).
 
 ## Explore the lab
 
@@ -62,7 +78,10 @@ During a rebuild, [kopiur](my-apps/knowledge/karakeep/kopiur/data-pvc.yaml) rest
 
 **A rebuild deletes cluster data.** Complete the [recovery checklist](https://mitchross.github.io/talos-argocd-proxmox/disaster-recovery/#pre-nuke-checklist) before using the [bootstrap runbook](docs/cluster-bootstrap.md).
 
-[Cluster access](docs/cluster-bootstrap.md#3-authenticate-and-get-cluster-access) · [Step 5. Install Cilium](docs/cluster-bootstrap.md#5-install-cilium) · [Verify recovery](https://mitchross.github.io/talos-argocd-proxmox/disaster-recovery/#post-restore-acceptance)
+1. Check the [prerequisites](docs/cluster-bootstrap.md#prerequisites), provision Talos and [confirm cluster access](docs/cluster-bootstrap.md#3-authenticate-and-get-cluster-access).
+2. Install the [Gateway API definitions](docs/cluster-bootstrap.md#4-install-gateway-api-definitions) and [Cilium (step 5)](docs/cluster-bootstrap.md#5-install-cilium). Check connectivity between pods.
+3. [Connect 1Password](docs/cluster-bootstrap.md#6-connect-the-secrets-controllers) before you [bootstrap Argo CD](docs/cluster-bootstrap.md#7-bootstrap-argo-cd).
+4. [Verify recovery](https://mitchross.github.io/talos-argocd-proxmox/disaster-recovery/#post-restore-acceptance) with a known bookmark and a fresh backup.
 
 ## Contributing
 
