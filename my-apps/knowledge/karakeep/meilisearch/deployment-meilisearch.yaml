@@ -22,7 +22,7 @@ spec:
         runAsGroup: 1001
       containers:
         - name: meilisearch
-          image: getmeili/meilisearch:v1.13.3
+          image: getmeili/meilisearch:v1.55.0@sha256:ff546679970126f8822e15d1b6a06bfbff1f2ce2e43f810cfb5258012f92de5c
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 7700
@@ -40,6 +40,9 @@ spec:
             periodSeconds: 20
           env:
             - name: MEILI_NO_ANALYTICS
+              value: "true"
+            # Without this, a newer Meilisearch refuses to open the existing database and crash-loops.
+            - name: MEILI_UPGRADE_DB
               value: "true"
           volumeMounts:
             - mountPath: /meili_data
