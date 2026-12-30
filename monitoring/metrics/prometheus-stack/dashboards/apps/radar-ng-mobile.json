@@ -1,17 +1,19 @@
 {
-  "title": "radar-ng mobile (load + errors)",
+  "title": "radar-ng · Mobile and web performance",
   "uid": "radar-ng-mobile-load",
   "tags": [
     "radar-ng",
-    "mobile"
+    "mobile",
+    "web",
+    "performance"
   ],
   "timezone": "browser",
   "schemaVersion": 42,
   "editable": false,
   "graphTooltip": 1,
-  "refresh": "5m",
+  "refresh": "1m",
   "time": {
-    "from": "now-24h",
+    "from": "now-6h",
     "to": "now"
   },
   "templating": {
@@ -21,8 +23,8 @@
     {
       "id": 1,
       "type": "stat",
-      "title": "Active app instances — last 5m",
-      "description": "Distinct sessions seen in Loki by service.instance.id (one per app launch).",
+      "title": "Client samples · selected range",
+      "description": "Samples received from mobile and web builds. Reports have no device or session identifiers.",
       "datasource": {
         "type": "loki",
         "uid": "loki"
@@ -30,12 +32,12 @@
       "gridPos": {
         "x": 0,
         "y": 0,
-        "w": 6,
+        "w": 12,
         "h": 4
       },
       "targets": [
         {
-          "expr": "count(sum by (service_instance_id) (count_over_time({service_name=\"radar-ng-mobile\"}[5m])))",
+          "expr": "sum(sum by (platform, operation) (count_over_time({k8s_namespace_name=\"radar-ng\", k8s_container_name=\"tile-server\"} |= \"client_timing\" | json event=\"msg\", platform=\"platform\", operation=\"operation\", outcome=\"outcome\", duration_ms=\"duration_ms\" | __error__=\"\" | event=\"client_timing\" | keep platform, operation [$__range])))",
           "refId": "A",
           "datasource": {
             "type": "loki",
@@ -47,28 +49,28 @@
       "fieldConfig": {
         "defaults": {
           "unit": "short",
-          "noValue": "0"
+          "noValue": "No samples"
         }
       }
     },
     {
       "id": 2,
       "type": "stat",
-      "title": "App errors per minute",
-      "description": "Log records at ERROR or FATAL: red-screens, query failures, unhandled rejections.",
+      "title": "Failed client operations · selected range",
+      "description": "Excludes cancellations. Zero requires at least one sample.",
       "datasource": {
         "type": "loki",
         "uid": "loki"
       },
       "gridPos": {
-        "x": 6,
+        "x": 12,
         "y": 0,
-        "w": 6,
+        "w": 12,
         "h": 4
       },
       "targets": [
         {
-          "expr": "sum(count_over_time({service_name=\"radar-ng-mobile\"} | severity_text=~\"(?i)error|fatal\" [1m]))",
+          "expr": "sum(sum by (platform, operation) (count_over_time({k8s_namespace_name=\"radar-ng\", k8s_container_name=\"tile-server\"} |= \"client_timing\" | json event=\"msg\", platform=\"platform\", operation=\"operation\", outcome=\"outcome\", duration_ms=\"duration_ms\" | __error__=\"\" | event=\"client_timing\" | outcome=\"error\" | keep platform, operation [$__range]))) or (0 * sum(sum by (platform, operation) (count_over_time({k8s_namespace_name=\"radar-ng\", k8s_container_name=\"tile-server\"} |= \"client_timing\" | json event=\"msg\", platform=\"platform\", operation=\"operation\", outcome=\"outcome\", duration_ms=\"duration_ms\" | __error__=\"\" | event=\"client_timing\" | keep platform, operation [$__range]))))",
           "refId": "A",
           "datasource": {
             "type": "loki",
@@ -97,12 +99,354 @@
               }
             ]
           },
-          "noValue": "0"
+          "noValue": "No samples"
         }
       },
       "options": {
         "colorMode": "background"
       }
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Mobile p95 · 15 min",
+      "description": "Successful operations including response transfer and JSON parsing. Map measures native loading. Frame measures in-map preparation through disk verification.",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "quantile_over_time(0.95, {k8s_namespace_name=\"radar-ng\", k8s_container_name=\"tile-server\"} |= \"client_timing\" | json event=\"msg\", platform=\"platform\", operation=\"operation\", outcome=\"outcome\", duration_ms=\"duration_ms\" | __error__=\"\" | event=\"client_timing\" | outcome=\"ok\" | platform=~\"ios|android\" | unwrap duration_ms | __error__=\"\" [15m]) by (platform, operation)",
+          "legendFormat": "{{platform}} · {{operation}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "custom": {
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Browser p95 · 15 min",
+      "description": "Paint measures first contentful paint from navigation. Map includes style loading. Tile includes packed tile download and image decode.",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 4,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "quantile_over_time(0.95, {k8s_namespace_name=\"radar-ng\", k8s_container_name=\"tile-server\"} |= \"client_timing\" | json event=\"msg\", platform=\"platform\", operation=\"operation\", outcome=\"outcome\", duration_ms=\"duration_ms\" | __error__=\"\" | event=\"client_timing\" | outcome=\"ok\" | platform=\"web\" | unwrap duration_ms | __error__=\"\" [15m]) by (platform, operation)",
+          "legendFormat": "{{platform}} · {{operation}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "custom": {
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Client p50 · 15 min",
+      "description": "Median duration of successful operations. Compare a typical request with p95.",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "quantile_over_time(0.50, {k8s_namespace_name=\"radar-ng\", k8s_container_name=\"tile-server\"} |= \"client_timing\" | json event=\"msg\", platform=\"platform\", operation=\"operation\", outcome=\"outcome\", duration_ms=\"duration_ms\" | __error__=\"\" | event=\"client_timing\" | outcome=\"ok\" | unwrap duration_ms | __error__=\"\" [15m]) by (platform, operation)",
+          "legendFormat": "{{platform}} · {{operation}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "custom": {
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Sample count · 15 min",
+      "description": "Reports batch for three seconds. Tile and frame bursts are sampled. A small sample count makes p95 noisy.",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 12,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "sum by (platform, operation) (count_over_time({k8s_namespace_name=\"radar-ng\", k8s_container_name=\"tile-server\"} |= \"client_timing\" | json event=\"msg\", platform=\"platform\", operation=\"operation\", outcome=\"outcome\", duration_ms=\"duration_ms\" | __error__=\"\" | event=\"client_timing\" | keep platform, operation [15m]))",
+          "legendFormat": "{{platform}} · {{operation}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Client errors · 15 min",
+      "description": "Failed operations. Network errors may be absent if the device cannot send a batch.",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "sum by (platform, operation) (count_over_time({k8s_namespace_name=\"radar-ng\", k8s_container_name=\"tile-server\"} |= \"client_timing\" | json event=\"msg\", platform=\"platform\", operation=\"operation\", outcome=\"outcome\", duration_ms=\"duration_ms\" | __error__=\"\" | event=\"client_timing\" | outcome=\"error\" | keep platform, operation [15m]))",
+          "legendFormat": "{{platform}} · {{operation}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "Cancellations · 15 min",
+      "description": "Client aborts, including navigations that replace requests.",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 20,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "sum by (platform, operation) (count_over_time({k8s_namespace_name=\"radar-ng\", k8s_container_name=\"tile-server\"} |= \"client_timing\" | json event=\"msg\", platform=\"platform\", operation=\"operation\", outcome=\"outcome\", duration_ms=\"duration_ms\" | __error__=\"\" | event=\"client_timing\" | outcome=\"cancelled\" | keep platform, operation [15m]))",
+          "legendFormat": "{{platform}} · {{operation}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 13,
+      "type": "logs",
+      "title": "Operations over two seconds or failed",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 28,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "{k8s_namespace_name=\"radar-ng\", k8s_container_name=\"tile-server\"} |= \"client_timing\" | json event=\"msg\", platform=\"platform\", operation=\"operation\", outcome=\"outcome\", duration_ms=\"duration_ms\" | __error__=\"\" | event=\"client_timing\" | duration_ms >= 2000 or outcome=\"error\" | __error__=\"\" | line_format \"{{.platform}}  {{.operation}}  {{.duration_ms}} ms  {{.outcome}}\""
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "sortOrder": "Descending"
+      }
+    },
+    {
+      "id": 14,
+      "type": "row",
+      "title": "Optional mobile traces and diagnostic logs · requires OpenTelemetry",
+      "gridPos": {
+        "x": 0,
+        "y": 36,
+        "w": 24,
+        "h": 1
+      },
+      "collapsed": false,
+      "panels": []
     },
     {
       "id": 3,
@@ -114,10 +458,10 @@
         "uid": "tempo"
       },
       "gridPos": {
-        "x": 12,
-        "y": 0,
+        "x": 0,
+        "y": 37,
         "w": 12,
-        "h": 12
+        "h": 9
       },
       "targets": [
         {
@@ -153,10 +497,10 @@
         "uid": "tempo"
       },
       "gridPos": {
-        "x": 0,
-        "y": 4,
+        "x": 12,
+        "y": 37,
         "w": 12,
-        "h": 8
+        "h": 9
       },
       "targets": [
         {
@@ -186,16 +530,16 @@
       "id": 5,
       "type": "logs",
       "title": "Recent app errors",
-      "description": "Live tail of the app's error log. Click a line to copy the stack.",
+      "description": "App error records from builds with OpenTelemetry enabled.",
       "datasource": {
         "type": "loki",
         "uid": "loki"
       },
       "gridPos": {
         "x": 0,
-        "y": 12,
+        "y": 46,
         "w": 24,
-        "h": 10
+        "h": 9
       },
       "targets": [
         {
@@ -226,7 +570,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 22,
+        "y": 55,
         "w": 24,
         "h": 8
       },
@@ -265,5 +609,13 @@
     }
   ],
   "id": null,
-  "description": "radar-ng mobile app telemetry (OTel SDK → OTLP gateway): active installs, errors from Loki, traces from Tempo."
+  "description": "Device timings from the app and browser. Compare API and Temporal latency on the backend dashboard. Optional traces and app error logs require an instrumented build.",
+  "links": [
+    {
+      "type": "link",
+      "title": "Backend and Temporal",
+      "url": "/d/radar-ng-overview",
+      "keepTime": true
+    }
+  ]
 }

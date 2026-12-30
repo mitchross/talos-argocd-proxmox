@@ -20,7 +20,7 @@ JSON file into a ConfigMap and stamps two things on it:
 | `start-here/` | Start Here | Cockpit (Grafana home page), Homelab now (what is broken right now), Why Is This App Slow, Capacity |
 | `cluster/` | Cluster | CI runners, etcd, Argo CD, Longhorn, VPA, hardware report, Storage & SSD wear, Node drains & storage moves (+ kopiur from its chart) |
 | `ai/` | AI | GPU, vLLM inference, Hermes AI split, Speech to text (Whisper + MeTube) |
-| `apps/` | Apps | radar-ng, radar-ng mobile, Frigate, Public Edge (Cloudflare tunnel, Anubis, redlib, per-site hits) |
+| `apps/` | Apps | radar-ng, radar-ng mobile and web performance, Frigate, Public Edge (Cloudflare tunnel, Anubis, redlib, per-site hits) |
 | `logs/` | Logs | Logs Explorer, node crash logs |
 | `home-energy/` | Home & Energy | Power & cost, solar, gaming PC, cooling, AirCube |
 
@@ -108,8 +108,10 @@ JSON can't hold comments, so the traps a future editor will hit are listed here.
   (subscription) and local Inkling (Qwen before it) cost $0.
 - **radar-ng:** don't `clamp_min(denominator, 1)` on low-traffic ratios; it
   pushes them toward 0.
-- **radar-ng mobile:** Tempo has no metrics-generator, so TraceQL `rate()` and
-  `quantile_over_time` fail. Use trace search.
+- **radar-ng mobile and web:** Loki reads fixed `client_timing` events from the tile server.
+  Empty client panels mean no reports arrived. Tempo trace search requires a separate tracing build.
+  Compare device durations with server route histograms and Temporal queue wait on the backend dashboard.
+  The Rust API reports seconds. Temporal SDK histograms and device timings use milliseconds.
 - **Frigate:** `frigate_cpu_usage_percent` and `frigate_mem_usage_percent` carry
   a pid-keyed `type="Other"` duplicate per process. Filter `type!="Other"`.
 - **Power & Cost:** a plug's display name comes from its entity id via
