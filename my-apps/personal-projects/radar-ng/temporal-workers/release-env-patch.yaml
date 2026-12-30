@@ -221,3 +221,8 @@
   value:
     name: RADAR_PACKED_RTS_WRITE
     value: '1'
+- op: add
+  path: /spec/template/spec/containers/0/env/-
+  value:
+    name: OTLP_UPSTREAM
+    value: http://otel-gateway-collector.opentelemetry.svc:4318
