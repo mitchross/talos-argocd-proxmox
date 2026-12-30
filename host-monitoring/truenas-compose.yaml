@@ -21,7 +21,7 @@ services:
       - /:/host:ro,rslave
   smartctl-exporter:
     # Upstream v0.15.0 plus the unmerged SCSI descriptor fix (homelab-images); use the upstream image again when a release has it.
-    image: ghcr.io/mitchross/smartctl-exporter:0.15.0-pr397
+    image: ghcr.io/mitchross/smartctl-exporter:0.15.0-pr397@sha256:e21c0de9abf3522d6fdc9f5343e472dbfb0ec6b81e9651871451af115975f6b2
     network_mode: host
     pid: host
     restart: unless-stopped
