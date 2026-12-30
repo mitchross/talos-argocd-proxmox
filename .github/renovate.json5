@@ -183,14 +183,6 @@
       automerge: false,
     },
     {
-      description: 'smartctl-exporter: block 0.15.0. It emits unregistered SCSI verify metrics, so every scrape of a host with SAS drives returns HTTP 500 (upstream issue 417).',
-      matchPackageNames: [
-        'docker.io/prometheuscommunity/smartctl-exporter',
-      ],
-      allowedVersions: '<0.15.0 || >=0.15.1',
-      automerge: false,
-    },
-    {
       description: 'SearXNG uses date-based tags (YYYY.M.DD-hash)',
       matchPackageNames: [
         'ghcr.io/searxng/searxng',
