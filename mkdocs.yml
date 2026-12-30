@@ -179,6 +179,7 @@ nav:
       - Hermes in Talos: domains/ai-gpu/hermes.md
       - Daily use:
           - Hermes workflows: domains/ai-gpu/hermes-how-i-work.md
+          - How an agent uses context: domains/ai-gpu/home-context.md
           - Home repo and shared skills: domains/ai-gpu/home-repo.md
           - Local bot team: domains/ai-gpu/hermes-local-bot-team.md
       - Install Hermes:

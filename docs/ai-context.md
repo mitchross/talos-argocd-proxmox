@@ -18,6 +18,8 @@ Each topic lists the files behind a diagram. Check the running service before yo
 
 ## Resume a project
 
+[See how the home repo fits into an AI session](domains/ai-gpu/home-context.md). Follow the evidence behind a rollout check.
+
 ![chezmoi sets up desktops. The optional home repo supplies shared skills and a map. Each project owns its rules.](assets/figures/agent-setup.svg)
 ![Search Hindsight for the project and error. Check the dated fix against Git and the running service.](assets/figures/agent-recall.svg)
 
