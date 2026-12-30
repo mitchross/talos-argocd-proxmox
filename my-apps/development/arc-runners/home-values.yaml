@@ -28,7 +28,7 @@ template:
                   app.kubernetes.io/component: runner
     containers:
       - name: runner
-        image: ghcr.io/mitchross/arc-runner-rust:2.339.1@sha256:20ebec22469efc09eedb385ddf6e3ed6c838907d1f17adc17881fc21164fcd88
+        image: ghcr.io/mitchross/arc-runner-rust:2.339.1@sha256:4c9c4dce4109001ae344fc0be7d37661479621d862aa2c7364933bcd4c7bb9bc
         command: [/home/runner/run.sh]
         securityContext:
           allowPrivilegeEscalation: false

@@ -42,7 +42,7 @@
   },
   'helm-values': {
     managerFilePatterns: [
-      '/^infrastructure/.+/values\\.yaml$/',
+      '/^infrastructure/.+/values[^/]*\\.yaml$/',
       '/^monitoring/.+/values\\.yaml$/',
       '/^my-apps/.+/values\\.yaml$/',
     ],

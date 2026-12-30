@@ -22,7 +22,7 @@ spec:
         runAsGroup: 1001
       containers:
         - name: meilisearch
-          image: getmeili/meilisearch:v1.55.0@sha256:ff546679970126f8822e15d1b6a06bfbff1f2ce2e43f810cfb5258012f92de5c
+          image: getmeili/meilisearch:v1.60.2@sha256:b157ba34b1b66bd0a9bfe88a67b50bcd75048a33eea23d5b3a421b42de9fcc64
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 7700

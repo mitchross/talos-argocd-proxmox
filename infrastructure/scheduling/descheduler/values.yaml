@@ -4,7 +4,8 @@ schedule: "*/30 * * * *"
 successfulJobsHistoryLimit: 1
 failedJobsHistoryLimit: 1
 image:
-  tag: v0.36.0@sha256:7ca92c0a7b4f1c51d306409da6b832005fcadb224e384795646376726734c6e5
+  repository: registry.k8s.io/descheduler/descheduler
+  tag: v0.37.0@sha256:88deef34ff5c85cb69676d7073dd641bd5c35b156bc1ef4a35ca8fbf9644da98
 resources:
   requests:
     cpu: 50m
