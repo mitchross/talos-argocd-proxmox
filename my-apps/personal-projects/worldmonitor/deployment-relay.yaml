@@ -20,7 +20,7 @@ spec:
     spec:
       containers:
         - name: ais-relay
-          image: ghcr.io/mitchross/worldmonitor-relay:sha-ff9b91a@sha256:96fc569f7fd94880df465ecfbce9b9dc3ef2adfcc75927e214d25f11f5f62442
+          image: ghcr.io/mitchross/worldmonitor-relay:sha-f35f998@sha256:537d1cb0a7d682e4d4d948e8074fcf8ec3cd3784bb47ade8920c54e113637516
           imagePullPolicy: IfNotPresent
           envFrom:
             - configMapRef:
