@@ -27,7 +27,7 @@ spec:
       containers:
         - name: gods-eye-view
           # Unmodified upstream release, built in homelab-images.
-          image: ghcr.io/mitchross/gods-eye-view:0.4.0
+          image: ghcr.io/mitchross/gods-eye-view:0.4.0@sha256:974275f001a855b3955b7ad519347724113381503f81cbb58a843a48d28fb663
           imagePullPolicy: IfNotPresent
           env:
             - name: GEV_ALLOWED_HOSTS
