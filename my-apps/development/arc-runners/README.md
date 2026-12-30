@@ -11,8 +11,9 @@ run CI here instead of on paid GitHub-hosted minutes. Public repos keep using Gi
 | `arc-deal-scout` | `mitchross/deal-scout` | 2 | 4 CPU / 8Gi |
 | `arc-consumers-energy-sync` | `mitchross/consumers-energy-sync` | 1 | 2 CPU / 4Gi |
 | `arc-dotfiles` | `mitchross/dotfiles` | 1 | 1 CPU / 2Gi |
+| `arc-home` | `mitchross/home` | 3 | 4 CPU / 8Gi (runner only) |
 
-All three use Docker-in-Docker (privileged sidecar, same approach as `my-apps/development/gitea-actions/`),
+The first three use Docker-in-Docker (privileged sidecar, same approach as `my-apps/development/gitea-actions/`),
 so `docker build` and `docker/build-push-action` work. Scratch space is `emptyDir` on the node (work dir plus
 `/var/lib/docker`, size-limited per scale set; the pod is evicted if it exceeds the limit). Runner pods are ephemeral: one job each, no cache survives.
 
@@ -33,7 +34,11 @@ jobs:
 
 `arc-deal-scout` runs `ghcr.io/mitchross/arc-runner-rust` (from mitchross/homelab-images): Rust, clippy, rustfmt, protoc, cmake and sccache are already installed.
 Its pods stay off `truenas-worker-01` and the control plane, and request ephemeral storage so the scheduler picks a node with disk room.
-The other scale sets use the bare upstream image: add `sudo apt-get install -y build-essential` (or a setup action) if a job needs a C toolchain.
+The dotfiles and consumers-energy-sync scale sets use the bare upstream image: add `sudo apt-get install -y build-essential` (or a setup action) if a job needs a C toolchain.
+
+`arc-home` uses the same Rust image and node exclusions as Deal Scout. It has no Docker sidecar or mounted Kubernetes API token.
+The private home workflow builds RadarNG from merged master commits. Keep public PR jobs on GitHub-hosted runners.
+Each pod requests 40Gi of temporary storage and has a 60Gi limit.
 
 ## Add another private repo
 

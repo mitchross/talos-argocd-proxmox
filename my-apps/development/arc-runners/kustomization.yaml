@@ -29,3 +29,10 @@ helmCharts:
     releaseName: arc-dotfiles
     namespace: arc-runners
     valuesFile: dotfiles-values.yaml
+  - name: gha-runner-scale-set
+    repo: oci://ghcr.io/actions/actions-runner-controller-charts
+    # renovate: datasource=docker depName=ghcr.io/actions/actions-runner-controller-charts/gha-runner-scale-set
+    version: 0.15.1
+    releaseName: arc-home
+    namespace: arc-runners
+    valuesFile: home-values.yaml

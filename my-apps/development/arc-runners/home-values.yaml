@@ -1,0 +1,39 @@
+githubConfigUrl: https://github.com/mitchross/home
+githubConfigSecret: arc-github-token
+runnerScaleSetName: arc-home
+minRunners: 0
+maxRunners: 3
+controllerServiceAccount:
+  namespace: arc-systems
+  name: arc-gha-rs-controller
+
+template:
+  spec:
+    automountServiceAccountToken: false
+    # Off the control plane, and off truenas-worker-01 so builds do not compete with the NAS on that box.
+    affinity:
+      nodeAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+          nodeSelectorTerms:
+            - matchExpressions:
+                - { key: kubernetes.io/hostname, operator: NotIn, values: [truenas-worker-01] }
+                - { key: node-role.kubernetes.io/control-plane, operator: DoesNotExist }
+    containers:
+      - name: runner
+        image: ghcr.io/mitchross/arc-runner-rust:2.339.0@sha256:9c94a1c2c2b3cf9c6240cfde5b835e69e163e3f779a476c8cf01349fb76b0d8e
+        command: [/home/runner/run.sh]
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: [ALL]
+          seccompProfile:
+            type: RuntimeDefault
+        resources:
+          requests:
+            cpu: "2"
+            memory: 4Gi
+            ephemeral-storage: 40Gi
+          limits:
+            cpu: "4"
+            memory: 8Gi
+            ephemeral-storage: 60Gi
