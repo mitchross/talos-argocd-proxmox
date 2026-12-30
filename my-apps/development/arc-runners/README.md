@@ -38,6 +38,7 @@ The dotfiles and consumers-energy-sync scale sets use the bare upstream image: a
 
 `arc-home` uses the same Rust image and node exclusions as Deal Scout. It has no Docker sidecar or mounted Kubernetes API token.
 The private home workflow builds RadarNG from merged master commits. Keep public PR jobs on GitHub-hosted runners.
+The scheduler prefers workers with fewer ARC runners. It can share a worker when capacity is tight.
 Each pod requests 40Gi of temporary storage and has a 60Gi limit.
 
 ## Add another private repo

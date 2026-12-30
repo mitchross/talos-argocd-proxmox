@@ -4,9 +4,8 @@ metadata:
   name: registry
   namespace: container-registry
   annotations:
-    # Immutable dataSourceRef on a Bound PVC — mask the SSA dry-run diff.
-    argocd.argoproj.io/compare-options: ServerSideDiff=false
-    argocd.argoproj.io/sync-options: ServerSideApply=false
+    # Client-side apply would clear the bound volumeName recorded in the last-applied configuration.
+    argocd.argoproj.io/sync-options: ServerSideApply=true
   labels:
     app.kubernetes.io/name: container-registry
     app.kubernetes.io/component: infrastructure

@@ -18,6 +18,14 @@ template:
             - matchExpressions:
                 - { key: kubernetes.io/hostname, operator: NotIn, values: [truenas-worker-01] }
                 - { key: node-role.kubernetes.io/control-plane, operator: DoesNotExist }
+      podAntiAffinity:
+        preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            podAffinityTerm:
+              topologyKey: kubernetes.io/hostname
+              labelSelector:
+                matchLabels:
+                  app.kubernetes.io/component: runner
     containers:
       - name: runner
         image: ghcr.io/mitchross/arc-runner-rust:2.339.0@sha256:9c94a1c2c2b3cf9c6240cfde5b835e69e163e3f779a476c8cf01349fb76b0d8e
