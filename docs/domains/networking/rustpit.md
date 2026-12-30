@@ -138,9 +138,13 @@ Visitor rows, like the live feed, are per pod.
 
 The console's **Stats** tab charts page views per minute by outcome, cookie and host from Prometheus (`rustpit_pages_total`). It also shows unique visitors per hour and the top visitors, prefixes, paths and fingerprints from pod RAM, merged across pods. The RAM data covers 24 hours and resets when a pod restarts. `RUSTPIT_PROMETHEUS_URL` points at `kube-prometheus-stack-prometheus`. `allow-rustpit-to-prometheus` in `monitoring/metrics/prometheus-stack/network-policy.yaml` lets the bouncer pods reach port 9090.
 
-### Audit tab
+### Abuse tab
 
-The console's **Audit** tab sends each visitor's Umami page history to the local model (`muse-glimmer-1.5-30b-uncensored` via Bifrost) and lists the visitors it flags. It only reports; pit a finding yourself. It shares the local GPU's 3 slots with Hermes and Hindsight.
+**Scan now** checks visitors with recorded visits first. Bifrost routes the page history to the local model. The operator decides whether to pit a visitor.
+**Umami** opens the original scan window. **Replay** opens the latest recorded visit for that visitor.
+
+The final two grants below enable replay priority and links for an existing audit role. They exclude recording contents.
+Without them, scans still check page histories and show **Replay priority unavailable**.
 
 It reads Umami's Postgres as `rustpit_audit`, a role that can read only the columns it needs. The password is `audit_db_password` in the 1Password item `rustpit`. Make it hex (`openssl rand -hex 32`), because it goes into a URL unescaped. The role lives in the database, not in Git. Create it once, and again after a restore that lost it:
 
@@ -153,6 +157,9 @@ GRANT USAGE ON SCHEMA public TO rustpit_audit;
 GRANT SELECT (website_id, domain, deleted_at) ON website TO rustpit_audit;
 GRANT SELECT (session_id, distinct_id) ON session TO rustpit_audit;
 GRANT SELECT (website_id, session_id, created_at, url_path, url_query, event_type) ON website_event TO rustpit_audit;
+GRANT SELECT (visit_id) ON public.website_event TO rustpit_audit;
+GRANT SELECT (website_id, session_id, visit_id, created_at, has_interaction)
+    ON public.session_replay TO rustpit_audit;
 SQL
 ```
 
