@@ -31,6 +31,7 @@ components:
   # - models/muse-glimmer-15-unbound              # OFF during the single-card trial
   # - models/muse-atomic-q4-llamacpp               # OFF — single-card rollback
   - models/muse-int4-dflash-llamacpp
+  # - models/nemochonk-libershift-llamacpp         # OFF — port-forward only, interrupts Muse
   # Not a model: stages the looped plugin and adapter as Sync hooks. Turn on in its own PR before the looped line (README: Looped Qwen4).
   # - looped-prestage                               # OFF — Qwen4 staging only
 

@@ -71,6 +71,7 @@ Two active lines fail the build on purpose. A model with a different served name
 | `tech2wild-qwen4-35b-a3b-w4a16-mtp1207` | The same with Qwen's 1207 MTP weights, built locally | OFF. A/B candidate; stage it on the NAS first. See [MTP 1207 candidate](#mtp-1207-candidate-opt-in-off). |
 | `muse-glimmer-15-unbound` | Muse Glimmer 1.5 Unbound, online FP8 on both cards | OFF. Rollback. Read the [evaluation gates](MUSE.md) before switching. |
 | `muse-int4-dflash-llamacpp` | Meta INT4, AtomicChat LoRA and DFlash 2 | ON for the trial |
+| `nemochonk-libershift-llamacpp` | NemoChonk Nano 95B-A7B LiberShift IQ3_XXS, one 3090 with CPU experts | OFF. [Isolated 64K trial](models/nemochonk-libershift-llamacpp/README.md) interrupts Muse. |
 | `muse-atomic-q4-llamacpp` | Muse Glimmer 1.5 30B Uncensored `Q4_K_M` on `llama-server`, one card | OFF. Single-card rollback. Read its [README](models/muse-atomic-q4-llamacpp/README.md). |
 
 To add a model, copy a folder. Then pin the new repo revision and file checksums in its `manifest-patch.yaml`.

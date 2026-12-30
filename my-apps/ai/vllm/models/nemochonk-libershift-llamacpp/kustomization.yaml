@@ -1,0 +1,114 @@
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+
+components:
+  - ../../llamacpp-names
+
+patches:
+  - path: manifest-patch.yaml
+    target:
+      kind: ConfigMap
+      name: vllm-scripts
+  # Single-model llama-server can accept a request addressed to another model.
+  - target:
+      kind: Service
+      name: vllm-service
+    patch: |
+      - op: replace
+        path: /spec/selector/app
+        value: muse-paused-for-trial
+  - target:
+      kind: Deployment
+      name: llamacpp-server
+    patch: |
+      - op: test
+        path: /spec/template/spec/containers/0/args/0
+        value: /models/SET-BY-MODEL-COMPONENT
+      - op: replace
+        path: /spec/template/spec/containers/0/image
+        value: ghcr.io/ggml-org/llama.cpp:server-cuda-b13681@sha256:c6ad467a2ce52c369a72e9f81140c0ebfd725b176f1351dfdb247d8d96d79f47
+      - op: replace
+        path: /spec/template/spec/containers/0/env
+        value:
+          - name: NVIDIA_DRIVER_CAPABILITIES
+            value: compute,utility
+      - op: replace
+        path: /spec/template/spec/priorityClassName
+        value: gpu-workload-no-preempt
+      - op: replace
+        path: /spec/template/spec/containers/0/resources/requests/nvidia.com~1gpu
+        value: "1"
+      - op: replace
+        path: /spec/template/spec/containers/0/resources/limits/nvidia.com~1gpu
+        value: "1"
+      - op: replace
+        path: /spec/template/spec/containers/0/resources/requests/cpu
+        value: "4"
+      - op: replace
+        path: /spec/template/spec/containers/0/resources/requests/memory
+        value: 40Gi
+      - op: replace
+        path: /spec/template/spec/containers/0/resources/limits/memory
+        value: 48Gi
+      - op: remove
+        path: /spec/template/spec/containers/0/startupProbe/httpGet
+      - op: add
+        path: /spec/template/spec/containers/0/startupProbe/exec
+        value: &health
+          command: ["curl", "-fsS", "--max-time", "4", "http://127.0.0.1:8000/health"]
+      - op: remove
+        path: /spec/template/spec/containers/0/readinessProbe/httpGet
+      - op: add
+        path: /spec/template/spec/containers/0/readinessProbe/exec
+        value: *health
+      - op: remove
+        path: /spec/template/spec/containers/0/livenessProbe/httpGet
+      - op: add
+        path: /spec/template/spec/containers/0/livenessProbe/exec
+        value: *health
+      - op: replace
+        path: /spec/template/spec/containers/0/args
+        value:
+          - --model
+          - /models/NemoChonk-LiberShift-IQ3_XXS-1f56a96c4cab/NemoChonk-Nano-95B-A7B-Preview-LiberShift-IQ3_XXS.gguf
+          - --mmproj
+          - /models/NemoChonk-LiberShift-IQ3_XXS-1f56a96c4cab/mmproj-NemoChonk-Nano-95B-A7B-Preview-LiberShift-F16.gguf
+          - --no-mmproj-offload
+          - --image-max-tokens
+          - "4096"
+          - --cpu-moe
+          - --threads
+          - "8"
+          - --threads-batch
+          - "8"
+          - --alias
+          - nemochonk-nano-95b-libershift-iq3-xxs
+          - --host
+          - 127.0.0.1
+          - --port
+          - "8000"
+          - --no-webui
+          - --metrics
+          - --jinja
+          - --reasoning-effort
+          - low
+          - --ctx-size
+          - "65536"
+          - --parallel
+          - "1"
+          - --kv-unified
+          - --n-gpu-layers
+          - "all"
+          - --flash-attn
+          - "on"
+          - --cache-type-k
+          - q8_0
+          - --cache-type-v
+          - q8_0
+          - --cache-ram
+          - "2048"
+          - --fit
+          - "off"
+          - --no-context-shift
+          - --n-predict
+          - "16384"

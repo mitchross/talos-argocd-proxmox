@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: vllm-scripts
+data:
+  model-manifest.json: |
+    {
+      "repo": "akumaburn/NemoChonk-Nano-95B-A7B-Preview-LiberShift-MACaQ-GGUF",
+      "revision": "1f56a96c4caba38002c86ded0f91630c2a6a3110",
+      "directory": "NemoChonk-LiberShift-IQ3_XXS-1f56a96c4cab",
+      "files": [
+        {
+          "name": "NemoChonk-Nano-95B-A7B-Preview-LiberShift-IQ3_XXS.gguf",
+          "size": 40982724352,
+          "sha256": "79b5a230b2e1e1304ed9a916c54ec06e0fe5fdf740dded87e4ac121baea23a17"
+        },
+        {
+          "name": "mmproj-NemoChonk-Nano-95B-A7B-Preview-LiberShift-F16.gguf",
+          "size": 3339515936,
+          "sha256": "c2d98f4985b989ae4825faa3dd193a9b88126a6ca747752a38bcac630d93df2b"
+        }
+      ]
+    }
