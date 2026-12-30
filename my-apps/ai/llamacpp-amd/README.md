@@ -20,7 +20,8 @@ Cascade-3 is built for multi-step tool calling, supports `"enable_thinking": fal
 
 ## Rollout note
 
-Hindsight runs high-volume `retain` and `consolidation` on `llamacpp-amd/nemotron-cascade-3-30b-a3b` through Bifrost with thinking disabled, while `reflect` and mental-model refreshes use RTX 3090 Muse 1.5 (`max_concurrent: 1`, `reasoning_effort: low`).
+By default Hindsight runs high-volume `retain` and `consolidation` on `llamacpp-amd/nemotron-cascade-3-30b-a3b` through Bifrost with thinking disabled, while `reflect` and mental-model refreshes use RTX 3090 Muse 1.5 (`max_concurrent: 1`, `reasoning_effort: low`).
+[ChatGPT plan sign-in](../../../docs/domains/ai-gpu/model-catalog.md#opt-in-to-luna-for-hindsight-extraction) moves only extraction to Luna at startup.
 Check structured output, consolidation failure rates, and prefill/decode speeds before moving more workloads or adjusting `--n-cpu-moe`.
 
 ## Rollback

@@ -1,0 +1,29 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: hermes-logins
+spec:
+  groups:
+    - name: hermes.logins
+      rules:
+        - alert: HermesLoginRequired
+          expr: |
+            (hermes_login_ok{namespace="hermes"} == 0)
+            and on (namespace, pod) (time() - hermes_login_check_timestamp_seconds{namespace="hermes"} < 2400)
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: 'Hosted Hermes needs a {{ $labels.provider }} login'
+            description: 'Ask the owner to renew {{ $labels.provider }} in the Hermes pod. Never request a token or device code in chat.'
+            runbook_url: https://github.com/mitchross/talos-argocd-proxmox/blob/main/docs/domains/ai-gpu/hermes.md#hosted-logins
+        - alert: HermesLoginCheckMissing
+          expr: |
+            (max(time() - hermes_login_check_timestamp_seconds{namespace="hermes"}) >= 2400)
+            or ((count(hermes_login_ok{namespace="hermes"}) or vector(0)) < 5)
+          for: 20m
+          labels:
+            severity: warning
+          annotations:
+            summary: Hosted Hermes login checks are incomplete
+            description: Check the login-check cron job and hermes-usage scrape before asking for a new login.

@@ -6,7 +6,9 @@ Bifrost sends each request to the server for the selected model.
 ## The big picture
 
 ![Open WebUI sends a Muse request through Bifrost to llama-server on the RTX 3090.](../../assets/figures/chat.svg)
-![Hindsight sends reflection through Bifrost to Muse on the RTX 3090 and extraction to Cascade-3 on the RX 6800.](../../assets/figures/memory.svg)
+![By default Hindsight sends reflection through Bifrost to Muse on the RTX 3090 and extraction to Cascade-3 on the RX 6800.](../../assets/figures/memory.svg)
+
+Hindsight can send extraction to [Luna after ChatGPT sign-in](model-catalog.md#opt-in-to-luna-for-hindsight-extraction).
 
 [Pi Roam](pi-roam.md) has its own model picker. The desktop [Strata instance](../../ai-context.md#workspaces) uses a separate GPU.
 

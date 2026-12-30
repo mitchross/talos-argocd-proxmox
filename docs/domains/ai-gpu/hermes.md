@@ -146,17 +146,30 @@ This chat check proves that Hermes itself can see the logins.
 
 The seed runs `gh auth setup-git` again on every start.
 A restored volume keeps the Codex and GitHub logins.
-Interactive logins for Claude Code, Codex and `gh` live only on the volume.
-Git does not hold them, and no separate credential backup exists.
 
-After a rebuild without a backup, log in again for each account you use:
+### Hosted logins
 
-- Claude Code: `claude auth login`
-- Codex: `codex login --device-auth`
-- GitHub: `gh auth login --web --git-protocol https`
-- Antigravity CLI: `agy` (complete the printed Google sign-in URL)
+A script checks five logins every 15 minutes without sending a prompt.
+The usage exporter publishes `hermes_login_ok`. Alertmanager groups warnings for the Hermes Kanban monitor.
+`HermesLoginRequired` identifies the affected login. `HermesLoginCheckMissing` means a check failed or went stale.
+The checks detect local sign-outs and reported authentication failures. A provider can revoke a credential before its CLI detects it.
 
-Claude Code does not need an interactive login while `CLAUDE_CODE_OAUTH_TOKEN` from 1Password is valid.
+Run the matching command in the hosted Hermes terminal. Keep browser codes and tokens private.
+
+| Provider label | Renewal |
+|---|---|
+| `codex` | `codex login --device-auth` |
+| `hermes-codex` | Try `hermes auth refresh openai-codex`. If it fails, run `hermes auth add openai-codex --type oauth`. |
+| `claude`, `hermes-claude` | Run `claude setup-token`. Update `homelab-prod/claude-code/oauth_token` in 1Password. Wait for External Secrets to sync, then restart Hermes through Argo CD. |
+| `antigravity` | `agy login --no-browser` |
+
+To reach the hosted terminal from a workstation, run:
+
+```sh
+kubectl -n hermes exec -it deploy/hermes -c hermes -- /command/s6-setuidgid hermes env HOME=/opt/data bash
+```
+
+[Hindsight's optional Luna login](model-catalog.md#opt-in-to-luna-for-hindsight-extraction) lives in a separate pod.
 
 ## Ask about the cluster
 

@@ -5,7 +5,7 @@ Use the [illustrated model routes](../../learn/model-routes/index.md) to compare
 See the [local AI guide](index.md) for the cluster setup.
 
 ![Open WebUI sends a Muse request through Bifrost to llama-server on the RTX 3090.](../../assets/figures/chat.svg)
-![Hindsight sends reflection through Bifrost to Muse on the RTX 3090 and extraction to Cascade-3 on the RX 6800.](../../assets/figures/memory.svg)
+![By default Hindsight sends reflection through Bifrost to Muse on the RTX 3090 and extraction to Cascade-3 on the RX 6800.](../../assets/figures/memory.svg)
 
 Most clients call **Bifrost** at `http://bifrost.bifrost.svc.cluster.local:8080/v1` (LAN: `https://bifrost.vanillax.me/v1`) with no key.
 LiteLLM is archived.
@@ -38,7 +38,7 @@ The [model list check](index.md#quick-checks) shows what the gateway advertises.
 | Bifrost model ID | Cluster GPU | Typical work |
 |---|---|---|
 | `llamacpp-nvidia/muse-glimmer-1.5-30b-uncensored` | RTX 3090 | Chat, Hermes helpers and Hindsight reflection |
-| `llamacpp-amd/nemotron-cascade-3-30b-a3b` | RX 6800 | Hindsight extraction and consolidation, optional Pi Roam chats |
+| `llamacpp-amd/nemotron-cascade-3-30b-a3b` | RX 6800 | Hindsight consolidation, local extraction and optional Pi Roam chats |
 
 Neither route automatically falls back to a paid provider. Requests can queue or fail.
 A subscription sign-in in [Pi Roam](pi-roam.md#use-a-subscription) or [Hermes](hermes.md#pick-the-brain) uses a separate provider.
@@ -172,10 +172,41 @@ Most apps ask for
 `muse-glimmer-1.5-30b-uncensored` unless you change its model explicitly. Bifrost needs no key in this setup, so
 an app that requires a key field sends a placeholder such as `no-key`.
 Hindsight uses `HINDSIGHT_API_LLM_MAX_CONCURRENT=4` with independent per-operation caps so the two GPUs do not block each other.
-It sends `retain` (`RETAIN=1`) and `consolidation` (`CONSOLIDATION=1`) to RX 6800 `llamacpp-amd/nemotron-cascade-3-30b-a3b` with `enable_thinking: false`.
+By default it sends `retain` (`RETAIN=1`) and `consolidation` (`CONSOLIDATION=1`) to RX 6800 `llamacpp-amd/nemotron-cascade-3-30b-a3b` with `enable_thinking: false`.
 It sends `reflect` (`REFLECT=1`) and mental-model refreshes (`MENTAL_MODEL_REFRESH=1`) to RTX 3090 `llamacpp-nvidia/muse-glimmer-1.5-30b-uncensored` with `reasoning_effort: low`, `dry_multiplier: 0.8`, `dry_penalty_last_n: 1024`, and `HINDSIGHT_API_REFLECT_MAX_COMPLETION_TOKENS=16384`.
 `HINDSIGHT_API_RERANKER_MAX_CANDIDATES_LOW=32` keeps low-budget recalls fast while medium and high recalls score 300 candidates.
-Memory saves queue or fail if the AMD server goes down.
+AMD outages delay consolidation and local extraction.
+
+### Opt in to Luna for Hindsight extraction
+
+Hindsight checks its own [ChatGPT plan login](https://hindsight.ai/oss/developer/models) at startup.
+With plan consent, `retain` sends saved content from **all banks** to OpenAI for extraction with `gpt-6-luna`.
+This consumes ChatGPT plan usage. Check [usage and limits](https://chatgpt.com/settings/usage) before sign-in.
+The pod uses no OpenAI API key or Hermes credentials. Consolidation, reflection, embeddings and reranking stay local.
+
+1. Wait for Argo CD to deploy the login volume. Forward the callback on a computer with a browser.
+
+    ```sh
+    kubectl -n hindsight port-forward deploy/hindsight 1455:1455
+    ```
+
+2. In a second terminal, start the login. Open the printed URL on the same computer and approve plan usage.
+
+    ```sh
+    kubectl -n hindsight exec -it deploy/hindsight -- hindsight-admin chatgpt login --no-browser --enable-plan-usage
+    kubectl -n hindsight exec deploy/hindsight -- hindsight-admin chatgpt status
+    ```
+
+3. Check for `Signed in: yes` and `Plan usage enabled: yes`. Stop forwarding. Restart the Hindsight Deployment through Argo CD.
+4. Check the `Hindsight retain:` startup line and verify a new test save completes.
+
+The 64 MiB Longhorn volume holds rotating credentials. Sign in again after volume loss. Only the database has backups.
+An unusable login at startup keeps extraction local. A rejected request or exhausted allowance during operation can stall saves.
+To return to AMD, run the following command and restart the Deployment through Argo CD.
+
+```sh
+kubectl -n hindsight exec deploy/hindsight -- hindsight-admin chatgpt logout
+```
 
 `scripts/validate-llm-direct.py` rejects a LiteLLM or Langfuse URL in app configuration.
 
