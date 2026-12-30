@@ -108,11 +108,11 @@ for tc in /opt/rust/rustup/toolchains/*-x86_64-unknown-linux-gnu; do
     || echo "[seed] rustup link failed, continuing"
 done
 step skill-scanner
-scanner="$HERMES_HOME/tools/bin/gitleaks-8.28.0"
+scanner="$HERMES_HOME/tools/bin/gitleaks-8.30.1"
 if [ ! -x "$scanner" ]; then
   archive=/tmp/hermes-gitleaks.tar.gz
-  checksum=a65b5253807a68ac0cafa4414031fd740aeb55f54fb7e55f386acb52e6a840eb
-  if curl -fsSL --max-time 45 -o "$archive" https://github.com/gitleaks/gitleaks/releases/download/v8.28.0/gitleaks_8.28.0_linux_x64.tar.gz \
+  checksum=551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+  if curl -fsSL --max-time 45 -o "$archive" https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz \
     && echo "$checksum  $archive" | sha256sum -c - >/dev/null \
     && tar -xzf "$archive" -C /tmp gitleaks && install -D -m 0755 /tmp/gitleaks "$scanner"; then
     echo "[seed] installed skill scanner"

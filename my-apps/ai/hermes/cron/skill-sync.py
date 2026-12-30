@@ -16,7 +16,7 @@ REMOTE = f"https://github.com/{PROJECT}.git"
 APP = Path("my-apps/ai/hermes")
 LIB = APP / "skills/library"
 BUNDLED = Path("/opt/hermes/skills")
-SCANNER = HOME / "tools/bin/gitleaks-8.28.0"
+SCANNER = HOME / "tools/bin/gitleaks-8.30.1"
 STATE = HOME / ".skill-sync"
 
 
