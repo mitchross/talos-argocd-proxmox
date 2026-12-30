@@ -85,7 +85,7 @@ Bifrost routes local requests by model. If the model is busy, requests wait or f
 ![Open WebUI sends a Muse request through Bifrost to llama-server on the RTX 3090.](assets/figures/chat.svg)
 ![Hindsight sends reflection through Bifrost to Muse on the RTX 3090 and extraction to Cascade-3 on the RX 6800.](assets/figures/memory.svg)
 
-[See the illustrated routes](learn/model-routes/index.html) · [Explore local AI](domains/ai-gpu/index.md) · [Choose an agent](domains/ai-gpu/pi-agent-local-dev.md) · [Read the model catalog](domains/ai-gpu/model-catalog.md)
+[See the illustrated routes](learn/model-routes/index.md) · [Explore local AI](domains/ai-gpu/index.md) · [Choose an agent](domains/ai-gpu/pi-agent-local-dev.md) · [Read the model catalog](domains/ai-gpu/model-catalog.md)
 
 ## Copy a pattern from this lab
 

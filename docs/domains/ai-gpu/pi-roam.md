@@ -6,7 +6,7 @@ Use Pi CLI in a local terminal when you need files on your computer.
 ![A terminal session edits your local checkout. The browser controls a Pi Roam pod with its own files.](../../assets/figures/roam-files.svg)
 ![Pi Roam sends local requests through Bifrost. The OpenAI Codex provider requires a separate sign-in.](../../assets/figures/roam-provider.svg)
 
-[Copy Pi Roam context](../../ai-context.md#pi-roam) · [Compare agents](pi-agent-local-dev.md) · [Explore model routes](../../learn/model-routes/index.html)
+[Copy Pi Roam context](../../ai-context.md#pi-roam) · [Compare agents](pi-agent-local-dev.md) · [Explore model routes](../../learn/model-routes/index.md)
 
 ## Choose a local model
 

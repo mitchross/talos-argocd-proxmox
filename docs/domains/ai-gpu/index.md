@@ -1,7 +1,7 @@
 # How local AI requests reach a GPU { #local-ai-starter-kit }
 
 Bifrost sends each request to the server for the selected model.
-[Follow an illustrated route](../../learn/model-routes/index.html) or [check which models the gateway lists](#quick-checks).
+[Follow an illustrated route](../../learn/model-routes/index.md) or [check which models the gateway lists](#quick-checks).
 
 ## The big picture
 
@@ -79,7 +79,7 @@ Direct backend addresses (`http://vllm-service.vllm.svc.cluster.local:8080/v1` a
 
 ## Same parts on one PC or on Kubernetes
 
-Follow the [illustrated model routes](../../learn/model-routes/index.html) to see which requests stay on the PC and which go to the cluster.
+Follow the [illustrated model routes](../../learn/model-routes/index.md) to see which requests stay on the PC and which go to the cluster.
 
 | Part | One PC (containers) | Kubernetes (this homelab) |
 |---|---|---|

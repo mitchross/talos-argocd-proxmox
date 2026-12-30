@@ -94,7 +94,36 @@
     pair.after(play);
   }
 
+  function modelRoutes(panel) {
+    const controls = panel.querySelector(".lab-controls");
+    if (!controls.hidden) return;
+    const buttons = controls.querySelectorAll("[data-flow]");
+    const caption = panel.querySelector("#caption");
+    const overview = caption.textContent;
+    const targets = { web: "local", plans: "local", hermes: "hub", muse: "muse", cascade: "cascade", pc: "desktop", openai: "codex" };
+
+    function select(button) {
+      const path = button.dataset.path?.split(" ");
+      for (const item of panel.querySelectorAll("[data-pick], [data-link]")) {
+        const nodes = (item.dataset.pick || item.dataset.link).split(" ");
+        item.classList.toggle("dim", !!path && !nodes.every(id => path.includes(id)));
+      }
+      for (const option of buttons) option.setAttribute("aria-pressed", option === button);
+      caption.textContent = button.dataset.caption || overview;
+    }
+
+    for (const button of buttons) button.onclick = () => select(button);
+    for (const item of panel.querySelectorAll("[data-pick]")) {
+      const flow = targets[item.dataset.pick];
+      if (!flow) continue;
+      item.classList.add("selectable");
+      item.onclick = () => select(controls.querySelector(`[data-flow="${flow}"]`));
+    }
+    controls.hidden = false;
+  }
+
   function init() {
+    document.querySelectorAll(".model-routes").forEach(modelRoutes);
     for (const image of document.querySelectorAll("p > img.wide-diagram")) {
       image.parentElement.classList.add("diagram-scroll");
     }
