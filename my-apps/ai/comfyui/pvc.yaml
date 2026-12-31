@@ -1,5 +1,5 @@
 # SMB (not NFS) on purpose: access is gated by the smbcreds secret rather than NFS IP trust.
-# <share>/models is the shared model repo (mounted over ComfyUI/models via subPath); <share>/ComfyUI is the legacy tree.
+# <share>/models is the shared model repo; the deployment mounts it and the other share folders by subPath.
 apiVersion: v1
 kind: PersistentVolume
 metadata:

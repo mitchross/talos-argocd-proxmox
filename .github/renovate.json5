@@ -175,6 +175,13 @@
       versioning: 'regex:^server-cuda13-b(?<major>\\d+)$',
     },
     {
+      description: 'ComfyUI image tags end in a build date; a new CUDA or PyTorch line is a manual change.',
+      matchPackageNames: [
+        'yanwk/comfyui-boot',
+      ],
+      versioning: 'regex:^(?<compatibility>cu134-megapak-pt216)-(?<patch>\\d{8})$',
+    },
+    {
       description: 'Meilisearch never automerges: each bump upgrades the on-disk database in place and one-way (MEILI_UPGRADE_DB). Snapshot meilisearch-pvc before merging.',
       matchPackageNames: [
         '/^getmeili/meilisearch/',

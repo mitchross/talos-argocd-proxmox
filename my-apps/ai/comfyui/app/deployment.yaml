@@ -28,30 +28,28 @@ spec:
         operator: "Equal"
         value: "true"
         effect: "NoSchedule"
-      # Copy Git-managed pre-start script from ConfigMap to PVC
-      # (entrypoint does chmod +x, so ConfigMap subPath mount won't work — read-only)
+      # The image entrypoint runs chmod on pre-start.sh, and a ConfigMap mount is read-only, so copy it to an emptyDir.
       initContainers:
       - name: copy-pre-start
         image: alpine:latest@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
-        command: ["cp", "/opt/pre-start/pre-start.sh", "/root/user-scripts/pre-start.sh"]
+        command: ["cp", "/opt/pre-start/pre-start.sh", "/user-scripts/pre-start.sh"]
         volumeMounts:
-        - name: comfyui-storage
-          mountPath: /root
+        - name: user-scripts
+          mountPath: /user-scripts
         - name: pre-start-script
           mountPath: /opt/pre-start
       containers:
       - name: comfyui
-        # Image from https://github.com/YanWenKun/ComfyUI-Docker/tree/main/cu130-megapak-pt211
-        # renovate: datasource=docker depName=yanwk/comfyui-boot
-        image: yanwk/comfyui-boot:cu130-megapak-pt211-20260413@sha256:2ce375d97094e7dc211ca0849eff0ae82934c6850bf027ea392c2a4f2899b793
+        # Image from https://github.com/YanWenKun/ComfyUI-Docker/tree/main/cu134-megapak-pt216
+        image: yanwk/comfyui-boot:cu134-megapak-pt216-20261225@sha256:c22dfe68a772b07066d5cfac14fa0b9d83d340a3cd1e20bd158afb4be1bf3163
         imagePullPolicy: IfNotPresent
         workingDir: /root
         ports:
         - containerPort: 8188
         env:
-        # Entrypoint already passes --listen --port 8188 --enable-manager --enable-manager-legacy-ui
+        # The entrypoint passes only --listen --port 8188; the Manager stays off without these flags.
         - name: CLI_ARGS
-          value: ""
+          value: "--enable-manager --enable-manager-legacy-ui"
         # RTX 3090 = Ampere architecture = compute capability 8.6
         - name: TORCH_CUDA_ARCH_LIST
           value: "8.6"
@@ -70,13 +68,28 @@ spec:
           limits:
             memory: "80Gi"
             nvidia.com/gpu: "1"
+        # ComfyUI and its nodes come from the image on every start; only these share folders persist.
         volumeMounts:
-        - name: comfyui-storage
-          mountPath: /root
-        # Shared model repo masked over ComfyUI's models/ so auto-downloads land in the shared per-type folders.
         - name: comfyui-storage
           mountPath: /root/ComfyUI/models
           subPath: models
+        - name: comfyui-storage
+          mountPath: /root/ComfyUI/user
+          subPath: user
+        - name: comfyui-storage
+          mountPath: /root/ComfyUI/input
+          subPath: input
+        - name: comfyui-storage
+          mountPath: /root/ComfyUI/output
+          subPath: output
+        - name: comfyui-storage
+          mountPath: /root/.cache/huggingface/hub
+          subPath: hf-hub
+        - name: comfyui-storage
+          mountPath: /root/.cache/torch/hub
+          subPath: torch-hub
+        - name: user-scripts
+          mountPath: /root/user-scripts
         - name: manager-config
           mountPath: /root/ComfyUI/user/__manager/config.ini
           subPath: config.ini
@@ -103,6 +116,8 @@ spec:
       - name: comfyui-storage
         persistentVolumeClaim:
           claimName: comfyui-storage-smb
+      - name: user-scripts
+        emptyDir: {}
       - name: manager-config
         configMap:
           name: comfyui-manager-config

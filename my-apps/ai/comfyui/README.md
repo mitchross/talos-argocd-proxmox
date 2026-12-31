@@ -2,42 +2,71 @@
 
 GPU-backed image and video generation service. It uses the
 [`yanwk/comfyui-boot`](https://github.com/YanWenKun/ComfyUI-Docker) MEGAPAK
-image (ComfyUI, about 40 custom nodes, and SageAttention and FlashAttention
-pre-compiled for Ampere). It runs on the GPU worker behind
-Gateway API.
+image: ComfyUI, about 65 custom nodes, and Nunchaku, SageAttention and
+FlashAttention built for the image's PyTorch. ComfyUI publishes no official
+container image. It runs on the GPU worker behind Gateway API.
 
 ## How it's wired
 
 ```
 users → https://comfyui.vanillax.me
-     → gateway-external → HTTPRoute: comfyui
+     → gateway-internal-technitium → HTTPRoute: comfyui-route
      → Service (comfyui-service:8188)
-     → Deployment: comfyui  (GPU pod, one replica, Recreate)
+     → Deployment: comfyui  (GPU pod, at most one replica, Recreate)
             │
-            ├── /root  ← PVC: comfyui-storage-smb (SMB RWM, 250Gi, TrueNAS)
-            │            ├── ComfyUI/          ← app code + custom nodes
-            │            ├── models/           ← shared model repo (share root)
-            │            ├── user-scripts/     ← pre-start.sh copied from ConfigMap
-            │            └── .download-complete  ← image's first-run marker
-            ├── /root/ComfyUI/models ← same PVC, subPath models/ — masks the
-            │            legacy dir so downloads land in the shared repo
+            ├── /root/ComfyUI                ← from the image on every start
+            ├── /root/ComfyUI/custom_nodes   ← image nodes + the extras from pre-start.sh
+            │
+            │   PVC: comfyui-storage-smb (SMB RWM, 250Gi, TrueNAS), by subPath
+            ├── /root/ComfyUI/models         ← models/     shared model repo
+            ├── /root/ComfyUI/user           ← user/       workflows, settings, Manager data
+            ├── /root/ComfyUI/input          ← input/
+            ├── /root/ComfyUI/output         ← output/
+            ├── /root/.cache/huggingface/hub ← hf-hub/
+            ├── /root/.cache/torch/hub       ← torch-hub/
+            │
             ├── /root/ComfyUI/user/__manager/config.ini ← ConfigMap
-            └── /opt/custom-nodes (read-only)            ← ConfigMap
+            ├── /root/user-scripts/pre-start.sh         ← ConfigMap, copied to an emptyDir
+            └── /opt/custom-nodes (read-only)           ← ConfigMap
 ```
 
 - Namespace: `comfyui`
 - GPU: one full RTX 3090 (Ampere, compute 8.6) via `nvidia.com/gpu: 1`.
-- Priority: `gpu-workload-preemptible`. vLLM owns both cards, so ComfyUI stays at zero replicas.
+- Priority: `gpu-workload-preemptible`. Muse holds the only RTX 3090, so ComfyUI stays at zero replicas.
+  Use the [GPU scale-swap runbook](../../../docs/domains/ai-gpu/gpu-scale-swap.md) to start it.
 - Strategy: `Recreate`. This is mandatory. RWM SMB allows multi-attach in theory, but the app isn't safe to multi-write.
+
+## What the image owns and what persists
+
+| Part | Comes from | Change it by |
+|------|------------|--------------|
+| ComfyUI, its frontend, the Manager, Python packages, bundled nodes | The image, copied into the container on every start | Merging the Renovate image bump |
+| Extra nodes | `scripts/pre-start.sh` clones them on every start | Editing the list in Git |
+| Models, workflows, settings, inputs, outputs, model caches | The SMB share | Using ComfyUI |
+
+- An image bump updates the whole app. Nothing on the share can hold an old ComfyUI back.
+- A node installed in the Manager UI lasts until the pod restarts. Add it to `scripts/pre-start.sh` to keep it.
+- Extra nodes follow their default branch, so a restart can bring a newer node version.
+- If a clone fails, the script logs `[WARN]` and ComfyUI starts without that node.
 
 ## Storage model
 
 > [!WARNING]
-> **The share is empty (archived 2026-12-11).**
-> Every file from `/mnt/ai-pool/comfyui` moved to `/mnt/BigTank/General/AI Models/comfyui-archive-2026-12-11/` on TrueNAS.
-> Before you scale ComfyUI up or open ComfyUI Desktop, copy it back:
-> `rsync -a "/mnt/BigTank/General/AI Models/comfyui-archive-2026-12-11/" /mnt/ai-pool/comfyui/`.
-> Then rename the two `ComfyUI_Prompt_Gallery.CASE-DUP` folders back to `ComfyUI_Prompt_Gallery`. `BigTank/General` ignores case, see `CASE-COLLISION-README.txt` there.
+> **Most of the data is still in the archive (2026-12-11).**
+> The share holds only `models/`, with a few files added since the archive.
+> The old share is at `/mnt/BigTank/General/AI Models/comfyui-archive-2026-12-11/` on TrueNAS.
+> Before you scale ComfyUI up or open ComfyUI Desktop, copy back what you need:
+>
+> ```bash
+> A="/mnt/BigTank/General/AI Models/comfyui-archive-2026-12-11"
+> rsync -a "$A/models/"         /mnt/ai-pool/comfyui/models/   # 504G
+> rsync -a "$A/ComfyUI/user/"   /mnt/ai-pool/comfyui/user/     # workflows and settings
+> rsync -a "$A/ComfyUI/input/"  /mnt/ai-pool/comfyui/input/
+> rsync -a "$A/ComfyUI/output/" /mnt/ai-pool/comfyui/output/
+> ```
+>
+> Leave the archived `ComfyUI/` code, `custom_nodes/`, `.local/` and `.cache/` where they are. The image provides those.
+> The archived `user/` folder is from ComfyUI 0.19. Nobody has started this image with it yet.
 
 The PVC is a **static, pre-provisioned SMB PV** pointing at
 `//192.168.10.133/comfyui` on TrueNAS (see `pvc.yaml`). It authenticates with
@@ -49,26 +78,20 @@ volume. This has four consequences:
   the models. The backing SMB share persists across cluster rebuilds.
 - **Models live in the shared repo** at `<share>/models/` (standard ComfyUI
   per-type folders). ComfyUI Desktop on the CachyOS box shares it, mounted
-  there at `/mnt/nas/comfyui/models`. The deployment masks it over
-  `/root/ComfyUI/models` with a `subPath` mount, so the app and its
-  auto-downloader read and write the shared repo directly. The legacy
-  NFS-era tree at `<share>/ComfyUI/` still exists, but its models folders
-  were emptied into the shared repo (2026-07).
+  there at `/mnt/nas/comfyui/models`. The app and its auto-downloader read
+  and write the shared repo directly.
 - **`download/job.yaml` fills gaps.** The separate one-shot Job
   (`comfyui-download-models`) uses `huggingface_hub` and `HF_TOKEN` to pull
   specific model files to the same shared repo. It is idempotent. The Python
   script checks `os.path.exists(dest)` before downloading. Re-running the
   Job is safe, and it only fetches what's missing.
-- **The image's entrypoint also runs on first boot.** On a genuinely empty
-  PVC, the `yanwk/comfyui-boot` entrypoint clones ComfyUI, installs custom
-  nodes, and downloads a small set of default models. It drops
-  `/root/.download-complete` when finished and skips on later boots.
-  On this cluster that file already exists on the share, so the entrypoint
-  goes straight to launching ComfyUI.
+- **The share holds no app code.** Kubernetes creates a missing share folder
+  on first mount. On each start the entrypoint adds the image's small default
+  files, such as the preview decoders in `models/vae_approx/`, and never
+  overwrites a file.
 
 **To reset the models, don't delete the PVC.** SSH into
-TrueNAS and clean up `/mnt/ai-pool/comfyui/models/` selectively,
-or remove `.download-complete` to force the image's first-run path again.
+TrueNAS and clean up `/mnt/ai-pool/comfyui/models/` selectively.
 The models repo is shared with ComfyUI Desktop, so deleting there
 deletes for both.
 
@@ -90,29 +113,21 @@ deletes for both.
 ## Container image
 
 ```
-yanwk/comfyui-boot:cu130-megapak-pt211-20260413@sha256:<digest>
+yanwk/comfyui-boot:cu134-megapak-pt216-<build date>@sha256:<digest>
 ```
 
-- CUDA 13.0 and PyTorch 2.11 (Ampere-optimized).
-- Includes ComfyUI, Python 3.12, GCC 11, and about 40 custom nodes pre-installed.
-- Pre-compiled attention kernels: SageAttention 2.2.0, FlashAttention 2.8.3, Nunchaku, and SpargeAttention.
-- Full CUDA devkit for JIT-compiling PyTorch C++ extensions at node-install time.
-- Renovate pins the tag together with an image digest, so `:latest` drift can't change the image.
-
-### Attention compat (this image)
-
-| GPU Architecture         | SageAttention | FlashAttention | xFormers |
-|--------------------------|:-------------:|:--------------:|:--------:|
-| Blackwell (RTX 5090)     | ✔️ | ✔️ | ✔️ |
-| Ada Lovelace (RTX 4090)  | ✔️ | ✔️ | ✔️ |
-| Ampere (RTX 3090)        | ✔️ | ✔️ | ✔️ |
-| Turing (RTX 2080)        | ❌ | ❌ | ✔️ |
+- CUDA 13.4, PyTorch 2.16 and Python 3.13. Each build carries the ComfyUI release of its date.
+- Nunchaku, SageAttention, FlashAttention and xFormers come built for this PyTorch. Do not install wheels for them.
+- The image includes the CUDA devkit, so a node can compile PyTorch C++ extensions when it installs.
+- Renovate follows the build date inside the `cu134-megapak-pt216` line and pins the digest.
+  To move to a new CUDA or PyTorch line, edit the tag and the Renovate rule by hand.
+- CUDA 13 needs NVIDIA driver 580 or newer on the node.
 
 ### Env the deployment sets
 
 | Var                   | Value                                                  | Why |
 |-----------------------|--------------------------------------------------------|-----|
-| `CLI_ARGS`            | *(empty)*                                              | Image entrypoint already passes `--listen --port 8188 --enable-manager --enable-manager-legacy-ui`. |
+| `CLI_ARGS`            | `--enable-manager --enable-manager-legacy-ui`          | The entrypoint passes only `--listen --port 8188`. Without these flags the Manager is off. |
 | `TORCH_CUDA_ARCH_LIST`| `8.6`                                                  | RTX 3090 (Ampere). Makes custom-node C++ builds target the right architecture. |
 | `CMAKE_ARGS`          | `-DBUILD_opencv_world=ON -DWITH_CUDA=ON -DCUDA_FAST_MATH=ON -DWITH_CUBLAS=ON` | Fast CUDA math for OpenCV-using nodes. |
 | `HF_TOKEN`            | from `comfyui-secrets`                                 | HuggingFace gated-model access + the downloader Job. |
@@ -121,7 +136,7 @@ yanwk/comfyui-boot:cu130-megapak-pt211-20260413@sha256:<digest>
 
 ```
 requests: cpu 2,  memory 8Gi,  nvidia.com/gpu 1
-limits:   cpu 16, memory 80Gi, nvidia.com/gpu 1
+limits:           memory 80Gi, nvidia.com/gpu 1
 ```
 
 The RAM limit is high because big diffusion models hold the VAE and UNet
@@ -143,12 +158,12 @@ re-apply them from here.
 
 ## Interactions with other apps
 
-- **vLLM** (`llamacpp-server`) owns the only RTX 3090. ComfyUI stays at zero replicas until a
-  deliberate GPU scale-swap. Its caption and text bridge calls vLLM directly with no key. The bridge
-  rewrites saved llama.cpp and LiteLLM URLs to vLLM and refuses any other endpoint.
+- **Muse** (`llamacpp-server` in the `vllm` namespace) holds the only RTX 3090. ComfyUI stays at zero replicas until a
+  deliberate GPU scale-swap. Its caption and text bridge calls Muse through the in-cluster Bifrost gateway.
+  The bridge rewrites saved llama.cpp, LiteLLM and vLLM URLs to Bifrost and refuses any other endpoint.
 - **Open WebUI** uses ComfyUI for image generation:
   `COMFYUI_BASE_URL=http://comfyui-service.comfyui.svc.cluster.local:8188`.
-  See `my-apps/ai/open-webui/configmap.yaml`.
+  See `my-apps/ai/open-webui/open-webui-configmap.env`.
 
 ## Gotchas
 
@@ -158,9 +173,8 @@ re-apply them from here.
 - **Manager `config.ini` via `subPath`.** The mount uses `subPath:
   config.ini` because a full directory mount would hide the rest of the
   manager dir.
-- **Custom nodes need chmod +x.** That's why an init container copies `pre-start.sh`
-  into the PVC. A pure ConfigMap mount is
-  read-only, and the image's entrypoint `chmod`s the file.
+- **`pre-start.sh` needs a writable copy.** The entrypoint runs `chmod` on it, and a ConfigMap
+  mount is read-only. An init container copies it to an emptyDir.
 - **`download-models-job` is a Job with ArgoCD hooks** (`hook: Sync`,
   `hook-delete-policy: BeforeHookCreation`). Without them, a Renovate image
   bump on the Python base would wedge ArgoCD on "Job is immutable".
