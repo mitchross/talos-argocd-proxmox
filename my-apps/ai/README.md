@@ -146,12 +146,12 @@ Starter workflow: `workflows/wan22-i2v.json` (loads high-noise expert only)
 | **ComfyUI-Prompt-Manager** | Prompt templates, ratings, reuse, analytics | [FranckyB/ComfyUI-Prompt-Manager](https://github.com/FranckyB/ComfyUI-Prompt-Manager) |
 | **ComfyUI-WanVideoWrapper** | Wan 2.2 MoE video workflows with GGUF support | [kijai/ComfyUI-WanVideoWrapper](https://github.com/kijai/ComfyUI-WanVideoWrapper) |
 
-Init containers install all of these on pod startup. The megapak image also includes
-40+ pre-installed nodes (ComfyUI-GGUF, Florence-2, WD14 Tagger, ComfyUI Manager, etc.).
+`comfyui/scripts/pre-start.sh` clones these on every pod start. The megapak image also includes
+about 65 pre-installed nodes (ComfyUI-GGUF, Florence-2, WD14 Tagger, ComfyUI Manager, etc.).
 
 ### Downloading models
 
-Main diffusion models (Z-Image-Turbo, Wan 2.2, Qwen-Image-Edit) are pre-loaded on the NFS share.
+Main diffusion models (Z-Image-Turbo, Wan 2.2, Qwen-Image-Edit) are in the 2026-12-11 archive on TrueNAS. See [comfyui/README.md](comfyui/README.md#storage-model) to copy them back.
 A one-time Kubernetes Job downloads auxiliary files (text encoders, VAEs, CLIP vision) if missing (~15GB):
 
 ```bash
@@ -247,7 +247,7 @@ Routes attach to `gateway-internal-technitium` (LAN only). LLM and Open WebUI ro
 | Service | Type | Size | Path |
 |---------|------|------|------|
 | vLLM | NFS (static PV, CSI) | 1Ti | `192.168.10.133:/mnt/ai-pool/vllm` |
-| ComfyUI | NFS (static PV, CSI) | 250Gi | `192.168.10.133:/mnt/BigTank/k8s/comfyui` |
+| ComfyUI | SMB (static PV, CSI) | 250Gi | `//192.168.10.133/comfyui` (`/mnt/ai-pool/comfyui`) |
 | Open WebUI | Longhorn | 10Gi | Dynamic PVC |
 | Bifrost | Longhorn | 5Gi | Dynamic PVC (SQLite config and logs) |
 
