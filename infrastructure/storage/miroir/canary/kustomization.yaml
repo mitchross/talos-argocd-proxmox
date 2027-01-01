@@ -1,0 +1,80 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: miroir-canary
+
+resources:
+  # Keep the same four writers/readers, byte counts and sync waves as the original test.
+  - ../../piraeus-datastore/canary
+  - policy.yaml
+  # - upload.yaml
+  # - recovery.yaml
+
+components:
+  - ../../../../my-apps/common/kopiur-backup
+
+patches:
+  - target:
+      kind: Namespace
+    patch: |-
+      - op: add
+        path: /metadata/labels/kopiur.home-operations.com~1repo
+        value: cluster-kopia
+  - target:
+      kind: Job
+      name: probe-(gpu|dell|gen12|restore)
+    patch: |-
+      - op: remove
+        path: /spec/template/spec/nodeSelector/node.vanillax.dev~1piraeus
+      - op: add
+        path: /spec/template/spec/nodeSelector/node.vanillax.dev~1miroir
+        value: pilot
+  - target:
+      kind: PersistentVolumeClaim
+      name: source
+    patch: |-
+      - op: remove
+        path: /metadata/labels/backup-exempt
+      - op: remove
+        path: /metadata/annotations/storage.vanillax.dev~1backup-exempt-reason
+      - op: replace
+        path: /spec/storageClassName
+        value: miroir-pilot
+      - op: add
+        path: /spec/dataSourceRef
+        value:
+          apiGroup: kopiur.home-operations.com
+          kind: Restore
+          name: source-bootstrap
+  - target:
+      kind: PersistentVolumeClaim
+      name: restored
+    patch: |-
+      - op: replace
+        path: /spec/storageClassName
+        value: miroir-pilot
+      - op: replace
+        path: /metadata/annotations/storage.vanillax.dev~1backup-exempt-reason
+        value: Disposable Miroir CSI snapshot restore.
+  - target:
+      kind: VolumeSnapshot
+    patch: |-
+      - op: replace
+        path: /spec/volumeSnapshotClassName
+        value: miroir-pilot
+  # The shared component defaults to Longhorn for both CSI capture and cloning.
+  - target:
+      kind: SnapshotPolicy
+    patch: |-
+      - op: replace
+        path: /spec/volumeSnapshotClassName
+        value: miroir-pilot
+      - op: replace
+        path: /spec/staging/storageClassName
+        value: miroir-pilot
+  - target:
+      kind: Restore
+      name: from-rustfs
+    patch: |-
+      - op: replace
+        path: /spec/policy/onMissingSnapshot
+        value: Fail

@@ -1,0 +1,48 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: defaults
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 900
+  template:
+    spec:
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: fio
+          image: ghcr.io/mitchross/fio:3.39@sha256:192fc725ba37bd168e396db02e1e4f8f545bdaceb5ef3f88c377d57b48b4100e
+          command: ["/bin/sh", "/profile/run.sh"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: 500m
+              memory: 128Mi
+            limits:
+              cpu: "2"
+              memory: 512Mi
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: profile
+              mountPath: /profile
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: profile
+          configMap:
+            name: profile
+        - name: tmp
+          emptyDir:
+            sizeLimit: 32Mi

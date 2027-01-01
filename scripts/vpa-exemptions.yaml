@@ -53,6 +53,8 @@ namespaceExemptions:
     reason: "Storage controllers are chart-owned."
   - namespace: metrics-server
     reason: "Cluster metrics controller is chart-owned."
+  - namespace: miroir
+    reason: "The Miroir chart sets controller and agent resources for the pilot."
   - namespace: nginx-example
     reason: "Disposable test application."
   - namespace: node-feature-discovery

@@ -1,0 +1,42 @@
+apiVersion: miroir.home-operations.com/v1alpha1
+kind: MiroirNodeGroup
+metadata:
+  name: miroir-hp
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=confirm
+spec:
+  nodeSelector:
+    matchLabels:
+      node.vanillax.dev/miroir: pilot
+    matchExpressions:
+      - key: kubernetes.io/hostname
+        operator: In
+        values: [hp-elite-gen12, hp-elite-gen13]
+  template:
+    pools:
+      - name: s3700
+        # No device. Require a pre-provisioned vg-miroir-s3700 on each HP.
+        lvmthin: {}
+---
+apiVersion: miroir.home-operations.com/v1alpha1
+kind: MiroirNodeGroup
+metadata:
+  name: miroir-clients
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=confirm
+spec:
+  nodeSelector:
+    matchLabels:
+      node.vanillax.dev/miroir: pilot
+    matchExpressions:
+      - key: kubernetes.io/hostname
+        operator: In
+        values:
+          - mini-pc-dell-ultra-worker
+          - talos-prod-cluster-v2-gpu-workers-jxfkdr
+  template:
+    # Remote RWO needs a mapped node. No class selects this loopfile pool.
+    pools:
+      - name: clients
+        loopfile:
+          baseDir: /var/lib/miroir-clients

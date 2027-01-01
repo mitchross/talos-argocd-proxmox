@@ -114,6 +114,7 @@ nav:
           - Manifest cache: domains/argocd/manifest-cache-contract.md
   - Storage:
       - Follow one write: domains/storage/follow-one-write.md
+      - Miroir pilot: domains/storage/miroir-pilot.md
       - Where data lives: storage-architecture.md
       - Disk map: domains/storage/disk-map.md
       - Volumes:

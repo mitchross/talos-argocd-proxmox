@@ -1,0 +1,67 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: miroir-gen12
+  annotations:
+    argocd.argoproj.io/sync-wave: "20"
+spec:
+  template:
+    spec:
+      nodeSelector:
+        node.vanillax.dev/miroir: pilot
+        kubernetes.io/hostname: hp-elite-gen12
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: miroir
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: longhorn-gen12
+  annotations:
+    argocd.argoproj.io/sync-wave: "21"
+spec:
+  template:
+    spec:
+      nodeSelector:
+        node.vanillax.dev/miroir: pilot
+        kubernetes.io/hostname: hp-elite-gen12
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: longhorn
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: longhorn-gpu
+  annotations:
+    argocd.argoproj.io/sync-wave: "22"
+spec:
+  template:
+    spec:
+      nodeSelector:
+        node.vanillax.dev/miroir: pilot
+        gpu-worker: "true"
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: longhorn
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: miroir-gpu
+  annotations:
+    argocd.argoproj.io/sync-wave: "23"
+spec:
+  template:
+    spec:
+      nodeSelector:
+        node.vanillax.dev/miroir: pilot
+        gpu-worker: "true"
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: miroir

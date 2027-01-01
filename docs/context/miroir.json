@@ -1,0 +1,14 @@
+{
+  "topic": "Miroir storage pilot",
+  "guide": "docs/domains/storage/miroir-pilot.md",
+  "sources": [
+    "infrastructure/storage/miroir/kustomization.yaml",
+    "infrastructure/storage/miroir/pilot/topology.yaml",
+    "infrastructure/storage/miroir/pilot/classes.yaml",
+    "infrastructure/storage/miroir/canary/recovery.yaml"
+  ],
+  "figures": {
+    "miroir-pilot": "Each HP stores one copy. Dell can vote without storing a copy or take over as the client.",
+    "miroir-restore": "The separate backup test reads the files on a new Longhorn volume and compares them with the original writes."
+  }
+}
