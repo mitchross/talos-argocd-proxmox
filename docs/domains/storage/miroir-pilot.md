@@ -25,7 +25,7 @@ Both use DRBD. Fewer components make Miroir worth testing. We have no measuremen
 | Piraeus | Both 1 GiB test claims have current copies on both HPs. The CSI snapshot is ready. Dell votes for the source, GPU for the restore. |
 | Longhorn | Only default class. All 58 attached volumes reported healthy. The NUC keeps its 400 GB S3700. |
 | Kopiur | `cluster-kopia` Ready on RustFS, bucket `kopiur`. The Longhorn canary uploaded 329 bytes at 03:44 UTC. Last verification was 27 December. |
-| Restore | The existing canary records `Populated` on 3 December. That run predates this backup. A fresh cross-driver restore remains open. |
+| Restore | The 3 December drill passed. The live claim UID, Kopia snapshot ID and first 16 SHA-256 digits of the restored file match its records. This predates the latest backup. |
 | Isolated validation | Kubernetes 1.38 admitted the staged objects. With simulated nodes, the pinned controller selected both HPs and a diskless Dell vote for GPU, Dell and Gen12 requests. |
 | Unproven on Miroir | Mounts, snapshot and backup recovery, idle safety, host loss, fencing, resync, resource use and performance. |
 
