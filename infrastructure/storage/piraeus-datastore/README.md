@@ -11,7 +11,7 @@ Track the evidence in [#4515](https://github.com/mitchross/talos-argocd-proxmox/
 ## 1. Load DRBD and check the operator
 
 Argo CD includes `pilot/` for the two HP pools and the opt-in storage and snapshot classes.
-The parent excludes `canary/` and creates no claims.
+The `canary/` test creates two disposable 1 GiB claims and one snapshot in `piraeus-canary`.
 The operator waits for the pilot label. Argo CD does not sync Omni.
 
 1. After merge, preview the production template against live Omni. Stop if the diff includes changes beyond four worker labels and module patches.
@@ -47,11 +47,14 @@ Stop if the expected pool is missing or the WWN differs.
 ```sh
 kubectl -n piraeus-datastore exec deploy/linstor-controller -- linstor storage-pool list
 kubectl get storageclass,volumesnapshotclass
+kubectl -n piraeus-datastore get csistoragecapacities \
+  -o 'custom-columns=CLASS:.storageClassName,NODE:.nodeTopology.matchLabels.kubernetes\.io/hostname,CAPACITY:.capacity'
 ```
 
 ## 3. Prove remote access and snapshot restore
 
-After pool verification, add `- canary` under the parent's `resources` in a separate PR.
+Check that CSI reports capacity on all four workers. The initial report can show zero while LINSTOR creates the pools.
+Each worker reports the same shared capacity. Do not add the four values.
 Run once per fresh set of claims. Remove the canary through Git with cleanup approval before changing the script or repeating the run.
 Argo waves serialize clean Job exits. Each claim shares its first consumer's wave for delayed binding.
 
@@ -65,6 +68,9 @@ Argo waves serialize clean Job exits. Each claim shares its first consumer's wav
 
 ```sh
 kubectl -n piraeus-canary get jobs,pods,pvc,volumesnapshots -o wide
+kubectl -n piraeus-canary logs job/probe-gpu
+kubectl -n piraeus-canary logs job/probe-dell
+kubectl -n piraeus-canary logs job/probe-gen12
 kubectl -n piraeus-canary logs job/probe-restore
 kubectl -n piraeus-datastore exec deploy/linstor-controller -- linstor resource list-volumes
 ```
