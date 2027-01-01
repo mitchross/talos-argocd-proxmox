@@ -76,7 +76,7 @@ Longhorn keeps live copies inside the cluster. For a protected Longhorn volume, 
 ![The default longhorn class requests two live replicas on separate nodes. These copies belong to the same cluster.](assets/figures/replicas.svg)
 ![For protected Longhorn data, the mover reads the CSI snapshot through a temporary volume. The backup reaches the Kopia repository on RustFS.](assets/figures/backup.svg)
 
-[Choose storage](domains/storage/storage-tiers.md) · [Find a disk](domains/storage/disk-map.md) · [Add a backup](domains/storage/kopiur-backup-architecture.md) · [Run Postgres](domains/postgres/run-postgres-plain-english.md)
+[Follow one write](domains/storage/follow-one-write.md) · [Choose storage](domains/storage/storage-tiers.md) · [Find a disk](domains/storage/disk-map.md) · [Add a backup](domains/storage/kopiur-backup-architecture.md) · [Run Postgres](domains/postgres/run-postgres-plain-english.md)
 
 ## Where do model requests go?
 
