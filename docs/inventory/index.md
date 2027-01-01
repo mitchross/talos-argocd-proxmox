@@ -27,7 +27,7 @@ Verify the running configuration before you change a host. Rack edits stay in yo
 ## HP Elite Mini storage, 31 December 2026 { #hp-mini-storage }
 
 Talos detected one Intel DC S3700 800 GB SATA SSD in each 2.5-inch bay.
-Each SSD has one unmounted GPT partition. Neither SSD holds Longhorn replicas.
+Each SSD arrived with one unmounted GPT partition. Neither SSD holds Longhorn replicas.
 The [disk map](../domains/storage/disk-map.md) lists the boot disks separately.
 
 | Worker | Host model | Serial suffix | Power-on hours | SMART wear indicator (out of 100) | Reallocated sectors | Erase failures |
@@ -36,8 +36,10 @@ The [disk map](../domains/storage/disk-map.md) lists the boot disks separately.
 | `hp-elite-gen13` | Elite Mini 600 G9 | `…Y1800JGN` | 85,799 | 99 | 1 | 1 |
 
 Both drives passed the SMART health check. Each reported 100 for the power-loss capacitor test (SMART attribute 175).
-The partition contents are unknown. Verify ownership before reuse.
-Compare future Gen13 readings with this baseline before assigning storage.
+Both drives passed their extended SMART tests.
+On 1 January 2027, Talos wiped both SSDs for the Piraeus pilot.
+Both satellites saw the expected WWNs and no remaining partition or filesystem signatures.
+Gen13 still reported one reallocated sector and one erase failure after the wipe.
 The PNY CS900 from the shed no longer occupies the Gen12 bay.
 
 ## Dated source reports { #reports-and-procedures }

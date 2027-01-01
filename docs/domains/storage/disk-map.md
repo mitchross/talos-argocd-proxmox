@@ -95,12 +95,12 @@ with `install.diskSelector` on `disk.serial`. `hp-elite-gen13` and
 | `mini-pc-dell-ultra-worker` (Dell Pro Micro) | KIOXIA BG7 256 GB NVMe (serial `3GTCT3A8Z438`) | consumer NVMe | system + `/var` | — | Talos system, images, logs, `emptyDir` |
 | `mini-pc-dell-ultra-worker` | APPLE SSD SM0256 256 GB SATA (no serial; matched by model) | consumer SATA | `/var/mnt/longhorn-dell-ultra-ssd` | `dell-ultra-ssd` (`wired-storage`) | ordinary volumes |
 | `hp-elite-gen12` (HP Elite Mini 800 G9) | Samsung MZVL2256 256 GB NVMe (serial `S63XNA0TC92107`) | consumer NVMe | system + `/var` | — | Talos system, images, logs, `emptyDir` |
-| `hp-elite-gen12` | Intel DC S3700 800 GB SATA (serial `…W7800JGN`), 2.5" bay | **enterprise, PLP** | — | — | Reserved for the Piraeus pilot. One unmounted GPT partition. |
+| `hp-elite-gen12` | Intel DC S3700 800 GB SATA (serial `…W7800JGN`), 2.5" bay | **enterprise, PLP** | — | — | Piraeus pilot, whole disk for the `s3700` LVM thin pool. |
 | `asus-nuc-gen13` (ASUS NUC 13 Pro) | Kingston OM8TAP4512K1-A00, 512 GB M.2 2280 NVMe (477 GiB), serial `50026B73848B87DD` | — | system + `/var` | — | Talos only |
 | same | Intel DC S3700 400 GB SATA (**enterprise, PLP**), serial `BTTV32010018400HGN`, 2.5" bottom-cover bay | — | `/var/mnt/longhorn-asus-nuc-ssd` | `asus-nuc-ssd` (tags `flash`, `asus-nuc-ssd`; `wired-storage`) | a `flash` disk: copies of `longhorn-flash-ha` and two-copy `flash` volumes |
 | `hp-elite-gen13` (HP Elite Mini 600 G9) | WD SN530 256 GB NVMe (serial `22245M458316`) | consumer NVMe | system + `/var` | — | Talos system, images, logs, `emptyDir` |
 | `hp-elite-gen13` | Intel 660p 512 GB NVMe (serial `BTNH9154019K512A`) | consumer **QLC**, past its rated writes | `/var/mnt/longhorn-hp-elite-nvme` | `hp-elite-nvme` (scheduling **off**, no disk tags, node tag `wired-storage`) | nothing new: the worn drive is retired from scheduling. The disk entry stays so Longhorn keeps the path. **Replace this drive first.** |
-| `hp-elite-gen13` | Intel DC S3700 800 GB SATA (serial `…Y1800JGN`), 2.5" bay | **enterprise, PLP** | — | — | Reserved for the Piraeus pilot. One unmounted GPT partition. |
+| `hp-elite-gen13` | Intel DC S3700 800 GB SATA (serial `…Y1800JGN`), 2.5" bay | **enterprise, PLP** | — | — | Piraeus pilot, whole disk for the `s3700` LVM thin pool. |
 
 ## TrueNAS VM worker (`truenas-worker-01`)
 
