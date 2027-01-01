@@ -1,0 +1,23 @@
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  name: gatus
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: gatus
+  updatePolicy:
+    updateMode: InPlaceOrRecreate
+    minReplicas: 1
+  resourcePolicy:
+    containerPolicies:
+      - containerName: gatus
+        controlledResources: ["cpu", "memory"]
+        controlledValues: RequestsOnly
+        maxAllowed:
+          cpu: 250m
+          memory: 256Mi
+      - containerName: gatus-sidecar
+        mode: "Off"
+        controlledValues: RequestsOnly

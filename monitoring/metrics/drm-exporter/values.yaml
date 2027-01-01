@@ -1,0 +1,25 @@
+nodeSelector:
+  feature.node.kubernetes.io/pci-0300_8086.present: "true"
+  node.vanillax.dev/class: mini-pc-dell-ultra
+
+# The Intel plugin grants device access through one shared slot. A hostPath alone cannot grant it.
+resources:
+  requests:
+    cpu: 10m
+    memory: 32Mi
+    gpu.intel.com/i915: 1
+  limits:
+    memory: 128Mi
+    gpu.intel.com/i915: 1
+
+securityContext:
+  capabilities:
+    add: [PERFMON]
+
+monitoring:
+  serviceMonitor:
+    enabled: true
+  dashboards:
+    enabled: true
+    annotations:
+      grafana_folder: Cluster

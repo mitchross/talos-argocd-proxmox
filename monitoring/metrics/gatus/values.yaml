@@ -1,0 +1,22 @@
+fullnameOverride: gatus
+gatus:
+  # Gatus requires an endpoint on startup. Let the sidecar finish its first list.
+  delayStartSeconds: "10"
+sidecar:
+  gatewayNames:
+    - gateway-internal-technitium
+    - gateway-external
+  kinds:
+    httproute:
+      enable: true
+      auto: false
+    service:
+      enable: false
+config:
+  existingConfigMap: gatus-config
+  items:
+    - key: config.yaml
+      path: config.yaml
+monitoring:
+  serviceMonitor:
+    enabled: true
