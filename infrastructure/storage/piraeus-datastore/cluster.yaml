@@ -8,6 +8,24 @@ metadata:
 spec:
   nodeSelector:
     node.vanillax.dev/piraeus: pilot
+  # TrueNAS CSI already listens on host port 9808.
+  csiNode:
+    podTemplate:
+      spec:
+        containers:
+          - name: linstor-csi
+            ports:
+              - $patch: replace
+              - name: healthz
+                containerPort: 9810
+                protocol: TCP
+            livenessProbe:
+              httpGet:
+                host: 127.0.0.1
+          - name: csi-livenessprobe
+            args:
+              - --csi-address=$(ADDRESS)
+              - --http-endpoint=127.0.0.1:9810
   highAvailabilityController:
     enabled: false
   nfsServer:
