@@ -166,13 +166,12 @@
       enabled: true,
     },
     {
-      description: 'Handle llama.cpp upstream versioning (CUDA 13 build)',
-      matchPackageNames: [
-        'ghcr.io/ggml-org/llama.cpp',
-      ],
-      // GPU driver supports CUDA 13 and upstream stopped publishing server-cuda12 tags, so track server-cuda13.
-      // See docs/domains/ai-gpu/3090-llm-optimization.md.
-      versioning: 'regex:^server-cuda13-b(?<major>\\d+)$',
+      description: 'Review llama.cpp builds separately from routine updates. Keep each GPU backend on its own tag stream.',
+      matchDatasources: ['docker'],
+      matchPackageNames: ['ghcr.io/ggml-org/llama.cpp'],
+      versioning: 'regex:^server-(?<compatibility>cuda|vulkan)-b(?<patch>\\d+)$',
+      groupName: 'llama.cpp GPU images',
+      automerge: false,
     },
     {
       description: 'ComfyUI image tags end in a build date; a new CUDA or PyTorch line is a manual change.',
@@ -338,6 +337,15 @@
   // Managers for the LAN registry live in the self-hosted config (my-apps/development/renovate/configmap.yaml);
   // these use public datasources and run in both instances.
   customManagers: [
+    {
+      description: 'Track the active CUDA image in a JSON patch. Leave the rollback component pinned.',
+      customType: 'regex',
+      managerFilePatterns: ['/^my-apps/ai/vllm/models/muse-int4-dflash-llamacpp/kustomization\\.yaml$/'],
+      matchStrings: [
+        'value:\\s*(?<depName>ghcr\\.io/ggml-org/llama\\.cpp):(?<currentValue>server-cuda-b\\d+)@(?<currentDigest>sha256:[a-f0-9]{64})',
+      ],
+      datasourceTemplate: 'docker',
+    },
     {
       description: 'Keep documented and bootstrap Argo CD chart versions aligned with GitOps',
       customType: 'regex',

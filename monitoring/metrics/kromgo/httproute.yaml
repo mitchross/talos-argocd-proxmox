@@ -8,6 +8,12 @@ metadata:
     external-dns: "true"
   annotations:
     external-dns.alpha.kubernetes.io/target: vanillax.me
+    gatus.home-operations.com/enabled: "true"
+    gatus.home-operations.com/endpoint: |
+      path: /badges/talos_version
+      conditions:
+        - "[STATUS] == 200"
+        - "[BODY] == pat(*<title>Talos: *</title>*)"
 spec:
   parentRefs:
     - group: gateway.networking.k8s.io
