@@ -1,0 +1,9 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingWebhookConfiguration
+metadata:
+  name: piraeus-operator-validating-webhook-configuration
+webhooks:
+  - name: vstorageclass.kb.io
+    matchConditions:
+      - name: linstor-only
+        expression: "object.provisioner == 'linstor.csi.linbit.com'"

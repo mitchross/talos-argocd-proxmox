@@ -1,0 +1,47 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: source
+  labels:
+    backup-exempt: "true"
+  annotations:
+    storage.vanillax.dev/backup-exempt-reason: "Disposable Piraeus mount and snapshot test."
+    # WaitForFirstConsumer needs the first Job in this wave.
+    argocd.argoproj.io/sync-wave: "4"
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: piraeus-pilot
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: snapshot.storage.k8s.io/v1
+kind: VolumeSnapshot
+metadata:
+  name: after-remount
+  annotations:
+    argocd.argoproj.io/sync-wave: "7"
+spec:
+  volumeSnapshotClassName: piraeus-pilot
+  source:
+    persistentVolumeClaimName: source
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: restored
+  labels:
+    backup-exempt: "true"
+  annotations:
+    storage.vanillax.dev/backup-exempt-reason: "Disposable Piraeus snapshot restore."
+    argocd.argoproj.io/sync-wave: "8"
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: piraeus-pilot
+  dataSource:
+    apiGroup: snapshot.storage.k8s.io
+    kind: VolumeSnapshot
+    name: after-remount
+  resources:
+    requests:
+      storage: 1Gi

@@ -1,0 +1,75 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: probe-gpu
+  annotations:
+    argocd.argoproj.io/sync-wave: "4"
+spec:
+  template:
+    spec:
+      nodeSelector:
+        gpu-worker: "true"
+      containers:
+        - name: probe
+          args: [gpu]
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: source
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: probe-dell
+  annotations:
+    argocd.argoproj.io/sync-wave: "5"
+spec:
+  template:
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: mini-pc-dell-ultra-worker
+      containers:
+        - name: probe
+          args: [dell]
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: source
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: probe-gen12
+  annotations:
+    argocd.argoproj.io/sync-wave: "6"
+spec:
+  template:
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: hp-elite-gen12
+      containers:
+        - name: probe
+          args: [gen12]
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: source
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: probe-restore
+  annotations:
+    argocd.argoproj.io/sync-wave: "8"
+spec:
+  template:
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: hp-elite-gen13
+      containers:
+        - name: probe
+          args: [restore]
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: restored

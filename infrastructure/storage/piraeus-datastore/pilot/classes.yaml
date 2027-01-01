@@ -1,0 +1,23 @@
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: piraeus-pilot
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+provisioner: linstor.csi.linbit.com
+volumeBindingMode: WaitForFirstConsumer
+reclaimPolicy: Delete
+allowVolumeExpansion: true
+parameters:
+  linstor.csi.linbit.com/storagePool: s3700
+  linstor.csi.linbit.com/placementCount: "2"
+  linstor.csi.linbit.com/allowRemoteVolumeAccess: "true"
+---
+apiVersion: snapshot.storage.k8s.io/v1
+kind: VolumeSnapshotClass
+metadata:
+  name: piraeus-pilot
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+driver: linstor.csi.linbit.com
+deletionPolicy: Delete
