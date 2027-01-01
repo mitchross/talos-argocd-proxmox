@@ -1,0 +1,14 @@
+apiVersion: piraeus.io/v1
+kind: LinstorCluster
+metadata:
+  name: piraeus
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+    argocd.argoproj.io/sync-options: Prune=confirm
+spec:
+  nodeSelector:
+    node.vanillax.dev/piraeus: pilot
+  highAvailabilityController:
+    enabled: false
+  nfsServer:
+    enabled: false

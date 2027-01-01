@@ -1,0 +1,10 @@
+installCRDs: true
+nodeSelector:
+  node.vanillax.dev/piraeus: pilot
+
+# The chart otherwise generates a different webhook key on every Argo CD render.
+tls:
+  autogenerate: false
+  certManagerIssuerRef:
+    name: piraeus-webhook
+    kind: Issuer
