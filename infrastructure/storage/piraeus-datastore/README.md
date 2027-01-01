@@ -17,15 +17,17 @@ The operator waits for the pilot label. Argo CD does not sync Omni.
 2. Schedule the approved Omni sync. Watch for pending reboots. Check node and Longhorn health before any restart.
 3. Verify the four labels. Check the DRBD extension, loaded modules and disabled usermode helper on each worker.
 4. Check the webhook certificate, controller, four satellites and CSI node pods. Retry the Argo sync if retries expired before labeling.
-5. Require four online satellites and a healthy Argo application. Confirm the satellite mounts only the ConfigMap at `/etc/lvm`.
+5. Require four online satellites and four Ready CSI node pods. Check that the restart counts stay stable.
+6. Require a Synced and Healthy Argo application. Confirm each satellite mounts only the ConfigMap at `/etc/lvm`.
 
 ```sh
 kubectl get nodes -l node.vanillax.dev/piraeus=pilot
 talosctl -n "$node" get extensions | grep drbd
 talosctl -n "$node" read /proc/modules | grep -E '^(drbd|drbd_transport_tcp|dm_thin_pool) '
 talosctl -n "$node" read /sys/module/drbd/parameters/usermode_helper
-kubectl -n argocd get application piraeus-datastore
+kubectl -n argocd get application infrastructure-piraeus-datastore
 kubectl -n piraeus-datastore get certificate,pods -o wide
+kubectl -n piraeus-datastore get daemonset linstor-csi-node
 kubectl -n piraeus-datastore exec deploy/linstor-controller -- linstor node list
 ```
 
