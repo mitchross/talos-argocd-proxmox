@@ -16,13 +16,14 @@ Four bare-metal nodes use this procedure. One TrueNAS VM uses the same PXE path;
 | Node | Longhorn disk | Notes |
 |---|---|---|
 | `mini-pc-dell-ultra-worker` | `dell-ultra-ssd` | Has an iGPU and an NPU. Runs Frigate (NPU detection, iGPU decode) |
-| `hp-elite-gen12` | None (compute-only) | Holds the Zigbee stick. Home Assistant prefers this worker |
+| `hp-elite-gen12` | None | Holds the Zigbee stick. Home Assistant prefers this worker |
 | `hp-elite-gen13` | `hp-elite-nvme` (scheduling off: worn 660p) | Keeps the class label `hp-elite-worker` |
 | `truenas-worker-01` | `truenas-ssd` (scheduling off on the consumer SSD mirror) | VM `talosnas1` on the TrueNAS DL360 |
 | `asus-nuc-gen13` | `asus-nuc-ssd` (Intel S3700, `flash`) | ASUS NUC 13 Pro. See [the 11 November note](../../inventory/2026-11-11-asus-nuc13.md) |
 
 Both HP Elite Minis boot from NVMe. Each has a separate [800 GB SATA SSD](../../inventory/index.md#hp-mini-storage)
-reserved for the Piraeus pilot. The Talos install selectors match the NVMe serial numbers.
+in the Piraeus `s3700` pool. The Talos install selectors match the NVMe serial numbers.
+The 1 TB PNY CS900 is out of Gen12 and listed in the parts bin.
 
 The hardware in each machine is in the [device inventory](https://homelab.vanillax.me/#inventory).
 Disk serials and roles are in the [disk map](../storage/disk-map.md).
