@@ -34,7 +34,9 @@ kubectl -n piraeus-datastore exec deploy/linstor-controller -- linstor node list
 
 ## 2. Verify the two pools
 
-**LINSTOR can initialize the two disks in `pilot/pools.yaml`.** Keep this directory out of a fresh installation until you verify the disks.
+**LINSTOR can initialize the two disks in `pilot/pools.yaml`.** Verify both devices before enabling this application on a fresh cluster.
+On a rebuild, preserve the existing `linstor_s3700/s3700` thin pool. LINSTOR can [register an existing pool](https://piraeus.io/docs/stable/reference/linstorsatelliteconfiguration/#specstoragepools) without wiping it.
+Stop if the expected pool is missing or the WWN differs.
 
 1. Match hostname, serial suffix and capacity against the [disk map](../../../docs/domains/storage/disk-map.md). Check SMART and compare WWNs with `pilot/pools.yaml`.
 2. Check each by-id path inside its satellite. Expect the `linstor_s3700/s3700` thin pool after initialization.
