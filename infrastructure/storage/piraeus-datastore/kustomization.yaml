@@ -6,6 +6,7 @@ resources:
   - issuer.yaml
   - talos.yaml
   - cluster.yaml
+  - pilot
 
 helmCharts:
   - name: piraeus

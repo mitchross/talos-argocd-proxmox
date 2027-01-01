@@ -10,7 +10,8 @@ Track the evidence in [#4515](https://github.com/mitchross/talos-argocd-proxmox/
 
 ## 1. Load DRBD and check the operator
 
-Only the parent kustomization syncs. It creates no storage pools, classes or claims.
+Argo CD includes `pilot/` for the two HP pools and the opt-in storage and snapshot classes.
+The parent excludes `canary/` and creates no claims.
 The operator waits for the pilot label. Argo CD does not sync Omni.
 
 1. After merge, preview the production template against live Omni. Stop if the diff includes changes beyond four worker labels and module patches.
@@ -31,15 +32,15 @@ kubectl -n piraeus-datastore get daemonset linstor-csi-node
 kubectl -n piraeus-datastore exec deploy/linstor-controller -- linstor node list
 ```
 
-## 2. Allow the two pools
+## 2. Verify the two pools
 
-**Activating `pilot/` authorizes LINSTOR to initialize the listed devices.** Keep it outside the parent until these checks pass.
+**LINSTOR can initialize the two disks in `pilot/pools.yaml`.** Keep this directory out of a fresh installation until you verify the disks.
 
 1. Match hostname, serial suffix and capacity against the [disk map](../../../docs/domains/storage/disk-map.md). Check SMART and compare WWNs with `pilot/pools.yaml`.
-2. Exclude boot, mounted, claimed and Longhorn devices. Check partition holders and existing volume groups.
-3. Obtain explicit wipe approval. Verify the exact by-id paths resolve to the empty S3700s inside the respective satellites.
-4. Add `- pilot` under the parent's `resources` in a follow-up PR. Confirm two healthy `s3700` thin pools with free space.
-5. Confirm `longhorn` remains the only default. Check the snapshot controller and both opt-in classes.
+2. Check each by-id path inside its satellite. Expect the `linstor_s3700/s3700` thin pool after initialization.
+3. For a replacement, exclude boot, mounted, claimed and Longhorn devices. Check holders and volume groups. Obtain explicit approval before wiping any disk.
+4. Confirm one healthy `s3700` thin pool with free space on each HP. Require diskless pools only on the GPU and Dell.
+5. Confirm `longhorn` remains the only default. Check the snapshot controller and both opt-in `piraeus-pilot` classes.
 
 ```sh
 kubectl -n piraeus-datastore exec deploy/linstor-controller -- linstor storage-pool list
