@@ -77,7 +77,7 @@ The `sdX` letters on this host change when a drive is added. Identify drives by 
 |---|---|---|---|---|---|---|
 | SK hynix BC501 256 GB (`nvme0`) | consumer NVMe | host root + `local-lvm` | 128 GiB | `/var` | — | Talos system |
 
-The PNY CS900 1 TB (serial `…01C6`) is uninstalled. Its location is unrecorded.
+The PNY CS900 1 TB (serial `…01C6`) moved from the shed to Gen12. It is now uninstalled and listed in the parts bin.
 It held no replicas. Longhorn still lists `hp-micro-ssd`, which is not ready and has scheduling off.
 Proxmox still lists `hp-ssd-vmstore`, which is inactive. The `hp-micro-worker` machine class still
 requests an 850 GiB disk on `hp-ssd-vmstore`. Remove that request before you recreate this VM.
@@ -88,7 +88,11 @@ These mini PCs boot from the network into Omni through
 [booter](https://github.com/mitchross/talos-argocd-proxmox/blob/main/omni/pi-services/booter/README.md),
 which runs on the Raspberry Pi. Talos installs on the NVMe drive that the template selects
 with `install.diskSelector` on `disk.serial`. `hp-elite-gen13` and
-`mini-pc-dell-ultra-worker` also have a Longhorn disk. `hp-elite-gen12` is compute-only.
+`mini-pc-dell-ultra-worker` also have a Longhorn disk. Gen12 has no Longhorn disk.
+
+Each HP Mini contributes one 800 GB SATA SSD to the [Piraeus pilot](../../inventory/index.md#piraeus-pilot).
+Each `s3700` thin pool has 745.02 GiB of capacity. Two replicas use one copy per Mini.
+The GPU worker and Dell mount pilot volumes without storing a data replica.
 
 | Node | Physical drive | Class | Talos mount | Longhorn disk | Holds |
 |---|---|---|---|---|---|

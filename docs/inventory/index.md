@@ -40,7 +40,23 @@ Both drives passed their extended SMART tests.
 On 1 January 2027, Talos wiped both SSDs for the Piraeus pilot.
 Both satellites saw the expected WWNs and no remaining partition or filesystem signatures.
 Gen13 still reported one reallocated sector and one erase failure after the wipe.
-The PNY CS900 from the shed no longer occupies the Gen12 bay.
+The 1 TB PNY CS900 from the shed is out of Gen12. The parts bin lists it as uninstalled.
+
+### Piraeus pilot, 1 January 2027 { #piraeus-pilot }
+
+Both HP Mini SATA bays now hold active Piraeus storage. Each Intel DC S3700 backs one `linstor_s3700/s3700` LVM thin pool.
+Each pool has 745.02 GiB of capacity. With two copies, the same data occupies space on both drives.
+Longhorn remains the default. The NUC keeps its 400 GB S3700.
+
+The [disposable test](https://github.com/mitchross/talos-argocd-proxmox/pull/4698) passed on four workers.
+
+1. The GPU worker wrote and synced a sample to a 1 GiB volume.
+2. The Dell Ultra mounted the same volume, verified the first sample and added a second.
+3. Gen12 read both samples. Gen13 read a separate volume restored from the snapshot.
+4. Both SHA-256 checksums matched the original writes.
+
+Both volumes had up-to-date copies on both Minis. DRBD reported protocol C, majority quorum and a separate diskless peer for each volume.
+This test covered clean remounts and a local snapshot restore. Host loss and an independent backup restore remain untested.
 
 ## Dated source reports { #reports-and-procedures }
 
