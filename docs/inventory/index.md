@@ -24,6 +24,22 @@ Verify the running configuration before you change a host. Rack edits stay in yo
 | [Bare-metal Talos workers](../domains/hosts/bare-metal-talos.md) | How to add a machine to the cluster without Proxmox. |
 | [Power and cost metering](../domains/power/metering.md) | What each machine costs to run, and how to add a smart plug. |
 
+## HP Elite Mini storage, 31 December 2026 { #hp-mini-storage }
+
+Talos detected one Intel DC S3700 800 GB SATA SSD in each 2.5-inch bay.
+Each SSD has one unmounted GPT partition. Neither SSD holds Longhorn replicas.
+The [disk map](../domains/storage/disk-map.md) lists the boot disks separately.
+
+| Worker | Host model | Serial suffix | Power-on hours | SMART wear indicator (out of 100) | Reallocated sectors | Erase failures |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
+| `hp-elite-gen12` | Elite Mini 800 G9 | `…W7800JGN` | 83,491 | 96 | 0 | 0 |
+| `hp-elite-gen13` | Elite Mini 600 G9 | `…Y1800JGN` | 85,799 | 99 | 1 | 1 |
+
+Both drives passed the SMART health check. Each reported 100 for the power-loss capacitor test (SMART attribute 175).
+The partition contents are unknown. Verify ownership before reuse.
+Compare future Gen13 readings with this baseline before assigning storage.
+The PNY CS900 from the shed no longer occupies the Gen12 bay.
+
 ## Dated source reports { #reports-and-procedures }
 
 Use the reports to reproduce a measurement. Dates refer to collection, so a later hardware change can invalidate a comparison.
