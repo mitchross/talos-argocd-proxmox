@@ -172,6 +172,33 @@ class AllLLMClientsTests(unittest.TestCase):
                 self.assertNotIn('HINDSIGHT_API_REFLECT_LLM_MODEL=', output)
                 self.assertNotIn('HINDSIGHT_API_CONSOLIDATION_LLM_MODEL=', output)
                 self.assertNotIn('Account: private', output)
+
+                local = {
+                    'HINDSIGHT_API_LLM_PROVIDER': 'openai',
+                    'HINDSIGHT_API_LLM_MODEL': 'amd',
+                    'HINDSIGHT_API_LLM_BASE_URL': 'http://local',
+                    'HINDSIGHT_API_LLM_API_KEY': 'no-key',
+                    'HINDSIGHT_API_LLM_DEFAULT_HEADERS': 'bifrost',
+                    'HINDSIGHT_API_LLM_EXTRA_BODY': 'cascade',
+                    'HINDSIGHT_API_REFLECT_LLM_MODEL': 'nvidia',
+                    'HINDSIGHT_API_REFLECT_LLM_EXTRA_BODY': 'muse',
+                }
+                for scope in ('retain', 'all', 'typo'):
+                    trial = {**env, **local, 'HINDSIGHT_LUNA_SCOPE': scope}
+                    out = subprocess.check_output(['bash', script, 'env', '-u', 'STATUS'], env=trial, text=True)
+                    self.assertNotIn('Account: private', out)
+                    values = dict(line.split('=', 1) for line in out.splitlines() if '=' in line)
+                    if enabled and scope == 'all':
+                        for suffix in ('PROVIDER', 'MODEL', 'EXTRA_BODY', 'REASONING_EFFORT'):
+                            self.assertEqual(values['HINDSIGHT_API_LLM_' + suffix],
+                                             values['HINDSIGHT_API_RETAIN_LLM_' + suffix])
+                        for key in local:
+                            if key.endswith(('BASE_URL', 'API_KEY', 'DEFAULT_HEADERS')) or 'REFLECT' in key:
+                                self.assertNotIn(key, values)
+                    else:
+                        for key, value in local.items():
+                            self.assertEqual(values[key], value)
+
                 (Path(directory) / 'credentials.json').write_text('{}')
 
     def test_hermes_login_signals(self):

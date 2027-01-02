@@ -182,7 +182,7 @@ AMD outages delay consolidation and local extraction.
 Hindsight checks its own [ChatGPT plan login](https://hindsight.ai/oss/developer/models) at startup.
 With plan consent, `retain` sends saved content from **all banks** to OpenAI for extraction with `gpt-6-luna`.
 This consumes ChatGPT plan usage. Check [usage and limits](https://chatgpt.com/settings/usage) before sign-in.
-The pod uses no OpenAI API key or Hermes credentials. Consolidation, reflection, embeddings and reranking stay local.
+The pod uses no OpenAI API key or Hermes credentials. By default, consolidation and reflection stay local. Embeddings and reranking always stay local.
 
 1. Wait for Argo CD to deploy the login volume. Forward the callback on a computer with a browser.
 
@@ -199,6 +199,18 @@ The pod uses no OpenAI API key or Hermes credentials. Consolidation, reflection,
 
 3. Check for `Signed in: yes` and `Plan usage enabled: yes`. Stop forwarding. Restart the Hindsight Deployment through Argo CD.
 4. Check the `Hindsight retain:` startup line and verify a new test save completes.
+
+#### Optional Luna trial for all memory operations
+
+Keep `HINDSIGHT_LUNA_SCOPE: retain` in the Hindsight Deployment unless you can verify a small per-app allowance in [ChatGPT Usage](https://chatgpt.com/settings/usage).
+Record baseline usage and check the consolidation backlog first. One concurrent request per operation still allows continuous use.
+If you cannot isolate or limit Hindsight usage, keep the default.
+
+1. Review the privacy impact. Consolidation, reflection and mental-model refresh can send stored memories and queries from all banks to OpenAI.
+2. Change the value of `HINDSIGHT_LUNA_SCOPE` to `all` through Git. Argo CD rolls the Deployment.
+3. Verify the `Hindsight all LLM operations` startup line. Check one save, consolidation, reflection and refresh against the test bank.
+4. Compare app usage, queue growth and errors with the baseline. A provider failure after startup does not switch requests back to local inference.
+5. Revert the value to `retain` through Git to end the trial. Verify local consolidation and reflection resume. Keep both GPU backends available throughout.
 
 The 64 MiB Longhorn volume holds rotating credentials. Sign in again after volume loss. Only the database has backups.
 An unusable login at startup keeps extraction local. A rejected request or exhausted allowance during operation can stall saves.
