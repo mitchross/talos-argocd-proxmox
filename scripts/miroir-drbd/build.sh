@@ -14,6 +14,11 @@ if [[ ${1:-} == talos ]]; then
     git init -q pkgs
     git -C pkgs fetch --depth=1 https://github.com/siderolabs/pkgs.git 5d965caf48f547123b3fa4932cd29be6f9aae35b
     git -C pkgs checkout -q FETCH_HEAD
+    # Linux 7.3 objtool can request a signal stack below the hosted CPU minimum.
+    gh api repos/torvalds/linux/commits/244c6190fc44547c5bd8e5a9d927aa354bbf8737 \
+        -H 'Accept: application/vnd.github.patch' > objtool.patch
+    test "$(grep '^diff --git ' objtool.patch)" = 'diff --git a/tools/objtool/signal.c b/tools/objtool/signal.c'
+    cp objtool.patch pkgs/kernel/build/patches/0023-objtool-signal-stack.patch
     cp fix.patch pkgs/drbd/171.patch
     sed -i '/tar -xzf drbd.tar.gz --strip-components=1/a\        patch -p1 < /pkg/171.patch' pkgs/drbd/pkg.yaml
     grep -Fq 'patch -p1 < /pkg/171.patch' pkgs/drbd/pkg.yaml
