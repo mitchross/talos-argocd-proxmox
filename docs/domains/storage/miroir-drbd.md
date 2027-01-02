@@ -1,0 +1,100 @@
+# Reproduce the DRBD failure
+
+**Keep DRBD 9.3.5 away from Miroir production data.** The failure reproduced on disposable kernels. The upstream change passed the same exercise.
+
+On 1 January 2027 the workers ran Talos 1.15.0, kernel 7.3.10-talos and DRBD 9.3.5.
+The latest [9.3 tag](https://github.com/LINBIT/drbd/tags) was 9.3.5.
+[LINBIT #171](https://github.com/LINBIT/drbd/issues/171) covers 9.3.4 and 9.3.5.
+[Miroir #636](https://github.com/home-operations/miroir/issues/636) describes the volume symptom.
+[Commit 0c1d6ca4fdd8](https://github.com/LINBIT/drbd/commit/0c1d6ca4fdd8) limits the new data generation to writes.
+
+A read after a promotion can change the generation identifier on vulnerable kernels.
+After a quorum transition, the returning witness can make both good disks mark themselves outdated.
+The test shows loss of access. It does not establish that the stored bytes were destroyed.
+
+## Repeat the test
+
+Use a disposable Linux build machine with KVM, QEMU, Docker, GNU cpio, zstd, GitHub CLI, kernel headers and a matching readable kernel.
+The initial guest kernel was 6.18.69-1-cachyos-lts. Its virtio block driver is built in.
+The [lab scripts](https://github.com/mitchross/talos-argocd-proxmox/tree/main/scripts/miroir-drbd) need no Kubernetes credentials.
+Never load these modules on the host.
+
+```sh
+lab="$PWD/scripts/miroir-drbd"
+export KERNEL=6.18.69-1-cachyos-lts
+cd "$(mktemp -d)"
+bash "$lab/build.sh"
+python3 "$lab/run.py" drbd-9.3.5.img
+```
+
+Expect a nonzero exit on the stock build. Confirm both diskful kernel reports show the transition from UpToDate to Outdated.
+An arbitrary test failure proves nothing. Run the following commands from the same directory.
+
+```sh
+python3 "$lab/run.py" fixed.img --reverse
+python3 "$lab/run.py" fixed.img --three --reverse
+```
+
+Each run starts three kernels with fresh sparse files and a switch bound to loopback.
+The initialization shortcut assumes new, identical zero-filled devices. Never use it with an existing volume.
+The guests use DRBD utilities 9.36.0, protocol C, majority quorum, automatic promotion and I/O errors on quorum loss.
+
+1. Write and flush 128 KiB of random data on the first disk. Save its SHA-256 outside the guests.
+2. Open the witness twice for read-write access. Read only 4 KiB each time. Close and check demotion.
+3. Disconnect it from the second disk, then the first. Reconnect and wait for current copies.
+4. Read 128 KiB directly from the witness. Compare the hash with independent reads on both disks.
+5. Disconnect one disk. Write through the surviving majority. Reconnect and verify the changed data.
+6. Restart the third guest and then the second. Replace the second backing file with blank storage. Verify after each step.
+
+| Exercise | Result on the lab kernel |
+| --- | --- |
+| Stock 9.3.5, two disks and witness | Read failed. Both disks reported Outdated. |
+| 9.3.5 plus the one upstream patch | 30 fresh runs passed the read, degraded write and rejoin checks. No failures in this series. |
+| Extended runs, witness and three-disk layouts | Both passed guest restart and blank replacement checks. The reverse option reverses launch order only. |
+
+The first restart test read too early. The witness still reported a live connection after a guest restarted.
+The restarted disk returned no data. The corrected test waits for local quorum and established replication on both disks.
+Check each kernel before declaring recovery.
+
+These are block tests. They omit Miroir, CSI, LVM thin snapshots, authentication, physical NICs and application filesystems.
+The three-disk run uses its third disk for the read. Repeat with an additional remote client before approving that layout.
+
+## Qualify a Talos build
+
+Prefer the first official DRBD extension containing the tested fix. Verify the source and loaded module on every worker.
+9.3.3 predates the reported path but has separate teardown concerns. It has no qualification here.
+Disabling automatic promotion changes the mount path. Removing the vote reduces availability. Neither qualifies the installed driver.
+
+From the repository root, build the experimental amd64 extension outside the checkout with Docker Buildx.
+
+```sh
+lab="$PWD/scripts/miroir-drbd"
+cd "$(mktemp -d)"
+bash "$lab/build.sh" talos
+bash "$lab/talos-guest.sh"
+export VMLINUX="$PWD/kernel/boot/vmlinuz"
+python3 "$lab/run.py" talos.img --reverse
+python3 "$lab/run.py" talos.img --three --reverse
+```
+
+Talos [pins the package revision](https://github.com/siderolabs/talos/blob/v1.15.0/pkg/machinery/gendata/data/pkgs).
+The recipe applies the checked patch inside that revision's DRBD package and feeds the modules to the matching extension recipe.
+Use the resulting OCI archive only for isolated validation. A local build can have a different signing key.
+A package build does not prove that a stock Talos kernel accepts the signature.
+
+### What passed with the Talos kernel
+
+The package built against 7.3.10-talos. The Sidero extension validator accepted the amd64 image.
+The guests used that locally built kernel, the package modules and a minimal Alpine userspace.
+Both layouts passed the original read sequence. Both initially failed to resync after a degraded write.
+Kernel logs showed the missing `/sbin/drbdadm` helper returned 127 and disconnected the link.
+
+Loading DRBD with `usermode_helper=disabled` corrected that failure.
+Both layouts then passed the read, degraded write, rejoin, two restarts and blank replacement with matching hashes.
+The four active Piraeus hosts already report this parameter. Verify every additional client before activation.
+
+### What remains
+
+Boot disposable Talos nodes with matching modules. Verify version, helper, transport, thin pool, module signatures and logs.
+Repeat both layouts, remote mounts, idle reads, snapshots, control-plane restarts and [fault tests](miroir-bench.md).
+Require all acknowledged data and only one writer. Reject any unexplained I/O error, stale disk, blocked teardown or quorum discrepancy.

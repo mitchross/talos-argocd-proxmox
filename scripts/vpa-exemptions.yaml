@@ -54,7 +54,7 @@ namespaceExemptions:
   - namespace: metrics-server
     reason: "Cluster metrics controller is chart-owned."
   - namespace: miroir
-    reason: "The Miroir chart sets controller and agent resources for the pilot."
+    reason: "The Miroir chart sets controller and agent resources."
   - namespace: nginx-example
     reason: "Disposable test application."
   - namespace: node-feature-discovery

@@ -1,5 +1,7 @@
 # Storage architecture
 
+Longhorn serves existing claims. Follow the [Miroir rollout](domains/storage/miroir-pilot.md) before changing placement or backup staging.
+
 Choose where to store app data and what must survive a cluster loss.
 A volume claim (PVC) asks Kubernetes for storage. A backup protects the data outside the cluster.
 

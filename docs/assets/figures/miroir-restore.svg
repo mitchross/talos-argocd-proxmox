@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 280" role="img" aria-labelledby="title desc"
      font-family="Inter, Arial, sans-serif" font-weight="700" font-size="17" text-anchor="middle" fill="#191a1e" stroke="#191a1e" stroke-width="2">
   <title id="title">Restore the same files from RustFS</title>
-  <desc id="desc">Kopiur reads a Miroir snapshot through a temporary clone on Gen12. Dell restores the backup to Longhorn and checks the two original hashes.</desc>
+  <desc id="desc">Kopiur reads a Miroir snapshot through a temporary clone on an HP. Dell restores the backup to Longhorn and checks the two original hashes.</desc>
   <defs>
     <marker id="tip" markerWidth="11" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="userSpaceOnUse">
       <path d="M2 1L10 6 2 11" fill="none"/>
@@ -11,7 +11,7 @@
   <rect width="420" height="280" fill="white" stroke="none"/>
   <text x="210" y="25" font-size="21">Recover on Longhorn</text>
   <rect x="73" y="39" width="274" height="39" rx="6" fill="#eff9ef"/>
-  <text x="210" y="65">Gen12 · Miroir clone</text>
+  <text x="210" y="65">HP · Miroir clone</text>
   <path d="M93 79V126" fill="none" marker-end="url(#tip)"/>
   <path d="M93 169V217" fill="none" marker-end="url(#tip)"/>
   <text x="227" y="109" font-weight="400">Kopiur uploads a backup</text>

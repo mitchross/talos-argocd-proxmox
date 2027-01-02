@@ -33,7 +33,7 @@ metadata:
     storage.vanillax.dev/backup-exempt-reason: Disposable fio comparison data.
     argocd.argoproj.io/sync-wave: "20"
 spec:
-  storageClassName: miroir-pilot
+  storageClassName: miroir-standard
   accessModes: [ReadWriteOnce]
   resources:
     requests:

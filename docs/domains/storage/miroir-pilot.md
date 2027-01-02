@@ -1,98 +1,113 @@
-# Can Miroir replace Piraeus on the two HP Minis?
+# Move replicated storage to Miroir
 
-**Keep Longhorn in production.** Miroir is the preferred next experiment. Leave the agents off until the DRBD issue and disk handover are resolved.
+**Longhorn still serves production.** Miroir will replace Piraeus first. Keep the agents off until the [handover checks](#release-the-two-hp-disks) pass.
 
-![The GPU sends blocks to both HP SSDs. Dell supplies a third vote.](../../assets/figures/miroir-pilot.svg)
-![Gen12 uploads a Miroir backup to RustFS. Dell checks the restored Longhorn volume.](../../assets/figures/miroir-restore.svg)
+| Today, 1 January 2027 local time | After the handover |
+| --- | --- |
+| Longhorn V1 serves 62 workload volumes. | Keep each original until its replacement passes a separate [migration review](miroir-migration.md). |
+| Piraeus controls both HP SATA SSDs through LINSTOR. | Miroir agents manage one LVM thin pool on each HP. |
+| LINSTOR keeps two 1 GiB tests and one CSI snapshot. | Start with disposable data. Verify remounts, recovery and [handover times](miroir-bench.md). |
+| Kopiur sends backups to Kopia on RustFS. | Use the same repository. Change the snapshot class and temporary clone together. |
 
 ## Follow one write
 
-1. A pod on the GPU worker writes a file. The worker has a DRBD device without a local data copy.
-2. DRBD sends the changed blocks to Gen12 and Gen13. With both copies healthy, protocol C waits for both disks before acknowledging the write.
-3. Dell supplies a third vote without storing a copy. It can mount the same volume after the GPU releases it.
-4. Two votes form a majority. An ordinary diskless client has no vote. Under `freeze`, losing quorum returns I/O errors. The filesystem may need a remount.
+![The GPU worker sends blocks to both HP SSDs. The ASUS NUC supplies the third vote.](../../assets/figures/miroir-pilot.svg)
+![Kopiur reads a temporary HP clone. Dell checks a new Longhorn volume restored from RustFS.](../../assets/figures/miroir-restore.svg)
 
-The [Piraeus test](../../inventory/index.md#piraeus-pilot) proved clean remounts and a CSI snapshot restore with LINSTOR.
-[Miroir 0.12.17](https://github.com/home-operations/miroir/tree/0.12.17) replaces LINSTOR with a controller, node agents and Kubernetes objects.
-Both use DRBD. Fewer components make Miroir worth testing. We have no measurements yet showing a resource saving.
+1. A pod asks for a `miroir-standard` volume. The controller records the placement in a `MiroirVolume`.
+2. Both HP agents create logical volumes. LVM allocates physical blocks as applications write them.
+3. A GPU worker without a copy opens a remote block device. DRBD, the kernel replication driver, promotes the writer automatically.
+4. DRBD sends the changed blocks to Gen12 and Gen13. Protocol C waits for both healthy disks before acknowledging the write.
+5. After release, Dell can mount the same filesystem. This is single-writer storage. Never force a second writer.
 
-## What we verified on 1 January 2027
+The [controller](https://github.com/home-operations/miroir/blob/0.12.17/internal/nodemap/nodemap.go) prefers a spare in another zone, then sorts by node name.
+The seven-worker placement test chose the NUC for the vote. Dell can also vote. Check actual membership on each volume.
+Ordinary clients do not vote. A pod on the voting node can use its existing diskless device.
 
-| Evidence | Result |
+## Know when writes stop
+
+| Event | Expected effect |
 | --- | --- |
-| Live Talos | All four workers Ready on Talos 1.15.0 and Kubernetes 1.38.0. DRBD 9.3.5, TCP transport and dm-thin loaded. Usermode helper disabled. |
-| Physical ownership | Both WWNs match the [disk map](disk-map.md). Each `/dev/sda` belongs to `linstor_s3700`. Each VG has **zero free extents**. |
-| Piraeus | Both 1 GiB test claims have current copies on both HPs. The CSI snapshot is ready. Dell votes for the source, GPU for the restore. |
-| Longhorn | Only default class. All 58 attached volumes reported healthy. The NUC keeps its 400 GB S3700. |
-| Kopiur | `cluster-kopia` Ready on RustFS, bucket `kopiur`. The Longhorn canary uploaded 329 bytes at 03:44 UTC. Last verification was 27 December. |
-| Restore | The 3 December drill passed. The live claim UID, Kopia snapshot ID and first 16 SHA-256 digits of the restored file match its records. This predates the latest backup. |
-| Isolated validation | Kubernetes 1.38 admitted the staged objects. With simulated nodes, the pinned controller selected both HPs and a diskless Dell vote for GPU, Dell and Gen12 requests. |
-| Unproven on Miroir | Mounts, snapshot and backup recovery, idle safety, host loss, fencing, resync, resource use and performance. |
+| Vote unavailable | Both connected HPs can write. Wait for the vote before taking either HP offline. |
+| One HP unavailable | The remaining current HP and vote can serve existing data. Verify quorum and fence the old writer before a handover. |
+| Only one HP remains without the vote | Expect I/O errors under the Miroir `freeze` policy. Stop writers. Restore connectivity and check whether the filesystem needs a remount. |
+| One of two storage hosts offline | No spare can hold a second copy. A new claim can wait or fail. Never reduce the replica count to unblock it. |
+| Controller fails | The second controller can take the lease. Check provisioning and the existing kernel data path separately. |
 
-The HPs each report 745.02 GiB of thin capacity and 744.95 GiB free **inside LINSTOR**.
-Two copies give at most one disk of logical capacity before reserves. Losing an HP leaves no third data host for rebuilding.
-Keep snapshot and recovery space available. The third 800 GB drive is outside this pilot.
+DRBD quorum depends on connection history and current data. Count fresh reports from all peers before maintenance.
+The [DRBD regression](miroir-drbd.md) reproduced loss of both current copies on stock 9.3.5. A third disk cannot qualify remote reads by itself.
 
-## Why activation is blocked
+## Release the two HP disks
 
-- [Miroir #636](https://github.com/home-operations/miroir/issues/636) and [DRBD #171](https://github.com/LINBIT/drbd/issues/171) describe both copies becoming outdated after a diskless peer loses contact and reads again.
-  The report includes our 9.3.5 module. This is a kernel risk for both managers. We have not observed it here.
-  Require a verified fix and an isolated regression test before activating the replicated pilot. Never force a primary to clear this state.
-- The [Talos requirements](https://github.com/home-operations/miroir/blob/0.12.17/docs/src/content/docs/requirements.mdx) call for a critical shutdown window covering the agent's 60 seconds.
-  All four kubelets reported 30 seconds total and 10 for critical pods. Plan 120 and 60 seconds respectively in a separate Omni change.
-- The Piraeus CSI health probe and the Miroir agent both use TCP 9810 on the host.
-  Changing that port would still leave two managers controlling DRBD. Retire Piraeus separately before labeling any agent host.
-- The [LVM backend](https://github.com/home-operations/miroir/blob/0.12.17/internal/backend/lvmthin.go) expects `vg-miroir-s3700/thinpool` for this named pool.
-  It cannot adopt `linstor_s3700/s3700` as configured. The manifest omits `device` to prevent raw device initialization.
-  An existing VG can still have a thin pool created or activated. Verify both names before enabling it.
-- [#788](https://github.com/home-operations/miroir/issues/788) reports that adding VG space does not grow the thin pool.
-  [#699](https://github.com/home-operations/miroir/issues/699) describes automatic promotion leaving an extra copy. Automatic promotion and eviction stay off.
+Run the [GitOps procedure](https://github.com/mitchross/talos-argocd-proxmox/tree/main/infrastructure/storage/miroir) one change at a time.
+The initial sync installs the controller pair, CRDs, CSI registration and monitoring. Expect zero desired agents.
+Each agent uses TCP 9810. Replication uses one TCP port per volume starting at 7000. Check listeners and connectivity on every eligible host.
 
-### Why the clients have pool entries
+1. Prove automated etcd backup and isolated recovery. Omni reported an uninitialized S3 store and no cluster backup status.
+2. Qualify the exact kernel, extensions and shutdown behavior in disposable VMs.
+3. Remove the test claims and snapshot while LINSTOR still runs. Verify the backend before removing its pools and cluster.
+4. Retire the operator. Verify no CSI nodes, satellites, DRBD resources, listeners or disk holders remain.
+5. Recheck both identities and release only the verified pilot devices. Stop on any difference.
+6. Roll out Omni settings. Enable the topology only after verifying each host. Its device fields authorize native LVM creation.
 
-[Remote block access](https://github.com/home-operations/miroir/blob/0.12.17/docs/src/content/docs/remote-consumers.md) requires a mapped node.
-Each node needs at least one pool. GPU and Dell get a separate loopfile directory on a reflink-capable filesystem.
-Only the HPs advertise `s3700`. No class selects `clients`. Check the agent's reflink probe and the loop module before use.
+A Miroir storage agent can [tear down foreign DRBD resources](https://github.com/home-operations/miroir/blob/0.12.17/internal/agent/sweeps.go).
+Changing ports alone cannot isolate two managers. A sync wave orders resources inside one application. It cannot enforce these cross-application checks.
 
-The controller [selects a spare node](https://github.com/home-operations/miroir/blob/0.12.17/internal/nodemap/nodemap.go) by zone and name.
-Dell is the expected vote with today's labels. Check every volume. Neither a third vote nor a local snapshot replaces an independent backup.
-A remote PV can lack node affinity. Restrict every consumer and mover to mapped workers.
+## Choose a class
 
-## Activation and proof
-
-Use the [GitOps runbook](https://github.com/mitchross/talos-argocd-proxmox/tree/main/infrastructure/storage/miroir).
-The first sync installs the driver, CRDs and monitoring. No node has the new agent label.
-The class, topology, workloads, backup transfer and benchmarks each require a later Git change.
-
-| Check | Pass condition |
-| --- | --- |
-| Remote writes | GPU writes 8 MiB. Dell remounts, checks it and adds 8 MiB. Gen12 checks both original hashes. Neither data copy moves. |
-| CSI recovery | Gen13 reads a different claim restored from the CSI snapshot. Both SHA-256 hashes match the writers' logs. |
-| Independent recovery | Kopiur uploads through a Miroir staging clone. Dell reads both originals from a fresh Longhorn PVC populated from that RustFS backup. |
-| Quorum and host loss | One safe writer, zero acknowledged writes lost, application ready within the proposed ten minutes. Record time to restore both replicas separately. |
-| Performance | Compare equivalent local and remote profiles, placement, p99 sync latency, throughput, idle footprint and rebuild traffic. |
-
-### Measurements so far
-
-A 15-minute Prometheus window ending at 22:01 UTC showed 1.31 CPU cores and 7,081 MiB for Longhorn.
-Piraeus used 0.046 cores and 2,155 MiB. These are namespace totals under different loads.
-Longhorn served production. Piraeus held test volumes. **Neither is an idle baseline.**
-
-| Matched test | Longhorn | Miroir |
+| Class | Copies and placement | Use |
 | --- | --- | --- |
-| Gen12 and GPU p99 fsync, sequential read/write, attach time | Pending | Pending |
-| Idle CPU and working set on the four workers | Pending | Pending |
+| `miroir-standard` | Two HPs, independent diskless vote, remote access | Portable RWO application data |
+| `miroir-local` | One HP, node-local | Explicitly regenerable caches only. Losing the host loses access. |
+| `miroir-staging` | One temporary clone in the same pool and filesystem as the source | Kopiur movers only. Avoid a replicated resync for every backup. |
 
-Do not substitute the [December disk results](../../inventory/2026-12-08-disk-bench.md) for this comparison.
+All three wait for a consumer, permit expansion and delete their volumes when claims are removed.
+Protect production PVCs from automatic pruning. Expand through the app's Git declaration after checking both pools. Verify filesystem size after expansion.
+Keep TrueNAS NFS, SMB and other existing shares. Do not place shared writers on this RWO class.
 
-## Rollback and migration
+The agent selector covers the HPs, NUC, Dell, TrueNAS VM and the two wired retiring workers during transition.
+Exclude the shed and control plane. Only HPs advertise `s3700`.
+Other workers need a [mapped node](https://github.com/home-operations/miroir/blob/0.12.17/docs/src/content/docs/remote-consumers.md).
+Their unused `clients` loopfile pool needs a reflink-capable host filesystem. No class selects it.
+Require `node.vanillax.dev/miroir=enabled` on pods and restore movers.
+Require `node.vanillax.dev/miroir-pool=s3700` on backup movers.
+Check CSINode registration, the scheduler's VolumeLimitScaling gate and a negative scheduling test. Remote PVs can lack node affinity.
 
-1. Leave the default class and existing claims unchanged. Stop at the first failed check. Preserve logs, both copies and the DRBD key.
-2. Before activation, revert the driver change through Git. The ApplicationSet preserves resources when a path disappears. Verify retained resources explicitly.
-3. After activation, stop test writers and verify independent recovery before any cleanup. Obtain approval for each deletion. The test classes use `Delete`.
-4. Preserve the CRDs and key while any volume exists. Never arm the [destructive uninstall hook](https://github.com/home-operations/miroir/blob/0.12.17/docs/src/content/docs/uninstall.md).
-5. After approval and all tests, choose one low-risk service. Quiesce writes, capture a backup and [restore to a new claim](pvc-storageclass-migration.md).
-6. Verify application records and hashes before switching. Keep the old claim stopped and intact. Reconcile later writes before switching back.
-7. Keep shared files on TrueNAS. Check independent recovery outside the NAS before moving critical state.
+## Recover one volume
 
-Track [worker access #4515](https://github.com/mitchross/talos-argocd-proxmox/issues/4515) and [single-node recovery #4492](https://github.com/mitchross/talos-argocd-proxmox/issues/4492) separately.
+1. Stop conflicting writers. Flush files and coordinate related databases. Checkpoint SQLite or shut down Postgres cleanly before the final upload.
+2. Create a CSI snapshot and restore it to a new PVC. Compare checksums. This still depends on the original pool.
+3. Run the Kopiur policy. Confirm a successful upload, nonzero files and bytes, the Kopia ID and clone cleanup.
+4. Pin the recovery point. Reference a Restore through the new PVC's `dataSourceRef`. Use `onMissingSnapshot: Fail` for expected data.
+5. Keep writers stopped until the restored UID, resolved ID, hashes, database checks and application reads match.
+6. Check a scheduled upload separately. Preserve identities, mover UID and GID, credentials and the repository password outside the cluster.
+
+If RustFS is unreachable, keep the claim pending. Repair connectivity and check the Restore status.
+For a missing snapshot, verify the repository, identity, source path and retention. Recreate only an approved failed, unbound target through Git.
+Only the first empty disposable sample uses `Continue`. Never replace a failed restore with an empty production claim.
+The [isolated repository test](https://github.com/mitchross/talos-argocd-proxmox/blob/main/scripts/miroir-backup.sh) used Kopia 0.23.1 and RustFS 1.1.0.
+It recovered two 8 MiB files with matching hashes from a fresh client. A missing object and an unavailable backend produced no target.
+Kopiur 0.11.7 passed 2,710 library tests and 12 Kopia integration tests. Live Miroir clone placement and restore-before-bind remain untested.
+
+Follow [cluster recovery](../../disaster-recovery.md) for a rebuild. Recover the original DRBD key and control state together before touching surviving volumes.
+If rebuilding from backups alone, use fresh storage. Keep old disks disconnected until recovery succeeds.
+
+## Grow or retire storage
+
+- **Current limits.** The 720 GiB data pool leaves space for LVM metadata and repair. Both admission ratios are 1.
+  Missing or stale capacity can bypass placement checks. Stop on stale metrics. Reserve full clone requests, simultaneous restores and growth on each affected host.
+- **Add a disk.** Verify its WWN and ownership. Add a named pool to the matching group and select that name in a class.
+  Give a replicated pool the same name on distinct hosts. Different capacities work. Two disks on one host give one failure domain.
+- **NUC transition.** The 400 GB drive still has a Longhorn mount. Keep it diskless for Miroir despite zero scheduled replicas.
+  Before replacing it, verify all Longhorn replicas and backing images have left. Retire its disk configuration and Talos user volume separately.
+  Register the new WWN in a dedicated group. Remove the NUC from the client group and check generated nodes before assigning storage.
+  Keep two copies across three 800 GB hosts. Check actual distribution. Existing volumes do not automatically rebalance.
+- **Replace or retire.** Stop new placements. Check local caches, snapshot pins and independent recovery. Move one affected volume at a time.
+  Prefer a new claim and verified restore on remaining hosts. With only one current copy, restore redundancy before further maintenance.
+  Check clients, votes and snapshots before removing group membership. Inspect retained MiroirNodes and finalizers. Never clear them automatically.
+- **Rejoin.** Fence stale writers. Require every local disk current, all links established, quorum, zero unsynced bytes and matching data.
+  Adding VG extents alone [does not grow an existing thin pool](https://github.com/home-operations/miroir/issues/788).
+
+Automatic client conversion and eviction stay off. Two HPs leave no replacement target. Snapshots can pin replicas.
+After the third drive arrives, test [native replacement](https://github.com/home-operations/miroir/blob/0.12.17/docs/src/content/docs/resilience.md) against the longest maintenance window before enabling it.
+Use [health checks](miroir-health.md) before every node change. Weekly DRBD verification checks replicas. It does not repair them.

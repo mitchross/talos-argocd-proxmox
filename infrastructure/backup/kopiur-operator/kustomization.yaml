@@ -4,7 +4,7 @@ kind: Kustomization
 # cluster-scoped and unknown to the kubectl-bundled Kustomize schema.
 
 resources:
-  # kopiur has no mover node affinity; restrict staged-PVC movers to workers that actually have Longhorn disks.
+  # Restrict Longhorn staging movers to workers that actually have Longhorn disks.
   - mover-storage-node-policy.yaml
 
 # OCI chart rendered locally like every other chart here — no AppProject sourceRepos exception needed.

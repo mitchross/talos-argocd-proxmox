@@ -22,7 +22,7 @@ Read the SVG only for layout work.
 - [Talos nodes](docs/context/talos.json) covers Proxmox, Omni and PXE.
 - [GitOps](docs/context/gitops.json) covers app discovery and sync waves.
 - [Storage](docs/context/storage.json) compares Longhorn and TrueNAS.
-- [Miroir pilot](docs/context/miroir.json) shows the proposed two-copy layout and activation checks.
+- [Miroir rollout](docs/context/miroir.json) shows the proposed two-copy layout and activation checks.
 - [Backups](docs/context/kopiur.json) explains Pending, empty and restored PVCs.
 - [Mover permissions](docs/context/permissions.json) covers file ownership.
 - [Recovery](docs/context/recovery.json) lists what survives and what to verify.

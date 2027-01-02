@@ -8,6 +8,7 @@ resources:
   - policy.yaml
   # - upload.yaml
   # - recovery.yaml
+  # - schedule.yaml
 
 components:
   - ../../../../my-apps/common/kopiur-backup
@@ -27,7 +28,7 @@ patches:
         path: /spec/template/spec/nodeSelector/node.vanillax.dev~1piraeus
       - op: add
         path: /spec/template/spec/nodeSelector/node.vanillax.dev~1miroir
-        value: pilot
+        value: enabled
   - target:
       kind: PersistentVolumeClaim
       name: source
@@ -38,7 +39,7 @@ patches:
         path: /metadata/annotations/storage.vanillax.dev~1backup-exempt-reason
       - op: replace
         path: /spec/storageClassName
-        value: miroir-pilot
+        value: miroir-standard
       - op: add
         path: /spec/dataSourceRef
         value:
@@ -51,7 +52,7 @@ patches:
     patch: |-
       - op: replace
         path: /spec/storageClassName
-        value: miroir-pilot
+        value: miroir-standard
       - op: replace
         path: /metadata/annotations/storage.vanillax.dev~1backup-exempt-reason
         value: Disposable Miroir CSI snapshot restore.
@@ -60,17 +61,17 @@ patches:
     patch: |-
       - op: replace
         path: /spec/volumeSnapshotClassName
-        value: miroir-pilot
+        value: miroir-standard
   # The shared component defaults to Longhorn for both CSI capture and cloning.
   - target:
       kind: SnapshotPolicy
     patch: |-
       - op: replace
         path: /spec/volumeSnapshotClassName
-        value: miroir-pilot
+        value: miroir-standard
       - op: replace
         path: /spec/staging/storageClassName
-        value: miroir-pilot
+        value: miroir-staging
   - target:
       kind: Restore
       name: from-rustfs

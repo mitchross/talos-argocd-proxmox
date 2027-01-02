@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 280" role="img" aria-labelledby="title desc"
      font-family="Inter, Arial, sans-serif" font-weight="700" font-size="17" text-anchor="middle" fill="#191a1e" stroke="#191a1e" stroke-width="2">
   <title id="title">Proposed Miroir path for one write</title>
-  <desc id="desc">The GPU sends blocks to both HP Minis. Each has an 800 GB Intel S3700. Dell casts the third vote without storing data.</desc>
+  <desc id="desc">The GPU sends blocks to both HP Minis. Each has an 800 GB Intel S3700. The NUC casts the third vote without storing data.</desc>
   <defs>
     <marker id="tip" markerWidth="11" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="userSpaceOnUse">
       <path d="M2 1L10 6 2 11" fill="none"/>
@@ -27,5 +27,5 @@
   <path d="M61 188V238H83M359 188V238H337" fill="none" stroke="#862b91" stroke-dasharray="4 4"/>
   <text x="210" y="211" fill="#792580" font-size="16">Two of three votes</text>
   <rect x="84" y="220" width="252" height="39" rx="6" fill="#eee6f5" stroke="#862b91"/>
-  <text x="210" y="245">Dell Ultra · vote only</text>
+  <text x="210" y="245">ASUS NUC · vote only</text>
 </svg>

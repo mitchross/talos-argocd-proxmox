@@ -41,8 +41,9 @@ Every Longhorn disk tag that a StorageClass selects must sit on at least two dis
 different nodes. With only one disk, Longhorn has nowhere to move a copy, so a drain of
 that node waits until someone adds the tag by hand.
 
-For new `flash` replicas, check `ssd-flash` (GPU worker) and `asus-nuc-ssd` (ASUS NUC).
-The TrueNAS worker also has the `flash` tag on its disk, but disk scheduling is off.
+On 1 January 2027, only `ssd-flash` on the GPU worker accepted new `flash` replicas.
+Both `asus-nuc-ssd` and `truenas-ssd` had scheduling disabled.
+Do not assume two eligible disks from tags. Check live scheduling before provisioning.
 Both `longhorn-kopiur-staging-local` and `longhorn-scratch` select `clone-ok` on `ssd-flash` and `hp-sff-ssd2`. Per-disk tags such as `gpu-bulk`
 name one disk on purpose. Only the scratch `storage-bench` classes select them.
 
@@ -101,7 +102,7 @@ The GPU worker and Dell mount pilot volumes without storing a data replica.
 | `hp-elite-gen12` (HP Elite Mini 800 G9) | Samsung MZVL2256 256 GB NVMe (serial `S63XNA0TC92107`) | consumer NVMe | system + `/var` | — | Talos system, images, logs, `emptyDir` |
 | `hp-elite-gen12` | Intel DC S3700 800 GB SATA (serial `…W7800JGN`), 2.5" bay | **enterprise, PLP** | — | — | Piraeus pilot, whole disk for the `s3700` LVM thin pool. |
 | `asus-nuc-gen13` (ASUS NUC 13 Pro) | Kingston OM8TAP4512K1-A00, 512 GB M.2 2280 NVMe (477 GiB), serial `50026B73848B87DD` | — | system + `/var` | — | Talos only |
-| same | Intel DC S3700 400 GB SATA (**enterprise, PLP**), serial `BTTV32010018400HGN`, 2.5" bottom-cover bay | — | `/var/mnt/longhorn-asus-nuc-ssd` | `asus-nuc-ssd` (tags `flash`, `asus-nuc-ssd`; `wired-storage`) | a `flash` disk: copies of `longhorn-flash-ha` and two-copy `flash` volumes |
+| same | Intel DC S3700 400 GB SATA (**enterprise, PLP**), serial `BTTV32010018400HGN`, 2.5" bottom-cover bay | — | `/var/mnt/longhorn-asus-nuc-ssd` | `asus-nuc-ssd` (tags `flash`, `asus-nuc-ssd`; `wired-storage`) | Mounted. Scheduling disabled with zero scheduled replicas on 1 January 2027. Keep it outside the [Miroir data pools](miroir-pilot.md). |
 | `hp-elite-gen13` (HP Elite Mini 600 G9) | WD SN530 256 GB NVMe (serial `22245M458316`) | consumer NVMe | system + `/var` | — | Talos system, images, logs, `emptyDir` |
 | `hp-elite-gen13` | Intel 660p 512 GB NVMe (serial `BTNH9154019K512A`) | consumer **QLC**, past its rated writes | `/var/mnt/longhorn-hp-elite-nvme` | `hp-elite-nvme` (scheduling **off**, no disk tags, node tag `wired-storage`) | nothing new: the worn drive is retired from scheduling. The disk entry stays so Longhorn keeps the path. **Replace this drive first.** |
 | `hp-elite-gen13` | Intel DC S3700 800 GB SATA (serial `…Y1800JGN`), 2.5" bay | **enterprise, PLP** | — | — | Piraeus pilot, whole disk for the `s3700` LVM thin pool. |

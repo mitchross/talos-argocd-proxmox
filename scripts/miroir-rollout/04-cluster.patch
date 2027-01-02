@@ -1,0 +1,10 @@
+--- a/infrastructure/storage/piraeus-datastore/kustomization.yaml
++++ b/infrastructure/storage/piraeus-datastore/kustomization.yaml
+@@ -5,7 +5,6 @@
+   - namespace.yaml
+   - issuer.yaml
+   - talos.yaml
+-  - cluster.yaml
+   - canary/namespace.yaml
+
+ helmCharts:

@@ -1,0 +1,21 @@
+--- a/infrastructure/storage/piraeus-datastore/kustomization.yaml
++++ b/infrastructure/storage/piraeus-datastore/kustomization.yaml
+@@ -3,18 +3,3 @@
+
+ resources:
+   - namespace.yaml
+-  - issuer.yaml
+-  - talos.yaml
+-  - canary/namespace.yaml
+-
+-helmCharts:
+-  - name: piraeus
+-    repo: oci://ghcr.io/piraeusdatastore/piraeus-operator
+-    version: 2.12.1
+-    releaseName: piraeus-operator
+-    namespace: piraeus-datastore
+-    valuesFile: values.yaml
+-
+-# The stock webhook otherwise blocks unrelated StorageClass writes during an outage.
+-patches:
+-  - path: webhook-scope.yaml

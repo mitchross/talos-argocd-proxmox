@@ -6,7 +6,11 @@ import subprocess
 
 NAMESPACE = "miroir-canary"
 MINIS = {"hp-elite-gen12", "hp-elite-gen13"}
-CLIENTS = {"mini-pc-dell-ultra-worker", "talos-prod-cluster-v2-gpu-workers-jxfkdr"}
+def clients():
+    nodes = json.loads(kubectl("get", "nodes", "-l",
+                    "node.vanillax.dev/miroir=enabled,node.vanillax.dev/miroir-pool=clients", "-o", "json"))
+    return {node["metadata"]["name"] for node in nodes["items"]
+            if node["metadata"]["labels"].get("topology.kubernetes.io/zone") not in {"shed", "house", "hp-sff"}}
 
 
 def kubectl(*args):
@@ -25,7 +29,7 @@ def require(condition, message):
 def check_volume(claim):
     pvc = get("pvc", claim)
     spec = pvc["spec"]
-    require(spec["storageClassName"] == "miroir-pilot", f"{claim}: unexpected class")
+    require(spec["storageClassName"] == "miroir-standard", f"{claim}: unexpected class")
     csi = get("pv", spec["volumeName"])["spec"]["csi"]
     require(csi["driver"] == "miroir.home-operations.com", f"{claim}: wrong driver")
     volume = get("miroirvolumes.miroir.home-operations.com", csi["volumeHandle"])
@@ -33,7 +37,7 @@ def check_volume(claim):
     copies = {r["node"] for r in plan["replicas"] if not r.get("diskless") and r.get("pool") == "s3700"}
     voters = [r["node"] for r in plan["replicas"] if r.get("diskless")]
     require(plan["quorumPolicy"] == "freeze" and copies == MINIS, f"{claim}: unsafe placement")
-    require(len(plan["replicas"]) == 3 and len(voters) == 1 and voters[0] in CLIENTS,
+    require(len(plan["replicas"]) == 3 and len(voters) == 1 and voters[0] in clients(),
             f"{claim}: expected two copies and one independent vote")
     require(state["phase"] == "Ready" and state["readyReplicas"] == "2/2", f"{claim}: replicas not ready")
     for node in [*sorted(MINIS), *voters]:
@@ -49,7 +53,7 @@ def hashes(job):
     name = "probe-" + job
     require(get("job", name)["status"].get("succeeded") == 1, f"{name}: job incomplete")
     logs = kubectl("logs", "job/" + name)
-    return {file: digest for digest, file in re.findall(r"^([0-9a-f]{64})  (gpu|dell)\.bin$", logs, re.M)}
+    return {file: digest for digest, file in re.findall(r"^([0-9a-f]{64})  (gpu|dell)\.bin$", logs, re.MULTILINE)}
 
 
 def main():
@@ -72,6 +76,7 @@ def main():
         pvc = get("pvc", "recovered")
         require(pvc["metadata"]["uid"] == claim["uid"], "restore belongs to a different PVC")
         require(pvc["spec"]["storageClassName"] == "longhorn", "wrong restore class")
+        require(restore["spec"]["policy"]["onMissingSnapshot"] == "Fail", "unsafe missing-backup policy")
         require(hashes("rustfs") == expected, "RustFS recovery checksum mismatch")
     else:
         require(check_volume("source") != check_volume("restored"), "restore reused source")

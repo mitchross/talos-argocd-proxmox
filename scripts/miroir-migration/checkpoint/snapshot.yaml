@@ -1,0 +1,12 @@
+apiVersion: kopiur.home-operations.com/v1alpha1
+kind: Snapshot
+metadata:
+  name: deal-scout-before-miroir
+  namespace: deal-scout
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=confirm,Delete=confirm
+spec:
+  policyRef:
+    name: deal-scout-data
+  pin: true
+  deletionPolicy: Retain

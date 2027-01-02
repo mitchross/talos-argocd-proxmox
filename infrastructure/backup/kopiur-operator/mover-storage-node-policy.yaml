@@ -22,6 +22,11 @@ spec:
         object.spec.volumes.exists(v,
           has(v.persistentVolumeClaim) &&
           v.persistentVolumeClaim.claimName.endsWith("-src"))
+    - name: exclude-miroir-staging
+      expression: >-
+        !has(object.spec.nodeSelector) ||
+        !("node.vanillax.dev/miroir-pool" in object.spec.nodeSelector) ||
+        object.spec.nodeSelector["node.vanillax.dev/miroir-pool"] != "s3700"
     - name: storage-node-selector-not-already-set
       expression: >-
         !has(object.spec.nodeSelector) ||
