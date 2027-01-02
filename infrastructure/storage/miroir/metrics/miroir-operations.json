@@ -440,8 +440,8 @@
     {
       "id": 10,
       "type": "timeseries",
-      "title": "Ethernet errors on Kubernetes nodes",
-      "description": "Receive and transmit errors over 15 minutes. Check link resets and node readiness if a series disappears.",
+      "title": "Ethernet errors and counter resets",
+      "description": "Errors and receive counter resets over 15 minutes. Check host reboots and Talos USB logs. A reset alone does not identify the cause.",
       "gridPos": {
         "h": 8,
         "w": 12,
@@ -482,13 +482,18 @@
           "refId": "B",
           "expr": "increase(node_network_transmit_errs_total{job=\"node-exporter\",device=~\"en.*|eth.*\"}[15m])",
           "legendFormat": "transmit · {{instance}} / {{device}}"
+        },
+        {
+          "refId": "C",
+          "expr": "resets(node_network_receive_bytes_total{job=\"node-exporter\",device=~\"en.*|eth.*\"}[15m])",
+          "legendFormat": "counter resets · {{instance}} / {{device}}"
         }
       ]
     },
     {
       "id": 11,
       "type": "logs",
-      "title": "Talos disk and replication errors",
+      "title": "Talos disk, USB Ethernet and DRBD events",
       "gridPos": {
         "x": 0,
         "y": 40,
@@ -508,7 +513,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "{service_name=\"talos-system\"} |~ \"(?i)(I/O error|DRBD.*(fail|outdated|split.brain)|ata[0-9]+.*(error|failed|reset)|medium error)\""
+          "expr": "{service_name=\"talos-system\"} |~ \"(?i)(I/O error|DRBD.*(fail|outdated|split.brain|quorum|tiebreaker)|ata[0-9]+.*(error|failed|reset)|medium error|r8152.*USB disconnect)\""
         }
       ]
     }
