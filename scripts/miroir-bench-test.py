@@ -3,6 +3,7 @@ import contextlib
 import io
 import json
 import runpy
+import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -76,6 +77,12 @@ class Benchmark(unittest.TestCase):
                                              "MountVolume.WaitForAttach entering",
                                              "MountVolume.MountDevice succeeded"])]
         self.assertEqual(bench["timings"](row, events), {"total": 3, "release": 1, "mount": 1})
+        no_attach = events[:2] + events[3:]
+        self.assertEqual(bench["timings"](dict(row, driver="miroir-standard"), no_attach), {"total": 3, "release": 1})
+        with self.assertRaises(RuntimeError):
+            bench["timings"](dict(row, driver="longhorn"), no_attach)
+        retry = (2 * 10**9, "b", 'Error: MountVolume.MountDevice failed "^disk" (UID: "2") no quorum')
+        self.assertEqual(bench["timings"](row, events + [retry])["quorum_waits"], 1)
         for bad in [events[:3], events + [events[-1]], events + [(2 * 10**9, "c", events[-1][2])]]:
             with self.assertRaises(RuntimeError):
                 bench["timings"](row, bad)
@@ -91,6 +98,13 @@ class Benchmark(unittest.TestCase):
         self.assertEqual(rows[0]["failure"], "Failed")
         self.assertIn("incomplete", rows[1])
         self.assertIn("failure", rows[2])
+
+    def test_talos_log(self):
+        with tempfile.TemporaryDirectory() as directory:
+            msg = "MountVolume.MountDevice succeeded for kubernetes.io/csi/example"
+            (Path(directory) / "lab-a.kubelet.jsonl").write_text(
+                "10.88.0.3: " + json.dumps(dict(ts=1000.125, msg=msg)))
+            self.assertEqual(bench["talos_events"](Path(directory)), [(1000125000, "lab-a", msg)])
 
     def test_stale_repair(self):
         leg = dict(lastProbedAt="2027-01-01T00:00:00Z", diskState="UpToDate", connected=True)

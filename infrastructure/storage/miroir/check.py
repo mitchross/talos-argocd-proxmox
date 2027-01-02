@@ -6,6 +6,9 @@ import subprocess
 
 NAMESPACE = "miroir-canary"
 MINIS = {"hp-elite-gen12", "hp-elite-gen13"}
+WITNESS = "mini-pc-dell-ultra-worker"
+
+
 def clients():
     nodes = json.loads(kubectl("get", "nodes", "-l",
                     "node.vanillax.dev/miroir=enabled,node.vanillax.dev/miroir-pool=clients", "-o", "json"))
@@ -37,8 +40,8 @@ def check_volume(claim):
     copies = {r["node"] for r in plan["replicas"] if not r.get("diskless") and r.get("pool") == "s3700"}
     voters = [r["node"] for r in plan["replicas"] if r.get("diskless")]
     require(plan["quorumPolicy"] == "freeze" and copies == MINIS, f"{claim}: unsafe placement")
-    require(len(plan["replicas"]) == 3 and len(voters) == 1 and voters[0] in clients(),
-            f"{claim}: expected two copies and one independent vote")
+    require(len(plan["replicas"]) == 3 and voters == [WITNESS] and WITNESS in clients(),
+            f"{claim}: expected the HP pair and Dell vote")
     require(state["phase"] == "Ready" and state["readyReplicas"] == "2/2", f"{claim}: replicas not ready")
     for node in [*sorted(MINIS), *voters]:
         leg = state["perNode"][node]

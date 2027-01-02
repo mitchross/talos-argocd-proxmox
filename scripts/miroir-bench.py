@@ -11,6 +11,7 @@ import time
 import uuid
 from collections import defaultdict
 from datetime import datetime
+from pathlib import Path
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
@@ -233,13 +234,23 @@ def timings(row, events):
     releases = matches("UnmountVolume.TearDown succeeded", *old)
     waits = matches("MountVolume.WaitForAttach entering", *new)
     mounts = matches("MountVolume.MountDevice succeeded", *new)
-    require(starts and len(releases) == 1 and waits and len(mounts) == 1, "incomplete or duplicate events")
-    begin, release, wait, end = starts[0], releases[0], waits[0], mounts[0]
-    require(begin <= release <= wait <= end, "overlap or clock skew")
+    require(starts and len(releases) == 1 and len(mounts) == 1, "incomplete or duplicate events")
+    begin, release, end = starts[0], releases[0], mounts[0]
+    require(begin <= release <= end, "overlap or clock skew")
     require(not any(begin <= t < end and msg.startswith("MountVolume.MountDevice succeeded")
                     for t, _, msg in events), "intervening mount")
-    return {"total": (end - begin) / 1e9, "release": (release - begin) / 1e9,
-            "mount": (end - wait) / 1e9}
+    result = {"total": (end - begin) / 1e9, "release": (release - begin) / 1e9}
+    retries = [msg for t, host, msg in events if begin <= t <= end and host == row["node"]
+               and f'UID: "{row["uid"]}"' in msg and "MountVolume.MountDevice failed" in msg]
+    if retries:
+        result["mount_retries"] = len(retries)
+        result["quorum_waits"] = sum("no quorum" in msg for msg in retries)
+    # Miroir skips controller attachment. The kubelet omits WaitForAttach on this path.
+    require(waits or row.get("driver") == "miroir-standard", "missing attach wait")
+    if waits:
+        require(release <= waits[0] <= end, "overlap or clock skew")
+        result["mount"] = (end - waits[0]) / 1e9
+    return result
 
 
 def loki(base, row):
@@ -250,6 +261,19 @@ def loki(base, row):
         streams = json.load(response)["data"]["result"]
     events = [(int(t), s["stream"]["host_name"], msg) for s in streams for t, msg, *_ in s["values"]]
     require(len(events) < 1000, "log query truncated")
+    return events
+
+
+def talos_events(directory):
+    events = []
+    for path in directory.glob("*.kubelet.jsonl"):
+        node = path.name.removesuffix(".kubelet.jsonl")
+        with path.open() as stream:
+            for line in stream:
+                if "kubernetes.io/csi/" in line:
+                    record = json.loads(line[line.index("{"):])
+                    events.append((round(record["ts"] * 1_000_000), node, record["msg"]))
+    require(events, "no Talos kubelet CSI records")
     return events
 
 
@@ -313,6 +337,7 @@ def fio_rows(stream):
 
 def report(args):
     results = defaultdict(list)
+    events = talos_events(args.talos_logs) if args.talos_logs else None
     if args.backup:
         data = backup_rows(json.load(args.input)["items"])
     elif args.fio:
@@ -323,7 +348,7 @@ def report(args):
         phase = row["phase"]
         if "old" in row and "failure" not in row:
             try:
-                row.update(timings(row, loki(args.loki, row)))
+                row.update(timings(row, events if events is not None else loki(args.loki, row)))
             except (RuntimeError, KeyError, OSError, ValueError) as error:
                 row["incomplete"] = str(error)
         print(json.dumps(row), file=sys.stderr)
@@ -334,6 +359,10 @@ def report(args):
         missing = sum("incomplete" in r for r in rows)
         failed |= bool(failures or missing)
         summary = dict(driver=driver, phase=phase, attempts=len(rows), failures=failures, incomplete=missing)
+        if any("old" in r for r in rows):
+            summary["retried"] = sum("mount_retries" in r for r in rows)
+            summary["mount_retries"] = sum(r.get("mount_retries", 0) for r in rows)
+            summary["quorum_waits"] = sum(r.get("quorum_waits", 0) for r in rows)
         for key in ("bound", "elapsed", "total", "release", "mount", "fsync_p99_ns",
                     "iops", "mean_latency_ns", "bytes_per_second"):
             values = [r[key] for r in rows if key in r and "failure" not in r]
@@ -362,6 +391,7 @@ def main():
     summary = sub.add_parser("report")
     source = summary.add_mutually_exclusive_group(required=True)
     source.add_argument("--loki")
+    source.add_argument("--talos-logs", type=Path)
     source.add_argument("--backup", action="store_true")
     source.add_argument("--fio", action="store_true")
     summary.add_argument("input")

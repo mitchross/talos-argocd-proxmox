@@ -11,17 +11,19 @@
 
 ## Follow one write
 
-![The GPU worker sends blocks to both HP SSDs. The ASUS NUC supplies the third vote.](../../assets/figures/miroir-pilot.svg)
+![Dell sends blocks to both HP SSDs and supplies the third vote.](../../assets/figures/miroir-pilot.svg)
 ![Kopiur reads a temporary HP clone. Dell checks a new Longhorn volume restored from RustFS.](../../assets/figures/miroir-restore.svg)
 
 1. A pod asks for a `miroir-standard` volume. The controller records the placement in a `MiroirVolume`.
 2. Both HP agents create logical volumes. LVM allocates physical blocks as applications write them.
-3. A GPU worker without a copy opens a remote block device. DRBD, the kernel replication driver, promotes the writer automatically.
+3. Dell, which holds the third vote, opens a remote block device. DRBD, the kernel replication driver, promotes the writer automatically.
 4. DRBD sends the changed blocks to Gen12 and Gen13. Protocol C waits for both healthy disks before acknowledging the write.
-5. After release, Dell can mount the same filesystem. This is single-writer storage. Never force a second writer.
+5. After release, Gen12 can mount the same filesystem. This is single-writer storage. Never force a second writer.
 
 The [controller](https://github.com/home-operations/miroir/blob/0.12.17/internal/nodemap/nodemap.go) prefers a spare in another zone, then sorts by node name.
-The seven-worker placement test chose the NUC for the vote. Dell can also vote. Check actual membership on each volume.
+Enable only the HPs and Dell first. Dell is then the only independent voter.
+With seven workers, the same placement test chose the NUC. Check each new volume after adding clients.
+The chart cannot pin a specific voter. Keep the other clients out until the three-host checks pass.
 Ordinary clients do not vote. A pod on the voting node can use its existing diskless device.
 
 ## Know when writes stop
@@ -43,8 +45,8 @@ Run the [GitOps procedure](https://github.com/mitchross/talos-argocd-proxmox/tre
 The initial sync installs the controller pair, CRDs, CSI registration and monitoring. Expect zero desired agents.
 Each agent uses TCP 9810. Replication uses one TCP port per volume starting at 7000. Check listeners and connectivity on every eligible host.
 
-1. Prove automated etcd backup and isolated recovery. Omni reported an uninitialized S3 store and no cluster backup status.
-2. Qualify the exact kernel, extensions and shutdown behavior in disposable VMs.
+1. Confirm two scheduled [Omni backups and a native recovery](miroir-omni.md). The manual upload and separate direct restore passed.
+2. Verify a trusted installer for each physical worker. Keep the tested VM installer off the minis.
 3. Remove the test claims and snapshot while LINSTOR still runs. Verify the backend before removing its pools and cluster.
 4. Retire the operator. Verify no CSI nodes, satellites, DRBD resources, listeners or disk holders remain.
 5. Recheck both identities and release only the verified pilot devices. Stop on any difference.
@@ -67,7 +69,7 @@ All three wait for a consumer, permit expansion and delete their volumes when cl
 Protect production PVCs from automatic pruning. Expand through the app's Git declaration after checking both pools. Verify filesystem size after expansion.
 Keep TrueNAS NFS, SMB and other existing shares. Do not place shared writers on this RWO class.
 
-The agent selector covers the HPs, NUC, Dell, TrueNAS VM and the two wired retiring workers during transition.
+Start with the HPs and Dell. Add the NUC, TrueNAS VM and two wired retiring workers after validation.
 Exclude the shed and control plane. Only HPs advertise `s3700`.
 Other workers need a [mapped node](https://github.com/home-operations/miroir/blob/0.12.17/docs/src/content/docs/remote-consumers.md).
 Their unused `clients` loopfile pool needs a reflink-capable host filesystem. No class selects it.

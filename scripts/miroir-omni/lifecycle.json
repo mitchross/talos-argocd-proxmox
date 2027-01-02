@@ -1,0 +1,23 @@
+{
+  "rules": [
+    {
+      "id": "omni-etcd-expire",
+      "status": "Enabled",
+      "prefix": "",
+      "expiration": {
+        "days": 30
+      },
+      "noncurrentVersionExpiration": {
+        "noncurrentDays": 7
+      },
+      "abortIncompleteMultipartUploadDays": 1
+    },
+    {
+      "id": "omni-etcd-markers",
+      "status": "Enabled",
+      "prefix": "",
+      "expiration": {},
+      "expiredObjectDeleteMarker": true
+    }
+  ]
+}

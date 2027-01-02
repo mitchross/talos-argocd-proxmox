@@ -31,7 +31,7 @@ Longhorn reports one actual size per volume. Multiplying by replica count estima
 
 ### Proposed placement
 
-- Place 56 single-writer claims on `miroir-standard` for 566 GiB per HP with two copies.
+- Place 56 single-writer claims on `miroir-standard` for 470 GiB per HP with two copies.
 - Rebuild the two shared caches on the existing `truenas-nfs` class after testing permissions, shared reads and refill speed. Budget 100 GiB.
 - Reserve up to 260 GiB across four disposable scratch and GPU caches. Check each worker's image, log and eviction budget first.
   Use disk-backed `emptyDir` with size limits and ephemeral storage requests only where it fits.
@@ -39,40 +39,86 @@ Longhorn reports one actual size per volume. Multiplying by replica count estima
   Consider `miroir-local` only if cache loss and placement on a storage node are acceptable.
 - Preserve all existing NFS and SMB volumes. Keep databases on block storage.
 
-Estimate a new volume at twice the 15-day filesystem peak plus 1 GiB, rounded up to whole GiB.
+Start with the 15-day filesystem peak. Add the larger of half that peak or 30 days of projected growth.
+Project growth from the measured 14-day change when available. Add 1 GiB and round up to whole GiB.
+For Hermes, a 63.87 GiB peak gives 97 GiB including headroom.
 Cap it at the current request rounded up. Keep current sizes without samples and for registry, Loki, shared and ephemeral data.
 These proposals need a full restore and peak-load test. Never shrink a bound claim.
 Check database maintenance space, ingest bursts, sparse files and measured growth before selecting a final size.
 
-### Reserve backup and recovery space
+### Bound staging on two HPs
 
-[Upstream admission](https://github.com/home-operations/miroir/blob/0.12.17/internal/csi/placement.go) counts a staging clone at its full request on its selected pool.
-A one-copy clone can concentrate on either HP. Check the smaller pool's current provisioned bytes, actual free bytes and metadata before each batch.
+Keep both admission ratios at 1. Each HP has a proposed 720 GiB data pool.
+The volume group keeps the remaining space for metadata and repair.
+Budget a temporary clone at the full request on either HP. The [Miroir controller](https://github.com/home-operations/miroir/blob/0.12.17/internal/csi/placement.go) counts it when admitting later volumes.
+[Kopiur](https://github.com/home-operations/kopiur/blob/0.11.7/crates/controller/src/io/staging/builders.rs) requests the larger of the source request and snapshot restore size.
 
-The seven-day sample of 281 retained Kopiur runs showed up to four overlapping runs.
-The script measures creation through reported completion for single-source runs with both timestamps.
-That window approximates staging. It excludes pruned runs, incomplete runs and later cleanup.
-Replaying these intervals with proposed sizes gave a peak of 162 GiB across staging claims.
-
-| Per-HP case at ratio 1 | GiB committed | Room against 720 GiB |
+| Per-HP case | GiB committed | Room against 720 GiB |
 | --- | ---: | ---: |
-| Proposed standard claims | 566 | 154 |
-| Plus largest stage, Hermes | 695 | 25 |
-| Plus observed peak instead | 728 | −8 |
-| Plus four largest stages instead, 129 + 30 + 15 + 12 | 752 | −32 |
+| Standard claims | 470 | 250 |
+| Plus replay peak | 569 | 151 |
+| Plus two largest distinct stages instead, 97 and 30 | 597 | 123 |
+| Plus all 28 namespace staging quotas instead | 687 | 33 |
 
-LINSTOR reports 745.02 GiB. The proposed 720 GiB data pool leaves VG space for metadata and repair. Recheck Miroir capacity after provisioning.
-Even the observed peak exceeds the budget. Leave room for expansion, restore drills or delayed cleanup.
-Reserve these separately, including the entire new recovery claim alongside the original.
-At the sampled growth rate, another 90 days could add 52.6 GiB of files.
-Some growth fits existing requests. Check each claim separately.
+The last row assumes every namespace fills its quota on the same HP.
+It includes all proposed standard requests, including growth within those requests.
+It excludes tests, failed cleanup after PVC deletion, other classes, expansion and extra recovery claims.
+Check current free data, thin-pool metadata and provisioned bytes on both HPs before admitting a batch.
+Stop on stale statistics. Account for pinned snapshots, untrimmed writes and replication overhead separately.
 
-**Hold the bulk move.** Keep ratio 1. Count every overlapping clone and simultaneous restore before approving a wave.
-A schedule's concurrency policy only controls its own runs.
-Stagger schedules in Git and measure again. If runs can overrun the available reserve, postpone those claims.
-The 400 GB NUC cannot hold a complete third copy of this plan.
-With three 800 GB drives, check actual replica distribution before adding claims.
-A third drive cannot relieve a full pool until replicas move or new placements use it.
+#### Three controls
+
+1. [Spread 35 schedules](https://github.com/mitchross/talos-argocd-proxmox/blob/main/scripts/miroir-migration/slots.csv) across UTC.
+   Keep 28 daily and seven six-hourly schedules. Leave at least 20 minutes between planned Miroir starts.
+   Use `Forbid` per policy. Keep existing direct NFS backups intact.
+2. Limit `cluster-kopia.spec.concurrency.maxConcurrentJobs` to two.
+   [Kopiur checks before staging](https://github.com/home-operations/kopiur/blob/0.11.7/crates/controller/src/snapshot/launch.rs).
+   Queued backups retry automatically. [Restores bypass the cap](https://github.com/home-operations/kopiur/blob/0.11.7/crates/api/src/common/concurrency.rs) and count against subsequent admissions.
+   The cap affects this entire repository, including Longhorn and NFS.
+3. Limit each namespace to one `miroir-staging` claim and the largest planned clone in that namespace.
+   [StorageClass quotas](https://kubernetes.io/docs/concepts/policy/resource-quotas/#storage-resource-quota) cover outstanding claims even when no mover Job exists.
+   The one-copy class waits for an eligible mover on either HP.
+   A quota denial can fail a backup. Inspect the existing stage and policy conditions. Never delete an active clone.
+
+The seven-day sample at 01:15 UTC contained 280 retained, completed runs across 35 claims.
+Using creation through reported completion gave four overlapping runs and a peak of 130 GiB at proposed sizes.
+Replaying each claim's longest observed run on the new schedule gave two overlapping runs and 99 GiB.
+This estimates timing from Longhorn. Pruning, retries, queue delays and later cleanup can change the result.
+The quota budget remains independent of this timing estimate.
+
+#### Prepare the limits through Git
+
+From the repository root, install PyYAML in your development environment. Use a new output directory.
+The first command checks the reviewed plan offline. The second reads Kopiur status. Neither applies resources.
+
+```sh
+python3 scripts/miroir-migration/capacity.py --render /tmp/miroir-budgets
+python3 scripts/miroir-migration/capacity.py --replay
+```
+
+Use `--matrix /tmp/miroir-migration.csv` to verify a fresh inventory before the first wave.
+Keep already migrated volumes in the reviewed matrix for subsequent waves.
+Set `--pool-gib` to the smaller measured capacity rounded down.
+Charge additional reservations with `--other-gib`. Include benchmarks, canaries, local claims, residual volumes and simultaneous restores.
+A total above capacity stops generation. Preserve a separate operational margin.
+
+1. After platform approval, add `../../../scripts/miroir-migration/repository` as a component of `infrastructure/backup/kopiur` in a separate PR.
+   Verify live concurrency and a complete backup cycle, including every six-hourly schedule. Revert that component if jobs miss deadlines.
+2. At each namespace cutover, include its generated component after the shared backup component.
+   Update the source PVC and preserve the old Kopia path in the app.
+   Move all listed policies together or split the patches explicitly. Confirm remaining Longhorn policies still target Longhorn.
+   Deal Scout already includes its generated component in the inactive cutover.
+3. Verify the quota, mover selector and scheduled upload in the live namespace.
+   Update the quota before growing a protected source. Recheck both pools before changing a schedule or adding a namespace.
+4. For a large restore, suspend scheduled runs through Git and wait for active stages to clear.
+   With stages cleared, a second 97 GiB Hermes claim brings the total to 567 GiB before other reservations.
+   Confirm free space first. Resume schedules after recovery and confirm the next backup.
+
+An isolated Kubernetes 1.38 API accepted one 2 GiB Deal Scout stage.
+It refused a 3 GiB stage and a second simultaneous claim. Longhorn and standard claims remained admissible.
+The test initialized quota status explicitly because the API fixture lacks the quota controller.
+All 28 generated quotas and 35 policy and schedule pairs passed schema checks against current Kopiur objects.
+No production quotas, schedules or classes changed.
 
 ## First production candidate
 

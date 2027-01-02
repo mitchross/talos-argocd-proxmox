@@ -1,8 +1,8 @@
 # Measure storage handovers and recovery
 
-Use this runbook to test a disposable cluster before moving an application. The runner creates synthetic claims and removes only its probe pods. It leaves the claims and CSI snapshot for inspection.
+Start with the measured intervals. Use the physical procedure only after the three-host rollout passes.
 
-**Never run a fault, drain or throughput test on production.** No Miroir handover measurement exists for these workers yet.
+**Never disrupt production hosts, applications or networking.** Use only dedicated disposable claims for physical validation.
 
 ## Compare the same interval
 
@@ -17,6 +17,7 @@ The kubelet releases a volume on the old worker. The replacement worker then pre
 | CSI snapshot | Client requests the snapshot | Client observes `readyToUse` |
 
 Release measures pod teardown. Device detach can continue afterward. The total includes scheduling, command overhead, retries and recovery.
+Miroir omits the `WaitForAttach` event. Its total and release remain measurable. Leave the mount subinterval empty.
 A cached device can skip a mount event. Count missing intervals separately. Never substitute pod readiness or zero seconds.
 The [Miroir CSI driver](https://github.com/home-operations/miroir/blob/0.12.17/charts/miroir/templates/csidriver.tpl) skips controller attach. Promotion and device preparation still take time.
 
@@ -34,13 +35,72 @@ Thirteen cross-node moves had complete controller timings. Their median reattach
 The historical sample required a completed pair within 15 minutes. It cannot establish a failure rate.
 Target a median under three seconds on one node and under five across nodes. Target cross-node P95 under ten seconds and planned handover under 30 seconds.
 
-## Prepare the disposable cluster
+## Measured Miroir handovers
+
+On 2 January UTC five [Talos VMs](miroir-drbd.md#full-talos-and-kubernetes-result) ran on one KVM host.
+The virtual disks used RAM-backed sparse files. The virtual switch carried all replication traffic.
+These [120 storage intervals](miroir-handover.csv) exclude image pulls and application startup. Units are seconds.
+
+| Route | Runs | Median | P95 | Worst | Final failures |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| A to A | 30 | 0.844 | 1.157 | 1.162 | 0 |
+| A to B, both diskful | 30 | 1.109 | 1.204 | 1.215 | 0 |
+| B to D, remote diskless | 30 | 2.759 | 2.851 | 2.873 | 0 |
+| D to A | 30 | 1.140 | 1.230 | 1.241 | 0 |
+| Planned probe drain, A to B | 1 | 0.826 | — | 0.826 | 0 |
+
+All 30 remote mounts retried twice. Each recorded a quorum wait. The other routes recorded no mount retries.
+Median release took about 2.1 ms. A new 1 GiB claim bound in 1.628 seconds.
+One CSI snapshot became ready in 2.038 seconds. Its separate clone bound in 0.742 seconds.
+The remote reader verified the 8 MiB sample and all 121 acknowledged writes.
+Across 16 worker samples the Miroir pods used a median 0.090 cores and 211.6 MiB. These figures exclude kernel work.
+
+The single planned result measures the storage interval during a drain. It does not measure the full evacuation.
+The fault run stopped before recovery. No physical I/O, network or Kopiur recovery result follows from these times.
+Do not attribute the difference from Longhorn to a provider or to removing Proxmox. The hosts and storage differ.
+
+## Physical validation
+
+1. Verify the [Gen12, Gen13 and Dell gates](miroir-pilot.md#release-the-two-hp-disks). Reserve both pools before testing.
+2. Verify namespace `miroir-handover` is absent. Keep the independent lab runner restricted to lab contexts.
+3. Render on a fresh feature branch. Add `- handover` to the Miroir root resources in that PR.
+4. Verify the rendered Jobs and review the release. After owner merge, monitor the sync waves and check all 124 Jobs.
+5. Export the pod identities before cleanup. Query the same kubelet logs as the baseline.
+
+```sh
+python3 scripts/miroir-rollout/physical.py --render infrastructure/storage/miroir/handover
+# After the reviewed sync
+python3 scripts/miroir-rollout/physical.py --collect > physical.jsonl
+python3 scripts/miroir-bench.py report --loki "$LOKI" physical.jsonl > physical-summary.jsonl 2> physical-samples.jsonl
+```
+
+The three warmup Jobs cache the pinned image. The seed Job writes 8 MiB to a new 1 GiB claim.
+Each subsequent Job verifies the full ledger, adds 4 KiB and syncs. A failure halts later waves.
+The 30 cycles cover Gen12 to itself, Gen12 to Gen13, Gen13 to Dell and Dell to Gen12.
+Dell mounts as the voter. Repeat on a separate nonvoting client after wider activation.
+These times include Argo CD wave delays. Report them separately from immediate rescheduling and unplanned handovers.
+Reconcile incomplete intervals with Pod status, failures, log retention and clock skew. Never score unstarted Jobs as successes.
+Retain the results and remove only this overlay by reviewed PR. Check storage cleanup before another run.
+
+For the opt-in fio Jobs, first confirm Longhorn can provision its comparison volume without reducing redundancy.
+Use an approved idle window. Stop on application impact. Never point fio at a workload claim.
+Test an ordinary application pod restart using only the disposable probe.
+For quorum loss, shutdown or a network fault, require hardware isolated from every production dependency.
+During normal maintenance, record replica recovery, failed requests, restart order and hashes without causing extra outages.
+Require successful [Kopiur recovery](miroir-pilot.md#recover-one-volume) and a separate application restore before migration.
+
+## Archived disposable cluster procedure
+
+The isolated Talos run used the following recorder.
+It captures per-node `talosctl logs kubelet` output in `<node>.kubelet.jsonl`.
+Use `report --talos-logs <directory> <attempts.jsonl>` to replay those logs offline.
+For a comparison with both providers, use the following manual setup.
 
 1. Run `python3 scripts/miroir-bench-test.py` offline. Expect all checks to pass.
 2. Use separate VMs, empty disks, isolated networking and a separate backup repository. Verify the DRBD regression gate first.
 3. Configure a dedicated kubeconfig with context `miroir-lab`. Prefix every node name with `lab-`, including control planes.
 4. Create namespace `miroir-lab` through lab GitOps. Set labels `storage.vanillax.dev/disposable: "true"` and `pod-security.kubernetes.io/enforce: restricted`.
-5. Provide two storage workers `lab-a` and `lab-b`, a voter and a diskless worker `lab-c`. Use node names as hostname labels.
+5. Provide two storage workers `lab-a` and `lab-b`, a voter `lab-c` and a diskless worker `lab-d`. Use node names as hostname labels.
 6. Adapt the [topology](https://github.com/mitchross/talos-argocd-proxmox/tree/main/infrastructure/storage/miroir/pilot) to the lab names. Confirm two replicas and one independent vote.
 7. Match the V1 replica count, disks, network and placement on separate empty volumes. Exclude Piraeus. Verify both snapshot classes.
 8. Synchronize clocks. Send kubelet logs to lab Loki with tenant `1`, label `service_name="talos-system"` and node label `host_name`.
@@ -55,7 +115,7 @@ kubectl --context miroir-lab get nodes
 kubectl --context miroir-lab get namespace miroir-lab --show-labels
 kubectl --context miroir-lab get storageclass,volumesnapshotclass
 lab_uid=$(kubectl --context miroir-lab get namespace miroir-lab -o jsonpath='{.metadata.uid}')
-runner=(python3 scripts/miroir-bench.py run --kubeconfig "$KUBECONFIG" --uid "$lab_uid" --nodes lab-a lab-b lab-c)
+runner=(python3 scripts/miroir-bench.py run --kubeconfig "$KUBECONFIG" --uid "$lab_uid" --nodes lab-a lab-b lab-d)
 ```
 
 ## Collect handovers
@@ -72,8 +132,8 @@ python3 scripts/miroir-bench.py report --loki "$LOKI" attempts.jsonl > summary.j
 ```
 
 The runner preloads the pinned image on all three workers. Timed pods use `imagePullPolicy: Never`.
-Each of 30 cycles moves A to A, A to B, B to C, then C to A. Keep the two remote directions separate.
-Check `copies` and `voters` in the first record. Record whether C also votes. Check Longhorn replica locations independently.
+Each of 30 cycles moves A to A, A to B, B to D, then D to A. Keep the two remote directions separate.
+Check `copies` and `voters` in the first record. Require C to vote independently of D. Check Longhorn replica locations independently.
 The runner writes 8 MiB and a numbered 4 KiB record with a synchronous flush. Every remount verifies all prior SHA-256 digests and adds another record.
 The final worker reads a different PVC from the CSI snapshot. Every digest must match.
 

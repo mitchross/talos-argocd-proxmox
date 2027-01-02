@@ -115,6 +115,7 @@ nav:
   - Storage:
       - Follow one write: domains/storage/follow-one-write.md
       - Miroir rollout: domains/storage/miroir-pilot.md
+      - Recover etcd from Omni: domains/storage/miroir-omni.md
       - Miroir health: domains/storage/miroir-health.md
       - DRBD regression: domains/storage/miroir-drbd.md
       - Storage handovers: domains/storage/miroir-bench.md

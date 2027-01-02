@@ -7,6 +7,7 @@ from contextlib import closing
 from pathlib import Path
 from unittest.mock import patch
 
+import capacity
 import gate
 from compare.compare import compare
 from inventory import GIB, propose
@@ -22,6 +23,24 @@ class MigrationTests(unittest.TestCase):
         self.assertEqual(plan("app", "data", exempt=False)[0], "HOLD")
         self.assertEqual(plan("radar-ng", "basemap-pmtiles", "ReadWriteMany")[0], "truenas-nfs")
         self.assertEqual(plan("unknown", "basemap-pmtiles", "ReadWriteMany")[0], "HOLD")
+
+    def test_staging_limits(self):
+        matrix = capacity.rows(capacity.MATRIX)
+        slots = capacity.rows(capacity.SLOTS)
+        total, quotas = capacity.budget(matrix, slots, 720, 0)
+        self.assertEqual((total, sum(quotas.values()), len(quotas)), (470, 217, 28))
+        self.assertEqual((quotas["hermes"], quotas["artex"]), (97, 2))
+        with self.assertRaisesRegex(ValueError, "exceed"):
+            capacity.budget(matrix, slots, 720, 34)
+        with self.assertRaisesRegex(ValueError, "Unscheduled"):
+            capacity.budget(matrix, slots[1:], 720, 0)
+        with patch.dict(slots[0], cron=slots[1]["cron"]), self.assertRaisesRegex(ValueError, "20 minutes"):
+            capacity.budget(matrix, slots, 720, 0)
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp) / "budget"
+            capacity.render(directory, "deal-scout", quotas["deal-scout"], slots)
+            for file in directory.iterdir():
+                self.assertEqual(file.read_text(), (capacity.HERE / "deal-scout-budget" / file.name).read_text())
 
     def test_contents(self):
         with tempfile.TemporaryDirectory() as tmp:

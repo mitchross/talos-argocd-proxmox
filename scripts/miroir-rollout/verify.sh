@@ -12,6 +12,10 @@ cp omni/cluster-template/patches/{threadripper-gpu-workers,piraeus,miroir}.yaml 
 cp omni/cluster-template/patches/docker-hub-auth.yaml.example "$tmp/omni/cluster-template/patches/docker-hub-auth.yaml"
 for patch in scripts/miroir-rollout/*.patch; do
     echo "$patch"
+    if [[ "$patch" == */01-backup.patch ]] && git -C "$tmp" apply --check --reverse - < "$PWD/$patch" 2>/dev/null; then
+        omnictl cluster template validate -f "$tmp/omni/cluster-template/cluster-template-prod-v2.yaml"
+        continue
+    fi
     case "$patch" in
         */06-*) if grep -q '^+ .*miroir: enabled' "$patch"; then exit 1; fi ;;
         */07-*) test "$(grep -c '^+ .*miroir: enabled' "$patch")" = 1 ;;
@@ -35,4 +39,6 @@ test "$(grep -c '^kind: StorageClass$' "$tmp/full.yaml")" = 3
 test "$(grep -c '^kind: MiroirNodeGroup$' "$tmp/full.yaml")" = 3
 test "$(grep -c 'device: /dev/disk/by-id/wwn-' "$tmp/full.yaml")" = 2
 if grep -Eq 'is-default-class|miroir-pilot|REPLACE_ME' "$tmp/full.yaml"; then exit 1; fi
+grep -q 'kubernetes.io/hostname: hp-elite-gen13' "$tmp/full.yaml"
+if grep -q 'gpu-worker:' "$tmp/full.yaml"; then exit 1; fi
 echo 'Rollout renders passed'

@@ -60,10 +60,10 @@ def usage(expression, now):
             for r in response["data"]["result"]}
 
 
-def propose(ns, name, storage, modes, request, peak, protected, exempt):
+def propose(ns, name, storage, modes, request, peak, protected, exempt, growth=None):
     size = max(1, math.ceil(request))
     if peak is not None and ns not in {"container-registry", "loki-stack"}:
-        size = min(size, math.ceil(2 * peak / GIB + 1))
+        size = min(size, math.ceil(peak / GIB + max(peak / GIB / 2, (growth or 0) * 30 / 14) + 1))
     action, check = "hold for offline copy", "tree hashes + ownership + app records"
     destination = "miroir-standard"
     if not protected and not exempt:
@@ -139,7 +139,7 @@ def inventory(now):
             success = state.get("lastSuccessfulSnapshot", "")
             path = state.get("resolved", {}).get("identity", {}).get("sourcePath", "")
         modes = spec["accessModes"]
-        dest, size, action, check = propose(ns, name, storage, modes, request, peaks.get(key), bool(policy), exempt)
+        dest, size, action, check = propose(ns, name, storage, modes, request, peaks.get(key), bool(policy), exempt, growth)
         if policy and (backup != "Succeeded" or not success or not path):
             action = "HOLD until successful protected backup"
         yield dict(application=app, namespace=ns, pvc=name, storage_class=storage,
@@ -154,9 +154,7 @@ def inventory(now):
                    rollback="revert pod template" if storage == "longhorn-scratch" else "reconcile writes then remount old PVC")
 
 
-def overlap(rows, snapshots, since):
-    sizes = {r["namespace"] + "/" + r["pvc"]: r["proposed_gib"] for r in rows}
-    events = []
+def observed_runs(snapshots, since):
     for snapshot in snapshots:
         state = snapshot.get("status", {})
         sources = state.get("resolved", {}).get("sources", [])
@@ -164,17 +162,27 @@ def overlap(rows, snapshots, since):
         start = datetime.fromisoformat(snapshot["metadata"]["creationTimestamp"].replace("Z", "+00:00"))
         if start < since or not end or len(sources) != 1:
             continue
-        key = sources[0].get("pvc")
+        yield sources[0].get("pvc"), start, datetime.fromisoformat(end)
+
+
+def overlap(rows, snapshots, since):
+    sizes = {r["namespace"] + "/" + r["pvc"]: int(r["proposed_gib"]) for r in rows}
+    events = []
+    for key, start, end in observed_runs(snapshots, since):
         if key in sizes:
             events.append((start, 1, sizes[key]))
-            events.append((datetime.fromisoformat(end.replace("Z", "+00:00")), -1, sizes[key]))
+            events.append((end, -1, sizes[key]))
+    return len(events) // 2, *peak_overlap(events)
+
+
+def peak_overlap(events):
     active = total = max_count = max_gib = 0
     for _, delta, size in sorted(events):
         active += delta
         total += size * delta
         max_count = max(max_count, active)
         max_gib = max(max_gib, total)
-    return len(events) // 2, max_count, max_gib
+    return max_count, max_gib
 
 
 def main():

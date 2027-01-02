@@ -32,7 +32,7 @@ spec:
   mover:
     nodeSelector:
       node.vanillax.dev/miroir: enabled
-      gpu-worker: "true"
+      kubernetes.io/hostname: hp-elite-gen13
     securityContext:
       runAsUser: 1000
       runAsGroup: 1000

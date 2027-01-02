@@ -51,8 +51,20 @@ kubectl get --raw "/api/v1/nodes/$node/proxy/configz" | jq '.kubeletconfig | {sh
 
 The live HP serial suffixes were `W7800JGN` and `Y1800JGN`, respectively. Each device reported 800166076416 bytes.
 Both VGs had zero free extents. Each contained only the thin pool, two 1 GiB test volumes and the source snapshot.
+The 2 January 01:26–01:29 UTC audit traced both PVCs and the snapshot to these LVs.
+All four Jobs had completed. Neither claim had an attachment. All four diskful copies were current, secondary and unopened.
+Dell voted for the original and the GPU worker voted for the restore. All four hosts still had DRBD resources and listeners.
+Gen13's CSI registrar recovered after 19 failed port 9809 probes. Check for recurrence at handover.
 The NUC reported WWN `0x50015178f3620d02`, serial suffix `18400HGN` and 400088457216 bytes.
 It remains mounted for Longhorn. Scheduling was off with no scheduled replicas. Leave it alone.
+
+### Owner review before destructive work
+
+The first maintenance window covers only the pilot. Review phases 02–05, three separate host upgrades and the two named HP disks together.
+The snapshot and claim policies delete their contents. Git preserves the configuration only.
+Keep each release separate. Check the previous result live before starting the next step.
+If any residual storage requires manual removal, stop and review the exact operation against that WWN and its current holders.
+No step here authorizes deleting a Longhorn claim, changing the default, rebooting an unrelated worker or removing shared storage.
 
 ### Rehearse and release one phase per PR
 
@@ -61,14 +73,14 @@ The [patches](../../../scripts/miroir-rollout) are inactive. Use `git apply --ch
 Review the diff. Use the repo verify procedure, merge through owner review and run verify-deploy before the next patch.
 Omni changes require a separate reviewed template diff and rollout. Do not sync unrelated template drift.
 
-1. **01-backup.** Configure Omni's S3 store with a dedicated protected bucket outside the cluster and separate credentials from 1Password.
-   Record the destination and recovery keys privately. Keep a second copy outside the NAS failure domain.
-   This patch requests hourly etcd backups. Check the store, a successful scheduled backup and a second scheduled recovery point.
+1. **01-backup.** Use [PR #4715](https://github.com/mitchross/talos-argocd-proxmox/pull/4715) for this patch. Skip it if already merged.
+   The protected RustFS store received a manual upload. Verify two scheduled [Omni backups](../../../docs/domains/storage/miroir-omni.md).
    Restore a copy on an isolated control plane. Verify etcd health and known object UIDs without connecting it to production workers or storage.
-2. **Before 02**, qualify [DRBD](../../../docs/domains/storage/miroir-drbd.md). Reconcile the inventory above against Talos disks, mounts and listeners.
+2. **Before 02**, require a factory image that retains each worker's extensions. Check its signing chain. Qualify [DRBD](../../../docs/domains/storage/miroir-drbd.md). Reconcile the inventory above against Talos disks, mounts and listeners.
    Confirm all four test Jobs finished. Require exactly `piraeus-canary/{source,restored}`, one `after-remount` snapshot, two unused LINSTOR resources and zero attachments.
    Match PV names to LV and DRBD names. Stop on any other resource, mount, signature, consumer, degraded copy or identity mismatch.
-3. **02-claims.** Keep the canary namespace and CSI controllers while Argo prunes test resources. Verify PV, snapshot content, resource and test LV removal.
+3. **02-claims.** Use [draft PR #4716](https://github.com/mitchross/talos-argocd-proxmox/pull/4716) only after both gates pass.
+   Keep the canary namespace and CSI controllers while Argo prunes test resources. Verify PV, snapshot content, resource and test LV removal.
    This step destroys the disposable samples. Git restores configuration only. Preserve the shared canary base for Miroir.
 4. **03-pools.** Review confirmed prunes of both satellite pool configurations. Check removal in LINSTOR and LVM separately.
    If the operator leaves a pool, stop here. Keep the satellites available for diagnosis. Never force finalizers.
@@ -76,17 +88,21 @@ Omni changes require a separate reviewed template diff and rollout. Do not sync 
 6. **05-operator.** Verify the remaining namespace is empty of workloads. Check webhooks, CRDs, CSI nodes and host listeners.
    The AppSet preserves resources when removing a path. Remove its Piraeus entry only after confirming cleanup.
    Archive the configuration in Git. Keep the canary directory until the Miroir base reference moves with it.
+   Recheck DRBD status before the satellites exit. Then inspect `talosctl -n "$ip" read /proc/partitions` on all four hosts.
+   Stop on major 147. Talos disk inventory omitted active minors on Gen13 and the GPU worker during the audit.
 7. **Disk release.** Check both WWNs and serials again, including LVM metadata, holders and mounts. Check health and capacitor status.
    If residual pilot metadata remains, present the exact per-WWN release command and effect before execution. Never wipe by kernel device number.
    Require two empty HP drives before adding topology. Never import LINSTOR volumes.
-8. **06 preparation.** Use one numbered worker patch per PR in filename order. Confirm a single machine in each worker group first.
+8. **06 preparation.** Apply 06-1, 06-2 and 06-3 separately for Gen12, Gen13 and Dell. Check each group has one member.
+   Verify the installation and wait for health after each. Leave 06-4 through 06-7 for later.
    The template's `siderolabs/drbd` entry follows the Talos release. It does not install the local test build.
    Block activation until the approved image digest and loaded module match the qualified release. Reject stock 9.3.5.
    Verify helper disabled, DRBD TCP, thin provisioning, loop support, 120s/60s shutdown windows and no foreign resources.
-   Confirm no agent starts during preparation. Check actual kernel settings on each worker before continuing.
-9. **07 activation.** Each patch adds exactly one worker group's labels. Apply one patch per reviewed change.
+   Confirm no agent starts during preparation. Run `scripts/miroir-rollout/check-hosts.sh` with Bash and the approved module source version.
+   Stop if any of the three workers fails.
+9. **07 activation.** Apply 07-1, 07-2 and 07-3 separately. Each patch adds exactly one worker group's labels.
    Before each change, recheck the module, host port 9810 and ownership. After each, check agent logs, CSINode registration and node health.
-   Confirm seven agents after the last change. Verify no agent on the shed or control plane. Revalidate host labels after upgrades.
+   Require exactly three agents. Dell must be the only client. Keep the shed and control plane excluded.
 10. Add `pilot` under root resources in a separate PR. **This authorizes the agent to initialize the two named WWNs.**
    Expect `vg-miroir-s3700/thinpool` and 720 GiB per HP. Verify actual capacity and metadata before writing.
 
@@ -108,10 +124,10 @@ Never enable the destructive uninstall hook. Stop writers and [restore separatel
 
 ## 3. Mount and restore
 
-1. Confirm seven MiroirNodes. Only the HPs may advertise `s3700`. Check the driver on all seven CSINodes.
+1. Confirm three MiroirNodes and three CSINodes with the driver. Only the HPs may advertise `s3700`.
 2. Confirm that all three storage classes and the snapshot class use `miroir.home-operations.com`. None should be default.
 3. Add `canary` under root resources. Keep `upload.yaml` and `recovery.yaml` disabled.
-4. Watch the GPU and Dell mounts during the 60-second holds. Record the primary node and client membership.
+4. Watch Gen13 and Dell during the 60-second holds. Gen13 runs the inherited `probe-gpu` fixture and writes `gpu.bin`.
 5. Check the fresh CSI clone on Gen13. Run the read-only checker after the jobs finish.
 
 ```sh
@@ -145,6 +161,8 @@ This proves file recovery only. Before any database migration, restore a disposa
 
 ## 4. Benchmark and fault testing
 
-Use the [isolated benchmark](../../../docs/domains/storage/miroir-bench.md) and the [health gates](../../../docs/domains/storage/miroir-health.md).
-Keep `bench` disabled in production. Substitute lab hostnames for fio jobs.
-Do not disturb production networking or restart production hosts to simulate failures.
+Use [physical validation](../../../docs/domains/storage/miroir-bench.md#physical-validation) and the [health gates](../../../docs/domains/storage/miroir-health.md).
+Test only disposable claims. Never interrupt production networking or restart shared hosts to simulate failures.
+After review, add the remaining wired clients one at a time. Pair each 06 preparation patch with its corresponding 07 activation.
+Require all seven agents before unrestricted portability. Check actual voters again. Adding the NUC can change voter selection on new volumes.
+Leave Longhorn default. Require the [migration gates](../../../docs/domains/storage/miroir-migration.md) and separate review for each move.

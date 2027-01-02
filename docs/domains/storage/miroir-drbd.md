@@ -98,8 +98,38 @@ Loading DRBD with `usermode_helper=disabled` corrected that failure.
 Both layouts then passed the read, degraded write, rejoin, two restarts and blank replacement with matching hashes.
 The four active Piraeus hosts already report this parameter. Verify every additional client before activation.
 
-### What remains
+### Full Talos and Kubernetes result
 
-Boot disposable Talos nodes with matching modules. Verify version, helper, transport, thin pool, module signatures and logs.
-Repeat both layouts, remote mounts, idle reads, snapshots, control-plane restarts and [fault tests](miroir-bench.md).
-Require all acknowledged data and only one writer. Reject any unexplained I/O error, stale disk, blocked teardown or quorum discrepancy.
+On 2 January 2027 UTC one control plane and four workers booted Talos 1.15.0 with Kubernetes 1.38.0.
+All four workers loaded extension `9.3.5-171.0c1d6ca-v1.15.0` under signature enforcement and reported source version `C796CDAF51361D05FEAB083`.
+The helper was disabled and TCP registered. Both controllers and all four agents became ready.
+Two 11 GiB thin pools supplied current replicas. One diskless worker voted. The other worker mounted remotely.
+See the [CSI handovers](miroir-bench.md#measured-miroir-handovers) for the measured results and limitations.
+
+### Release gate for physical workers
+
+**Never deploy the VM installer.** Its kernel and initial filesystem match the archived files.
+Its UEFI image is unsigned and its only added extension is DRBD. It lacks the HP and Dell extension sets.
+All three hosts reported Secure Boot off and module signature enforcement on. The module signing mismatch applies even with Secure Boot off.
+The tested module and the stock kernel use different signing keys. Keeping signature checks enabled is mandatory.
+
+1. Require the fix in the [Talos package](https://github.com/siderolabs/pkgs/tree/main/drbd) and the corresponding extension.
+   Prefer an upstream signed release containing the fix. Verify the actual commit or equivalent write guard.
+2. For a private build, [build all required kernel modules together](https://docs.siderolabs.com/talos/v1.15/build-and-extend-talos/custom-images-and-development/building-a-system-extension).
+   Use a matching kernel, installer base and imager. Preserve the full per-machine extension lists in the Omni template.
+   Include the Dell NPU and each worker’s network firmware, GPU support, storage tools and microcode.
+3. Verify boot trust for the specific host. Record the factory, supported Talos version, schematic and installer digest.
+   Confirm Omni selects that exact image. A local OCI archive or replacing the DRBD extension alone cannot do this.
+4. Check the candidate on one host at a time after retiring Piraeus. Keep Miroir disabled until all three checks pass.
+   Compare the loaded DRBD source version with `modinfo -F srcversion` on the approved build.
+   Confirm `usermode_helper=disabled`, TCP, thin provisioning, both shutdown windows, NICs and storage paths.
+   Stop on unexpected modules, failed verification or an unready node. Keep a tested previous installer for rollback.
+
+Before enabling agents, run the read-only check from the repository root against the approved package.
+
+```bash
+bash scripts/miroir-rollout/check-hosts.sh "$(modinfo -F srcversion "$APPROVED_DRBD_MODULE")"
+```
+
+The January 2 check found `885F5C50621808D5E97A692` on all three machines. The guard rejected that stock build.
+A source version alone cannot establish package provenance. Verify the installer digest and patch separately.

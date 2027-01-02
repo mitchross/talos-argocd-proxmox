@@ -1,0 +1,30 @@
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources: [quota.yaml]
+patches:
+  - patch: |-
+      apiVersion: kopiur.home-operations.com/v1alpha1
+      kind: SnapshotSchedule
+      metadata:
+        name: deal-scout-data-daily
+        namespace: deal-scout
+      spec:
+        schedule:
+          cron: 57 5 * * *
+          timezone: UTC
+          concurrencyPolicy: Forbid
+          runOnCreate: false
+  - patch: |-
+      apiVersion: kopiur.home-operations.com/v1alpha1
+      kind: SnapshotPolicy
+      metadata:
+        name: deal-scout-data
+        namespace: deal-scout
+      spec:
+        copyMethod: Snapshot
+        volumeSnapshotClassName: miroir-standard
+        staging:
+          storageClassName: miroir-staging
+        mover:
+          nodeSelector:
+            node.vanillax.dev/miroir-pool: s3700

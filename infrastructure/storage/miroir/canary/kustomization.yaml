@@ -3,7 +3,7 @@ kind: Kustomization
 namespace: miroir-canary
 
 resources:
-  # Keep the same four writers/readers, byte counts and sync waves as the original test.
+  # Reuse the original fixtures and byte counts.
   - ../../piraeus-datastore/canary
   - policy.yaml
   # - upload.yaml
@@ -14,6 +14,16 @@ components:
   - ../../../../my-apps/common/kopiur-backup
 
 patches:
+  # Keep the gpu.bin fixture while the GPU worker stays outside the first rollout.
+  - target:
+      kind: Job
+      name: probe-gpu
+    patch: |-
+      - op: remove
+        path: /spec/template/spec/nodeSelector/gpu-worker
+      - op: add
+        path: /spec/template/spec/nodeSelector/kubernetes.io~1hostname
+        value: hp-elite-gen13
   - target:
       kind: Namespace
     patch: |-
