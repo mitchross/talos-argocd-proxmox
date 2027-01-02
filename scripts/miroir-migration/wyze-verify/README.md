@@ -1,6 +1,6 @@
 # Verify the parked Wyze session
 
-This directory is inactive. No application includes it. Keep the receiver at zero replicas.
+The Wyze application includes this check. Keep the receiver at zero replicas.
 
 ## Why check
 
@@ -10,7 +10,7 @@ The original Restore reported `NoSnapshotContinue` on 2026-10-10. Longhorn last 
 On January 2, 2027, 19 retained uploads reported zero files and bytes.
 Both [Kopiur totals](https://github.com/home-operations/kopiur/blob/0.11.7/crates/kopia/src/model/snapshot.rs) also default to zero when the summary is missing.
 
-## Before a separate activation PR
+## Before running the check
 
 1. Confirm no pod uses the original claim. Check that the volume remains detached and the receiver stays disabled.
 2. Verify the exact `Snapshot` in `copies.yaml` still reports `Succeeded`, a Kopia ID and source `/pvc/wyze-web-session`.

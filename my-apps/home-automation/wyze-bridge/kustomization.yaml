@@ -12,9 +12,21 @@ resources:
   # Re-add web-session-secret.yaml after WEB_SESSION enrollment, before scaling up.
   - web-session-pvc.yaml
   - kopiur/wyze-web-session.yaml
+  - ../../../scripts/miroir-migration/wyze-verify
 
 components:
   - ../../common/kopiur-backup
+
+patches:
+  # The shared backup component permits empty bootstrap on the original claim.
+  - target:
+      group: kopiur.home-operations.com
+      kind: Restore
+      name: wyze-proof-restore
+    patch: |-
+      - op: replace
+        path: /spec/policy/onMissingSnapshot
+        value: Fail
 
 configMapGenerator:
   - name: wyze-bridge-config
