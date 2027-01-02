@@ -1,0 +1,66 @@
+name: Miroir Talos candidate
+on:
+  push:
+    branches: [build/miroir-talos-115]
+    paths:
+      - .github/workflows/miroir-candidate.yml
+      - scripts/miroir-drbd/candidate.sh
+
+permissions:
+  contents: read
+concurrency:
+  group: miroir-candidate-amd64
+  cancel-in-progress: false
+
+jobs:
+  kernel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 210
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+      - name: Compile the kernel and patched DRBD in one builder
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/build"
+          cd "$RUNNER_TEMP/build"
+          bash "$GITHUB_WORKSPACE/scripts/miroir-drbd/build.sh" talos
+          make -C pkgs target-kernel PLATFORM=linux/amd64 TARGET_ARGS="--output=type=local,dest=$PWD/kernel"
+          drbd=$(find talos-modules -name drbd.ko -print -quit)
+          thin=$(find kernel/usr/lib/modules -name dm-thin-pool.ko -print -quit)
+          signer=$(modinfo -F sig_key "$thin")
+          test -n "$signer"
+          test "$signer" = "$(modinfo -F sig_key "$drbd")"
+          test -n "$(modinfo -F srcversion "$drbd")"
+          test "$(modinfo -F srcversion "$drbd")" != 885F5C50621808D5E97A692
+          modinfo -F srcversion "$drbd" | tee source-version.txt
+          df -h .
+      - name: Build the matching Talos imager without publishing an installer
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/build"
+          git init -q talos
+          git -C talos fetch --depth=1 https://github.com/siderolabs/talos.git refs/tags/v1.15.0:refs/tags/v1.15.0
+          git -C talos checkout -q v1.15.0
+          test "$(git -C talos rev-parse HEAD)" = b56a020b643a687ead2080f28d8eceaf88e34185
+          make -C talos target-imager PLATFORM=linux/amd64 INSTALLER_ARCH=targetarch \
+            PKG_KERNEL=matched-kernel \
+            TARGET_ARGS="--build-context matched-kernel=$PWD/kernel --output=type=oci,dest=$PWD/imager.oci"
+          sha256sum imager.oci drbd-lab.oci kernel/boot/vmlinuz > SHA256SUMS
+      - name: Keep only finished artifacts, never the signing workspace
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: amd64-unsigned-candidate-inputs
+          retention-days: 3
+          if-no-files-found: error
+          compression-level: 0
+          path: |
+            ${{ runner.temp }}/build/imager.oci
+            ${{ runner.temp }}/build/drbd-lab.oci
+            ${{ runner.temp }}/build/source-version.txt
+            ${{ runner.temp }}/build/kernel/boot/vmlinuz
+            ${{ runner.temp }}/build/SHA256SUMS
