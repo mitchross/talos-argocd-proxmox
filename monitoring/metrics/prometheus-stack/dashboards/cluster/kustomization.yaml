@@ -31,3 +31,6 @@ configMapGenerator:
   - name: ci-runners-dashboard
     files:
       - ci-runners.json
+  - name: truenas-health-dashboard
+    files:
+      - truenas-health.json
