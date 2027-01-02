@@ -30,7 +30,7 @@ spec:
       containers:
         - name: pi-roam
           # Community image; tag 0.0.1 carries Pi Roam 1.12.0 (build 202612251826).
-          image: ghcr.io/javierarrieta/pi-roam-image:0.0.1@sha256:8e4b6dd1c3a5097b29b7ed4677e3e09a3cfeb2277c8a6d5375a9cd52690fca72
+          image: ghcr.io/javierarrieta/pi-roam-image:0.0.2@sha256:d74e640bbd01511a85b12742fa76c5a9ba318fb3abf28ad738abc92556945343
           imagePullPolicy: IfNotPresent
           # Pi Roam prints an owner sign-in link at each start; keep it out of Loki. exec keeps signals and exit codes.
           command: ["/usr/bin/tini", "--", "/bin/bash", "-c"]
