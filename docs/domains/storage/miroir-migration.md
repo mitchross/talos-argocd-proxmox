@@ -47,6 +47,40 @@ Keep the old claim. Compare an offline file inventory and a separate restore bef
 Verify the seed independently before enabling the receiver. Never print session contents.
 Continue preparing the other claims. A positive upload size alone cannot prove recovery.
 
+### Prepare isolated restores for later batches
+
+Run this read-only command from the repository root with PyYAML installed.
+Use a new private directory outside Git. Omit the namespace option to check every scheduled Longhorn source.
+
+```sh
+python3 -B scripts/miroir-migration/rehearse.py /tmp/miroir-checks --namespace open-webui
+```
+
+The command writes one inactive Kustomize component per eligible backup.
+A hold returns a nonzero exit status. Review the named claim separately. Other candidates remain available.
+The output contains a Restore and a new PVC. It leaves writers, source claims, schedules and policy identities unchanged.
+For example, Open WebUI uses claim `storage-recovered` but Kopia path `/pvc/storage`.
+
+1. Verify the source UID, backup age, proposed size, available space on both HPs and restore queue.
+   Check the referenced Snapshot still exists before merge. A scheduled recovery point can expire.
+2. Copy only the selected component to the feature branch. Include it after the shared backup component.
+   Check the rendered `snapshotRef`, `onMissingSnapshot: Fail`, mover identity, enabled node selector and new PVC name.
+   The existing bootstrap policy can allow an empty volume. Never inherit that setting for a recovery check.
+3. Add an application-specific read-only reader Job to the same PR. Select an enabled worker.
+   The class waits for a consumer. Charge each temporary claim on both HPs. Restores bypass the repository limit.
+4. Match the populated claim UID and exact Kopia ID. Verify both HP replicas and quorum.
+   Check the restored data and application invariants. A successful upload or bound claim alone proves neither.
+5. Keep the old claim. Use a fresh pinned upload after quiescing writers for the actual switch.
+   The preview creates no final capture and cannot establish write consistency.
+
+The January 2 inventory has two dependencies outside the target PVC manifests.
+
+- Only the shed worker advertised Intercept's USB radios. It cannot run the Miroir agent.
+  Keep `intercept-data` on Longhorn until the radios have an eligible host or another placement passes recovery checks.
+  Verify both the USB label and Miroir registration before moving this consumer.
+- The monthly Hermes drill deletes a fixed canary PVC and Restore.
+  Update and verify its target before switching the sleeper. Keep the drill away from the rollback claim.
+
 ### Proposed placement
 
 - Place 56 single-writer claims on `miroir-standard` for 500 GiB per HP with two copies.
@@ -98,7 +132,9 @@ These limits apply only to the generated policies. Application volumes stay port
 | Gen13 | 120 GiB | 620 GiB | 100 GiB |
 
 Verify the `miroir.home-operations.com/node` topology key and values on both CSINodes and Nodes.
-Both initial Kopiur clones used Gen13 with flexible placement. Check each restricted class and mover before relying on these limits.
+Each restricted CSI class placed its test clone on the intended HP.
+The Gen12 Kopiur upload used the flexible class with a fixed mover.
+Check each restricted class with its matching Kopiur mover before relying on these limits.
 A missing host can delay or fail its backups. Do not switch to flexible staging without recalculating capacity.
 If placement differs, use the unconstrained estimate above. Stop before consuming the required margin.
 
