@@ -2,6 +2,9 @@
 ---
 kind: Cluster
 name: talos-prod-cluster-v2
+features:
+  backupConfiguration:
+    interval: 1h
 kubernetes:
   version: v1.38.0
 talos:
