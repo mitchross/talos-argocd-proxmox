@@ -1,0 +1,39 @@
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: miroir-staging-gen12
+  annotations:
+    argocd.argoproj.io/sync-wave: '2'
+provisioner: miroir.home-operations.com
+volumeBindingMode: WaitForFirstConsumer
+reclaimPolicy: Delete
+allowVolumeExpansion: true
+parameters:
+  miroir.home-operations.com/pool: s3700
+  miroir.home-operations.com/replicas: '1'
+  csi.storage.k8s.io/fstype: ext4
+allowedTopologies:
+- matchLabelExpressions:
+  - key: miroir.home-operations.com/node
+    values:
+    - hp-elite-gen12
+---
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: miroir-staging-gen13
+  annotations:
+    argocd.argoproj.io/sync-wave: '2'
+provisioner: miroir.home-operations.com
+volumeBindingMode: WaitForFirstConsumer
+reclaimPolicy: Delete
+allowVolumeExpansion: true
+parameters:
+  miroir.home-operations.com/pool: s3700
+  miroir.home-operations.com/replicas: '1'
+  csi.storage.k8s.io/fstype: ext4
+allowedTopologies:
+- matchLabelExpressions:
+  - key: miroir.home-operations.com/node
+    values:
+    - hp-elite-gen13

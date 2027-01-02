@@ -9,7 +9,8 @@ Verify independent recovery before each production cutover. Keep [#4717](https:/
 
 [PR #4721](https://github.com/mitchross/talos-argocd-proxmox/pull/4721) synced. The archived Piraeus CRDs and namespace were removed.
 All seven worker steps completed individually. Both HPs reported 720 GiB thin pools. All three CSI registrations matched the node names.
-Start with [the physical checks](#3-mount-and-restore) on the activated cluster. The first two sections describe the initial handover.
+[PR #4722](https://github.com/mitchross/talos-argocd-proxmox/pull/4722) passed the [120 handovers and recovery checks](../../../docs/domains/storage/miroir-bench.md#physical-results).
+Use [the additional recovery checks](#5-check-placement-and-replicated-recovery) next. Sections 1–4 describe the original sequence.
 Never repeat disk initialization on an existing pool.
 
 ## 1. Verify the handover
@@ -19,7 +20,7 @@ PRs #4716 and #4718 removed the claims, snapshot and pool definitions. Both empt
 The operator recreated CSI pods during #4719. [#4720](https://github.com/mitchross/talos-argocd-proxmox/pull/4720) removed the reconciler and webhook.
 The four workers then reported no DRBD minors or 9810 listeners. Never replay the retired pool definitions.
 
-Argo CD deploys the controller pair, monitoring, three groups, three non-default storage classes and one snapshot class.
+Argo CD deploys the controller pair, monitoring, three groups, five non-default storage classes and one snapshot class.
 The agent requires a positive Miroir label and rejects a Piraeus label. The initial handover had no tests. The current overlay adds only disposable test claims.
 
 ```sh
@@ -101,7 +102,7 @@ Use [volume recovery](../../../docs/domains/storage/miroir-pilot.md#recover-one-
 ## 3. Mount and restore
 
 1. Confirm three MiroirNodes and three CSINodes with the driver. Only the HPs may advertise `s3700`.
-2. Confirm that all three storage classes and the snapshot class use `miroir.home-operations.com`. None should be default.
+2. Confirm that all five storage classes and the snapshot class use `miroir.home-operations.com`. None should be default.
 3. Verify the two disposable namespaces are unused before first sync. Check the reviewed order below.
 4. Watch Gen13 and Dell during the 60-second holds. Gen13 writes `gen13.bin` and Dell writes `dell.bin`.
 5. Check the fresh CSI clone on Gen13. Run the read-only checker after the jobs finish.
@@ -146,3 +147,30 @@ After review, add the remaining wired clients one at a time. Prepare the NUC, Tr
 Review each 07-4 through 07-7 activation after checking the host.
 Require all seven agents before unrestricted portability. Check actual voters again. Adding the NUC can change voter selection on new volumes.
 Leave Longhorn default. Require the [migration gates](../../../docs/domains/storage/miroir-migration.md) and owner approval for each batch.
+
+## 5. Check placement and replicated recovery
+
+Keep all original Jobs and volumes. These checks add no production claims.
+Confirm both HPs have spare capacity. Reserve two more GiB per HP and one temporary GiB on Gen12.
+Check that the current snapshot exists on both HPs and the original RustFS upload has a nonempty Kopia ID.
+
+1. Wave 154 uses the two restricted staging classes to clone the existing CSI snapshot on each HP.
+   Each reader mounts its local claim read-only. The first consumer and claim must share a wave.
+2. Wave 155 selects the original manual upload with `onMissingSnapshot: Fail`.
+   Wave 156 restores to a fresh replicated Miroir claim on Gen12 and reads both files.
+3. Wave 157 requests a new upload. A one-run mover selector targets Gen12 using the existing flexible staging class.
+   The regular schedule stays unchanged. Wait for actual Kopiur success and temporary clone removal even if Argo shows Healthy.
+4. Check both original hashes, each local replica, the restored PVC UID, the exact backup ID and the actual mover node.
+   Use Loki when Kubernetes has already removed completed pods. Use the original Job time windows.
+
+```sh
+kubectl -n miroir-canary get jobs,pods,pvc -o wide
+kubectl -n miroir-canary get snapshots.kopiur.home-operations.com miroir-gen12
+kubectl -n miroir-canary get restores.kopiur.home-operations.com from-rustfs-replicated
+python3 -B infrastructure/storage/miroir/check.py --loki https://loki.vanillax.me --replicated
+```
+
+Verify the Gen12 mover and clone independently from the Job and volume records while the upload runs.
+The direct CSI checks exercise both restricted classes. The Kopiur check exercises mover placement with the flexible class.
+Require a matching restricted class and mover together before relying on the split budget.
+Preserve the results. Remove test claims only through separately approved cleanup.

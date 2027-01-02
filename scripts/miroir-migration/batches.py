@@ -43,10 +43,12 @@ def plan(matrix, slots, pool, other, split):
         active.update({ns: quotas[ns] for ns in group.split() if ns in quotas})
         stages = limits(active, split)
         missing = [r["namespace"] + "/" + r["pvc"] for r in batch if not r["used_gib"]]
+        holds = [r["namespace"] + "/" + r["pvc"] for r in batch
+                 if r["kopia_path"] and (r["backup"] != "Succeeded" or int(r.get("backup_bytes") or 0) <= 0)]
         yield dict(batch=f"{index:02}", claims=len(batch), protected=sum(bool(r["kopia_path"]) for r in batch),
                    added_gib=added, standard_gib=standard, gen12_staging=stages[HOSTS[0]],
                    gen13_staging=stages[HOSTS[1]], remaining_gib=pool - other - standard - max(stages.values()),
-                   missing_usage=" ".join(missing), namespaces=group)
+                   missing_usage=" ".join(missing), backup_holds=" ".join(holds), namespaces=group)
     if standard != total or active != quotas:
         raise ValueError("Unaccounted reservation")
 

@@ -35,6 +35,59 @@ Thirteen cross-node moves had complete controller timings. Their median reattach
 The historical sample required a completed pair within 15 minutes. It cannot establish a failure rate.
 Target a median under three seconds on one node and under five across nodes. Target cross-node P95 under ten seconds and planned handover under 30 seconds.
 
+## Physical results
+
+On 2 January 2027 UTC, [#4722](https://github.com/mitchross/talos-argocd-proxmox/pull/4722) ran on the two HP minis and Dell.
+Both HPs used Intel S3700 drives, stock Talos 1.15.0 and the signed DRBD 9.3.5 extension.
+All [120 handovers](miroir-physical.csv) used one disposable 1 GiB claim. All images were cached.
+
+| Route | Runs | Median (s) | P95 (s) | Worst (s) | Failures |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Gen12 to Gen12 | 30 | 1.490 | 1.792 | 1.797 | 0 |
+| Gen12 to Gen13 | 30 | 1.582 | 1.802 | 1.943 | 0 |
+| Gen13 to diskless Dell | 30 | 1.634 | 2.004 | 2.121 | 0 |
+| Dell to Gen12 | 30 | 1.564 | 1.821 | 1.837 | 0 |
+| All cross-node moves combined | 90 | 1.588 | 1.932 | 2.121 | 0 |
+
+The same-node and cross-node medians improved from 3.80 and 20.51 seconds. Cross-node P95 improved from 30.01 seconds.
+All three timing targets passed. The samples differ in hardware, scheduling, data and load. They cannot isolate the effect of removing Proxmox.
+The physical intervals include Argo CD wave delays. Median pod teardown took 3.53 ms. No mount retries or quorum waits appeared in the paired logs.
+
+Kubernetes removed 66 completed pods before collection. The live watch retained all pod UIDs and exit codes.
+Job events confirmed each identity and placement. Two log queries using different time windows agreed on every interval.
+The final Dell consumer deliberately exited with code 42. Its replacement verified the 8 MiB sample, 121 acknowledged writes and ledger digest.
+This separate remount took 8.123 seconds, including Job retry delay. The pod exited and its replacement started about 15 seconds apart.
+All three shared workers remained Ready. Storage-node failover, planned drain, loss of quorum and network recovery remain unmeasured on hardware.
+
+### Placement and quorum
+
+All three replicated volumes had one current copy per HP and a diskless vote on Dell.
+During a remote write, Dell reported Primary and both HPs reported Secondary. After release all three peers reported Secondary.
+Kernel checks found quorum on every peer and zero out-of-sync blocks.
+Both HPs reported quorum at all 59 observed 15-second query points. No sampled split brain, suspension or failed disk appeared.
+These samples cannot exclude a brief fault between scrapes. The first weekly online verification was still pending.
+Controller and agent pods used 13–134 millicores and 293–325 MiB including sidecars. This excludes kernel work.
+The [stock DRBD risk](miroir-drbd.md) remains after this healthy run.
+
+### Recovery on hardware
+
+Times below use watch observations from object creation to readiness or binding.
+Kopiur times use creation to the reported completion timestamp. Each operation ran once unless specified.
+
+| Operation | Seconds | Evidence |
+| --- | ---: | --- |
+| Fresh claim | 2.080 | Includes first consumer selection |
+| CSI snapshot | 2.008 | Both HPs completed the snapshot |
+| CSI restore | 1.277 | New replicated claim. Both original file hashes matched on Gen13. |
+| Manual upload | 50.938 | Single-copy stage bound in 1.233 seconds on Gen13 |
+| Scheduled upload | 47.749 | Immediate run on schedule creation. Stage bound in 1.183 seconds on Gen13. |
+| RustFS recovery | 17.297 | Exact manual backup ID populated a new Longhorn PVC. Binding took 19.780 seconds from PVC creation. |
+
+Both uploads reported four files and 16,777,367 logical bytes. Their Kopia IDs differed. Kopiur removed both temporary clones.
+Dell verified both original SHA-256 hashes on the independent restore. Only the manual recovery point underwent this restore.
+The populator's temporary claims emitted binding warnings during transfer. Longhorn retried attachment during detach. The final claim UID matched the successful restore.
+This proves file recovery. Require a separate recovery check for each application before its cutover.
+
 ## Measured Miroir handovers
 
 On 2 January UTC five [Talos VMs](miroir-drbd.md#full-talos-and-kubernetes-result) ran on one KVM host.
@@ -65,7 +118,9 @@ Do not attribute the difference from Longhorn to a provider or to removing Proxm
 2. Verify namespace `miroir-handover` is absent. Keep the independent lab runner restricted to lab contexts.
 3. Review the generated `handover` resources and check the host selectors. Regenerate only in a new directory.
 4. After owner merge, monitor all 125 handover Jobs. Keep the deliberate retry separate from the timing sample.
-5. Export the pod identities before cleanup. Query the same kubelet logs as the baseline.
+5. Start collection immediately after the final Job succeeds. Retain both retry pods until the collector checks their exit codes.
+6. Save pod identities while the Jobs run. For expired move pods, the collector checks a single successful Job against creation and container start events.
+7. Query the same kubelet logs as the baseline. Count missing or ambiguous records as incomplete.
 
 ```sh
 python3 scripts/miroir-rollout/physical.py --render /tmp/review-handover

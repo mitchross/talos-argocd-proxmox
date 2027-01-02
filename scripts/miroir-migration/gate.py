@@ -44,6 +44,7 @@ def check(source_uid, frozen_at):
     require(frozen <= captured <= created, "Stale capture or reused target")
     state = backup["status"]
     require(state["phase"] == "Succeeded" and state.get("pinned"), "Confirm pinned upload")
+    require(((state.get("stats") or {}).get("sizeBytes") or 0) > 0, "Missing or empty upload")
     snapshot = state["snapshot"]
     require(snapshot["identity"] == {"hostname": NS, "username": SOURCE, "sourcePath": "/pvc/" + SOURCE},
             "Unexpected Kopia identity")

@@ -17,17 +17,35 @@ python3 scripts/miroir-migration/inventory.py > /tmp/miroir-migration.csv
 Compare the output with the reviewed CSV. Stop on missing metrics, failed backups or unexpected claims before moving affected data.
 An empty cell means unknown. The application column uses the Argo CD tracking name, application label or namespace.
 
-| 2 January 2027 at 00:28 UTC | Result |
+| 2 January 2027 at 05:55 UTC | Result |
 | --- | --- |
 | Longhorn V1 workload requests | 1,324.125 GiB across 62 claims, excluding temporary Kopiur staging |
-| Mounted filesystem use | 234.817 GiB on 58 healthy attached volumes. Four detached volumes lacked current readings. |
-| Longhorn allocation including snapshots | 317.219 GiB across logical volumes. Approximately 602.321 GiB across 114 active replica records. |
-| Change over 14 days | +8.180 GiB across 49 comparable claims. Registry grew 5.89 GiB and Hermes grew 4.30 GiB. |
-| Kopiur | 35 latest policy runs succeeded. The other 27 claims declare exemptions. Each restore still needs verification. |
+| Mounted filesystem use | 233.116 GiB on 58 healthy attached volumes. Four detached volumes lacked current readings. |
+| Longhorn allocation including snapshots | 278.964 GiB across logical volumes. Approximately 527.318 GiB across 114 active replica records. |
+| Change over 14 days | +6.395 GiB across 49 comparable claims. Registry grew 5.89 GiB and Hermes grew 4.30 GiB. |
+| Kopiur | 35 latest runs succeeded. 34 reported positive sizes. One reported zero bytes. Another 27 claims declare exemptions. |
 
 The script uses the largest kubelet reading per claim across nodes.
 It skips growth comparisons for claims younger than 14 days.
 Longhorn reports one actual size per volume. Multiplying by replica count estimates physical allocation before host storage overhead.
+
+### Check what a successful upload contains
+
+The inventory matches each policy to its last terminal run, snapshot ID and completion time.
+`backup_bytes` shows the logical upload size. A blank means no matched size. Zero means Kopiur reported zero bytes.
+`batches.py` lists protected claims with absent or empty evidence under `backup_holds`. Reserve their capacity even while they wait.
+The inventory excludes only the identified disposable cross-driver restore in `miroir-canary` and temporary Longhorn staging claims.
+The retirement check still counts these dependencies.
+
+**Hold only the Wyze session for zero bytes.** The bridge has no running replicas.
+The [enrollment change](https://github.com/mitchross/talos-argocd-proxmox/pull/3060) removes the session seed until enrollment.
+Longhorn recorded the last pod reference on 13 October. All 19 successful retained uploads reported zero bytes and a Kopia ID.
+Three other retained runs failed. No retained successful upload demonstrates a recoverable session.
+This is consistent with an unenrolled receiver. The detached source contents remain unverified.
+
+Keep the old claim. Compare an offline file inventory and a separate restore before cutover.
+Verify the seed independently before enabling the receiver. Never print session contents.
+Continue preparing the other claims. A positive upload size alone cannot prove recovery.
 
 ### Proposed placement
 
@@ -49,7 +67,7 @@ Check database maintenance space, ingest bursts, sparse files and measured growt
 
 ### Bound staging on two HPs
 
-Keep both admission ratios at 1. Each HP has a proposed 720 GiB data pool.
+Keep both admission ratios at 1. Each HP has a 720 GiB data pool.
 The volume group keeps the remaining space for metadata and repair.
 Budget a temporary clone at the full request on either HP. The [Miroir controller](https://github.com/home-operations/miroir/blob/0.12.17/internal/csi/placement.go) counts it when admitting later volumes.
 [Kopiur](https://github.com/home-operations/kopiur/blob/0.11.7/crates/controller/src/io/staging/builders.rs) requests the larger of the source request and snapshot restore size.
@@ -80,7 +98,7 @@ These limits apply only to the generated policies. Application volumes stay port
 | Gen13 | 120 GiB | 620 GiB | 100 GiB |
 
 Verify the `miroir.home-operations.com/node` topology key and values on both CSINodes and Nodes.
-Check a physical clone and mover on each selected host before relying on these limits.
+Both initial Kopiur clones used Gen13 with flexible placement. Check each restricted class and mover before relying on these limits.
 A missing host can delay or fail its backups. Do not switch to flexible staging without recalculating capacity.
 If placement differs, use the unconstrained estimate above. Stop before consuming the required margin.
 
@@ -98,7 +116,7 @@ If placement differs, use the unconstrained estimate above. Stop before consumin
    The one-copy class waits for an eligible mover.
    A quota denial can fail a backup. Inspect the existing stage and policy conditions. Never delete an active clone.
 
-The seven-day sample at 01:15 UTC contained 280 retained, completed runs across 35 claims.
+The seven-day sample at 05:55 UTC contained 282 retained, completed runs across 35 claims.
 Using creation through reported completion gave four overlapping runs and a peak of 130 GiB at proposed sizes.
 Replaying each claim's longest observed run on the new schedule gave two overlapping runs and 99 GiB.
 This estimates timing from Longhorn. Pruning, retries, queue delays and later cleanup can change the result.
@@ -121,8 +139,8 @@ Charge additional reservations with `--other-gib`. Include benchmarks, canaries,
 A total above capacity stops generation. Preserve a separate operational margin.
 
 1. After platform approval, add `../../../scripts/miroir-migration/repository` as a component of `infrastructure/backup/kopiur` in a separate PR.
-   Verify live concurrency and a complete backup cycle, including every six-hourly schedule. Revert that component if jobs miss deadlines.
-2. Review and enable the generated `staging-classes.yaml` before using split policies.
+   Verify live concurrency and each six-hourly schedule. Revert that component if jobs miss deadlines.
+2. Compare the generated `staging-classes.yaml` with the deployed classes before using split policies.
    At each namespace cutover, include its generated component after the shared backup component.
    Update the source PVC and preserve the old Kopia path in the app.
    Move all listed policies together or split the patches explicitly. Confirm remaining Longhorn policies still target Longhorn.

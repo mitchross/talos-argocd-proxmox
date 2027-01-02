@@ -32,6 +32,7 @@ DEPENDENCIES = {
     "redis-instance": "Drain Paperless queue",
     "temporal": "Pause workers + check timers and workflow history",
     "vllm": "GPU placement + model cache",
+    "wyze-bridge": "Verify enrollment seed and offline session state before enabling the receiver",
 }
 REBUILD = {
     "geocoder/geocoder-downloads", "geocoder/geocoder-postgres-19-data",
@@ -90,7 +91,32 @@ def propose(ns, name, storage, modes, request, peak, protected, exempt, growth=N
     return destination, size, action, check
 
 
-def inventory(now):
+def backup_bytes(policy, snapshots):
+    """Match the latest policy outcome to its actual upload. Zero is distinct from missing evidence."""
+    state = policy.get("status", {})
+    cells = state.get("runOutcome", {}).get("cells", [])
+    if len(cells) != 1 or cells[0].get("verdict") != "Succeeded":
+        return None
+    upload = snapshots.get((policy["metadata"]["namespace"], cells[0].get("snapshot")), {})
+    status = upload.get("status", {})
+    if (status.get("phase") != "Succeeded" or not (status.get("snapshot") or {}).get("kopiaSnapshotID")
+            or upload.get("spec", {}).get("policyRef", {}).get("name") != policy["metadata"]["name"]
+            or not state.get("lastSuccessfulSnapshot")
+            or (status.get("timing") or {}).get("endTime") != state["lastSuccessfulSnapshot"]):
+        return None
+    return (status.get("stats") or {}).get("sizeBytes")
+
+
+def validation_target(pvc):
+    meta = pvc["metadata"]
+    return ((meta["namespace"], meta["name"]) == ("miroir-canary", "recovered")
+            and meta.get("labels", {}).get("argocd.argoproj.io/instance") == "infrastructure-miroir"
+            and pvc["spec"].get("dataSourceRef") == {
+                "apiGroup": "kopiur.home-operations.com", "kind": "Restore", "name": "from-rustfs"})
+
+
+def inventory(now, uploads):
+    snapshots = {(s["metadata"]["namespace"], s["metadata"]["name"]): s for s in uploads}
     claims = items("pvc")
     handles = {p["metadata"]["name"]: p["spec"]["csi"]["volumeHandle"] for p in items("pv")
                if p["spec"].get("csi", {}).get("driver") == "driver.longhorn.io"}
@@ -108,7 +134,7 @@ def inventory(now):
     for pvc in claims:
         spec, meta = pvc["spec"], pvc["metadata"]
         storage = spec.get("storageClassName") or ""
-        if storage == "longhorn-kopiur-staging-local":
+        if storage == "longhorn-kopiur-staging-local" or validation_target(pvc):
             continue
         handle = handles.get(spec.get("volumeName"))
         if not handle and not storage.startswith("longhorn"):
@@ -135,6 +161,7 @@ def inventory(now):
         policy = policies.get(key)
         backup = "exempt" if exempt else "MISSING"
         success = path = ""
+        size_bytes = backup_bytes(policy, snapshots) if policy else None
         if policy:
             state = policy.get("status", {})
             cells = state.get("runOutcome", {}).get("cells", [])
@@ -145,13 +172,16 @@ def inventory(now):
         dest, size, action, check = propose(ns, name, storage, modes, request, peaks.get(key), bool(policy), exempt, growth)
         if policy and (backup != "Succeeded" or not success or not path):
             action = "HOLD until successful protected backup"
+        elif policy and not size_bytes:
+            action = "verify source before migration"
+            check = "compare offline source with empty or unverified upload before any cutover"
         yield dict(application=app, namespace=ns, pvc=name, storage_class=storage,
                    access_mode="/".join(modes), state=status["state"], health=status["robustness"],
                    request=spec["resources"]["requests"]["storage"], provisioned_gib=request,
                    used_gib=used[key] / GIB if key in used else None,
                    peak_15d_gib=peaks[key] / GIB if key in peaks else None, growth_14d_gib=growth,
                    actual_gib=actual, replicas=count, replica_estimate_gib=count * actual,
-                   backup=backup, last_success_utc=success, kopia_path=path, destination=dest,
+                   backup=backup, backup_bytes=size_bytes, last_success_utc=success, kopia_path=path, destination=dest,
                    proposed_gib=size, dependencies=DEPENDENCIES.get(ns, "Stop all " + ns + " writers"),
                    migration=action, verify=check,
                    rollback="revert pod template" if storage == "longhorn-scratch" else "reconcile writes then remount old PVC")
@@ -190,7 +220,8 @@ def peak_overlap(events):
 
 def main():
     now = datetime.now(timezone.utc)
-    rows = sorted(inventory(now), key=lambda r: (r["namespace"], r["pvc"]))
+    uploads = items("snapshots.kopiur.home-operations.com")
+    rows = sorted(inventory(now, uploads), key=lambda r: (r["namespace"], r["pvc"]))
     if not rows:
         raise RuntimeError("No Longhorn workload claims found")
     print(f"{now.isoformat()} | {len(rows)} claims", file=sys.stderr)
@@ -202,7 +233,7 @@ def main():
         clones = sorted((r["proposed_gib"] for r in group if r["kopia_path"]), reverse=True)
         print(dest, len(group), "claims", sum(r["proposed_gib"] for r in group),
               "GiB, largest four stages (GiB)", clones[:4], file=sys.stderr)
-    runs, count, peak = overlap(rows, items("snapshots.kopiur.home-operations.com"), now - timedelta(days=7))
+    runs, count, peak = overlap(rows, uploads, now - timedelta(days=7))
     print(f"{runs} retained runs, peak overlap {count}, peak proposed staging {peak} GiB", file=sys.stderr)
     writer = csv.DictWriter(sys.stdout, fieldnames=list(rows[0]), lineterminator="\n")
     writer.writeheader()

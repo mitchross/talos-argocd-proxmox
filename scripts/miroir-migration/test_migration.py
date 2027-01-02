@@ -12,10 +12,36 @@ import capacity
 import gate
 import retirement
 from compare.compare import compare
-from inventory import GIB, propose
+from inventory import GIB, backup_bytes, propose, validation_target
 
 
 class MigrationTests(unittest.TestCase):
+    def test_backup_evidence(self):
+        policy = dict(metadata=dict(namespace="ns", name="policy"),
+                      status=dict(runOutcome=dict(cells=[dict(verdict="Succeeded", snapshot="s")]),
+                                  lastSuccessfulSnapshot="now"))
+        state = dict(phase="Succeeded", timing=dict(endTime="now"), snapshot=dict(kopiaSnapshotID="id"),
+                     stats=dict(sizeBytes=0))
+        uploads = {("ns", "s"): dict(spec=dict(policyRef=dict(name="policy")), status=state)}
+        self.assertEqual(backup_bytes(policy, uploads), 0)
+        state["stats"]["sizeBytes"] = 42
+        self.assertEqual(backup_bytes(policy, uploads), 42)
+        for bad in (dict(timing=dict(endTime="old")), dict(snapshot={}), dict(phase="Failed"), dict(stats={})):
+            with patch.dict(state, bad):
+                self.assertIsNone(backup_bytes(policy, uploads))
+        self.assertIsNone(backup_bytes(policy, {}))
+
+    def test_validation_target(self):
+        pvc = dict(metadata=dict(namespace="miroir-canary", name="recovered",
+                                 labels={"argocd.argoproj.io/instance": "infrastructure-miroir"}),
+                   spec=dict(dataSourceRef=dict(apiGroup="kopiur.home-operations.com",
+                                                kind="Restore", name="from-rustfs")))
+        self.assertTrue(validation_target(pvc))
+        with patch.dict(pvc["metadata"], namespace="production"):
+            self.assertFalse(validation_target(pvc))
+        with patch.dict(pvc["spec"], dataSourceRef={}):
+            self.assertFalse(validation_target(pvc))
+
     def test_sizing(self):
         def plan(ns, name, mode="ReadWriteOnce", peak=GIB, exempt=True):
             return propose(ns, name, "longhorn", [mode], 10, peak, False, exempt)
@@ -55,6 +81,8 @@ class MigrationTests(unittest.TestCase):
         self.assertEqual(sum(b["protected"] for b in report), 35)
         self.assertEqual(report[-1]["remaining_gib"], 86)
         self.assertEqual(sum(len(b["missing_usage"].split()) for b in report), 4)
+        self.assertEqual([(b["batch"], b["backup_holds"]) for b in report if b["backup_holds"]],
+                         [("06", "wyze-bridge/wyze-web-session")])
         with self.assertRaisesRegex(ValueError, "Duplicate"):
             list(batches.plan(matrix + matrix[:1], slots, 720, 0, True))
         with patch.dict(matrix[0], namespace="new"), self.assertRaisesRegex(ValueError, "namespace"):
@@ -67,6 +95,8 @@ class MigrationTests(unittest.TestCase):
             root = Path(tmp)
             capacity.classes(root)
             docs = list(yaml.safe_load_all((root / "staging-classes.yaml").read_text()))
+            live = capacity.HERE.parents[1] / "infrastructure/storage/miroir/pilot/staging-classes.yaml"
+            self.assertEqual(docs, list(yaml.safe_load_all(live.read_text())))
             for doc, host in zip(docs, capacity.HOSTS, strict=True):
                 term, = doc["allowedTopologies"][0]["matchLabelExpressions"]
                 self.assertEqual(term, dict(key=capacity.TOPOLOGY, values=[host]))
@@ -120,7 +150,7 @@ class MigrationTests(unittest.TestCase):
             target: dict(spec=dict(volumeName="b", storageClassName="miroir-standard"),
                          status=dict(phase="Bound"), metadata=dict(uid="a", creationTimestamp="2026-12-25T01:02:00Z")),
             gate.NS + "-before-miroir": dict(metadata=dict(creationTimestamp="2026-12-25T01:01:00Z"),
-                                            status=dict(phase="Succeeded", pinned=True,
+                                            status=dict(phase="Succeeded", pinned=True, stats=dict(sizeBytes=123),
                                             snapshot=dict(identity=identity, kopiaSnapshotID="ok"))),
             target + "-restore": dict(spec=dict(policy=dict(onMissingSnapshot="Fail"),
                                                  source=dict(snapshotRef=dict(name=gate.NS + "-before-miroir"))),
@@ -130,6 +160,10 @@ class MigrationTests(unittest.TestCase):
         }
         with patch.object(gate, "read", lambda _, name: records[name]):
             gate.check("old", "2026-12-25T01:00:00Z")
+            for stats in ({}, {"sizeBytes": 0}):
+                with patch.dict(records[gate.NS + "-before-miroir"]["status"], stats=stats):
+                    with self.assertRaisesRegex(SystemExit, "empty upload"):
+                        gate.check("old", "2026-12-25T01:00:00Z")
             with self.assertRaisesRegex(SystemExit, "Longhorn claim"):
                 gate.check("recreated", "2026-12-25T01:00:00Z")
             with self.assertRaisesRegex(SystemExit, "Stale"):
