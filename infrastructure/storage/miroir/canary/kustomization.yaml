@@ -7,9 +7,10 @@ resources:
   - probes/volumes.yaml
   - probes/jobs.yaml
   - policy.yaml
-  # - upload.yaml
-  # - recovery.yaml
-  # - schedule.yaml
+  - upload.yaml
+  - verify-upload.yaml
+  - recovery.yaml
+  - schedule.yaml
 
 components:
   - ../../../../my-apps/common/kopiur-backup
@@ -41,3 +42,10 @@ patches:
       - op: replace
         path: /spec/policy/onMissingSnapshot
         value: Fail
+  - target:
+      kind: SnapshotSchedule
+      name: miroir-source-daily
+    patch: |-
+      - op: replace
+        path: /spec/schedule/runOnCreate
+        value: true

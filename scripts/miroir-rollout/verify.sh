@@ -14,7 +14,10 @@ cp -R infrastructure/storage/miroir "$tmp/infrastructure/storage/"
 cp -R my-apps/common/kopiur-backup "$tmp/my-apps/common/"
 cd "$tmp/infrastructure/storage/miroir"
 kubectl kustomize . --enable-helm > "$tmp/stage.yaml"
-if grep -Eq '^kind: (PersistentVolumeClaim|Job|SnapshotPolicy|MiroirVolume)$' "$tmp/stage.yaml"; then exit 1; fi
+test "$(grep -c '^kind: PersistentVolumeClaim$' "$tmp/stage.yaml")" = 4
+test "$(grep -c '^kind: Job$' "$tmp/stage.yaml")" = 131
+grep -q 'name: verify-upload' "$tmp/stage.yaml"
+grep -q 'runOnCreate: true' "$tmp/stage.yaml"
 grep -q 'preventPodSchedulingIfMissing: true' "$tmp/stage.yaml"
 grep -q 'node.vanillax.dev/miroir: enabled' "$tmp/stage.yaml"
 test "$(grep -c '^kind: StorageClass$' "$tmp/stage.yaml")" = 3

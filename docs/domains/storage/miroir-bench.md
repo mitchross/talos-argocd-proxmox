@@ -63,16 +63,20 @@ Do not attribute the difference from Longhorn to a provider or to removing Proxm
 
 1. Verify the [Gen12, Gen13 and Dell gates](miroir-pilot.md#release-the-two-hp-disks). Reserve both pools before testing.
 2. Verify namespace `miroir-handover` is absent. Keep the independent lab runner restricted to lab contexts.
-3. Render on a fresh feature branch. Add `- handover` to the Miroir root resources in that PR.
-4. Verify the rendered Jobs and review the release. After owner merge, monitor the sync waves and check all 124 Jobs.
+3. Review the generated `handover` resources and check the host selectors. Regenerate only in a new directory.
+4. After owner merge, monitor all 125 handover Jobs. Keep the deliberate retry separate from the timing sample.
 5. Export the pod identities before cleanup. Query the same kubelet logs as the baseline.
 
 ```sh
-python3 scripts/miroir-rollout/physical.py --render infrastructure/storage/miroir/handover
+python3 scripts/miroir-rollout/physical.py --render /tmp/review-handover
+diff -ru infrastructure/storage/miroir/handover /tmp/review-handover
 # After the reviewed sync
 python3 scripts/miroir-rollout/physical.py --collect > physical.jsonl
 python3 scripts/miroir-bench.py report --loki "$LOKI" physical.jsonl > physical-summary.jsonl 2> physical-samples.jsonl
 ```
+
+The final Dell Job records a digest, exits with code 42 and checks the ledger in its replacement pod.
+The collector verifies both exit codes. This covers a consumer retry on the same node.
 
 The three warmup Jobs cache the pinned image. The seed Job writes 8 MiB to a new 1 GiB claim.
 Each subsequent Job verifies the full ledger, adds 4 KiB and syncs. A failure halts later waves.

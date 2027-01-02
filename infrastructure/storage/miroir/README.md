@@ -5,6 +5,13 @@ The owner accepted [DRBD #171](../../../docs/domains/storage/miroir-drbd.md). Bo
 Stop writers if both copies report Outdated. Preserve both disks. Never force promotion.
 Verify independent recovery before each production cutover. Keep [#4717](https://github.com/mitchross/talos-argocd-proxmox/pull/4717) experimental.
 
+## Physical deployment on 2 January 2027 UTC
+
+[PR #4721](https://github.com/mitchross/talos-argocd-proxmox/pull/4721) synced. The archived Piraeus CRDs and namespace were removed.
+All seven worker steps completed individually. Both HPs reported 720 GiB thin pools. All three CSI registrations matched the node names.
+Start with [the physical checks](#3-mount-and-restore) on the activated cluster. The first two sections describe the initial handover.
+Never repeat disk initialization on an existing pool.
+
 ## 1. Verify the handover
 
 The [original pilot](https://github.com/mitchross/talos-argocd-proxmox/tree/adf609e7c24baf99d447e8dc5b4e1772428bea79/infrastructure/storage/piraeus-datastore) used two disposable PVCs and one snapshot.
@@ -13,7 +20,7 @@ The operator recreated CSI pods during #4719. [#4720](https://github.com/mitchro
 The four workers then reported no DRBD minors or 9810 listeners. Never replay the retired pool definitions.
 
 Argo CD deploys the controller pair, monitoring, three groups, three non-default storage classes and one snapshot class.
-The agent requires a positive Miroir label and rejects a Piraeus label. No test or production claim starts automatically.
+The agent requires a positive Miroir label and rejects a Piraeus label. The initial handover had no tests. The current overlay adds only disposable test claims.
 
 ```sh
 kubectl -n argocd get applications | grep -E 'miroir|piraeus'
@@ -95,7 +102,7 @@ Use [volume recovery](../../../docs/domains/storage/miroir-pilot.md#recover-one-
 
 1. Confirm three MiroirNodes and three CSINodes with the driver. Only the HPs may advertise `s3700`.
 2. Confirm that all three storage classes and the snapshot class use `miroir.home-operations.com`. None should be default.
-3. Add `canary` under root resources. Keep `upload.yaml` and `recovery.yaml` disabled.
+3. Verify the two disposable namespaces are unused before first sync. Check the reviewed order below.
 4. Watch Gen13 and Dell during the 60-second holds. Gen13 writes `gen13.bin` and Dell writes `dell.bin`.
 5. Check the fresh CSI clone on Gen13. Run the read-only checker after the jobs finish.
 
@@ -113,9 +120,9 @@ After detach, leave both copies idle and check them again before remounting. Nev
 ### Prove independent recovery
 
 1. Verify the `cluster-kopia` repository and namespace credentials. Check the source hashes outside the volume.
-2. Enable `upload.yaml` in [canary/kustomization.yaml](canary/kustomization.yaml). The mover runs as UID 1000 on an HP.
+2. After the remount and CSI checks, wave 9 requests the upload. The mover runs as UID 1000 on an HP.
 3. Require a successful Kopiur Snapshot, a Kopia snapshot ID and nonzero bytes. Verify Miroir staging and clone cleanup.
-4. Enable `recovery.yaml` only after that upload succeeds. It references the exact backup and fails on a missing snapshot.
+4. The read-only Job waits for success, a Kopia ID and size. Waves 10–12 restore that exact snapshot and fail if missing.
 5. Require a separate Longhorn PVC on Dell and compare both original hashes. Failure or an empty claim stops the pilot.
 
 ```sh
@@ -124,14 +131,17 @@ kubectl -n miroir-canary get restores.kopiur.home-operations.com from-rustfs
 python3 infrastructure/storage/miroir/check.py --rustfs
 ```
 
-Enable `schedule.yaml` after recovery. Require a distinct successful scheduled upload and staging cleanup.
+Wave 13 starts the disposable daily schedule with an immediate run. Verify a distinct scheduled upload and staging cleanup.
 Retain the existing cold recovery results. Check the physical restore against independent hashes.
 This proves file recovery only. Before any database migration, restore a disposable database and compare committed rows.
 
 ## 4. Benchmark and fault testing
 
 Use [physical validation](../../../docs/domains/storage/miroir-bench.md#physical-validation) and the [health gates](../../../docs/domains/storage/miroir-health.md).
-Test only disposable claims. Never interrupt production networking or restart shared hosts to simulate failures.
+Wave 31 preloads the image. Waves 32–152 mount a different disposable claim, verify prior writes and extend the checksum ledger.
+Wave 153 exits once with status 42 after syncing the ledger digest. The replacement Dell pod must remount and verify it.
+Report this as a consumer failure. It does not prove storage node loss, fencing or network recovery.
+Keep fio disabled. Never interrupt production networking or restart shared hosts to simulate failures.
 After review, add the remaining wired clients one at a time. Prepare the NUC, TrueNAS and HP SFF with 06-4, 06-5 and 06-7. The GPU worker already completed preparation.
 Review each 07-4 through 07-7 activation after checking the host.
 Require all seven agents before unrestricted portability. Check actual voters again. Adding the NUC can change voter selection on new volumes.
