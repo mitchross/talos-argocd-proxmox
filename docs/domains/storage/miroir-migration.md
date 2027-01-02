@@ -138,8 +138,11 @@ Set `--pool-gib` to the smaller measured capacity rounded down.
 Charge additional reservations with `--other-gib`. Include benchmarks, canaries, local claims, residual volumes and simultaneous restores.
 A total above capacity stops generation. Preserve a separate operational margin.
 
-1. After platform approval, add `../../../scripts/miroir-migration/repository` as a component of `infrastructure/backup/kopiur` in a separate PR.
-   Verify live concurrency and each six-hourly schedule. Revert that component if jobs miss deadlines.
+1. Check the [repository limit](https://github.com/mitchross/talos-argocd-proxmox/blob/main/infrastructure/backup/kopiur/kustomization.yaml) after Argo CD syncs `kopiur-config`.
+   Require `Ready` and a limit of two. Monitor each six-hourly schedule, daily Longhorn backups and direct NFS uploads.
+   Check queue delays against each backup deadline. A successful run with zero bytes still needs investigation.
+   If backups miss deadlines, remove only the `../../../scripts/miroir-migration/repository` component through Git.
+   Confirm the limit disappears and queued runs finish. Leave policies, retention and repository identity unchanged.
 2. Compare the generated `staging-classes.yaml` with the deployed classes before using split policies.
    At each namespace cutover, include its generated component after the shared backup component.
    Update the source PVC and preserve the old Kopia path in the app.
@@ -155,7 +158,13 @@ An isolated Kubernetes 1.38 API accepted one 2 GiB Deal Scout stage.
 It refused a 3 GiB stage and a second simultaneous claim. Longhorn and standard claims remained admissible.
 The test initialized quota status explicitly because the API fixture lacks the quota controller.
 All 28 generated quotas and 35 policy and schedule pairs passed schema checks against current Kopiur objects.
-No production quotas, schedules or classes changed.
+The repository limit changes no quotas, schedules or storage classes.
+
+```sh
+kubectl get clusterrepository cluster-kopia -o custom-columns='PHASE:.status.phase,LIMIT:.spec.concurrency.maxConcurrentJobs'
+kubectl get snapshotschedules.kopiur.home-operations.com -A
+kubectl get snapshotpolicies.kopiur.home-operations.com -A
+```
 
 ## First production candidate
 

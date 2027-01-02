@@ -6,3 +6,6 @@ resources:
   - externalsecret.yaml
   - clusterrepository.yaml
   - volumesnapshotclass.yaml # cluster default snapclass kopiur backups need
+
+components:
+  - ../../../scripts/miroir-migration/repository
