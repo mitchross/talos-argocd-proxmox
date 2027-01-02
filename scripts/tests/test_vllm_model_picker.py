@@ -13,6 +13,7 @@ from unittest.mock import patch
 import yaml
 
 APP = Path(__file__).resolve().parents[2] / 'my-apps/ai/vllm'
+NEMO = APP / 'models/nemochonk-libershift-llamacpp'
 QWEN4 = APP / 'models/tech2wild-qwen4-35b-a3b-w4a16'
 LOOPED = APP / 'models/tech2wild-qwen4-35b-a3b-w4a16-looped'
 PRESTAGE_JSON = '/opt/prestage/qwen4-35b-a3b.json'
@@ -83,6 +84,13 @@ def served_names(args):
     return args[start:end]
 
 
+def llama_alias(component):
+    # llama-server sorts aliases. Advertise just the canonical ID in /v1/models.
+    if component == NEMO:
+        return 'nemochonk-nano-95b-libershift-iq3-xxs'
+    return 'muse-glimmer-1.5-30b-uncensored'
+
+
 # Old client model names; vLLM serves them all so clients keep working.
 SERVED_NAMES = {'muse-glimmer-1.5-30b-uncensored', 'qwen4-35b-a3b', 'qwen4-35b-a3b-local', 'qwen4-35b-a3b-auto',
                 'inkling-2-mini', 'inkling-2-mini-local', 'inkling-2-mini-auto',
@@ -98,12 +106,11 @@ class ServedNameTests(unittest.TestCase):
             return deployment['spec']['template']['spec']['containers'][0]['args']
 
     def test_active_component_serves_the_canonical_name_first_and_every_alias(self):
-        args = replaced(active_component(), '/spec/template/spec/containers/0/args')
+        component = active_component()
+        args = replaced(component, '/spec/template/spec/containers/0/args')
         names = served_names(args)
         if '--alias' in args:
-            # llama-server b13681 sorts --alias in a std::set; keep only the canonical ID so /v1/models
-            # advertises muse-glimmer-1.5-30b-uncensored while single-model mode still accepts legacy aliases on requests.
-            self.assertEqual(names, ['muse-glimmer-1.5-30b-uncensored'])
+            self.assertEqual(names, [llama_alias(component)])
         else:
             self.assertEqual(names[0], 'qwen4-35b-a3b')
             self.assertEqual(set(names), SERVED_NAMES)
@@ -114,7 +121,7 @@ class ServedNameTests(unittest.TestCase):
             with self.subTest(component_dir.name):
                 args = self.component_args(component_dir)
                 if '--alias' in args:
-                    self.assertEqual(served_names(args), ['muse-glimmer-1.5-30b-uncensored'])
+                    self.assertEqual(served_names(args), [llama_alias(component_dir)])
                 else:
                     self.assertLessEqual(SERVED_NAMES, set(served_names(args)))
 
@@ -130,7 +137,34 @@ class ServedNameTests(unittest.TestCase):
                            ('--spec-draft-sampling', 'probabilistic'), ('--gpu-layers-draft', '999')]:
             self.assertEqual(args[args.index(key) + 1], value)
 
-    def check_single_card(self, component, flags):
+    def test_nemochonk_disconnects_shared_service(self):
+        component = yaml.safe_load((NEMO / 'kustomization.yaml').read_text())
+        service = yaml.safe_load((APP / 'server/service.yaml').read_text())
+        target = {'kind': 'Service', 'name': service['metadata']['name']}
+        patch = next(p for p in component['patches'] if p['target'] == target)
+        self.assertIn({'op': 'replace', 'path': '/spec/selector/app', 'value': 'muse-paused-for-trial'},
+                      yaml.safe_load(patch['patch']))
+
+    def test_nemochonk_isolated_vision_trial(self):
+        self.check_single_card(NEMO, ('--model', '--mmproj'), context='65536', slots='1')
+        args = self.component_args(NEMO)
+        self.assertIn('--cpu-moe', args)
+        self.assertNotIn('--lora', args)
+        self.assertNotIn('--model-draft', args)
+        self.assertNotIn('--spec-type', args)
+        for key, value in [('--host', '127.0.0.1'), ('--reasoning-effort', 'low'),
+                           ('--cache-type-k', 'q8_0'), ('--cache-type-v', 'q8_0')]:
+            self.assertEqual(args[args.index(key) + 1], value)
+        pod = '/spec/template/spec'
+        self.assertEqual(replaced(NEMO, pod + '/priorityClassName'), 'gpu-workload-no-preempt')
+        self.assertEqual(replaced(NEMO, pod + '/containers/0/resources/requests/memory'), '40Gi')
+        ops = {(op['op'], op['path']): op.get('value') for op in deployment_ops(NEMO)}
+        for probe in ('startupProbe', 'readinessProbe', 'livenessProbe'):
+            path = f'{pod}/containers/0/{probe}'
+            self.assertIn(('remove', path + '/httpGet'), ops)
+            self.assertIn('http://127.0.0.1:8000/health', ops['add', path + '/exec']['command'])
+
+    def check_single_card(self, component, flags, context='262144', slots='3'):
         patch = yaml.safe_load((component / 'manifest-patch.yaml').read_text())
         spec = json.loads(patch['data']['model-manifest.json'])
         args = self.component_args(component)
@@ -139,8 +173,8 @@ class ServedNameTests(unittest.TestCase):
         self.assertIn('--no-mmproj-offload', args)
         self.assertIn('--no-context-shift', args)
         self.assertIn('--kv-unified', args)
-        for key, value in [('--ctx-size', '262144'), ('--parallel', '3'), ('--port', '8000'), ('--fit', 'off'),
-                           ('--n-predict', '16384'), ('--alias', 'muse-glimmer-1.5-30b-uncensored')]:
+        for key, value in [('--ctx-size', context), ('--parallel', slots), ('--port', '8000'), ('--fit', 'off'),
+                           ('--n-predict', '16384'), ('--alias', llama_alias(component))]:
             self.assertEqual(args[args.index(key) + 1], value)
         image = replaced(component, '/spec/template/spec/containers/0/image')
         self.assertIn('@sha256:', image)
