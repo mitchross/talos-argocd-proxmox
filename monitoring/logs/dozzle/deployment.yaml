@@ -27,7 +27,7 @@ spec:
       containers:
         - name: dozzle
           # renovate: datasource=docker depName=amir20/dozzle
-          image: docker.io/amir20/dozzle:v11.6.7@sha256:2bfe2e4a8616969a5a6e640a9c56919b11ac10257537d05ce4d250fede45a4b9
+          image: docker.io/amir20/dozzle:v11.7.1@sha256:dfe6f766d6240e82aafacbfa082d3ce771899e957166e04dd1b1442e8af8d57f
           imagePullPolicy: IfNotPresent
           envFrom:
             - configMapRef:
