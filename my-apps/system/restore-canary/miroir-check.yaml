@@ -1,0 +1,96 @@
+apiVersion: kopiur.home-operations.com/v1alpha1
+kind: Restore
+metadata:
+  name: miroir-check
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  source:
+    snapshotRef:
+      name: restore-canary-data-daily-20270102034300
+  mover:
+    nodeSelector:
+      node.vanillax.dev/miroir: enabled
+      kubernetes.io/hostname: hp-elite-gen12
+    securityContext:
+      runAsUser: 568
+      runAsGroup: 568
+      runAsNonRoot: true
+    podSecurityContext:
+      fsGroup: 568
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: miroir-check
+  labels:
+    backup-exempt: "true"
+  annotations:
+    storage.vanillax.dev/backup-exempt-reason: Read-only copy of the Longhorn canary backup for batch 00.
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  storageClassName: miroir-standard
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 1Gi
+  dataSourceRef:
+    apiGroup: kopiur.home-operations.com
+    kind: Restore
+    name: miroir-check
+---
+# WaitForFirstConsumer needs the reader in the same wave as the claim.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: miroir-check
+  annotations:
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 1200
+  template:
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      nodeSelector:
+        node.vanillax.dev/miroir: enabled
+        kubernetes.io/hostname: hp-elite-gen12
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 568
+        runAsGroup: 568
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: check
+          image: ghcr.io/home-operations/busybox:1.38.0@sha256:ff88728f0d5fe50a9984f6cc04d7d1185590b628f29ef4e6a3ec8cae7169e0c8
+          command: ["/bin/sh", "/checks/check-files.sh"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 5m
+              memory: 16Mi
+            limits:
+              memory: 64Mi
+          volumeMounts:
+            - name: checks
+              mountPath: /checks
+              readOnly: true
+            - name: data
+              mountPath: /data
+              readOnly: true
+      volumes:
+        - name: checks
+          configMap:
+            name: miroir-check
+        - name: data
+          persistentVolumeClaim:
+            claimName: miroir-check
+            readOnly: true

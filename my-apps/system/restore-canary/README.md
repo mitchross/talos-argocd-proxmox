@@ -34,3 +34,28 @@ snapshot alone is not continuous restore proof.
   does not, bootstrap procedure, failure interpretation, cleanup).
 - **Hard rule.** Destructive actions are scoped to namespace `restore-canary`
   and PVC `restore-canary-data` only. Nothing here touches production PVCs.
+
+## Verify batch 00 on Miroir
+
+The [separate check](miroir-check.yaml) restores the January 2, 2027 scheduled Kopiur backup from RustFS.
+It requests 1 GiB on each HP. The original Longhorn claim, backup schedule and monthly drill keep running.
+The reader mounts only `miroir-check`, read-only. It has no Kubernetes API token.
+
+1. Wait for [the storage withdrawal check](https://github.com/mitchross/talos-argocd-proxmox/pull/4724) to pass and Gen12 to rejoin with both copies current.
+   Before merge, confirm `restore-canary-data-daily-20270102034300` still reports 329 bytes and has a Kopia ID.
+   Stop if the backup expired. Select and verify a new backup in a reviewed change.
+2. After owner merge, wait for a full Argo CD sync. A selective sync skips the reader Job.
+   Kopiur must populate the new claim before the reader starts. Missing data must fail the check.
+3. From the repository root, use the cluster context with read access and `jq`.
+
+   ```sh
+   sh my-apps/system/restore-canary/scripts/verify-miroir.sh
+   ```
+
+4. Expect two current HP replicas and four `OK` lines.
+   The [verification script](scripts/verify-miroir.sh) compares the backup ID and the restored claim UID with the values Kopiur recorded.
+   The Job checks [the original hashes](files.sha256), owner 568, group 568 and mode 0664.
+   A later full sync can rerun the reader on the same restored claim. That does not prove a fresh restore.
+5. On failure, leave both claims intact. Inspect `kubectl -n restore-canary get restore,pvc,job,events`.
+   Keep the Longhorn source. Review cleanup separately before removing the check.
+   This exercise does not authorize [cutover](../../../docs/domains/storage/miroir-migration.md).
