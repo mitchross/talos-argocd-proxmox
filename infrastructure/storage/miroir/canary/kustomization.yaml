@@ -3,8 +3,9 @@ kind: Kustomization
 namespace: miroir-canary
 
 resources:
-  # Reuse the original fixtures and byte counts.
-  - probes
+  - probes/namespace.yaml
+  - probes/volumes.yaml
+  - probes/jobs.yaml
   - policy.yaml
   # - upload.yaml
   # - recovery.yaml
@@ -13,27 +14,16 @@ resources:
 components:
   - ../../../../my-apps/common/kopiur-backup
 
+configMapGenerator:
+  - name: miroir-probe
+    files:
+      - probes/probe.sh
+
 patches:
-  - target:
-      kind: Namespace
-    patch: |-
-      - op: add
-        path: /metadata/labels/kopiur.home-operations.com~1repo
-        value: cluster-kopia
-  - target:
-      kind: PersistentVolumeClaim
-      name: source
-    patch: |-
-      - op: remove
-        path: /metadata/labels/backup-exempt
-      - op: remove
-        path: /metadata/annotations/storage.vanillax.dev~1backup-exempt-reason
-      - op: add
-        path: /spec/dataSourceRef
-        value:
-          apiGroup: kopiur.home-operations.com
-          kind: Restore
-          name: source-bootstrap
+  - path: probes/job-defaults.yaml
+    target:
+      kind: Job
+      name: probe-(gen13|dell|gen12|restore)
   # The shared component defaults to Longhorn for both CSI capture and cloning.
   - target:
       kind: SnapshotPolicy

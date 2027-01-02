@@ -56,14 +56,14 @@ def hashes(job):
     name = "probe-" + job
     require(get("job", name)["status"].get("succeeded") == 1, f"{name}: job incomplete")
     logs = kubectl("logs", "job/" + name)
-    return {file: digest for digest, file in re.findall(r"^([0-9a-f]{64})  (gpu|dell)\.bin$", logs, re.MULTILINE)}
+    return {file: digest for digest, file in re.findall(r"^([0-9a-f]{64})  (gen13|dell)\.bin$", logs, re.MULTILINE)}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--rustfs", action="store_true")
     args = parser.parse_args()
-    expected = {node: hashes(node).get(node) for node in ("gpu", "dell")}
+    expected = {node: hashes(node).get(node) for node in ("gen13", "dell")}
     require(all(expected.values()), "missing original checksum")
     require(hashes("gen12") == expected, "remount checksum mismatch")
     if args.rustfs:

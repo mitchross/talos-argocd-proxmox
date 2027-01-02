@@ -5,4 +5,5 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "-2"
   labels:
+    kopiur.home-operations.com/repo: cluster-kopia
     pod-security.kubernetes.io/enforce: restricted

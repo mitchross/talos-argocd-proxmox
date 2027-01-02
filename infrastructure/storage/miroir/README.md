@@ -96,7 +96,7 @@ Use [volume recovery](../../../docs/domains/storage/miroir-pilot.md#recover-one-
 1. Confirm three MiroirNodes and three CSINodes with the driver. Only the HPs may advertise `s3700`.
 2. Confirm that all three storage classes and the snapshot class use `miroir.home-operations.com`. None should be default.
 3. Add `canary` under root resources. Keep `upload.yaml` and `recovery.yaml` disabled.
-4. Watch Gen13 and Dell during the 60-second holds. Gen13 runs the inherited `probe-gpu` fixture and writes `gpu.bin`.
+4. Watch Gen13 and Dell during the 60-second holds. Gen13 writes `gen13.bin` and Dell writes `dell.bin`.
 5. Check the fresh CSI clone on Gen13. Run the read-only checker after the jobs finish.
 
 ```sh

@@ -1,7 +1,7 @@
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: probe-gpu
+  name: probe-gen13
   annotations:
     argocd.argoproj.io/sync-wave: "4"
 spec:
@@ -11,7 +11,7 @@ spec:
         kubernetes.io/hostname: hp-elite-gen13
       containers:
         - name: probe
-          args: [gpu]
+          args: [gen13]
       volumes:
         - name: data
           persistentVolumeClaim:

@@ -2,13 +2,14 @@ apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   name: source
-  labels:
-    backup-exempt: "true"
   annotations:
-    storage.vanillax.dev/backup-exempt-reason: "Disposable Miroir mount and snapshot test."
     # WaitForFirstConsumer needs the first Job in this wave.
     argocd.argoproj.io/sync-wave: "4"
 spec:
+  dataSourceRef:
+    apiGroup: kopiur.home-operations.com
+    kind: Restore
+    name: source-bootstrap
   accessModes: [ReadWriteOnce]
   storageClassName: miroir-standard
   resources:

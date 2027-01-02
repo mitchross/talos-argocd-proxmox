@@ -14,17 +14,17 @@ write_sample() {
 }
 
 case "$1" in
-    gpu)
-        write_sample gpu
+    gen13)
+        write_sample gen13
         ;;
     dell)
-        sha256sum -c gpu.sha256
+        sha256sum -c gen13.sha256
         write_sample dell
         ;;
     gen12|restore)
-        sha256sum -c gpu.sha256
+        sha256sum -c gen13.sha256
         sha256sum -c dell.sha256
-        cat gpu.sha256 dell.sha256
+        cat gen13.sha256 dell.sha256
         ;;
     *)
         exit 2
