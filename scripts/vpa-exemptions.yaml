@@ -61,8 +61,6 @@ namespaceExemptions:
     reason: "Node discovery controllers are chart-owned."
   - namespace: opentelemetry
     reason: "Telemetry operator controller is chart-owned."
-  - namespace: piraeus-datastore
-    reason: "The chart and Piraeus Operator own controller and satellite sizing."
   - namespace: restore-canary
     reason: "Disposable disaster-recovery canary."
   - namespace: snapshot-controller

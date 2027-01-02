@@ -8,7 +8,7 @@ spec:
   template:
     spec:
       nodeSelector:
-        gpu-worker: "true"
+        kubernetes.io/hostname: hp-elite-gen13
       containers:
         - name: probe
           args: [gpu]

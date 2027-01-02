@@ -4,8 +4,8 @@ kind: Kustomization
 resources:
   - namespace.yaml
   - metrics
-  # Enable one step per reviewed change after the gates in the runbook.
-  # - pilot
+  # No group matches until the reviewed Omni labels reach a worker.
+  - pilot
   # - canary
   # - bench
 

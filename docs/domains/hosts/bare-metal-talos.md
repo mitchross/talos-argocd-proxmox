@@ -22,7 +22,7 @@ Four bare-metal nodes use this procedure. One TrueNAS VM uses the same PXE path;
 | `asus-nuc-gen13` | `asus-nuc-ssd` (Intel S3700, `flash`) | ASUS NUC 13 Pro. See [the 11 November note](../../inventory/2026-11-11-asus-nuc13.md) |
 
 Both HP Elite Minis boot from NVMe. Each has a separate [800 GB SATA SSD](../../inventory/index.md#hp-mini-storage)
-in the Piraeus `s3700` pool. The Talos install selectors match the NVMe serial numbers.
+reserved for the Miroir `s3700` pool. The Talos install selectors match the NVMe serial numbers.
 The 1 TB PNY CS900 is out of Gen12 and listed in the parts bin.
 
 The hardware in each machine is in the [device inventory](https://homelab.vanillax.me/#inventory).

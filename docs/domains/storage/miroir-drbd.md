@@ -1,6 +1,8 @@
 # Reproduce the DRBD failure
 
-**Keep DRBD 9.3.5 away from Miroir production data.** The failure reproduced on disposable kernels. The upstream change passed the same exercise.
+**Use the official Talos 1.15.0 image and matching DRBD 9.3.5 extension.**
+The owner accepted the availability risk on 2 January 2027 UTC. Verify independent recovery before each production cutover.
+Keep [the custom build](https://github.com/mitchross/talos-argocd-proxmox/pull/4717) experimental. The tests below are historical evidence.
 
 On 1 January 2027 the workers ran Talos 1.15.0, kernel 7.3.10-talos and DRBD 9.3.5.
 The latest [9.3 tag](https://github.com/LINBIT/drbd/tags) was 9.3.5.
@@ -12,7 +14,13 @@ A read after a promotion can change the generation identifier on vulnerable kern
 After a quorum transition, the returning witness can make both good disks mark themselves outdated.
 The test shows loss of access. It does not establish that the stored bytes were destroyed.
 
-## Repeat the test
+[Talos 1.15.0 excludes DRBD from LVM status scans](https://github.com/siderolabs/talos/blob/v1.15.0/internal/pkg/lvm/lvm.go#L119-L142).
+This removes one suspected trigger. It does not change the DRBD code. The incident frequency is unknown.
+If an activated volume reports zero current replicas, stop writes. Preserve both copies and peer logs.
+Verify the latest independent Kopiur backup. Restore to a new claim. Compare application records before switching.
+Never force a promotion or declare an outdated disk current. Check for writes after the backup before restoring service.
+
+## Historical regression procedure
 
 Use a disposable Linux build machine with KVM, QEMU, Docker, GNU cpio, zstd, GitHub CLI, kernel headers and a matching readable kernel.
 The initial guest kernel was 6.18.69-1-cachyos-lts. Its virtio block driver is built in.
@@ -96,7 +104,7 @@ Kernel logs showed the missing `/sbin/drbdadm` helper returned 127 and disconnec
 
 Loading DRBD with `usermode_helper=disabled` corrected that failure.
 Both layouts then passed the read, degraded write, rejoin, two restarts and blank replacement with matching hashes.
-The four active Piraeus hosts already report this parameter. Verify every additional client before activation.
+The four former Piraeus hosts reported this parameter. Verify every additional client before activation.
 
 ### Full Talos and Kubernetes result
 
@@ -113,23 +121,13 @@ Its UEFI image is unsigned and its only added extension is DRBD. It lacks the HP
 All three hosts reported Secure Boot off and module signature enforcement on. The module signing mismatch applies even with Secure Boot off.
 The tested module and the stock kernel use different signing keys. Keeping signature checks enabled is mandatory.
 
-1. Require the fix in the [Talos package](https://github.com/siderolabs/pkgs/tree/main/drbd) and the corresponding extension.
-   Prefer an upstream signed release containing the fix. Verify the actual commit or equivalent write guard.
-2. For a private build, [build all required kernel modules together](https://docs.siderolabs.com/talos/v1.15/build-and-extend-talos/custom-images-and-development/building-a-system-extension).
-   Use a matching kernel, installer base and imager. Preserve the full per-machine extension lists in the Omni template.
-   Include the Dell NPU and each worker’s network firmware, GPU support, storage tools and microcode.
-3. Verify boot trust for the specific host. Record the factory, supported Talos version, schematic and installer digest.
-   Confirm Omni selects that exact image. A local OCI archive or replacing the DRBD extension alone cannot do this.
-4. Check the candidate on one host at a time after retiring Piraeus. Keep Miroir disabled until all three checks pass.
-   Compare the loaded DRBD source version with `modinfo -F srcversion` on the approved build.
-   Confirm `usermode_helper=disabled`, TCP, thin provisioning, both shutdown windows, NICs and storage paths.
-   Stop on unexpected modules, failed verification or an unready node. Keep a tested previous installer for rollback.
-
-Before enabling agents, run the read-only check from the repository root against the approved package.
+Use the matching official Image Factory extensions in the Omni template. Preserve each worker's schematic and rollback image.
+Validate signatures, extension version, helper settings and loaded source version on each worker.
+Check the [deployment runbook](https://github.com/mitchross/talos-argocd-proxmox/tree/main/infrastructure/storage/miroir) before giving any agent a disk.
 
 ```bash
-bash scripts/miroir-rollout/check-hosts.sh "$(modinfo -F srcversion "$APPROVED_DRBD_MODULE")"
+bash scripts/miroir-rollout/check-hosts.sh
 ```
 
-The January 2 check found `885F5C50621808D5E97A692` on all three machines. The guard rejected that stock build.
-A source version alone cannot establish package provenance. Verify the installer digest and patch separately.
+The approved stock source version is `885F5C50621808D5E97A692`. Recheck this pin on each Talos release.
+Prefer the official release containing the write guard when available. Keep enforcement enabled during upgrades and rollback.

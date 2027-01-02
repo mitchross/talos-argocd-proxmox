@@ -98,7 +98,7 @@ Run the steps in order from the repository root. Stop at the first failed check.
 | HP SFF in the house, wired | One control plane and one worker | Proxmox runs two VMs. |
 | Threadripper | One GPU worker with 100 GiB of RAM | Proxmox passes both GPUs to the VM. |
 | HP Micro in the shed | One worker | Proxmox connects through a Wi-Fi bridge. |
-| Four mini PCs (one 800 GB Intel DC S3700 per HP Elite Mini for Piraeus) | `mini-pc-dell-ultra-worker`, `hp-elite-gen12`, `hp-elite-gen13` and `asus-nuc-gen13` | The Pi's [booter service](https://github.com/mitchross/talos-argocd-proxmox/blob/main/omni/pi-services/booter/README.md) starts Talos over PXE. |
+| Four mini PCs (one 800 GB Intel DC S3700 per HP Elite Mini for Miroir) | `mini-pc-dell-ultra-worker`, `hp-elite-gen12`, `hp-elite-gen13` and `asus-nuc-gen13` | The Pi's [booter service](https://github.com/mitchross/talos-argocd-proxmox/blob/main/omni/pi-services/booter/README.md) starts Talos over PXE. |
 | TrueNAS | One VM, `truenas-worker-01` | The VM uses the same PXE service. |
 
 Check the [template and disk layout](https://mitchross.github.io/talos-argocd-proxmox/disaster-recovery/#talos-114-rebuild) before provisioning.

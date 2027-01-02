@@ -85,7 +85,7 @@ spec:
       volumes:
         - name: scripts
           configMap:
-            name: piraeus-probe
+            name: miroir-probe
         - name: data
           persistentVolumeClaim:
             claimName: recovered

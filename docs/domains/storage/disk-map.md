@@ -91,21 +91,21 @@ which runs on the Raspberry Pi. Talos installs on the NVMe drive that the templa
 with `install.diskSelector` on `disk.serial`. `hp-elite-gen13` and
 `mini-pc-dell-ultra-worker` also have a Longhorn disk. Gen12 has no Longhorn disk.
 
-Each HP Mini contributes one 800 GB SATA SSD to the [Piraeus pilot](../../inventory/index.md#piraeus-pilot).
-Each `s3700` thin pool has 745.02 GiB of capacity. Two replicas use one copy per Mini.
-The GPU worker and Dell mount pilot volumes without storing a data replica.
+Each HP Mini reserves one 800 GB SATA SSD for [Miroir](miroir-pilot.md).
+The [Piraeus pilot](../../inventory/index.md#piraeus-pilot) released both drives on 2 January 2027 UTC.
+Check actual thin pool allocation after activation. Dell supplies a diskless vote during initial validation.
 
 | Node | Physical drive | Class | Talos mount | Longhorn disk | Holds |
 |---|---|---|---|---|---|
 | `mini-pc-dell-ultra-worker` (Dell Pro Micro) | KIOXIA BG7 256 GB NVMe (serial `3GTCT3A8Z438`) | consumer NVMe | system + `/var` | — | Talos system, images, logs, `emptyDir` |
 | `mini-pc-dell-ultra-worker` | APPLE SSD SM0256 256 GB SATA (no serial; matched by model) | consumer SATA | `/var/mnt/longhorn-dell-ultra-ssd` | `dell-ultra-ssd` (`wired-storage`) | ordinary volumes |
 | `hp-elite-gen12` (HP Elite Mini 800 G9) | Samsung MZVL2256 256 GB NVMe (serial `S63XNA0TC92107`) | consumer NVMe | system + `/var` | — | Talos system, images, logs, `emptyDir` |
-| `hp-elite-gen12` | Intel DC S3700 800 GB SATA (serial `…W7800JGN`), 2.5" bay | **enterprise, PLP** | — | — | Piraeus pilot, whole disk for the `s3700` LVM thin pool. |
+| `hp-elite-gen12` | Intel DC S3700 800 GB SATA (serial `…W7800JGN`), 2.5" bay | **enterprise, PLP** | — | — | Reserved for Miroir, whole disk for the `s3700` LVM thin pool. |
 | `asus-nuc-gen13` (ASUS NUC 13 Pro) | Kingston OM8TAP4512K1-A00, 512 GB M.2 2280 NVMe (477 GiB), serial `50026B73848B87DD` | — | system + `/var` | — | Talos only |
 | same | Intel DC S3700 400 GB SATA (**enterprise, PLP**), serial `BTTV32010018400HGN`, 2.5" bottom-cover bay | — | `/var/mnt/longhorn-asus-nuc-ssd` | `asus-nuc-ssd` (tags `flash`, `asus-nuc-ssd`; `wired-storage`) | Mounted. Scheduling disabled with zero scheduled replicas on 1 January 2027. Keep it outside the [Miroir data pools](miroir-pilot.md). |
 | `hp-elite-gen13` (HP Elite Mini 600 G9) | WD SN530 256 GB NVMe (serial `22245M458316`) | consumer NVMe | system + `/var` | — | Talos system, images, logs, `emptyDir` |
 | `hp-elite-gen13` | Intel 660p 512 GB NVMe (serial `BTNH9154019K512A`) | consumer **QLC**, past its rated writes | `/var/mnt/longhorn-hp-elite-nvme` | `hp-elite-nvme` (scheduling **off**, no disk tags, node tag `wired-storage`) | nothing new: the worn drive is retired from scheduling. The disk entry stays so Longhorn keeps the path. **Replace this drive first.** |
-| `hp-elite-gen13` | Intel DC S3700 800 GB SATA (serial `…Y1800JGN`), 2.5" bay | **enterprise, PLP** | — | — | Piraeus pilot, whole disk for the `s3700` LVM thin pool. |
+| `hp-elite-gen13` | Intel DC S3700 800 GB SATA (serial `…Y1800JGN`), 2.5" bay | **enterprise, PLP** | — | — | Reserved for Miroir, whole disk for the `s3700` LVM thin pool. |
 
 ## TrueNAS VM worker (`truenas-worker-01`)
 

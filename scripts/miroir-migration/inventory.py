@@ -62,7 +62,10 @@ def usage(expression, now):
 
 def propose(ns, name, storage, modes, request, peak, protected, exempt, growth=None):
     size = max(1, math.ceil(request))
-    if peak is not None and ns not in {"container-registry", "loki-stack"}:
+    fixed = (ns in {"container-registry", "loki-stack"}
+             or (ns == "imagery" and name == "imagery-rust-tiles")
+             or (ns == "prometheus-stack" and name.startswith("prometheus-kube-prometheus-stack-prometheus-db-")))
+    if peak is not None and not fixed:
         size = min(size, math.ceil(peak / GIB + max(peak / GIB / 2, (growth or 0) * 30 / 14) + 1))
     action, check = "hold for offline copy", "tree hashes + ownership + app records"
     destination = "miroir-standard"

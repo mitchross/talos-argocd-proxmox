@@ -9,7 +9,7 @@ write_sample() {
     sync
     cat "$1.sha256"
     sha256sum -c "$1.sha256"
-    # Keep the diskless attachment visible for LINSTOR inspection.
+    # Keep the diskless attachment visible for replica inspection.
     sleep 60
 }
 
