@@ -1,8 +1,8 @@
-"""Compare two quiesced, read-only Deal Scout volume mounts without logging data."""
+"""Check a restored Deal Scout database or compare two read-only volume trees."""
+import argparse
 import hashlib
 import sqlite3
 import stat
-import sys
 from contextlib import closing
 from pathlib import Path
 
@@ -48,5 +48,25 @@ def compare(source, restored):
     print(f"Matched {len(expected)} entries and SQLite integrity on both mounts")
 
 
+def verify(restored, expected_bytes):
+    files = manifest(restored)
+    size = sum((restored / path).stat().st_size for path, info in files.items() if info[-1])
+    if size != expected_bytes or size <= 0:
+        raise ValueError("Restored byte count differs from the scheduled backup")
+    uid, gid, _, digest = files[Path("deals.db")]
+    if (uid, gid) != (1000, 1000):
+        raise ValueError("Unexpected restored database owner")
+    print(f"SQLite integrity passed, {size} bytes restored, database SHA-256 {digest}")
+
+
 if __name__ == "__main__":
-    compare(*(Path(p).resolve() for p in sys.argv[1:]))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("restored", type=Path)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--source", type=Path)
+    mode.add_argument("--expected-bytes", type=int)
+    args = parser.parse_args()
+    if args.source:
+        compare(args.source.resolve(), args.restored.resolve())
+    else:
+        verify(args.restored.resolve(), args.expected_bytes)

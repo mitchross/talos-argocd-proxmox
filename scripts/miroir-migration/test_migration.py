@@ -11,7 +11,7 @@ import batches
 import capacity
 import gate
 import retirement
-from compare.compare import compare
+from checker.compare import compare, verify
 from inventory import GIB, backup_bytes, propose, validation_target
 
 
@@ -70,7 +70,7 @@ class MigrationTests(unittest.TestCase):
             capacity.budget(matrix, slots, 720, 0)
         with tempfile.TemporaryDirectory() as tmp:
             directory = Path(tmp) / "budget"
-            capacity.render(directory, "deal-scout", quotas["deal-scout"], slots)
+            capacity.render(directory, "deal-scout", quotas["deal-scout"], slots, True)
             for file in directory.iterdir():
                 self.assertEqual(file.read_text(), (capacity.HERE / "deal-scout-budget" / file.name).read_text())
 
@@ -127,6 +127,11 @@ class MigrationTests(unittest.TestCase):
                 db.execute("INSERT INTO deals VALUES(1)")
             shutil.copytree(a, b)
             compare(a, b)
+            with self.assertRaisesRegex(ValueError, "byte count"):
+                verify(b, 0)
+            size = (b / "deals.db").stat().st_size
+            with patch("checker.compare.manifest", return_value={Path("deals.db"): (1000, 1000, 0o600, "hash")}):
+                verify(b, size)
             with self.assertRaises(ValueError):
                 compare(a, a)
             (b / "deals.db-wal").write_bytes(b"dirty")
@@ -158,8 +163,33 @@ class MigrationTests(unittest.TestCase):
             "compare-deal-scout": dict(metadata=dict(creationTimestamp="2026-12-25T01:02:01Z"),
                                        status=dict(succeeded=1, completionTime="2026-12-25T01:03:00Z")),
         }
-        with patch.object(gate, "read", lambda _, name: records[name]):
+        replica = dict(diskState="UpToDate", connected=True, splitBrain=False)
+        status = dict(phase="Ready", readyReplicas="2/2", perNode=dict.fromkeys(capacity.HOSTS, replica))
+        pods = []
+        with (patch.object(gate, "read", lambda _, name: records[name]),
+              patch.object(gate, "get", return_value=dict(items=pods, status=status))):
             gate.check("old", "2026-12-25T01:00:00Z")
+            with patch.dict(replica, connected=False):
+                with self.assertRaisesRegex(SystemExit, "Unhealthy replica"):
+                    gate.check("old", "2026-12-25T01:00:00Z")
+            pods.append(dict(status=dict(phase="Pending"),
+                             spec=dict(volumes=[dict(persistentVolumeClaim=dict(claimName=source))])))
+            with self.assertRaisesRegex(SystemExit, "pod still"):
+                gate.check("old", "2026-12-25T01:00:00Z")
+            pods.clear()
+            records[gate.REHEARSAL] = records[target]
+            records[gate.SCHEDULED] = records[gate.NS + "-before-miroir"]
+            records["verify-deal-scout-backup"] = records["compare-deal-scout"]
+            restore = dict(spec=dict(policy=dict(onMissingSnapshot="Fail"),
+                                     source=dict(snapshotRef=dict(name=gate.SCHEDULED))),
+                           status=dict(claims={gate.REHEARSAL: claim}))
+            with (patch.dict(records[gate.NS]["status"], readyReplicas=1),
+                  patch.dict(records[source + "-daily"]["spec"]["schedule"], suspend=False),
+                  patch.object(gate, "read", lambda kind, name: restore if kind == "restore" else records[name])):
+                gate.check("old")
+                with patch.dict(claim, uid="stale"):
+                    with self.assertRaisesRegex(SystemExit, "Stale"):
+                        gate.check("old")
             for stats in ({}, {"sizeBytes": 0}):
                 with patch.dict(records[gate.NS + "-before-miroir"]["status"], stats=stats):
                     with self.assertRaisesRegex(SystemExit, "empty upload"):

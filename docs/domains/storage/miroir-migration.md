@@ -3,6 +3,7 @@
 Keep every existing claim and the default StorageClass on Longhorn during validation.
 The [migration matrix](miroir-migration.csv) proposes destinations for 62 workload claims.
 The [Deal Scout components](https://github.com/mitchross/talos-argocd-proxmox/tree/main/scripts/miroir-migration) are outside Argo CD discovery.
+The application imports only the isolated rehearsal. A separate reviewed change starts each migration phase.
 
 ## Check capacity first
 
@@ -175,6 +176,35 @@ python3 -B -m unittest discover -s scripts/miroir-migration -v
 kubectl -n deal-scout get deployment,pods,pvc,snapshotpolicy,snapshotschedule,restore
 ```
 
+### Verify an existing backup without stopping Deal Scout
+
+The `rehearsal` component restores `deal-scout-data-daily-20270102035500` to a separate 2 GiB `miroir-standard` claim.
+Reserve 2 GiB on each HP. Keep the original Longhorn claim, routes, dashboard, worker and daily schedule unchanged.
+Before merging, save the source UID. Confirm the named upload remains available and no rehearsal claim exists.
+
+```sh
+OLD_UID=$(kubectl -n deal-scout get pvc deal-scout-data -o jsonpath='{.metadata.uid}')
+kubectl -n deal-scout get snapshots.kopiur.home-operations.com deal-scout-data-daily-20270102035500
+kubectl -n deal-scout get pvc,restore,jobs
+```
+
+After sync, check the restore and Job. Both use Gen12.
+The checker mounts only the restored data read-only, without credentials. Cilium denies its network traffic.
+The Kopiur mover needs repository access and runs separately.
+
+```sh
+kubectl -n deal-scout get pvc,restore,job
+kubectl -n deal-scout logs job/verify-deal-scout-backup
+python3 -B scripts/miroir-migration/gate.py --source-uid "$OLD_UID" --rehearsal
+```
+
+Require the exact Kopia ID, current claim UID, two connected replicas, SQLite integrity and 1,182,208,000 restored bytes.
+Record the database SHA-256 privately. This measures the restored file. Only the frozen comparison can establish equality with the source.
+Stop on a missing backup, an uncheckpointed journal, a failed check or an absent Job.
+Inspect events and Restore status. Never substitute a blank claim.
+Remove only the rehearsal component in a cleanup PR after recording the outcome.
+Confirm the disposable claim and its replicas disappear. Check the original UID, service health and schedule again.
+
 ### Review each transition
 
 Keep the shared backup component. Append only the named migration component after it in the app's `kustomization.yaml`.
@@ -182,7 +212,7 @@ Replace that last entry for each phase. Never enable multiple phases together.
 Render the app with `kustomize build my-apps/personal-projects/deal-scout --enable-helm`.
 Compare both claims and the policy before merging. Check Argo CD and live state after every merge.
 
-1. **Pause** with `../../../scripts/miroir-migration/pause`.
+1. **Pause** with `../../../scripts/miroir-migration/pause` after the rehearsal, failover checks and owner review.
    Pause external ingest and drain Temporal jobs first.
    Confirm the dashboard has no pods, no writer remains and the backup schedule is suspended.
    Record the original claim UID in `OLD_UID`. Record the UTC freeze time in `FROZEN_AT` after the last writer exits.
@@ -206,7 +236,12 @@ Compare both claims and the policy before merging. Check Argo CD and live state 
     The Job checks file hashes, ownership, modes and SQLite integrity on both read-only mounts.
     It rejects nonempty journals. Stop and investigate any uncheckpointed writes.
     Check Miroir replica placement, quorum and a known feedback record before proceeding.
-4. **Cut over** with `../../../scripts/miroir-migration/cutover` only after reviewing the evidence.
+4. **Switch while stopped** with `../../../scripts/miroir-migration/switch` after reviewing the comparison.
+   Keep ingest paused. Confirm zero dashboard replicas and a suspended schedule.
+   Verify the deployment and policy both reference `deal-scout-miroir`.
+   Require the original Kopia identity and path, the Miroir snapshot class and one 2 GiB staging quota.
+   Stop if either HP reports a degraded replica or a backup starts unexpectedly.
+5. **Cut over** with `../../../scripts/miroir-migration/cutover` after checking the stopped deployment and backup policy.
    The dashboard uses the new claim. The original claim remains bound and offline.
    For future rebuilds, the Restore now follows the latest backup of the original identity.
    The same policy keeps the original Kopia path and switches capture and staging to Miroir.
@@ -218,10 +253,11 @@ Compare both claims and the policy before merging. Check Argo CD and live state 
 Before cutover, preserve the original claim, checkpoint and failed target for inspection.
 If comparison started, switch to `../../../scripts/miroir-migration/rollback` in a reviewed PR.
 It keeps the target and checkpoint in Git and restores the original dashboard and schedule.
-If only capture ran, keep just the `checkpoint` component. If only pause ran, remove it.
+If only capture ran, keep just the `checkpoint` component. If only pause ran, select `protect`.
 Confirm the original PVC UID and policy source before restoring access.
 
-After cutover, stop writers again. Capture and verify the new state first.
+After cutover, freeze ingest and return to `switch`. Confirm the dashboard has stopped.
+Capture and verify the current Miroir state first. Never overwrite the pinned Longhorn checkpoint.
 Reconcile later writes before using the rollback component to switch the deployment and backup policy back together.
 Never run both writers. Keep the original claim until application checks, an independent restore and rollback review pass.
 Remove temporary resources and release the pin only through a separate reviewed cleanup after retention checks.
