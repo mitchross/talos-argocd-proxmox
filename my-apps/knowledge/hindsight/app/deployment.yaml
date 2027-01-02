@@ -53,7 +53,9 @@ spec:
               value: "postgresql://hindsight:$(POSTGRES_PASSWORD)@hindsight-db-19:5432/hindsight"
             - name: HINDSIGHT_API_VECTOR_EXTENSION
               value: "pgvector"
-            # Consolidation stays local. The launcher switches only retain after ChatGPT plan consent.
+            # Keep retain-only until the Hindsight app limit and usage have been verified.
+            - name: HINDSIGHT_LUNA_SCOPE
+              value: "retain"
             - name: HINDSIGHT_API_LLM_PROVIDER
               value: "openai"
             - name: HINDSIGHT_API_LLM_BASE_URL
