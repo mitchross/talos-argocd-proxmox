@@ -18,7 +18,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: fio
-          image: ghcr.io/mitchross/fio:3.39@sha256:192fc725ba37bd168e396db02e1e4f8f545bdaceb5ef3f88c377d57b48b4100e
+          image: ghcr.io/mitchross/fio:3.39@sha256:49e8698cb34f166d8bfabc1d992f41d2b657d5e6337d6bce714eb0e99ad6cdc7
           command: ["/bin/sh", "/profile/run.sh"]
           securityContext:
             allowPrivilegeEscalation: false
