@@ -1,0 +1,54 @@
+name: Miroir Talos candidate
+on:
+  pull_request:
+    branches: [feat/miroir-pilot]
+    paths:
+      - .github/workflows/miroir-candidate.yml
+      - scripts/miroir-drbd/candidate.sh
+
+permissions:
+  contents: read
+concurrency:
+  group: miroir-candidate-amd64
+  cancel-in-progress: false
+
+jobs:
+  kernel:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'build/miroir-talos-115'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 210
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+      - name: Compile the kernel and patched DRBD in one builder
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/build"
+          cd "$RUNNER_TEMP/build"
+          bash "$GITHUB_WORKSPACE/scripts/miroir-drbd/build.sh" talos
+          make -C pkgs target-kernel PLATFORM=linux/amd64 TARGET_ARGS="--output=type=local,dest=$PWD/kernel"
+          drbd=$(find talos-modules -name drbd.ko -print -quit)
+          thin=$(find kernel/usr/lib/modules -name dm-thin-pool.ko -print -quit)
+          signer=$(modinfo -F sig_key "$thin")
+          test -n "$signer"
+          test "$signer" = "$(modinfo -F sig_key "$drbd")"
+          test -n "$(modinfo -F srcversion "$drbd")"
+          test "$(modinfo -F srcversion "$drbd")" != 885F5C50621808D5E97A692
+          modinfo -F srcversion "$drbd" | tee source-version.txt
+          df -h .
+      - name: Build worker modules, installer base and imager
+        run: |
+          cd "$RUNNER_TEMP/build"
+          bash "$GITHUB_WORKSPACE/scripts/miroir-drbd/candidate.sh"
+      - name: Keep only finished artifacts, never the signing workspace
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: amd64-unsigned-candidate-inputs
+          retention-days: 3
+          if-no-files-found: error
+          compression-level: 0
+          path: ${{ runner.temp }}/build/candidates/
