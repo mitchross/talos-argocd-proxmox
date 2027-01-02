@@ -9,3 +9,7 @@ spec:
   hard:
     miroir-staging.storageclass.storage.k8s.io/persistentvolumeclaims: '1'
     miroir-staging.storageclass.storage.k8s.io/requests.storage: 2Gi
+    miroir-staging-gen12.storageclass.storage.k8s.io/persistentvolumeclaims: '0'
+    miroir-staging-gen12.storageclass.storage.k8s.io/requests.storage: '0'
+    miroir-staging-gen13.storageclass.storage.k8s.io/persistentvolumeclaims: '0'
+    miroir-staging-gen13.storageclass.storage.k8s.io/requests.storage: '0'

@@ -1,0 +1,49 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: verify-deal-scout-backup
+  namespace: deal-scout
+  annotations:
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 1200
+  template:
+    metadata:
+      labels:
+        storage.vanillax.dev/checker: deal-scout
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      restartPolicy: Never
+      nodeSelector:
+        node.vanillax.dev/miroir: enabled
+        kubernetes.io/hostname: hp-elite-gen12
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: compare
+          image: python:3.15-alpine@sha256:13776e2caf0d34b5e76aedb7cec8682d4912b694e2cfda15ec7391124c1d211b
+          command: ["python3", "-B", "/scripts/compare.py", "/restored", "--expected-bytes", "1182208000"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests: {cpu: 100m, memory: 64Mi}
+            limits: {memory: 512Mi}
+          volumeMounts:
+            - {name: restored, mountPath: /restored, readOnly: true}
+            - {name: scripts, mountPath: /scripts, readOnly: true}
+      volumes:
+        - name: restored
+          persistentVolumeClaim: {claimName: deal-scout-rehearsal, readOnly: true}
+        - name: scripts
+          configMap:
+            name: compare-deal-scout

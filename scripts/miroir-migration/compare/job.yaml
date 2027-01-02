@@ -10,11 +10,16 @@ spec:
   backoffLimit: 0
   activeDeadlineSeconds: 1200
   template:
+    metadata:
+      labels:
+        storage.vanillax.dev/checker: deal-scout
     spec:
       automountServiceAccountToken: false
+      enableServiceLinks: false
       restartPolicy: Never
       nodeSelector:
         node.vanillax.dev/miroir: enabled
+        node.vanillax.dev/miroir-pool: s3700
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
@@ -24,7 +29,7 @@ spec:
       containers:
         - name: compare
           image: python:3.15-alpine@sha256:13776e2caf0d34b5e76aedb7cec8682d4912b694e2cfda15ec7391124c1d211b
-          command: ["python3", "-B", "/scripts/compare.py", "/source", "/restored"]
+          command: ["python3", "-B", "/scripts/compare.py", "/restored", "--source", "/source"]
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
