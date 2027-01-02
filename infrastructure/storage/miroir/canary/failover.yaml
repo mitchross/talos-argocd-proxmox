@@ -1,0 +1,93 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: failover-survivor
+  annotations:
+    argocd.argoproj.io/sync-wave: "158"
+spec:
+  template:
+    spec:
+      schedulingGates:
+        - name: storage.vanillax.dev/check-peers
+      nodeSelector:
+        kubernetes.io/hostname: hp-elite-gen13
+      containers:
+        - name: probe
+          args: [write]
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: failover-rejoin
+  annotations:
+    argocd.argoproj.io/sync-wave: "159"
+spec:
+  template:
+    spec:
+      schedulingGates:
+        - name: storage.vanillax.dev/check-peers
+      nodeSelector:
+        kubernetes.io/hostname: hp-elite-gen12
+      containers:
+        - name: probe
+          args: [read]
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: failover-nuc
+  annotations:
+    argocd.argoproj.io/sync-wave: "160"
+spec:
+  template:
+    spec:
+      nodeSelector:
+        node.vanillax.dev/class: asus-nuc-gen13
+      containers:
+        - name: probe
+          args: [read]
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: failover-truenas
+  annotations:
+    argocd.argoproj.io/sync-wave: "161"
+spec:
+  template:
+    spec:
+      nodeSelector:
+        node.vanillax.dev/class: truenas-worker
+      containers:
+        - name: probe
+          args: [read]
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: failover-gpu
+  annotations:
+    argocd.argoproj.io/sync-wave: "162"
+spec:
+  template:
+    spec:
+      nodeSelector:
+        node.vanillax.dev/gpu-class: rtx-3090
+      containers:
+        - name: probe
+          args: [read]
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: failover-sff
+  annotations:
+    argocd.argoproj.io/sync-wave: "163"
+spec:
+  template:
+    spec:
+      nodeSelector:
+        node.vanillax.dev/class: hp-sff-worker
+      containers:
+        - name: probe
+          args: [read]
