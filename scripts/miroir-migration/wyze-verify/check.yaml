@@ -1,0 +1,67 @@
+# Explicit denies override the cluster-wide allows in default-deny-lan-egress.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: wyze-proof-isolation
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  endpointSelector:
+    matchLabels:
+      app: wyze-proof-check
+  ingressDeny:
+    - fromEntities: [all]
+  egressDeny:
+    - toEntities: [all]
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: wyze-proof-check
+  annotations:
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 600
+  template:
+    metadata:
+      labels:
+        app: wyze-proof-check
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      restartPolicy: Never
+      nodeSelector:
+        storage.vanillax.dev/kopiur-clone-ok: "true"
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: count
+          image: python:3.15-alpine@sha256:13776e2caf0d34b5e76aedb7cec8682d4912b694e2cfda15ec7391124c1d211b
+          command: ["python3", "-I", "-B", "/scripts/wyze_inventory.py"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests: {cpu: 20m, memory: 32Mi}
+            limits: {cpu: 100m, memory: 64Mi}
+          volumeMounts:
+            - {name: clone, mountPath: /clone, readOnly: true}
+            - {name: recovered, mountPath: /recovered, readOnly: true}
+            - {name: script, mountPath: /scripts, readOnly: true}
+      volumes:
+        - name: clone
+          persistentVolumeClaim: {claimName: wyze-proof-clone, readOnly: true}
+        - name: recovered
+          persistentVolumeClaim: {claimName: wyze-proof-recovered, readOnly: true}
+        - name: script
+          configMap:
+            name: wyze-inventory
