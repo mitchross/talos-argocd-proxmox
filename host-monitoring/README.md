@@ -13,6 +13,8 @@ Prerequisites and the safe-run steps:
 
 ## Host metrics
 
+Use [TrueNAS health](truenas-health.md) for the NAS dashboard and read-only agent checks.
+
 This configuration sends continuous physical disk, CPU, memory and I/O
 metrics to the existing Prometheus/Grafana stack.
 
