@@ -7,6 +7,7 @@ resources:
   - deployment.yaml
   - kopiur/restore-canary-data.yaml
   - rbac.yaml
+  - miroir-check.yaml
 
 namespace: restore-canary
 
@@ -14,7 +15,21 @@ configMapGenerator:
   - name: restore-canary-scripts
     files:
       - scripts/sleep.sh
+  - name: miroir-check
+    files:
+      - scripts/check-files.sh
+      - files.sha256
 
 # Uniform kopiur backup fields (repository, copyMethod, populator) for the per-PVC stub(s) in kopiur/.
 components:
   - ../../common/kopiur-backup
+
+patches:
+  - target:
+      group: kopiur.home-operations.com
+      kind: Restore
+      name: miroir-check
+    patch: |-
+      - op: replace
+        path: /spec/policy/onMissingSnapshot
+        value: Fail
