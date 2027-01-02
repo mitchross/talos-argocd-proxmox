@@ -1,0 +1,9 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: wyze-bridge
+resources:
+  - copies.yaml
+  - check.yaml
+configMapGenerator:
+  - name: wyze-inventory
+    files: [wyze_inventory.py]
