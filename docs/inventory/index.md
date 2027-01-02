@@ -44,8 +44,8 @@ The 1 TB PNY CS900 from the shed is out of Gen12. The parts bin lists it as unin
 
 ### Piraeus pilot, 1 January 2027 { #piraeus-pilot }
 
-Both HP Mini SATA bays now hold active Piraeus storage. Each Intel DC S3700 backs one `linstor_s3700/s3700` LVM thin pool.
-Each pool has 745.02 GiB of capacity. With two copies, the same data occupies space on both drives.
+Both HP Mini SATA bays hold Intel DC S3700 drives. Each previously backed a 745.02 GiB LINSTOR pool.
+On 2 January UTC, both empty pilot pools were removed. The drives are reserved for [Miroir](../domains/storage/miroir-pilot.md).
 Longhorn remains the default. The NUC keeps its 400 GB S3700.
 
 The [disposable test](https://github.com/mitchross/talos-argocd-proxmox/pull/4698) passed on four workers.

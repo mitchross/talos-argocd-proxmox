@@ -1,12 +1,12 @@
 # Move replicated storage to Miroir
 
-**Longhorn still serves production.** Miroir will replace Piraeus first. Keep the agents off until the [handover checks](#release-the-two-hp-disks) pass.
+**Longhorn still serves production.** The Piraeus operator is gone. Keep the agents off until the [handover checks](#release-the-two-hp-disks) pass.
 
-| Today, 1 January 2027 local time | After the handover |
+| Before activation, 2 January 2027 UTC | After the handover |
 | --- | --- |
 | Longhorn V1 serves 62 workload volumes. | Keep each original until its replacement passes a separate [migration review](miroir-migration.md). |
-| Piraeus controls both HP SATA SSDs through LINSTOR. | Miroir agents manage one LVM thin pool on each HP. |
-| LINSTOR keeps two 1 GiB tests and one CSI snapshot. | Start with disposable data. Verify remounts, recovery and [handover times](miroir-bench.md). |
+| Both verified HP SATA SSDs are free of LINSTOR. | Miroir agents manage one LVM thin pool on each HP. |
+| The pilot claims and snapshot are gone. | Start with disposable data. Verify remounts, recovery and [handover times](miroir-bench.md). |
 | Kopiur sends backups to Kopia on RustFS. | Use the same repository. Change the snapshot class and temporary clone together. |
 
 ## Follow one write
@@ -37,20 +37,20 @@ Ordinary clients do not vote. A pod on the voting node can use its existing disk
 | Controller fails | The second controller can take the lease. Check provisioning and the existing kernel data path separately. |
 
 DRBD quorum depends on connection history and current data. Count fresh reports from all peers before maintenance.
-The [DRBD regression](miroir-drbd.md) reproduced loss of both current copies on stock 9.3.5. A third disk cannot qualify remote reads by itself.
+The [DRBD regression](miroir-drbd.md) reproduced loss of access to both copies on stock 9.3.5. A third disk cannot qualify remote reads by itself.
 
 ## Release the two HP disks
 
-Run the [GitOps procedure](https://github.com/mitchross/talos-argocd-proxmox/tree/main/infrastructure/storage/miroir) one change at a time.
-The initial sync installs the controller pair, CRDs, CSI registration and monitoring. Expect zero desired agents.
-Each agent uses TCP 9810. Replication uses one TCP port per volume starting at 7000. Check listeners and connectivity on every eligible host.
+Follow the [GitOps procedure](https://github.com/mitchross/talos-argocd-proxmox/tree/main/infrastructure/storage/miroir) one worker at a time.
+The two test volumes, snapshot and empty pools were removed after the ownership and [recovery checks](miroir-omni.md).
+After operator removal, all four former participants had zero DRBD minors and no port 9810 listener.
 
-1. Confirm two scheduled [Omni backups and a native recovery](miroir-omni.md). The manual upload and separate direct restore passed.
-2. Verify a trusted installer for each physical worker. Keep the tested VM installer off the minis.
-3. Remove the test claims and snapshot while LINSTOR still runs. Verify the backend before removing its pools and cluster.
-4. Retire the operator. Verify no CSI nodes, satellites, DRBD resources, listeners or disk holders remain.
-5. Recheck both identities and release only the verified pilot devices. Stop on any difference.
-6. Roll out Omni settings. Enable the topology only after verifying each host. Its device fields authorize native LVM creation.
+1. Confirm the obsolete Application is gone. Check retained metadata against the encrypted copy before approved cleanup.
+2. Verify the controller pair, three unselected groups and zero desired agents. Keep Longhorn default.
+3. Use official Talos 1.15.0 and signed DRBD 9.3.5. The owner accepts the availability risk. Keep signature checks enabled.
+4. Apply the numbered Omni settings. Check each worker before continuing. Do not sync the final template directly.
+5. Verify each exact WWN, serial, capacity and ownership again. The activation label permits native LVM creation.
+6. Verify independent recovery before each production cutover. Never force a writer after quorum loss.
 
 A Miroir storage agent can [tear down foreign DRBD resources](https://github.com/home-operations/miroir/blob/0.12.17/internal/agent/sweeps.go).
 Changing ports alone cannot isolate two managers. A sync wave orders resources inside one application. It cannot enforce these cross-application checks.

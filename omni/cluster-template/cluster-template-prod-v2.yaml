@@ -373,8 +373,9 @@ patches:
     apiVersion: v1alpha1
     kind: KubeNodeConfig
     labels:
+      node.vanillax.dev/miroir: enabled
+      node.vanillax.dev/miroir-pool: s3700
       node.vanillax.dev/class: hp-elite-worker
-      node.vanillax.dev/piraeus: pilot
       node.vanillax.dev/pool: general
       topology.kubernetes.io/zone: hp-elite
       node.vanillax.dev/link: wired
@@ -418,7 +419,7 @@ patches:
         match: disk.serial == "BTNH9154019K512A"
       minSize: 400GB
       grow: true
-- file: patches/piraeus.yaml
+- file: patches/miroir.yaml
 ---
 kind: Machine
 name: 00e0d31e-1f61-4281-80e0-713248293ae8
@@ -456,7 +457,6 @@ patches:
     kind: KubeNodeConfig
     labels:
       gpu-worker: "true"
-      node.vanillax.dev/piraeus: pilot
       nvidia.com/gpu: "true"
       node.vanillax.dev/gpu-class: rtx-3090
       node.vanillax.dev/pool: gpu
@@ -541,7 +541,7 @@ patches:
     features:
       tx-checksum-ip-generic: false
       tx-udp_tnl-csum-segmentation: false
-- file: patches/piraeus.yaml
+- file: patches/miroir.yaml
 ---
 # Bare metal (PXE via booter on the Pi): pinned by UUID, no provider or MachineClass.
 kind: Workers
@@ -574,8 +574,9 @@ patches:
     apiVersion: v1alpha1
     kind: KubeNodeConfig
     labels:
+      node.vanillax.dev/miroir: enabled
+      node.vanillax.dev/miroir-pool: clients
       node.vanillax.dev/class: mini-pc-dell-ultra
-      node.vanillax.dev/piraeus: pilot
       node.vanillax.dev/pool: general
       topology.kubernetes.io/zone: mini-pc-dell-ultra
       node.vanillax.dev/link: wired
@@ -631,7 +632,7 @@ patches:
     machine:
       sysctls:
         kernel.kexec_load_disabled: "1"
-- file: patches/piraeus.yaml
+- file: patches/miroir.yaml
 ---
 # Dell Pro Micro QCM1250. Factory Windows on this NVMe is overwritten on install.
 kind: Machine
@@ -680,8 +681,9 @@ patches:
     apiVersion: v1alpha1
     kind: KubeNodeConfig
     labels:
+      node.vanillax.dev/miroir: enabled
+      node.vanillax.dev/miroir-pool: s3700
       node.vanillax.dev/class: hp-elite-gen12
-      node.vanillax.dev/piraeus: pilot
       node.vanillax.dev/pool: general
       topology.kubernetes.io/zone: hp-elite-gen12
       node.vanillax.dev/link: wired
@@ -709,7 +711,7 @@ patches:
     rings:
       rx: 4096
       tx: 4096
-- file: patches/piraeus.yaml
+- file: patches/miroir.yaml
 ---
 kind: Machine
 name: 8e57d492-b3b0-41c5-86a6-47c7c5516434

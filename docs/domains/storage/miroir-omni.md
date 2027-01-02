@@ -1,7 +1,8 @@
 # Restore Kubernetes state from Omni
 
-Protect the Kubernetes database before retiring Piraeus. This procedure adds a separate RustFS bucket and an hourly Omni schedule.
-The first manual backup succeeded. Keep the physical rollout on hold until the scheduled backups and a native restore pass.
+[PR #4715](https://github.com/mitchross/talos-argocd-proxmox/pull/4715) enabled six-hour backups to the independent RustFS bucket.
+The verified manual backup covered disposable Piraeus cleanup. Live Omni reported 21,600 seconds and no template drift after that sync.
+Prove native recovery before relying on Omni alone for production migrations.
 
 ```mermaid
 flowchart LR
@@ -31,19 +32,12 @@ A restored PV entry cannot reconstruct missing disk contents. Keep production di
 The direct snapshot passed etcd's restore integrity check. The native Omni snapshot still needs a full Talos bootstrap.
 Keep the checked copies encrypted outside the NAS. Preserve the decryption identity separately from the workstation.
 The direct HTTP route requires a trusted LAN. External login can still require Internet access.
-At the first object's size, budget about 608 GiB for 37 days of hourly uploads before ZFS snapshots and cleanup delays.
+Four 734,408,036-byte uploads per day use about 82.08 GiB for 120 current objects.
+Allow another 19.15 GiB for 28 noncurrent versions. Budget 101.23 GiB before growth, extra uploads, delayed expiry and ZFS snapshots.
 
-Review [the schedule PR](https://github.com/mitchross/talos-argocd-proxmox/pull/4715). After merge, run the following commands from the repository root.
-Stop if the diff includes anything beyond backup enablement and a 3,600-second interval.
-
-```sh
-template=omni/cluster-template/cluster-template-prod-v2.yaml
-omnictl cluster template validate -f "$template"
-omnictl cluster template diff -f "$template"
-omnictl cluster template sync --dry-run -f "$template"
-```
-
-After review, run `omnictl cluster template sync -f "$template"`. Verify the live schedule and two successive scheduled objects.
+Run `python3 -B scripts/miroir-omni/verify.py` from the repository root.
+Check the live interval and latest object. Verify the first automatic upload through controller logs when it occurs.
+Use the [worker rollout](https://github.com/mitchross/talos-argocd-proxmox/tree/main/infrastructure/storage/miroir) for later template changes.
 Do not repeat the bucket or user setup on the existing store.
 
 ## Prepare access before an outage
@@ -96,7 +90,7 @@ Keep IAM administration restricted. A privileged administrator can change access
 
 Expect versioning enabled, current expiry after 30 days, noncurrent expiry after seven days and abandoned multipart cleanup after one day.
 RustFS also removes expired delete markers. These are lifecycle targets. Check actual deletion and storage growth after the first expiry.
-Storage planning must cover about 720 hourly objects plus noncurrent versions, manual backups and delayed cleanup.
+Storage planning must cover about 120 current objects plus noncurrent versions, manual backups and delayed cleanup.
 
 The dedicated IAM policy allows listing the bucket and reading or writing its objects. It allows multipart operations and excludes deletion.
 Omni checks the entire bucket before listing one cluster prefix. A prefix-only list permission can block initialization.
@@ -106,9 +100,9 @@ Do not enable public access, use a root credential in Omni or reuse the Kopiur b
 
 1. Confirm no other cluster depends on a different S3 store. Omni uses one store for the instance.
 2. In Omni's backup settings, enter the direct S3 endpoint including its scheme, `omni-etcd`, `us-east-1` and the dedicated credentials.
-3. Confirm a healthy S3 store. Apply the reviewed hourly `features.backupConfiguration.interval: 1h` setting through the Omni template.
+3. Confirm a healthy S3 store. Apply the reviewed six-hour `features.backupConfiguration.interval: 6h` setting through the Omni template.
    Review only that diff. Stop on unrelated machine changes.
-4. Record two consecutive scheduled recovery points for `talos-prod-cluster-v2`.
+4. Record the latest recovery point for `talos-prod-cluster-v2`.
    Inspect statuses and inventory from a standalone workstation with its own Omni credentials.
 
 ```sh
@@ -118,9 +112,16 @@ omnictl get etcdbackups -l omni.sidero.dev/cluster=talos-prod-cluster-v2
 python3 scripts/miroir-omni/verify.py
 ```
 
-The read-only check requires the hourly schedule, a successful last attempt and a nonempty matching object at most 90 minutes old.
+The default check requires a six-hour schedule, a successful last attempt and a matching nonempty object.
+Its 30-minute scheduling allowance is a monitoring threshold. It does not extend the recovery target.
 It allows ten minutes between object creation and completion. It exits nonzero on unavailable or inconsistent evidence.
-A manual upload can pass the freshness check. Inspect the two scheduled timestamps separately.
+For maintenance, run `python3 scripts/miroir-omni/verify.py --point-only`. This checks a maximum age of six hours without requiring scheduling.
+Take another manual snapshot if relevant state has changed. Verify download integrity, encryption material and the recovery procedure independently.
+The command does not prove decryption.
+
+The [Omni controller](https://github.com/siderolabs/omni/blob/v1.15.2/internal/backend/runtime/omni/controllers/omni/etcd_backup.go#L245-L329) uses the same status for manual and scheduled backups.
+Manual backups reset the timer. Correlate the complete controller logs with the object timestamp and cluster before attributing an automatic upload.
+Two listed snapshots cannot establish their origin. No scheduled count gates the disposable claim cleanup.
 Omni exposes `omni_etcdbackup_store_uploads_total` and `omni_etcdbackup_store_downloads_total`.
 These counters cover the store. They cannot prove cluster-specific freshness or recovery.
 
@@ -162,6 +163,25 @@ bootstrapSpec:
 6. Require healthy etcd and a working Kubernetes API. Compare the previously recorded UIDs.
    Check encrypted Kubernetes data through an authorized non-sensitive test object. Keep workload reconcilers isolated.
 7. Stop on any mismatch. Preserve the source and diagnose the isolated copy. Never bootstrap production to test a backup.
+
+### Collect native restore evidence
+
+Run this only inside the isolated network. Use dedicated configs with verified recovery endpoints and no production routes.
+Keep the target bootstrap specification until collection finishes. Use a unique recovery node name.
+Supply the independently recorded SHA-256 and UIDs. Keep the copied object in its UUID directory.
+
+```sh
+python3 scripts/miroir-omni/recovery.py \
+  --omniconfig "$DR_OMNI_CONFIG" --omni-context "$DR_OMNI_CONTEXT" \
+  --kubeconfig "$DR_KUBE_CONFIG" --kube-context "$DR_KUBE_CONTEXT" \
+  --target "$NEW_CLUSTER" --isolated-node "$DR_CONTROL_PLANE" \
+  --snapshot "$ENCRYPTED_OBJECT" --sha256 "$RECORDED_SHA256" \
+  --namespace "$NS" --namespace-uid "$NS_UID" --pvc "$CLAIM" --pvc-uid "$CLAIM_UID"
+```
+
+The reader compares the local copy, inventory, original UUID, target bootstrap settings, API readiness, etcd and two restored identifiers.
+Confirm the isolated Omni logs show recovery for that object. Check decryption of a known harmless encrypted record separately.
+The reader cannot establish network isolation or prove application data recovery. No native production restore result is recorded yet.
 
 ## Reproduce the synthetic test
 

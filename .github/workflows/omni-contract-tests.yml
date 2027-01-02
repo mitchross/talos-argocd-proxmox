@@ -3,6 +3,11 @@ on:
   pull_request:
     paths:
       - 'omni/**'
+      - 'scripts/miroir-omni/**'
+      - 'scripts/miroir-migration/**'
+      - 'scripts/miroir-bench*.py'
+      - 'docs/domains/storage/miroir-migration.csv'
+      - 'infrastructure/storage/miroir/pilot/classes.yaml'
       - 'scripts/validate-omni-contract.py'
       - 'scripts/tests/test_omni_contract.py'
       - '.github/workflows/omni-contract-tests.yml'
@@ -10,6 +15,11 @@ on:
     branches: [main]
     paths:
       - 'omni/**'
+      - 'scripts/miroir-omni/**'
+      - 'scripts/miroir-migration/**'
+      - 'scripts/miroir-bench*.py'
+      - 'docs/domains/storage/miroir-migration.csv'
+      - 'infrastructure/storage/miroir/pilot/classes.yaml'
       - 'scripts/validate-omni-contract.py'
       - 'scripts/tests/test_omni_contract.py'
       - '.github/workflows/omni-contract-tests.yml'
@@ -31,3 +41,13 @@ jobs:
         run: python -m unittest discover -s scripts/tests -p test_omni_contract.py -v
       - name: Validate declared production topology
         run: python scripts/validate-omni-contract.py
+      - name: Check recovery point and restore evidence readers
+        run: python -m unittest discover -s scripts/miroir-omni -v
+      - name: Check Miroir budgets, comparison and rollback gates
+        run: python -m unittest discover -s scripts/miroir-migration -v
+      - name: Render constrained backup components
+        run: python scripts/miroir-migration/capacity.py --split --render "$RUNNER_TEMP/miroir"
+      - name: Account for all migration batches
+        run: python scripts/miroir-migration/batches.py --split
+      - name: Check timing parsers offline
+        run: python scripts/miroir-bench-test.py

@@ -31,7 +31,7 @@ Longhorn reports one actual size per volume. Multiplying by replica count estima
 
 ### Proposed placement
 
-- Place 56 single-writer claims on `miroir-standard` for 470 GiB per HP with two copies.
+- Place 56 single-writer claims on `miroir-standard` for 500 GiB per HP with two copies.
 - Rebuild the two shared caches on the existing `truenas-nfs` class after testing permissions, shared reads and refill speed. Budget 100 GiB.
 - Reserve up to 260 GiB across four disposable scratch and GPU caches. Check each worker's image, log and eviction budget first.
   Use disk-backed `emptyDir` with size limits and ephemeral storage requests only where it fits.
@@ -43,6 +43,7 @@ Start with the 15-day filesystem peak. Add the larger of half that peak or 30 da
 Project growth from the measured 14-day change when available. Add 1 GiB and round up to whole GiB.
 For Hermes, a 63.87 GiB peak gives 97 GiB including headroom.
 Cap it at the current request rounded up. Keep current sizes without samples and for registry, Loki, shared and ephemeral data.
+Keep imagery at 20 GiB for its 18 GiB cache. Reserve 50 GiB for Prometheus retention and its write-ahead log.
 These proposals need a full restore and peak-load test. Never shrink a bound claim.
 Check database maintenance space, ingest bursts, sparse files and measured growth before selecting a final size.
 
@@ -55,16 +56,33 @@ Budget a temporary clone at the full request on either HP. The [Miroir controlle
 
 | Per-HP case | GiB committed | Room against 720 GiB |
 | --- | ---: | ---: |
-| Standard claims | 470 | 250 |
-| Plus replay peak | 569 | 151 |
-| Plus two largest distinct stages instead, 97 and 30 | 597 | 123 |
-| Plus all 28 namespace staging quotas instead | 687 | 33 |
+| Standard claims | 500 | 220 |
+| Plus replay peak | 599 | 121 |
+| Plus two largest distinct stages instead, 97 and 30 | 627 | 93 |
+| Plus all 28 namespace staging quotas instead | 717 | 3 |
 
 The last row assumes every namespace fills its quota on the same HP.
 It includes all proposed standard requests, including growth within those requests.
 It excludes tests, failed cleanup after PVC deletion, other classes, expansion and extra recovery claims.
 Check current free data, thin-pool metadata and provisioned bytes on both HPs before admitting a batch.
 Stop on stale statistics. Account for pinned snapshots, untrimmed writes and replication overhead separately.
+
+#### Constrain large temporary copies
+
+Use `--split` for the two-HP layout after verifying real CSI placement.
+Keep up to 4 GiB per small namespace flexible. Reserve Hermes on Gen12 and the other larger stages on Gen13.
+The two extra staging classes constrain topology. The mover selects the same host. Each quota blocks the other staging classes.
+These limits apply only to the generated policies. Application volumes stay portable.
+
+| Host | Maximum staging | Standard plus staging | Remaining before other uses |
+| --- | ---: | ---: | ---: |
+| Gen12 | 134 GiB | 634 GiB | 86 GiB |
+| Gen13 | 120 GiB | 620 GiB | 100 GiB |
+
+Verify the `miroir.home-operations.com/node` topology key and values on both CSINodes and Nodes.
+Check a physical clone and mover on each selected host before relying on these limits.
+A missing host can delay or fail its backups. Do not switch to flexible staging without recalculating capacity.
+If placement differs, use the unconstrained estimate above. Stop before consuming the required margin.
 
 #### Three controls
 
@@ -75,9 +93,9 @@ Stop on stale statistics. Account for pinned snapshots, untrimmed writes and rep
    [Kopiur checks before staging](https://github.com/home-operations/kopiur/blob/0.11.7/crates/controller/src/snapshot/launch.rs).
    Queued backups retry automatically. [Restores bypass the cap](https://github.com/home-operations/kopiur/blob/0.11.7/crates/api/src/common/concurrency.rs) and count against subsequent admissions.
    The cap affects this entire repository, including Longhorn and NFS.
-3. Limit each namespace to one `miroir-staging` claim and the largest planned clone in that namespace.
+3. Limit each namespace to one permitted staging claim and the largest planned clone in that namespace.
    [StorageClass quotas](https://kubernetes.io/docs/concepts/policy/resource-quotas/#storage-resource-quota) cover outstanding claims even when no mover Job exists.
-   The one-copy class waits for an eligible mover on either HP.
+   The one-copy class waits for an eligible mover.
    A quota denial can fail a backup. Inspect the existing stage and policy conditions. Never delete an active clone.
 
 The seven-day sample at 01:15 UTC contained 280 retained, completed runs across 35 claims.
@@ -92,8 +110,8 @@ From the repository root, install PyYAML in your development environment. Use a 
 The first command checks the reviewed plan offline. The second reads Kopiur status. Neither applies resources.
 
 ```sh
-python3 scripts/miroir-migration/capacity.py --render /tmp/miroir-budgets
-python3 scripts/miroir-migration/capacity.py --replay
+python3 scripts/miroir-migration/capacity.py --split --render /tmp/miroir-budgets
+python3 scripts/miroir-migration/capacity.py --split --replay
 ```
 
 Use `--matrix /tmp/miroir-migration.csv` to verify a fresh inventory before the first wave.
@@ -104,14 +122,15 @@ A total above capacity stops generation. Preserve a separate operational margin.
 
 1. After platform approval, add `../../../scripts/miroir-migration/repository` as a component of `infrastructure/backup/kopiur` in a separate PR.
    Verify live concurrency and a complete backup cycle, including every six-hourly schedule. Revert that component if jobs miss deadlines.
-2. At each namespace cutover, include its generated component after the shared backup component.
+2. Review and enable the generated `staging-classes.yaml` before using split policies.
+   At each namespace cutover, include its generated component after the shared backup component.
    Update the source PVC and preserve the old Kopia path in the app.
    Move all listed policies together or split the patches explicitly. Confirm remaining Longhorn policies still target Longhorn.
    Deal Scout already includes its generated component in the inactive cutover.
 3. Verify the quota, mover selector and scheduled upload in the live namespace.
    Update the quota before growing a protected source. Recheck both pools before changing a schedule or adding a namespace.
 4. For a large restore, suspend scheduled runs through Git and wait for active stages to clear.
-   With stages cleared, a second 97 GiB Hermes claim brings the total to 567 GiB before other reservations.
+   With stages cleared, a second 97 GiB Hermes claim brings the total to 597 GiB before other reservations.
    Confirm free space first. Resume schedules after recovery and confirm the next backup.
 
 An isolated Kubernetes 1.38 API accepted one 2 GiB Deal Scout stage.
@@ -138,7 +157,7 @@ python3 -B -m unittest discover -s scripts/miroir-migration -v
 kubectl -n deal-scout get deployment,pods,pvc,snapshotpolicy,snapshotschedule,restore
 ```
 
-### One reviewed PR per phase
+### Review each transition
 
 Keep the shared backup component. Append only the named migration component after it in the app's `kustomization.yaml`.
 Replace that last entry for each phase. Never enable multiple phases together.
@@ -148,6 +167,7 @@ Compare both claims and the policy before merging. Check Argo CD and live state 
 1. **Pause** with `../../../scripts/miroir-migration/pause`.
    Pause external ingest and drain Temporal jobs first.
    Confirm the dashboard has no pods, no writer remains and the backup schedule is suspended.
+   Record the original claim UID in `OLD_UID`. Record the UTC freeze time in `FROZEN_AT` after the last writer exits.
    Stop if any backup is running or the target claim or checkpoint already exists.
 2. **Capture** with `../../../scripts/miroir-migration/capture`.
    Wait for `deal-scout-before-miroir` to report `Succeeded` and pinned.
@@ -161,7 +181,7 @@ Compare both claims and the policy before merging. Check Argo CD and live state 
     ```sh
     kubectl -n deal-scout get pvc,restore,snapshot,job
     kubectl -n deal-scout logs job/compare-deal-scout
-    python3 -B scripts/miroir-migration/gate.py
+    python3 -B scripts/miroir-migration/gate.py --source-uid "$OLD_UID" --frozen-at "$FROZEN_AT"
     ```
 
     Require a fresh Job, distinct volumes and an exact snapshot ID match for the current claim UID.
@@ -185,7 +205,7 @@ Confirm the original PVC UID and policy source before restoring access.
 
 After cutover, stop writers again. Capture and verify the new state first.
 Reconcile later writes before using the rollback component to switch the deployment and backup policy back together.
-Never run both writers. Keep the original claim for at least seven days and through a successful restore drill.
+Never run both writers. Keep the original claim until application checks, an independent restore and rollback review pass.
 Remove temporary resources and release the pin only through a separate reviewed cleanup after retention checks.
 Never remove finalizers or force promotion.
 
@@ -193,4 +213,13 @@ For later waves, stop related writers together, drain queues and checkpoint data
 Use one consistent recovery point for files and database records. Validate known rows and application reads after recovery.
 For exempt claims, prove rebuildability or copy offline and verify ownership and hashes.
 Keep logs and monitoring available during migrations.
-Require 14 days with zero Longhorn volumes, no remaining consumers or staging dependencies and a successful rebuild drill before proposing retirement.
+### Complete the migration
+
+Run `python3 -B scripts/miroir-migration/batches.py --split`. Review all 11 batches, from restore-canary to monitoring.
+Hold the four claims without current usage until measured. Recheck every dependency and backup after each batch.
+Run `python3 -B scripts/miroir-migration/retirement.py` before requesting Longhorn retirement.
+The command reports live defaults, classes, claims, controllers, backup references and backend objects. Findings return a nonzero exit.
+Review Git templates and backup defaults separately. Replace the Longhorn recovery target in the canary before retirement.
+Check that all eligible workers can mount restored claims. Verify application data and recovery from an empty target.
+Obtain approval before changing the default, deleting rollback copies or uninstalling the driver.
+Remove dependent policies and classes before their controller. Require zero remaining Longhorn volumes, snapshots, replicas, attachments and consumers.

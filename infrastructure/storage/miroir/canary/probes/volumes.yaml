@@ -2,15 +2,16 @@ apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   name: source
-  labels:
-    backup-exempt: "true"
   annotations:
-    storage.vanillax.dev/backup-exempt-reason: "Disposable Piraeus mount and snapshot test."
     # WaitForFirstConsumer needs the first Job in this wave.
     argocd.argoproj.io/sync-wave: "4"
 spec:
+  dataSourceRef:
+    apiGroup: kopiur.home-operations.com
+    kind: Restore
+    name: source-bootstrap
   accessModes: [ReadWriteOnce]
-  storageClassName: piraeus-pilot
+  storageClassName: miroir-standard
   resources:
     requests:
       storage: 1Gi
@@ -22,7 +23,7 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "7"
 spec:
-  volumeSnapshotClassName: piraeus-pilot
+  volumeSnapshotClassName: miroir-standard
   source:
     persistentVolumeClaimName: source
 ---
@@ -33,11 +34,11 @@ metadata:
   labels:
     backup-exempt: "true"
   annotations:
-    storage.vanillax.dev/backup-exempt-reason: "Disposable Piraeus snapshot restore."
+    storage.vanillax.dev/backup-exempt-reason: "Disposable Miroir snapshot restore."
     argocd.argoproj.io/sync-wave: "8"
 spec:
   accessModes: [ReadWriteOnce]
-  storageClassName: piraeus-pilot
+  storageClassName: miroir-standard
   dataSource:
     apiGroup: snapshot.storage.k8s.io
     kind: VolumeSnapshot

@@ -10,7 +10,40 @@ from inventory import items, observed_runs, peak_overlap
 HERE = Path(__file__).resolve().parent
 MATRIX = HERE.parents[1] / "docs/domains/storage/miroir-migration.csv"
 SLOTS = HERE / "slots.csv"
-CLASS = "miroir-staging.storageclass.storage.k8s.io/"
+STAGE = "miroir-staging"
+HOSTS = ("hp-elite-gen12", "hp-elite-gen13")
+TOPOLOGY = "miroir.home-operations.com/node"
+
+
+def placement(ns, size):
+    if size <= 4:
+        return None
+    return HOSTS[0] if ns == "hermes" else HOSTS[1]
+
+
+def stage_name(host):
+    return STAGE + "-" + host.split("-")[-1] if host else STAGE
+
+
+def limits(quotas, split):
+    return {host: sum(size for ns, size in quotas.items()
+                      if not split or placement(ns, size) in (None, host)) for host in HOSTS}
+
+
+def classes(directory):
+    import yaml
+
+    path = HERE.parents[1] / "infrastructure/storage/miroir/pilot/classes.yaml"
+    stage, = (doc for doc in yaml.safe_load_all(path.read_text()) if doc["metadata"]["name"] == STAGE)
+    if (stage["volumeBindingMode"] != "WaitForFirstConsumer"
+            or stage["parameters"]["miroir.home-operations.com/replicas"] != "1"
+            or stage["parameters"].get("miroir.home-operations.com/allowRemoteVolumeAccess", "false") != "false"):
+        raise ValueError("Need a one-copy local staging class")
+    results = []
+    for host in HOSTS:
+        term = {"matchLabelExpressions": [{"key": TOPOLOGY, "values": [host]}]}
+        results.append(dict(stage, metadata=dict(stage["metadata"], name=stage_name(host)), allowedTopologies=[term]))
+    (directory / "staging-classes.yaml").write_text(yaml.safe_dump_all(results, sort_keys=False))
 
 
 def rows(path):
@@ -18,7 +51,7 @@ def rows(path):
         return list(csv.DictReader(stream))
 
 
-def budget(matrix, slots, pool, other):
+def budget(matrix, slots, pool, other, split=False):
     if pool <= 0 or other < 0:
         raise ValueError("Invalid pool or existing reservations")
     sizes = {}
@@ -53,7 +86,7 @@ def budget(matrix, slots, pool, other):
     starts.sort()
     if min(b - a for a, b in zip(starts, starts[1:] + [starts[0] + 1440])) < 20:
         raise ValueError("Allow at least 20 minutes between scheduled Miroir starts")
-    if total + sum(quotas.values()) + other > pool:
+    if total + max(limits(quotas, split).values()) + other > pool:
         raise ValueError("Staging and current reservations exceed one pool")
     return total, quotas
 
@@ -79,14 +112,24 @@ def replay(snapshots, matrix, slots, since):
     return peak_overlap(events)
 
 
-def render(directory, ns, size, slots):
+def render(directory, ns, size, slots, split=False):
     import yaml
 
+    host = placement(ns, size) if split else None
+    storage = stage_name(host)
+    hard = {}
+    for candidate in ([None, *HOSTS] if split else [None]):
+        prefix = stage_name(candidate) + ".storageclass.storage.k8s.io/"
+        hard[prefix + "persistentvolumeclaims"] = "1" if candidate == host else "0"
+        hard[prefix + "requests.storage"] = f"{size}Gi" if candidate == host else "0"
+    selector = {"node.vanillax.dev/miroir-pool": "s3700"}
+    if host:
+        selector[TOPOLOGY] = host
     quota = {
         "apiVersion": "v1", "kind": "ResourceQuota",
         "metadata": {"name": "miroir-staging", "namespace": ns,
                      "annotations": {"argocd.argoproj.io/sync-wave": "-1"}},
-        "spec": {"hard": {CLASS + "persistentvolumeclaims": "1", CLASS + "requests.storage": f"{size}Gi"}},
+        "spec": {"hard": hard},
     }
     patches = []
     for slot in slots:
@@ -98,8 +141,8 @@ def render(directory, ns, size, slots):
             }}),
             ("SnapshotPolicy", slot["policy"], {
                 "copyMethod": "Snapshot", "volumeSnapshotClassName": "miroir-standard",
-                "staging": {"storageClassName": "miroir-staging"},
-                "mover": {"nodeSelector": {"node.vanillax.dev/miroir-pool": "s3700"}},
+                "staging": {"storageClassName": storage},
+                "mover": {"nodeSelector": selector},
             }),
         ):
             patch = {"apiVersion": "kopiur.home-operations.com/v1alpha1", "kind": kind,
@@ -120,19 +163,23 @@ if __name__ == "__main__":
     parser.add_argument("--matrix", type=Path, default=MATRIX)
     parser.add_argument("--pool-gib", type=int, default=720)
     parser.add_argument("--other-gib", type=int, default=0)
+    parser.add_argument("--split", action="store_true", help="Constrain large clones to one HP per policy")
     parser.add_argument("--render", type=Path, help="New directory for inactive components")
     parser.add_argument("--replay", action="store_true", help="Read seven days of Kopiur runs for a timing estimate")
     args = parser.parse_args()
     slots = rows(SLOTS)
     matrix = rows(args.matrix)
-    total, quotas = budget(matrix, slots, args.pool_gib, args.other_gib)
+    total, quotas = budget(matrix, slots, args.pool_gib, args.other_gib, args.split)
     print(f"Standard {total} GiB, all staging quotas {sum(quotas.values())} GiB across {len(quotas)} namespaces")
-    print(f"Unassigned per HP {args.pool_gib - total - sum(quotas.values()) - args.other_gib} GiB")
+    for host, maximum in limits(quotas, args.split).items():
+        print(f"{host}: up to {maximum} GiB staging, {args.pool_gib - total - maximum - args.other_gib} GiB free")
     if args.replay:
         since = datetime.now(timezone.utc) - timedelta(days=7)
         count, peak = replay(items("snapshots.kopiur.home-operations.com"), matrix, slots, since)
         print(f"Replay peak overlap {count}, peak staging {peak} GiB")
     if args.render:
         args.render.mkdir()
+        if args.split:
+            classes(args.render)
         for ns, size in quotas.items():
-            render(args.render / ns, ns, size, slots)
+            render(args.render / ns, ns, size, slots, args.split)

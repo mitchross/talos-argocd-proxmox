@@ -3,8 +3,9 @@ kind: Kustomization
 namespace: miroir-canary
 
 resources:
-  # Reuse the original fixtures and byte counts.
-  - ../../piraeus-datastore/canary
+  - probes/namespace.yaml
+  - probes/volumes.yaml
+  - probes/jobs.yaml
   - policy.yaml
   # - upload.yaml
   # - recovery.yaml
@@ -13,65 +14,16 @@ resources:
 components:
   - ../../../../my-apps/common/kopiur-backup
 
+configMapGenerator:
+  - name: miroir-probe
+    files:
+      - probes/probe.sh
+
 patches:
-  # Keep the gpu.bin fixture while the GPU worker stays outside the first rollout.
-  - target:
+  - path: probes/job-defaults.yaml
+    target:
       kind: Job
-      name: probe-gpu
-    patch: |-
-      - op: remove
-        path: /spec/template/spec/nodeSelector/gpu-worker
-      - op: add
-        path: /spec/template/spec/nodeSelector/kubernetes.io~1hostname
-        value: hp-elite-gen13
-  - target:
-      kind: Namespace
-    patch: |-
-      - op: add
-        path: /metadata/labels/kopiur.home-operations.com~1repo
-        value: cluster-kopia
-  - target:
-      kind: Job
-      name: probe-(gpu|dell|gen12|restore)
-    patch: |-
-      - op: remove
-        path: /spec/template/spec/nodeSelector/node.vanillax.dev~1piraeus
-      - op: add
-        path: /spec/template/spec/nodeSelector/node.vanillax.dev~1miroir
-        value: enabled
-  - target:
-      kind: PersistentVolumeClaim
-      name: source
-    patch: |-
-      - op: remove
-        path: /metadata/labels/backup-exempt
-      - op: remove
-        path: /metadata/annotations/storage.vanillax.dev~1backup-exempt-reason
-      - op: replace
-        path: /spec/storageClassName
-        value: miroir-standard
-      - op: add
-        path: /spec/dataSourceRef
-        value:
-          apiGroup: kopiur.home-operations.com
-          kind: Restore
-          name: source-bootstrap
-  - target:
-      kind: PersistentVolumeClaim
-      name: restored
-    patch: |-
-      - op: replace
-        path: /spec/storageClassName
-        value: miroir-standard
-      - op: replace
-        path: /metadata/annotations/storage.vanillax.dev~1backup-exempt-reason
-        value: Disposable Miroir CSI snapshot restore.
-  - target:
-      kind: VolumeSnapshot
-    patch: |-
-      - op: replace
-        path: /spec/volumeSnapshotClassName
-        value: miroir-standard
+      name: probe-(gen13|dell|gen12|restore)
   # The shared component defaults to Longhorn for both CSI capture and cloning.
   - target:
       kind: SnapshotPolicy
