@@ -56,6 +56,33 @@ A missing verification timestamp can mean verification never ran.
 The local rule checks for eight continuous days with at least two reporting copies and no result.
 The chart checks the age of existing results. Neither check proves that a backup can restore the files.
 
+## Check a short disconnection
+
+A USB Ethernet reset can remove the node address without increasing the receive error counter.
+A 30-second scrape can miss a shorter loss of quorum. Use the kernel events to reconstruct the order.
+
+1. In Grafana, select the incident window. Check **Ethernet errors and counter resets**.
+2. Check node uptime. A reboot can reset network counters. Compare the same interface on the same host.
+3. Search the Talos logs for the host and time of the reset. Compare the replica and witness logs by volume name.
+4. Confirm which replica kept quorum. Check for an active writer before reporting application impact.
+5. Verify both backing disks are current, replication is established and unsynced bytes are zero before the next maintenance step.
+
+Use Prometheus to locate a counter reset.
+
+```promql
+resets(node_network_receive_bytes_total{job="node-exporter",device=~"en.*|eth.*"}[15m]) > 0
+```
+
+Use Loki to check the USB driver and DRBD decisions.
+
+```logql
+{service_name="talos-system"} |~ "(?i)(r8152.*USB disconnect|drbd.*(quorum|tiebreaker|NetworkFailure))"
+```
+
+On January 2, Gen13 lost quorum on a disconnected test replica for 10.57 seconds.
+Gen12 retained quorum with the Dell witness. Both HP disks were secondary.
+No writer was active. This incident does not establish a write recovery time.
+
 ## Check space before a backup or replacement
 
 Run these workstation checks against the same cluster. The first reports physical pool use.
