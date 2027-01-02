@@ -1,0 +1,41 @@
+apiVersion: kopiur.home-operations.com/v1alpha1
+kind: SnapshotPolicy
+metadata:
+  name: miroir-source
+spec:
+  sources:
+    - pvc:
+        name: source
+  identity:
+    username: miroir-source
+    hostname: miroir-canary
+  mover:
+    nodeSelector:
+      node.vanillax.dev/miroir: enabled
+      node.vanillax.dev/miroir-pool: s3700
+    securityContext:
+      runAsUser: 1000
+      runAsGroup: 1000
+      runAsNonRoot: true
+    podSecurityContext:
+      fsGroup: 1000
+---
+apiVersion: kopiur.home-operations.com/v1alpha1
+kind: Restore
+metadata:
+  name: source-bootstrap
+spec:
+  source:
+    fromPolicy:
+      name: miroir-source
+      offset: 0
+  mover:
+    nodeSelector:
+      node.vanillax.dev/miroir: enabled
+      kubernetes.io/hostname: hp-elite-gen13
+    securityContext:
+      runAsUser: 1000
+      runAsGroup: 1000
+      runAsNonRoot: true
+    podSecurityContext:
+      fsGroup: 1000

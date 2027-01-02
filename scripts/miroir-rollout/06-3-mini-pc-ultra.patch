@@ -1,0 +1,19 @@
+--- a/omni/cluster-template/cluster-template-prod-v2.yaml
++++ b/omni/cluster-template/cluster-template-prod-v2.yaml
+@@ -574,7 +574,6 @@
+     kind: KubeNodeConfig
+     labels:
+       node.vanillax.dev/class: mini-pc-dell-ultra
+-      node.vanillax.dev/piraeus: pilot
+       node.vanillax.dev/pool: general
+       topology.kubernetes.io/zone: mini-pc-dell-ultra
+       node.vanillax.dev/link: wired
+@@ -630,7 +629,7 @@
+     machine:
+       sysctls:
+         kernel.kexec_load_disabled: "1"
+-- file: patches/piraeus.yaml
++- file: patches/miroir.yaml
+ ---
+ # Dell Pro Micro QCM1250. Factory Windows on this NVMe is overwritten on install.
+ kind: Machine

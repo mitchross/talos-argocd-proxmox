@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: miroir-staging
+  namespace: deal-scout
+  annotations:
+    argocd.argoproj.io/sync-wave: '-1'
+spec:
+  hard:
+    miroir-staging.storageclass.storage.k8s.io/persistentvolumeclaims: '1'
+    miroir-staging.storageclass.storage.k8s.io/requests.storage: 2Gi

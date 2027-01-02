@@ -1,0 +1,64 @@
+apiVersion: miroir.home-operations.com/v1alpha1
+kind: MiroirNodeGroup
+metadata:
+  name: miroir-gen12
+  annotations:
+    argocd.argoproj.io/sync-wave: '1'
+    argocd.argoproj.io/sync-options: Prune=confirm
+spec:
+  nodeSelector:
+    matchLabels:
+      node.vanillax.dev/miroir: enabled
+      node.vanillax.dev/miroir-pool: s3700
+    matchExpressions:
+      - key: kubernetes.io/hostname
+        operator: In
+        values: [hp-elite-gen12]
+  template:
+    pools:
+      - name: s3700
+        lvmthin:
+          device: /dev/disk/by-id/wwn-0x55cd2e404b7176ff
+          poolSize: 720g
+---
+apiVersion: miroir.home-operations.com/v1alpha1
+kind: MiroirNodeGroup
+metadata:
+  name: miroir-gen13
+  annotations:
+    argocd.argoproj.io/sync-wave: '1'
+    argocd.argoproj.io/sync-options: Prune=confirm
+spec:
+  nodeSelector:
+    matchLabels:
+      node.vanillax.dev/miroir: enabled
+      node.vanillax.dev/miroir-pool: s3700
+    matchExpressions:
+      - key: kubernetes.io/hostname
+        operator: In
+        values: [hp-elite-gen13]
+  template:
+    pools:
+      - name: s3700
+        lvmthin:
+          device: /dev/disk/by-id/wwn-0x55cd2e404b5fa42c
+          poolSize: 720g
+---
+apiVersion: miroir.home-operations.com/v1alpha1
+kind: MiroirNodeGroup
+metadata:
+  name: miroir-clients
+  annotations:
+    argocd.argoproj.io/sync-wave: '1'
+    argocd.argoproj.io/sync-options: Prune=confirm
+spec:
+  nodeSelector:
+    matchLabels:
+      node.vanillax.dev/miroir: enabled
+      node.vanillax.dev/miroir-pool: clients
+  template:
+    # Remote RWO needs a mapped node. No class selects this loopfile pool.
+    pools:
+      - name: clients
+        loopfile:
+          baseDir: /var/lib/miroir-clients

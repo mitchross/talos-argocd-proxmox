@@ -1,0 +1,19 @@
+--- a/omni/cluster-template/cluster-template-prod-v2.yaml
++++ b/omni/cluster-template/cluster-template-prod-v2.yaml
+@@ -374,7 +374,6 @@
+     kind: KubeNodeConfig
+     labels:
+       node.vanillax.dev/class: hp-elite-worker
+-      node.vanillax.dev/piraeus: pilot
+       node.vanillax.dev/pool: general
+       topology.kubernetes.io/zone: hp-elite
+       node.vanillax.dev/link: wired
+@@ -418,7 +417,7 @@
+         match: disk.serial == "BTNH9154019K512A"
+       minSize: 400GB
+       grow: true
+-- file: patches/piraeus.yaml
++- file: patches/miroir.yaml
+ ---
+ kind: Machine
+ name: 00e0d31e-1f61-4281-80e0-713248293ae8

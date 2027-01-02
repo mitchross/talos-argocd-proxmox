@@ -1,0 +1,11 @@
+--- a/omni/cluster-template/cluster-template-prod-v2.yaml
++++ b/omni/cluster-template/cluster-template-prod-v2.yaml
+@@ -374,6 +374,8 @@
+     apiVersion: v1alpha1
+     kind: KubeNodeConfig
+     labels:
++      node.vanillax.dev/miroir: enabled
++      node.vanillax.dev/miroir-pool: s3700
+       node.vanillax.dev/class: hp-elite-worker
+       node.vanillax.dev/pool: general
+       topology.kubernetes.io/zone: hp-elite

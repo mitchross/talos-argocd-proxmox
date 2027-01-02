@@ -75,7 +75,7 @@ If the pod moves, Kubernetes must first ensure the old writer has stopped. The n
 
 ## What would change with Miroir?
 
-Longhorn is the default. The [Piraeus pilot](https://github.com/mitchross/talos-argocd-proxmox/tree/main/infrastructure/storage/piraeus-datastore) describes two HP workers with one 800 GB S3700 each. [Miroir](https://github.com/home-operations/miroir) is a candidate for the same kind of layout.
+Longhorn is the default. The [Piraeus pilot](https://github.com/mitchross/talos-argocd-proxmox/tree/main/infrastructure/storage/piraeus-datastore) describes two HP workers with one 800 GB S3700 each. The [Miroir rollout](miroir-pilot.md) targets the same hardware. LINSTOR still owns both drives.
 
 ```mermaid
 flowchart TB

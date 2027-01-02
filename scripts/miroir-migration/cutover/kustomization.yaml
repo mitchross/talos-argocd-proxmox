@@ -1,0 +1,44 @@
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+components: [../target, ../checkpoint, ../deal-scout-budget]
+patches:
+  - target: {kind: Deployment, name: deal-scout}
+    patch: |-
+      - op: test
+        path: /spec/template/spec/volumes/0/persistentVolumeClaim/claimName
+        value: deal-scout-data
+      - op: replace
+        path: /spec/template/spec/volumes/0/persistentVolumeClaim/claimName
+        value: deal-scout-miroir
+  - patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: deal-scout
+        namespace: deal-scout
+      spec:
+        template:
+          spec:
+            nodeSelector:
+              node.vanillax.dev/miroir: enabled
+  - target: {kind: PersistentVolumeClaim, name: deal-scout-data}
+    patch: |-
+      - op: add
+        path: /metadata/annotations/storage.vanillax.dev~1backup-exempt-reason
+        value: Offline rollback copy protected by the pinned pre-migration backup.
+  - target: {kind: SnapshotPolicy, name: deal-scout-data}
+    patch: |-
+      - op: replace
+        path: /spec/sources/0/pvc/name
+        value: deal-scout-miroir
+      - op: add
+        path: /spec/sources/0/sourcePathOverride
+        value: /pvc/deal-scout-data
+  - patch: |-
+      apiVersion: v1
+      kind: PersistentVolumeClaim
+      metadata:
+        name: deal-scout-data
+        namespace: deal-scout
+        labels:
+          backup-exempt: "true"

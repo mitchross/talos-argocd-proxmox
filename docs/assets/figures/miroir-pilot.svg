@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 280" role="img" aria-labelledby="title desc"
+     font-family="Inter, Arial, sans-serif" font-weight="700" font-size="17" text-anchor="middle" fill="#191a1e" stroke="#191a1e" stroke-width="2">
+  <title id="title">Proposed Miroir path for one write</title>
+  <desc id="desc">Dell sends blocks to both HP Minis. Each has an 800 GB Intel S3700. Dell also casts the third vote without storing data.</desc>
+  <defs>
+    <marker id="tip" markerWidth="11" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M2 1L10 6 2 11" fill="none"/>
+    </marker>
+    <g id="mini">
+      <rect width="186" height="77" rx="6" fill="#eff9ef"/>
+      <text x="93" y="46" font-weight="400">800 GB S3700</text>
+      <text x="93" y="67" font-weight="400">One LVM copy</text>
+    </g>
+  </defs>
+  <style>text { stroke: none }</style>
+  <rect width="420" height="280" fill="white" stroke="none"/>
+  <text x="210" y="25" font-size="21">Write to two HP Minis</text>
+  <rect x="85" y="39" width="250" height="39" rx="6" fill="#b6def6"/>
+  <text x="210" y="65">Dell · diskless writer</text>
+  <path d="M112 79V107" fill="none" marker-end="url(#tip)"/>
+  <path d="M308 79V107" fill="none" marker-end="url(#tip)"/>
+  <text x="210" y="99" font-size="16">DRBD protocol C</text>
+  <use href="#mini" x="13" y="110"/>
+  <text x="106" y="134">HP Elite Gen12</text>
+  <use href="#mini" x="221" y="110"/>
+  <text x="314" y="134">HP Elite Gen13</text>
+  <path d="M61 188V238H83M359 188V238H337" fill="none" stroke="#862b91" stroke-dasharray="4 4"/>
+  <text x="210" y="211" fill="#792580" font-size="16">Two of three votes</text>
+  <rect x="84" y="220" width="252" height="39" rx="6" fill="#eee6f5" stroke="#862b91"/>
+  <text x="210" y="245">Dell · third vote</text>
+</svg>

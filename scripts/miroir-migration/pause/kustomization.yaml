@@ -1,0 +1,13 @@
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+patches:
+  - target: {kind: Deployment, name: deal-scout}
+    patch: |-
+      - op: replace
+        path: /spec/replicas
+        value: 0
+  - target: {kind: SnapshotSchedule, name: deal-scout-data-daily}
+    patch: |-
+      - op: add
+        path: /spec/schedule/suspend
+        value: true

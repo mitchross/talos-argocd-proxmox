@@ -1,0 +1,91 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - namespace.yaml
+  - metrics
+  # Enable one step per reviewed change after the gates in the runbook.
+  # - pilot
+  # - canary
+  # - bench
+
+helmCharts:
+  - name: miroir
+    repo: oci://ghcr.io/home-operations/charts
+    version: 0.12.17
+    releaseName: miroir
+    namespace: miroir
+    includeCRDs: true
+    valuesInline:
+      replicaCount: 2
+      global:
+        nodeSelector:
+          node.vanillax.dev/link: wired
+        affinity:
+          podAntiAffinity:
+            requiredDuringSchedulingIgnoredDuringExecution:
+              - topologyKey: kubernetes.io/hostname
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/instance: miroir
+                    app.kubernetes.io/component: controller
+      autoTieBreaker: true
+      autoDiskfulAfter: ""
+      autoEvictAfter: ""
+      overcommitRatio: 1
+      freeSpaceRatio: 1
+      drbd:
+        portBase: 7000
+        verify:
+          schedule: "17 9 * * 0"
+      monitoring:
+        dashboards:
+          enabled: true
+          annotations:
+            grafana_folder: Cluster
+        prometheusRule:
+          enabled: true
+          overrides:
+            MiroirVolumeRemoteConsumer:
+              disabled: true
+        podMonitor:
+          enabled: true
+      agent:
+        loopfileBaseDirs:
+          - /var/lib/miroir-clients
+
+patches:
+  # The chart's global.nodeSelector applies only to the controller.
+  - target:
+      kind: DaemonSet
+      name: miroir-agent
+    patch: |-
+      - op: add
+        path: /spec/template/spec/nodeSelector
+        value:
+          node.vanillax.dev/miroir: enabled
+      - op: add
+        path: /spec/template/spec/affinity
+        value:
+          nodeAffinity:
+            requiredDuringSchedulingIgnoredDuringExecution:
+              nodeSelectorTerms:
+                - matchExpressions:
+                    - key: node.vanillax.dev/piraeus
+                      operator: DoesNotExist
+                    - key: topology.kubernetes.io/zone
+                      operator: NotIn
+                      values: [shed]
+  - target:
+      kind: CSIDriver
+    patch: |-
+      - op: add
+        path: /spec/preventPodSchedulingIfMissing
+        value: true
+  - target:
+      kind: CustomResourceDefinition
+      group: apiextensions.k8s.io
+    patch: |-
+      - op: add
+        path: /metadata/annotations/argocd.argoproj.io~1sync-options
+        value: Prune=confirm

@@ -1,0 +1,10 @@
+apiVersion: kopiur.home-operations.com/v1alpha1
+kind: Snapshot
+metadata:
+  name: miroir-upload
+  annotations:
+    argocd.argoproj.io/sync-wave: "9"
+spec:
+  policyRef:
+    name: miroir-source
+  deletionPolicy: Retain

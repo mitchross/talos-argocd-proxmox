@@ -1,0 +1,11 @@
+apiVersion: kopiur.home-operations.com/v1alpha1
+kind: SnapshotSchedule
+metadata:
+  name: miroir-source-daily
+  annotations:
+    argocd.argoproj.io/sync-wave: "13"
+spec:
+  policyRef:
+    name: miroir-source
+  schedule:
+    cron: "29 5 * * *"

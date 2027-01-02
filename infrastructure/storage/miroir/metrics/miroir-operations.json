@@ -1,0 +1,516 @@
+{
+  "title": "Miroir operations",
+  "uid": "miroir-operations",
+  "tags": [
+    "storage",
+    "miroir"
+  ],
+  "schemaVersion": 39,
+  "refresh": "1m",
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "links": [
+    {
+      "title": "Replica health and quorum",
+      "type": "link",
+      "url": "/d/miroir-overview",
+      "keepTime": true
+    }
+  ],
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Agent coverage",
+      "description": "Zero desired agents is expected before activation. An absent target can disappear from the upstream down count.",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max(kube_daemonset_status_desired_number_scheduled{namespace=\"miroir\",daemonset=\"miroir-agent\"})",
+          "legendFormat": "Expected"
+        },
+        {
+          "refId": "B",
+          "expr": "max(kube_daemonset_status_number_ready{namespace=\"miroir\",daemonset=\"miroir-agent\"})",
+          "legendFormat": "Ready"
+        },
+        {
+          "refId": "C",
+          "expr": "count(count by (node) (up{namespace=\"miroir\",container=\"agent\"} == 1))",
+          "legendFormat": "Scraped nodes"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Replica placement",
+      "description": "One line per reported copy. One means current. Check MiroirVolume for missing nodes and the separate diskless vote.",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "miroir_volume_up_to_date",
+          "legendFormat": "{{pvc_namespace}}/{{pvc}} · {{node}} / {{pool}}"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Logical requests and mounted data",
+      "description": "All PVC requests include pending clones. Kubelet reports filesystem usage only for mounted claims. Neither line counts replica copies.",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (storageclass) (kube_persistentvolumeclaim_resource_requests_storage_bytes * on(namespace,persistentvolumeclaim) group_left(storageclass) kube_persistentvolumeclaim_info{storageclass=~\"miroir-.*\"})",
+          "legendFormat": "Requested · {{storageclass}}"
+        },
+        {
+          "refId": "B",
+          "expr": "sum by (storageclass) (max by (namespace,persistentvolumeclaim) (kubelet_volume_stats_used_bytes) * on(namespace,persistentvolumeclaim) group_left(storageclass) kube_persistentvolumeclaim_info{storageclass=~\"miroir-.*\"})",
+          "legendFormat": "Mounted · {{storageclass}}"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Physical space per storage pool",
+      "description": "Actual allocation includes shared blocks and snapshots. Check virtual commitments separately before provisioning.",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "miroir_pool_allocated_bytes{pool!=\"clients\"}",
+          "legendFormat": "Used · {{node}} / {{pool}}"
+        },
+        {
+          "refId": "B",
+          "expr": "miroir_pool_capacity_bytes{pool!=\"clients\"} - miroir_pool_allocated_bytes",
+          "legendFormat": "Free · {{node}} / {{pool}}"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Mean volume operation time",
+      "description": "Successful kubelet operations over 30 minutes. Mount and release are separate. Benchmark the full handover separately.",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 16
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (volume_plugin,operation_name) (rate(storage_operation_duration_seconds_sum{job=\"kubelet\",volume_plugin=~\"kubernetes[.]io/csi:(miroir[.]home-operations[.]com|driver[.]longhorn[.]io)\",operation_name=~\"volume_mount|volume_unmount|unmount_device\",status=\"success\"}[30m])) / (sum by (volume_plugin,operation_name) (rate(storage_operation_duration_seconds_count{job=\"kubelet\",volume_plugin=~\"kubernetes[.]io/csi:(miroir[.]home-operations[.]com|driver[.]longhorn[.]io)\",operation_name=~\"volume_mount|volume_unmount|unmount_device\",status=\"success\"}[30m])) > 0)",
+          "legendFormat": "{{operation_name}} · {{volume_plugin}}"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Failed volume operations",
+      "description": "Estimated attempts over 30 minutes. Includes retries.",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 16
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (volume_plugin,operation_name,status) (increase(storage_operation_duration_seconds_count{job=\"kubelet\",volume_plugin=~\"kubernetes[.]io/csi:(miroir[.]home-operations[.]com|driver[.]longhorn[.]io)\",operation_name=~\"volume_mount|volume_unmount|unmount_device\",status!=\"success\"}[30m]))",
+          "legendFormat": "{{operation_name}} · {{volume_plugin}} · {{status}}"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Time since successful backup",
+      "description": "All Kopiur policies with a successful upload. Check the schedule and the snapshot ID before recovery.",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 24
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "time() - (kopiur_policy_last_backup_success_timestamp_seconds > 0)",
+          "legendFormat": "{{exported_namespace}}/{{policy}}"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Repository and restore health",
+      "description": "Cluster-wide. A completed restore still requires checksum and application checks.",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 24
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (phase) (kopiur_resource_phase{kind=\"Restore\"} == 1)",
+          "legendFormat": "Restores · {{phase}}"
+        },
+        {
+          "refId": "B",
+          "expr": "kopiur_repository_consecutive_backend_failures{name=\"cluster-kopia\"}",
+          "legendFormat": "Backend failures · {{name}}"
+        },
+        {
+          "refId": "C",
+          "expr": "count(kopiur_snapshot_consecutive_failures > 0)",
+          "legendFormat": "Policies with failed backups"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Failed disks reported by DRBD",
+      "description": "One means a failed backing device. Check the host disk identity and kernel log before intervention.",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 32
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "miroir_volume_disk_failed",
+          "legendFormat": "{{node}} / {{pool}} · {{pvc_namespace}}/{{pvc}}"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Ethernet errors on Kubernetes nodes",
+      "description": "Receive and transmit errors over 15 minutes. Check link resets and node readiness if a series disappears.",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 32
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "increase(node_network_receive_errs_total{job=\"node-exporter\",device=~\"en.*|eth.*\"}[15m])",
+          "legendFormat": "receive · {{instance}} / {{device}}"
+        },
+        {
+          "refId": "B",
+          "expr": "increase(node_network_transmit_errs_total{job=\"node-exporter\",device=~\"en.*|eth.*\"}[15m])",
+          "legendFormat": "transmit · {{instance}} / {{device}}"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "logs",
+      "title": "Talos disk and replication errors",
+      "gridPos": {
+        "x": 0,
+        "y": 40,
+        "h": 8,
+        "w": 24
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "options": {
+        "showTime": true,
+        "showLabels": true,
+        "wrapLogMessage": true,
+        "sortOrder": "Descending"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "{service_name=\"talos-system\"} |~ \"(?i)(I/O error|DRBD.*(fail|outdated|split.brain)|ata[0-9]+.*(error|failed|reset)|medium error)\""
+        }
+      ]
+    }
+  ]
+}

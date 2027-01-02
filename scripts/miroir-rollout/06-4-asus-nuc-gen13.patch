@@ -1,0 +1,10 @@
+--- a/omni/cluster-template/cluster-template-prod-v2.yaml
++++ b/omni/cluster-template/cluster-template-prod-v2.yaml
+@@ -803,6 +803,7 @@
+     rings:
+       rx: 4096
+       tx: 4096
++- file: patches/miroir.yaml
+ ---
+ kind: Machine
+ name: e18a034e-f8b4-f5e3-960d-48210b7c0dda

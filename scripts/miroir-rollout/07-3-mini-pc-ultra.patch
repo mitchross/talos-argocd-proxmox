@@ -1,0 +1,11 @@
+--- a/omni/cluster-template/cluster-template-prod-v2.yaml
++++ b/omni/cluster-template/cluster-template-prod-v2.yaml
+@@ -575,6 +575,8 @@
+     apiVersion: v1alpha1
+     kind: KubeNodeConfig
+     labels:
++      node.vanillax.dev/miroir: enabled
++      node.vanillax.dev/miroir-pool: clients
+       node.vanillax.dev/class: mini-pc-dell-ultra
+       node.vanillax.dev/pool: general
+       topology.kubernetes.io/zone: mini-pc-dell-ultra

@@ -1,0 +1,14 @@
+machine:
+  kernel:
+    modules:
+    - name: drbd
+      parameters:
+      - usermode_helper=disabled
+    - name: drbd_transport_tcp
+    - name: dm-thin-pool
+---
+apiVersion: v1alpha1
+kind: KubeletConfig
+config:
+  shutdownGracePeriod: 120s
+  shutdownGracePeriodCriticalPods: 60s

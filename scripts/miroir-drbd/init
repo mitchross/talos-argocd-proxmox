@@ -1,0 +1,30 @@
+#!/bin/sh
+set -eu
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+mount -t proc proc /proc
+mount -t sysfs sys /sys
+mount -t devtmpfs dev /dev
+mkdir -p /var/lib/drbd /var/run/lock /var/lock /run/lock /dev/shm
+for m in virtio_pci_modern_dev virtio_pci_legacy_dev virtio_pci virtio_blk failover net_failover virtio_net lru_cache drbd drbd_transport_tcp; do
+    [ -f "/$m.ko" ] || continue
+    if [ "$m" = drbd ]; then
+        insmod /drbd.ko usermode_helper=disabled
+    else
+        insmod "/$m.ko"
+    fi
+done
+ip link set lo up
+ip link set eth0 up
+ip addr add 10.23.0.$id/24 dev eth0
+hostname n$id
+if [ "$layout" = three ]; then
+    sed -i 's/disk none;/disk \/dev\/vda; meta-disk internal;/' /etc/drbd.conf
+fi
+if [ "$fresh" = yes ] && { [ "$id" != 3 ] || [ "$layout" = three ]; }; then
+    drbdadm create-md lab
+fi
+drbdadm up lab
+echo READY
+while read -r cmd; do
+    sh -ec "$cmd" && echo SUCCESS || echo ERROR
+done

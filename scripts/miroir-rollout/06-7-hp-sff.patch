@@ -1,0 +1,10 @@
+--- a/omni/cluster-template/cluster-template-prod-v2.yaml
++++ b/omni/cluster-template/cluster-template-prod-v2.yaml
+@@ -344,6 +344,7 @@
+     features:
+       tx-checksum-ip-generic: false
+       tx-udp_tnl-csum-segmentation: false
++- file: patches/miroir.yaml
+ ---
+ # Bare metal (PXE via booter on the Pi): HP Elite Mini 600 G9, pinned by UUID.
+ kind: Workers
