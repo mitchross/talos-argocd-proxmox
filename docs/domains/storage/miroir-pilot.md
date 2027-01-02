@@ -1,13 +1,14 @@
 # Move replicated storage to Miroir
 
-**Longhorn still serves production.** The Piraeus operator is gone. Keep the agents off until the [handover checks](#release-the-two-hp-disks) pass.
+**Longhorn still serves all 62 workload claims.** Miroir serves disposable validation volumes on three workers.
+Keep Longhorn as default. Require owner approval before moving any application.
 
-| Before activation, 2 January 2027 UTC | After the handover |
+| Physical deployment on 2 January 2027 UTC | Verified state |
 | --- | --- |
-| Longhorn V1 serves 62 workload volumes. | Keep each original until its replacement passes a separate [migration review](miroir-migration.md). |
-| Both verified HP SATA SSDs are free of LINSTOR. | Miroir agents manage one LVM thin pool on each HP. |
-| The pilot claims and snapshot are gone. | Start with disposable data. Verify remounts, recovery and [handover times](miroir-bench.md). |
-| Kopiur sends backups to Kopia on RustFS. | Use the same repository. Change the snapshot class and temporary clone together. |
+| Gen12 and Gen13 | One 720 GiB thin pool per HP. Each standard volume has one copy on each S3700. |
+| Dell | Diskless voter and remote writer. No replicated application blocks reside here. |
+| Piraeus | Pilot volumes, pools, operator, metadata and namespace removed. Never repeat disk initialization. |
+| Kopiur | Both [physical recovery checks](miroir-bench.md#physical-results) passed. Verify each application separately before [migration](miroir-migration.md). |
 
 ## Follow one write
 
@@ -21,7 +22,7 @@
 5. After release, Gen12 can mount the same filesystem. This is single-writer storage. Never force a second writer.
 
 The [controller](https://github.com/home-operations/miroir/blob/0.12.17/internal/nodemap/nodemap.go) prefers a spare in another zone, then sorts by node name.
-Enable only the HPs and Dell first. Dell is then the only independent voter.
+Only the HPs and Dell are active. Dell is the sole independent voter.
 With seven workers, the same placement test chose the NUC. Check each new volume after adding clients.
 The chart cannot pin a specific voter. Keep the other clients out until the three-host checks pass.
 Ordinary clients do not vote. A pod on the voting node can use its existing diskless device.
@@ -41,7 +42,7 @@ The [DRBD regression](miroir-drbd.md) reproduced loss of access to both copies o
 
 ## Release the two HP disks
 
-Follow the [GitOps procedure](https://github.com/mitchross/talos-argocd-proxmox/tree/main/infrastructure/storage/miroir) one worker at a time.
+For a fresh installation, follow the [GitOps procedure](https://github.com/mitchross/talos-argocd-proxmox/tree/main/infrastructure/storage/miroir) one worker at a time.
 The two test volumes, snapshot and empty pools were removed after the ownership and [recovery checks](miroir-omni.md).
 After operator removal, all four former participants had zero DRBD minors and no port 9810 listener.
 
@@ -64,8 +65,9 @@ Changing ports alone cannot isolate two managers. A sync wave orders resources i
 | `miroir-staging` | One temporary clone in the same pool and filesystem as the source | Kopiur movers only. Avoid a replicated resync for every backup. |
 
 [Miroir disables remote access for a single copy](https://github.com/home-operations/miroir/blob/0.12.17/internal/csi/controller.go#L1590-L1606).
-The two local classes use the same parameters. The staging name lets policies and dashboards distinguish temporary clones.
-All three wait for a consumer, permit expansion and delete their volumes when claims are removed.
+The local and flexible staging classes use the same parameters. The staging name lets policies and dashboards distinguish temporary clones.
+Two additional staging classes, `miroir-staging-gen12` and `miroir-staging-gen13`, restrict each large clone to one HP.
+All five wait for a consumer, permit expansion and delete their volumes when claims are removed.
 Protect production PVCs from automatic pruning. Expand through the app's Git declaration after checking both pools. Verify filesystem size after expansion.
 Keep TrueNAS NFS, SMB and other existing shares. Do not place shared writers on this RWO class.
 
@@ -91,7 +93,7 @@ For a missing snapshot, verify the repository, identity, source path and retenti
 Only the first empty disposable sample uses `Continue`. Never replace a failed restore with an empty production claim.
 The [isolated repository test](https://github.com/mitchross/talos-argocd-proxmox/blob/main/scripts/miroir-backup.sh) used Kopia 0.23.1 and RustFS 1.1.0.
 It recovered two 8 MiB files with matching hashes from a fresh client. A missing object and an unavailable backend produced no target.
-Kopiur 0.11.7 passed 2,710 library tests and 12 Kopia integration tests. Live Miroir clone placement and restore-before-bind remain untested.
+Kopiur 0.11.7 passed 2,710 library tests and 12 Kopia integration tests. Both live Kopiur movers used Gen13. Dell verified restore-before-bind on a separate Longhorn claim.
 
 Follow [cluster recovery](../../disaster-recovery.md) for a rebuild. Recover the original DRBD key and control state together before touching surviving volumes.
 If rebuilding from backups alone, use fresh storage. Keep old disks disconnected until recovery succeeds.

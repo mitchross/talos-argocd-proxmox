@@ -82,6 +82,31 @@ def timestamp(value):
     return int(datetime.fromisoformat(value.replace("Z", "+00:00")).timestamp() * 1e9)
 
 
+def finished_probe(job, events, node):
+    """Recover an expired pod identity only when a single successful run is still provable."""
+    if not job:
+        return None
+    state = job.get("status", {})
+    template = job["spec"]["template"]["spec"]
+    if (state.get("succeeded") != 1 or state.get("failed") or not state.get("completionTime")
+            or template["nodeSelector"].get("kubernetes.io/hostname") != node
+            or not any(v.get("persistentVolumeClaim", {}).get("claimName") == "samples"
+                       for v in template.get("volumes", []))):
+        return None
+    created = [e for e in events if e["involvedObject"].get("uid") == job["metadata"]["uid"]
+               and e["reason"] == "SuccessfulCreate" and e["message"].startswith("Created pod: ")]
+    if len(created) != 1 or created[0].get("count", 1) != 1:
+        return None
+    name = created[0]["message"].removeprefix("Created pod: ")
+    starts = [e for e in events if e["involvedObject"]["kind"] == "Pod"
+              and e["involvedObject"]["name"] == name and e["reason"] == "Started"
+              and e.get("source", {}).get("host") == node]
+    if len(starts) != 1 or starts[0].get("count", 1) != 1:
+        return None
+    return dict(uid=starts[0]["involvedObject"]["uid"], created=timestamp(state["startTime"]),
+                end=timestamp(state["completionTime"]), evidence="job-events")
+
+
 def collect():
     require = BENCH["require"]
     require(read("namespace", NS)["metadata"]["labels"].get(LABEL) == "true", "wrong namespace")
@@ -90,25 +115,33 @@ def collect():
     require(claim["storageClassName"] == "miroir-standard" and
             csi["driver"] == BENCH["DRIVERS"]["miroir-standard"], "wrong claim or driver")
     pods = read("pods")["items"]
+    jobs = {j["metadata"]["name"]: j for j in read("jobs")["items"]}
+    events = read("events")["items"]
     previous = None
     failed = False
     for index, (phase, node) in enumerate(ROUTES):
         name = f"move-{index:03}"
         matches = [p for p in pods if p["metadata"]["labels"].get("batch.kubernetes.io/job-name") == name]
         row = dict(driver="miroir-standard", phase=phase, node=node, handle=csi["volumeHandle"], job=name)
-        if len(matches) != 1 or matches[0]["status"]["phase"] != "Succeeded":
-            row["failure" if any(p["status"]["phase"] == "Failed" for p in matches)
-                else "incomplete"] = "missing, incomplete, failed or duplicate probe"
-            previous, failed = None, True
-        else:
+        probe = None
+        if not matches:
+            probe = finished_probe(jobs.get(name), events, node)
+        elif len(matches) == 1 and matches[0]["status"]["phase"] == "Succeeded":
             p = matches[0]
             require(p["spec"]["nodeName"] == node and
                     any(v.get("persistentVolumeClaim", {}).get("claimName") == "samples"
                         for v in p["spec"]["volumes"]), "unexpected probe placement or volume")
-            row.update(uid=p["metadata"]["uid"], created=timestamp(p["metadata"]["creationTimestamp"]))
+            probe = dict(uid=p["metadata"]["uid"], created=timestamp(p["metadata"]["creationTimestamp"]),
+                         end=timestamp(p["status"]["containerStatuses"][0]["state"]["terminated"]["finishedAt"]))
+        if not probe:
+            failed_pod = any(p["status"]["phase"] == "Failed" for p in matches)
+            failed_job = jobs.get(name, {}).get("status", {}).get("failed")
+            row["failure" if failed_pod or failed_job else "incomplete"] = "missing, incomplete, failed or duplicate probe"
+            previous, failed = None, True
+        else:
+            row.update(probe)
             if previous:
-                row.update(old=previous["uid"], origin=previous["node"], start=previous["created"],
-                           end=timestamp(p["status"]["containerStatuses"][0]["state"]["terminated"]["finishedAt"]))
+                row.update(old=previous["uid"], origin=previous["node"], start=previous["created"])
             elif index:
                 row["incomplete"] = "missing predecessor"
             previous = row

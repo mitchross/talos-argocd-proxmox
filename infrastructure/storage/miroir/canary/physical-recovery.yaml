@@ -1,0 +1,156 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: stage-gen12
+  labels:
+    backup-exempt: "true"
+  annotations:
+    storage.vanillax.dev/backup-exempt-reason: Disposable recovery check with an independent source.
+    argocd.argoproj.io/sync-wave: "154"
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: miroir-staging-gen12
+  dataSource:
+    apiGroup: snapshot.storage.k8s.io
+    kind: VolumeSnapshot
+    name: after-remount
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: probe-stage-gen12
+  annotations:
+    argocd.argoproj.io/sync-wave: "154"
+spec:
+  template:
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: hp-elite-gen12
+      containers:
+        - name: probe
+          args: [restore]
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: stage-gen12
+            readOnly: true
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: stage-gen13
+  labels:
+    backup-exempt: "true"
+  annotations:
+    storage.vanillax.dev/backup-exempt-reason: Disposable recovery check with an independent source.
+    argocd.argoproj.io/sync-wave: "154"
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: miroir-staging-gen13
+  dataSource:
+    apiGroup: snapshot.storage.k8s.io
+    kind: VolumeSnapshot
+    name: after-remount
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: probe-stage-gen13
+  annotations:
+    argocd.argoproj.io/sync-wave: "154"
+spec:
+  template:
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: hp-elite-gen13
+      containers:
+        - name: probe
+          args: [restore]
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: stage-gen13
+            readOnly: true
+---
+apiVersion: kopiur.home-operations.com/v1alpha1
+kind: Restore
+metadata:
+  name: from-rustfs-replicated
+  annotations:
+    argocd.argoproj.io/sync-wave: "155"
+spec:
+  source:
+    snapshotRef:
+      name: miroir-upload
+  mover:
+    nodeSelector:
+      node.vanillax.dev/miroir: enabled
+      kubernetes.io/hostname: hp-elite-gen12
+    securityContext:
+      runAsUser: 1000
+      runAsGroup: 1000
+      runAsNonRoot: true
+    podSecurityContext:
+      fsGroup: 1000
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: replicated
+  labels:
+    backup-exempt: "true"
+  annotations:
+    storage.vanillax.dev/backup-exempt-reason: Disposable recovery check with an independent source.
+    argocd.argoproj.io/sync-wave: "156"
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: miroir-standard
+  dataSourceRef:
+    apiGroup: kopiur.home-operations.com
+    kind: Restore
+    name: from-rustfs-replicated
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: probe-replicated
+  annotations:
+    argocd.argoproj.io/sync-wave: "156"
+spec:
+  template:
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: hp-elite-gen12
+      containers:
+        - name: probe
+          args: [restore]
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: replicated
+            readOnly: true
+---
+apiVersion: kopiur.home-operations.com/v1alpha1
+kind: Snapshot
+metadata:
+  name: miroir-gen12
+  annotations:
+    argocd.argoproj.io/sync-wave: "157"
+spec:
+  policyRef:
+    name: miroir-source
+  mover:
+    nodeSelector:
+      node.vanillax.dev/miroir: enabled
+      node.vanillax.dev/miroir-pool: s3700
+      miroir.home-operations.com/node: hp-elite-gen12
+  deletionPolicy: Retain

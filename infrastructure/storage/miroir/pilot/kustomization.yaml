@@ -3,3 +3,4 @@ kind: Kustomization
 resources:
   - topology.yaml
   - classes.yaml
+  - staging-classes.yaml

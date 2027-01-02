@@ -11,6 +11,7 @@ resources:
   - verify-upload.yaml
   - recovery.yaml
   - schedule.yaml
+  - physical-recovery.yaml
 
 components:
   - ../../../../my-apps/common/kopiur-backup
@@ -24,7 +25,7 @@ patches:
   - path: probes/job-defaults.yaml
     target:
       kind: Job
-      name: probe-(gen13|dell|gen12|restore)
+      name: probe-(gen13|dell|gen12|restore|stage-gen12|stage-gen13|replicated)
   # The shared component defaults to Longhorn for both CSI capture and cloning.
   - target:
       kind: SnapshotPolicy
@@ -37,7 +38,7 @@ patches:
         value: miroir-staging
   - target:
       kind: Restore
-      name: from-rustfs
+      name: from-rustfs(-replicated)?
     patch: |-
       - op: replace
         path: /spec/policy/onMissingSnapshot
