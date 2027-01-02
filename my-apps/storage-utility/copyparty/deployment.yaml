@@ -17,6 +17,17 @@ spec:
       labels:
         app: copyparty
     spec:
+      # Keep the Longhorn client off Gen13 during USB Ethernet maintenance.
+      nodeSelector:
+        node.vanillax.dev/link: wired
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: NotIn
+                    values: [hp-elite-gen13]
       containers:
       - name: copyparty
         image: copyparty/ac:latest@sha256:a971eb3268b998ff4c5b844b797adb0ab34f9dfc8d6178c49f9d14755e63bdf0

@@ -7,7 +7,8 @@ metadata:
     app.kubernetes.io/name: immich
     app.kubernetes.io/component: machine-learning
 spec:
-  replicas: 1
+  # Release the Longhorn RWX cache before servicing the only matching worker.
+  replicas: 0
   strategy:
     # Surge first: the RWX cache lets the old pod serve until the new one is Ready.
     type: RollingUpdate
