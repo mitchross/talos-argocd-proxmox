@@ -1,0 +1,15 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+configMapGenerator:
+- files:
+  - record.sh
+  name: physical-probe
+kind: Kustomization
+namespace: miroir-handover
+patches:
+- path: move-defaults.yaml
+  target:
+    kind: Job
+    name: move-[0-9]+
+resources:
+- jobs.yaml
+- moves.yaml

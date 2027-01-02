@@ -1,0 +1,75 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: verify-upload
+automountServiceAccountToken: false
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: verify-upload
+rules:
+  - apiGroups: ["kopiur.home-operations.com"]
+    resources: ["snapshots"]
+    resourceNames: ["miroir-upload"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: verify-upload
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: verify-upload
+subjects:
+  - kind: ServiceAccount
+    name: verify-upload
+    namespace: miroir-canary
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: verify-upload
+  annotations:
+    argocd.argoproj.io/sync-wave: "9"
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 720
+  template:
+    spec:
+      serviceAccountName: verify-upload
+      automountServiceAccountToken: true
+      restartPolicy: Never
+      nodeSelector:
+        node.vanillax.dev/miroir: enabled
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: verify
+          image: registry.k8s.io/kubectl:v1.38.0@sha256:7e9c684fa950b451d3e0a1a70f58ed5896873280819abdf83987bddbac65e9c5
+          command:
+            - kubectl
+            - -n
+            - miroir-canary
+            - wait
+            - --for=create
+            - --for=jsonpath={.status.phase}=Succeeded
+            - --for=jsonpath={.status.snapshot.kopiaSnapshotID}
+            - --for=jsonpath={.status.stats.sizeBytes}
+            - --timeout=600s
+            - snapshots.kopiur.home-operations.com/miroir-upload
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 128Mi

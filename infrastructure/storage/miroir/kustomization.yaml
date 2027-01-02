@@ -4,9 +4,10 @@ kind: Kustomization
 resources:
   - namespace.yaml
   - metrics
-  # No group matches until the reviewed Omni labels reach a worker.
+  # The three activated workers are selected through Omni.
   - pilot
-  # - canary
+  - canary
+  - handover
   # - bench
 
 helmCharts:

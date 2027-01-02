@@ -46,12 +46,31 @@ def render(directory):
     objects.append({"apiVersion": "v1", "kind": "PersistentVolumeClaim", "metadata": claim,
                     "spec": {"storageClassName": "miroir-standard", "accessModes": ["ReadWriteOnce"],
                              "resources": {"requests": {"storage": "1Gi"}}}})
-    objects.extend(job(f"move-{idx:03}", node, idx) for idx, (_, node) in enumerate(ROUTES))
+    defaults = job("move-defaults", A, 0)
+    defaults["metadata"] = {"name": "move-defaults"}
+    spec = defaults["spec"]["template"]["spec"]
+    del spec["nodeSelector"]["kubernetes.io/hostname"]
+    spec["containers"][0]["command"].pop()
+    (directory / "move-defaults.yaml").write_text(yaml.safe_dump(defaults, sort_keys=False))
+    moves = []
+    for idx, (_, node) in enumerate(ROUTES):
+        pod = {"nodeSelector": {"kubernetes.io/hostname": node},
+               "containers": [{"name": "probe", "args": [str(idx)]}]}
+        moves.append({"apiVersion": "batch/v1", "kind": "Job", "metadata": meta(f"move-{idx:03}", 32 + idx),
+                      "spec": {"template": {"spec": pod}}})
+    (directory / "moves.yaml").write_text("---\n".join(
+        yaml.safe_dump(move, default_flow_style=True, width=320, sort_keys=False) for move in moves))
+    retry = job("retry-dell", DELL, len(ROUTES))
+    retry["spec"]["template"]["spec"]["containers"][0]["command"][-1] = "retry"
+    retry["spec"]["backoffLimit"] = 1
+    objects.append(retry)
     (directory / "jobs.yaml").write_text(yaml.safe_dump_all(objects, sort_keys=False))
     (directory / "record.sh").write_bytes((HERE / "record.sh").read_bytes())
     (directory / "kustomization.yaml").write_text(yaml.safe_dump({
         "apiVersion": "kustomize.config.k8s.io/v1beta1", "kind": "Kustomization", "namespace": NS,
-        "resources": ["jobs.yaml"], "configMapGenerator": [
+        "resources": ["jobs.yaml", "moves.yaml"],
+        "patches": [{"path": "move-defaults.yaml", "target": {"kind": "Job", "name": "move-[0-9]+"}}],
+        "configMapGenerator": [
             {"name": "physical-probe", "files": ["record.sh"]}]}))
 
 
@@ -95,6 +114,11 @@ def collect():
             previous = row
         if index:
             print(json.dumps(row))
+    retry = [pod for pod in pods if pod["metadata"]["labels"].get("batch.kubernetes.io/job-name") == "retry-dell"]
+    codes = sorted(p["status"]["containerStatuses"][0]["state"]["terminated"]["exitCode"]
+                   for p in retry if p["status"]["phase"] in ("Succeeded", "Failed"))
+    require(len(retry) == 2 and codes == [0, 42] and all(p["spec"]["nodeName"] == DELL for p in retry),
+            "Expected one deliberate failure and successful Dell remount")
     return int(failed)
 
 

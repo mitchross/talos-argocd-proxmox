@@ -1,7 +1,7 @@
 # Check Miroir health
 
 Compare the requested placement with every node's current report before maintenance.
-The staged configuration expects zero agents. After activation, missing data means the check is incomplete.
+The physical group expects three agents on Gen12, Gen13 and Dell. Missing data means the check is incomplete.
 
 ## Check the dashboards
 
