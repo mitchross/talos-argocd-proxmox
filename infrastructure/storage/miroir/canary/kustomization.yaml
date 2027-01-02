@@ -12,16 +12,24 @@ resources:
   - recovery.yaml
   - schedule.yaml
   - physical-recovery.yaml
+  - failover.yaml
 
 components:
   - ../../../../my-apps/common/kopiur-backup
 
 configMapGenerator:
+  - name: failover-check
+    files:
+      - probes/failover.sh
   - name: miroir-probe
     files:
       - probes/probe.sh
 
 patches:
+  - path: probes/failover-defaults.yaml
+    target:
+      kind: Job
+      name: failover-.*
   - path: probes/job-defaults.yaml
     target:
       kind: Job

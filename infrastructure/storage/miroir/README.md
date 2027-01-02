@@ -10,7 +10,9 @@ Verify independent recovery before each production cutover. Keep [#4717](https:/
 [PR #4721](https://github.com/mitchross/talos-argocd-proxmox/pull/4721) synced. The archived Piraeus CRDs and namespace were removed.
 All seven worker steps completed individually. Both HPs reported 720 GiB thin pools. All three CSI registrations matched the node names.
 [PR #4722](https://github.com/mitchross/talos-argocd-proxmox/pull/4722) passed the [120 handovers and recovery checks](../../../docs/domains/storage/miroir-bench.md#physical-results).
-Use [the additional recovery checks](#5-check-placement-and-replicated-recovery) next. Sections 1–4 describe the original sequence.
+[PR #4723](https://github.com/mitchross/talos-argocd-proxmox/pull/4723) recovered the same RustFS object to a new replicated Miroir claim on Gen12.
+Both HP clone readers and the independent restore matched both original hashes. The Gen12 backup uploaded 16,777,367 bytes and removed its temporary clone.
+Continue with [physical failover and client activation](#6-target-gen12-storage-only). Sections 1–5 record earlier steps.
 Never repeat disk initialization on an existing pool.
 
 ## 1. Verify the handover
@@ -174,3 +176,46 @@ Verify the Gen12 mover and clone independently from the Job and volume records w
 The direct CSI checks exercise both restricted classes. The Kopiur check exercises mover placement with the flexible class.
 Require a matching restricted class and mover together before relying on the split budget.
 Preserve the results. Remove test claims only through separately approved cleanup.
+
+## 6. Target Gen12 storage only
+
+Use this drill only before production claims exist on Miroir.
+Keep Gen12 powered on. A cordon blocks new scheduling while existing workloads and Longhorn continue running.
+Do not drain, delete a pod manually, disconnect a cable, change disks or force a writer.
+The first two disposable Jobs wait for an operator to remove their scheduling gates.
+Argo CD can report Progressing until all six readers and writers finish.
+
+1. Require a recent independent etcd backup. Check actual Longhorn health, kernel peers and active Miroir workloads.
+   Require exactly the six disposable claims from sections 3–5, all idle, and no foreign DRBD resources.
+   Check both HP copies, Dell quorum and the two independent restore results.
+2. Prepare numbered templates as in section 2. Require an empty diff for phase 7.
+   Inspect the dry run for `7-maintenance.yaml`. Only the Gen12 worker label may change.
+3. Run `python3 -B scripts/miroir-rollout/release-probe.py preflight`.
+   Cordon Gen12. Confirm the agent observed the cordon at `/run/miroir/cordoned`.
+   Sync `7-maintenance.yaml`. The agent selector excludes Gen12. The group leaves the existing MiroirNode and volumes in place.
+4. Require the Gen12 Miroir agent to exit and all Gen12 DRBD minors to close.
+   Require Gen13 and Dell to report quorum with Gen12 disconnected. Confirm no unrelated workload restarted.
+   Run `python3 -B scripts/miroir-rollout/release-probe.py survivor --release`.
+   Record the successful Gen13 mount, both original hashes, the new synced 16 MiB digest and dirty block counts.
+5. Restore phase 7 immediately, including on a failed test. Check the reverse diff first.
+   Require fresh kernel reports, both copies current and no out-of-sync blocks.
+   Restore scheduling only after agent and CSI readiness. Never uncordon a worker cordoned by another operator.
+6. Run `python3 -B scripts/miroir-rollout/release-probe.py rejoin --release`.
+   Verify that Gen12 reads all three digests. Keep the Longhorn and existing backup policies unchanged.
+   This exercises loss of one physical storage participant. Power loss and unplanned host failure remain separate cases.
+
+## 7. Activate diskless clients
+
+Check the stock signed extension, patch diff and dry run before each step.
+Require a single worker change. Never sync the final template directly.
+Confirm no unexpected restart, Ready status and a clean diff after every step.
+
+| Phase | Worker | Action |
+| --- | --- | --- |
+| 8, 9, 10 | NUC, TrueNAS worker, HP SFF respectively | Load DRBD and set the shutdown windows. The GPU worker completed phase 4. |
+| 11, 12, 13, 14 | NUC, TrueNAS worker, GPU worker, HP SFF respectively | Select the diskless agent and verify the remote reader in that order. |
+
+Check the 120s/60s shutdown settings and disabled DRBD helper. Require a matching CSI registration and three matching hashes on each reader.
+Only the two HP minis may advertise the S3700 pool. Keep the NUC Longhorn disk intact.
+Do not add the shed, control plane or management workstation. Confirm actual votes again for each new volume.
+Retire the one-time Jobs in a reviewed cleanup before any future rebuild.

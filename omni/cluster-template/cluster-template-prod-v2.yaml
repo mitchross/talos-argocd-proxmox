@@ -285,6 +285,8 @@ patches:
     apiVersion: v1alpha1
     kind: KubeNodeConfig
     labels:
+      node.vanillax.dev/miroir: enabled
+      node.vanillax.dev/miroir-pool: clients
       node.vanillax.dev/class: hp-sff-worker
       node.vanillax.dev/pool: general
       topology.kubernetes.io/zone: hp-sff
@@ -344,6 +346,7 @@ patches:
     features:
       tx-checksum-ip-generic: false
       tx-udp_tnl-csum-segmentation: false
+- file: patches/miroir.yaml
 ---
 # Bare metal (PXE via booter on the Pi): HP Elite Mini 600 G9, pinned by UUID.
 kind: Workers
@@ -456,6 +459,8 @@ patches:
     apiVersion: v1alpha1
     kind: KubeNodeConfig
     labels:
+      node.vanillax.dev/miroir: enabled
+      node.vanillax.dev/miroir-pool: clients
       gpu-worker: "true"
       nvidia.com/gpu: "true"
       node.vanillax.dev/gpu-class: rtx-3090
@@ -757,6 +762,8 @@ patches:
     apiVersion: v1alpha1
     kind: KubeNodeConfig
     labels:
+      node.vanillax.dev/miroir: enabled
+      node.vanillax.dev/miroir-pool: clients
       node.vanillax.dev/class: asus-nuc-gen13
       node.vanillax.dev/pool: general
       topology.kubernetes.io/zone: asus-nuc-gen13
@@ -807,6 +814,7 @@ patches:
     rings:
       rx: 4096
       tx: 4096
+- file: patches/miroir.yaml
 ---
 kind: Machine
 name: e18a034e-f8b4-f5e3-960d-48210b7c0dda
@@ -837,6 +845,8 @@ patches:
     apiVersion: v1alpha1
     kind: KubeNodeConfig
     labels:
+      node.vanillax.dev/miroir: enabled
+      node.vanillax.dev/miroir-pool: clients
       node.vanillax.dev/class: truenas-worker
       node.vanillax.dev/pool: general
       topology.kubernetes.io/zone: truenas
@@ -889,6 +899,7 @@ patches:
         match: "!system_disk && disk.size >= 200u * GB"
       minSize: 200GB
       grow: true
+- file: patches/miroir.yaml
 ---
 # TrueNAS VM `talosnas1` on the DL360. VM disks report no serial; the 60 GiB disk is the system disk.
 kind: Machine

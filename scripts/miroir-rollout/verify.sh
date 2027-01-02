@@ -5,9 +5,9 @@ cd "$(git rev-parse --show-toplevel)"
 tmp=$(mktemp -d)
 trap 'rm -r -- "$tmp"' EXIT
 bash scripts/miroir-rollout/prepare.sh "$tmp/phases"
-for i in {0..7}; do
+for i in {0..14}; do
     count=$(grep -c 'node.vanillax.dev/miroir: enabled' "$tmp/phases/$i.yaml" || true)
-    test "$count" = "$((i > 4 ? i - 4 : 0))"
+    test "$count" = "$((i < 5 ? 0 : i <= 7 ? i - 4 : i <= 10 ? 3 : i - 7))"
 done
 mkdir -p "$tmp"/{infrastructure/storage,my-apps/common}
 cp -R infrastructure/storage/miroir "$tmp/infrastructure/storage/"
@@ -15,7 +15,7 @@ cp -R my-apps/common/kopiur-backup "$tmp/my-apps/common/"
 cd "$tmp/infrastructure/storage/miroir"
 kubectl kustomize . --enable-helm > "$tmp/stage.yaml"
 test "$(grep -c '^kind: PersistentVolumeClaim$' "$tmp/stage.yaml")" = 7
-test "$(grep -c '^kind: Job$' "$tmp/stage.yaml")" = 134
+test "$(grep -c '^kind: Job$' "$tmp/stage.yaml")" = 140
 grep -q 'name: verify-upload' "$tmp/stage.yaml"
 grep -q 'runOnCreate: true' "$tmp/stage.yaml"
 grep -q 'preventPodSchedulingIfMissing: true' "$tmp/stage.yaml"

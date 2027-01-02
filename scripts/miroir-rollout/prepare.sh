@@ -14,7 +14,7 @@ mkdir -p "$tmp/$src" "$out/patches"
 cp "$template" "$tmp/$template"
 cp "$src"/patches/{threadripper-gpu-workers,piraeus,miroir}.yaml "$out/patches/"
 cp "$src/patches/docker-hub-auth.yaml.example" "$out/patches/docker-hub-auth.yaml"
-steps=(06-1 06-2 06-3 06-6 07-1 07-2 07-3)
+steps=(06-1 06-2 06-3 06-6 07-1 07-2 07-3 06-4 06-5 06-7 07-4 07-5 07-6 07-7)
 for ((i=${#steps[@]}; i>=0; i--)); do
     cp "$tmp/$template" "$out/$i.yaml"
     omnictl cluster template validate -f "$out/$i.yaml"
@@ -24,5 +24,10 @@ for ((i=${#steps[@]}; i>=0; i--)); do
         git -C "$tmp" apply --reverse - < "${patch[0]}"
     fi
 done
+# Withdrawing only the agent leaves the MiroirNode, all replicas and the worker in place.
+sed '/^- name: hp-elite-gen12-worker$/,/^-/s|node.vanillax.dev/miroir: enabled|node.vanillax.dev/miroir: maintenance|' \
+    "$out/7.yaml" > "$out/7-maintenance.yaml"
+test "$(grep -c 'node.vanillax.dev/miroir: maintenance' "$out/7-maintenance.yaml")" = 1
+omnictl cluster template validate -f "$out/7-maintenance.yaml"
 rm -- "$out/patches/docker-hub-auth.yaml"
-echo "Validated phases 0 to 7. Install the protected registry patch before diff or sync."
+echo "Validated phases 0 to 14. Install the protected registry patch before diff or sync."
