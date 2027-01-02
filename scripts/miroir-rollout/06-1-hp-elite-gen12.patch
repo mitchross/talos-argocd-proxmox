@@ -1,0 +1,19 @@
+--- a/omni/cluster-template/cluster-template-prod-v2.yaml
++++ b/omni/cluster-template/cluster-template-prod-v2.yaml
+@@ -681,7 +681,6 @@
+     kind: KubeNodeConfig
+     labels:
+       node.vanillax.dev/class: hp-elite-gen12
+-      node.vanillax.dev/piraeus: pilot
+       node.vanillax.dev/pool: general
+       topology.kubernetes.io/zone: hp-elite-gen12
+       node.vanillax.dev/link: wired
+@@ -709,7 +708,7 @@
+     rings:
+       rx: 4096
+       tx: 4096
+-- file: patches/piraeus.yaml
++- file: patches/miroir.yaml
+ ---
+ kind: Machine
+ name: 8e57d492-b3b0-41c5-86a6-47c7c5516434

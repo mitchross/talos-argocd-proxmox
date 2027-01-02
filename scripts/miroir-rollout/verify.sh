@@ -12,9 +12,13 @@ cp omni/cluster-template/patches/{threadripper-gpu-workers,piraeus,miroir}.yaml 
 cp omni/cluster-template/patches/docker-hub-auth.yaml.example "$tmp/omni/cluster-template/patches/docker-hub-auth.yaml"
 for patch in scripts/miroir-rollout/*.patch; do
     echo "$patch"
+    case "$patch" in
+        */06-*) if grep -q '^+ .*miroir: enabled' "$patch"; then exit 1; fi ;;
+        */07-*) test "$(grep -c '^+ .*miroir: enabled' "$patch")" = 1 ;;
+    esac
     (cd "$tmp" && git apply - < "$OLDPWD/$patch")
     case "$patch" in
-        *backup*|*workers*) omnictl cluster template validate -f "$tmp/omni/cluster-template/cluster-template-prod-v2.yaml" ;;
+        *backup*|*/06-*|*/07-*) omnictl cluster template validate -f "$tmp/omni/cluster-template/cluster-template-prod-v2.yaml" ;;
         *) kustomize build "$tmp/infrastructure/storage/piraeus-datastore" --enable-helm > "$tmp/old.yaml"
            if grep -q '^kind: PersistentVolumeClaim' "$tmp/old.yaml"; then exit 1; fi ;;
     esac

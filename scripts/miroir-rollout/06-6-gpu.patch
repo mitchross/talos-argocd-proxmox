@@ -1,0 +1,19 @@
+--- a/omni/cluster-template/cluster-template-prod-v2.yaml
++++ b/omni/cluster-template/cluster-template-prod-v2.yaml
+@@ -455,7 +455,6 @@
+     kind: KubeNodeConfig
+     labels:
+       gpu-worker: "true"
+-      node.vanillax.dev/piraeus: pilot
+       nvidia.com/gpu: "true"
+       node.vanillax.dev/gpu-class: rtx-3090
+       node.vanillax.dev/pool: gpu
+@@ -540,7 +539,7 @@
+     features:
+       tx-checksum-ip-generic: false
+       tx-udp_tnl-csum-segmentation: false
+-- file: patches/piraeus.yaml
++- file: patches/miroir.yaml
+ ---
+ # Bare metal (PXE via booter on the Pi): pinned by UUID, no provider or MachineClass.
+ kind: Workers

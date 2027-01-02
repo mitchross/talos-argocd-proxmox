@@ -6,3 +6,11 @@ configMapGenerator:
   - name: compare-deal-scout
     namespace: deal-scout
     files: [compare.py]
+patches:
+  - target: {kind: Restore, name: deal-scout-miroir-restore}
+    patch: |-
+      - op: replace
+        path: /spec/source
+        value:
+          snapshotRef:
+            name: deal-scout-before-miroir

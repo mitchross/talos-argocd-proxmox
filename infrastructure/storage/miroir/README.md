@@ -79,10 +79,15 @@ Omni changes require a separate reviewed template diff and rollout. Do not sync 
 7. **Disk release.** Check both WWNs and serials again, including LVM metadata, holders and mounts. Check health and capacitor status.
    If residual pilot metadata remains, present the exact per-WWN release command and effect before execution. Never wipe by kernel device number.
    Require two empty HP drives before adding topology. Never import LINSTOR volumes.
-8. **06-workers.** Only after verifying the fixed extension and the absence of competing resources, roll out one eligible worker at a time.
-   Verify helper disabled, DRBD TCP, thin provisioning, loop support, 120s/60s shutdown windows, agent logs, port 9810 and CSINode registration.
-   Confirm seven agents. Verify no agent on the shed or control plane. Revalidate host labels after upgrades.
-9. Add `pilot` under root resources in a separate PR. **This authorizes the agent to initialize the two named WWNs.**
+8. **06 preparation.** Use one numbered worker patch per PR in filename order. Confirm a single machine in each worker group first.
+   The template's `siderolabs/drbd` entry follows the Talos release. It does not install the local test build.
+   Block activation until the approved image digest and loaded module match the qualified release. Reject stock 9.3.5.
+   Verify helper disabled, DRBD TCP, thin provisioning, loop support, 120s/60s shutdown windows and no foreign resources.
+   Confirm no agent starts during preparation. Check actual kernel settings on each worker before continuing.
+9. **07 activation.** Each patch adds exactly one worker group's labels. Apply one patch per reviewed change.
+   Before each change, recheck the module, host port 9810 and ownership. After each, check agent logs, CSINode registration and node health.
+   Confirm seven agents after the last change. Verify no agent on the shed or control plane. Revalidate host labels after upgrades.
+10. Add `pilot` under root resources in a separate PR. **This authorizes the agent to initialize the two named WWNs.**
    Expect `vg-miroir-s3700/thinpool` and 720 GiB per HP. Verify actual capacity and metadata before writing.
 
 ```sh

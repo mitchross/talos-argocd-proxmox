@@ -109,7 +109,7 @@ Compare both claims and the policy before merging. Check Argo CD and live state 
    Confirm the upload used the stopped Longhorn source.
 3. **Compare** with `../../../scripts/miroir-migration/compare`.
    The comparison Job supplies a consumer for delayed binding.
-   Kopiur selects the latest backup of the unchanged identity. A missing backup fails the restore.
+   Kopiur selects the exact pinned checkpoint by name. A missing backup fails the restore.
    Keep the dashboard stopped. Inspect events if the repository is unreachable or the claim stays pending.
 
     ```sh
@@ -124,6 +124,7 @@ Compare both claims and the policy before merging. Check Argo CD and live state 
     Check Miroir replica placement, quorum and a known feedback record before proceeding.
 4. **Cut over** with `../../../scripts/miroir-migration/cutover` only after reviewing the evidence.
    The dashboard uses the new claim. The original claim remains bound and offline.
+   For future rebuilds, the Restore now follows the latest backup of the original identity.
    The same policy keeps the original Kopia path and switches capture and staging to Miroir.
    Confirm the schedule resumed. Check dashboard health and feedback before resuming ingest.
    Require a successful new scheduled backup and a separate restore with matching data.

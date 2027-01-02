@@ -1,0 +1,11 @@
+--- a/omni/cluster-template/cluster-template-prod-v2.yaml
++++ b/omni/cluster-template/cluster-template-prod-v2.yaml
+@@ -756,6 +756,8 @@
+     apiVersion: v1alpha1
+     kind: KubeNodeConfig
+     labels:
++      node.vanillax.dev/miroir: enabled
++      node.vanillax.dev/miroir-pool: clients
+       node.vanillax.dev/class: asus-nuc-gen13
+       node.vanillax.dev/pool: general
+       topology.kubernetes.io/zone: asus-nuc-gen13

@@ -10,16 +10,19 @@ patches:
       - op: replace
         path: /spec/template/spec/volumes/0/persistentVolumeClaim/claimName
         value: deal-scout-miroir
-      - op: add
-        path: /spec/template/spec/nodeSelector
-        value:
-          node.vanillax.dev/miroir: enabled
+  - patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: deal-scout
+        namespace: deal-scout
+      spec:
+        template:
+          spec:
+            nodeSelector:
+              node.vanillax.dev/miroir: enabled
   - target: {kind: PersistentVolumeClaim, name: deal-scout-data}
     patch: |-
-      - op: add
-        path: /metadata/labels
-        value:
-          backup-exempt: "true"
       - op: add
         path: /metadata/annotations/storage.vanillax.dev~1backup-exempt-reason
         value: Offline rollback copy protected by the pinned pre-migration backup.
@@ -37,7 +40,21 @@ patches:
       - op: replace
         path: /spec/staging/storageClassName
         value: miroir-staging
-      - op: add
-        path: /spec/mover/nodeSelector
-        value:
-          node.vanillax.dev/miroir-pool: s3700
+  - patch: |-
+      apiVersion: v1
+      kind: PersistentVolumeClaim
+      metadata:
+        name: deal-scout-data
+        namespace: deal-scout
+        labels:
+          backup-exempt: "true"
+  - patch: |-
+      apiVersion: kopiur.home-operations.com/v1alpha1
+      kind: SnapshotPolicy
+      metadata:
+        name: deal-scout-data
+        namespace: deal-scout
+      spec:
+        mover:
+          nodeSelector:
+            node.vanillax.dev/miroir-pool: s3700

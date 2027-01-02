@@ -61,6 +61,8 @@ Changing ports alone cannot isolate two managers. A sync wave orders resources i
 | `miroir-local` | One HP, node-local | Explicitly regenerable caches only. Losing the host loses access. |
 | `miroir-staging` | One temporary clone in the same pool and filesystem as the source | Kopiur movers only. Avoid a replicated resync for every backup. |
 
+[Miroir disables remote access for a single copy](https://github.com/home-operations/miroir/blob/0.12.17/internal/csi/controller.go#L1590-L1606).
+The two local classes use the same parameters. The staging name lets policies and dashboards distinguish temporary clones.
 All three wait for a consumer, permit expansion and delete their volumes when claims are removed.
 Protect production PVCs from automatic pruning. Expand through the app's Git declaration after checking both pools. Verify filesystem size after expansion.
 Keep TrueNAS NFS, SMB and other existing shares. Do not place shared writers on this RWO class.

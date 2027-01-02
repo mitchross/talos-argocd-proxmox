@@ -65,7 +65,7 @@ Prefer the first official DRBD extension containing the tested fix. Verify the s
 9.3.3 predates the reported path but has separate teardown concerns. It has no qualification here.
 Disabling automatic promotion changes the mount path. Removing the vote reduces availability. Neither qualifies the installed driver.
 
-From the repository root, build the experimental amd64 extension outside the checkout with Docker Buildx.
+From the repository root, build the experimental amd64 extension outside the checkout with Docker Buildx. Install Crane for the official control image.
 
 ```sh
 lab="$PWD/scripts/miroir-drbd"
@@ -84,7 +84,12 @@ A package build does not prove that a stock Talos kernel accepts the signature.
 
 ### What passed with the Talos kernel
 
-The package built against 7.3.10-talos. The Sidero extension validator accepted the amd64 image.
+For the stock control, run `python3 "$lab/run.py" talos-stock.img --reverse` in the same shell.
+The official amd64 extension `9.3.5-v1.15.0` failed on that kernel.
+The witness returned an I/O error and both disks transitioned to Outdated on receipt of a new UUID.
+The two guest images use identical userspace and helper settings. Only the DRBD and TCP modules differ.
+
+The patched package built against 7.3.10-talos. The Sidero extension validator accepted the amd64 image.
 The guests used that locally built kernel, the package modules and a minimal Alpine userspace.
 Both layouts passed the original read sequence. Both initially failed to resync after a degraded write.
 Kernel logs showed the missing `/sbin/drbdadm` helper returned 127 and disconnected the link.
