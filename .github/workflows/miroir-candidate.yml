@@ -1,7 +1,7 @@
 name: Miroir Talos candidate
 on:
-  push:
-    branches: [build/miroir-talos-115]
+  pull_request:
+    branches: [feat/miroir-pilot]
     paths:
       - .github/workflows/miroir-candidate.yml
       - scripts/miroir-drbd/candidate.sh
@@ -14,6 +14,7 @@ concurrency:
 
 jobs:
   kernel:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'build/miroir-talos-115'
     runs-on: ubuntu-24.04
     timeout-minutes: 210
     steps:
@@ -39,18 +40,10 @@ jobs:
           test "$(modinfo -F srcversion "$drbd")" != 885F5C50621808D5E97A692
           modinfo -F srcversion "$drbd" | tee source-version.txt
           df -h .
-      - name: Build the matching Talos imager without publishing an installer
+      - name: Build worker modules, installer base and imager
         run: |
-          set -euo pipefail
           cd "$RUNNER_TEMP/build"
-          git init -q talos
-          git -C talos fetch --depth=1 https://github.com/siderolabs/talos.git refs/tags/v1.15.0:refs/tags/v1.15.0
-          git -C talos checkout -q v1.15.0
-          test "$(git -C talos rev-parse HEAD)" = b56a020b643a687ead2080f28d8eceaf88e34185
-          make -C talos target-imager PLATFORM=linux/amd64 INSTALLER_ARCH=targetarch \
-            PKG_KERNEL=matched-kernel \
-            TARGET_ARGS="--build-context matched-kernel=$PWD/kernel --output=type=oci,dest=$PWD/imager.oci"
-          sha256sum imager.oci drbd-lab.oci kernel/boot/vmlinuz > SHA256SUMS
+          bash "$GITHUB_WORKSPACE/scripts/miroir-drbd/candidate.sh"
       - name: Keep only finished artifacts, never the signing workspace
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -58,9 +51,4 @@ jobs:
           retention-days: 3
           if-no-files-found: error
           compression-level: 0
-          path: |
-            ${{ runner.temp }}/build/imager.oci
-            ${{ runner.temp }}/build/drbd-lab.oci
-            ${{ runner.temp }}/build/source-version.txt
-            ${{ runner.temp }}/build/kernel/boot/vmlinuz
-            ${{ runner.temp }}/build/SHA256SUMS
+          path: ${{ runner.temp }}/build/candidates/
